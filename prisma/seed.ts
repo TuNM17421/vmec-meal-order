@@ -4,7 +4,7 @@
 import { randomBytes, randomInt } from "node:crypto";
 import { PrismaClient, type Meal } from "@prisma/client";
 import { hashPassword } from "../src/server/password";
-import { toServiceDate, vnToday } from "../src/server/time";
+import { mondayOf, toServiceDate, vnToday } from "../src/server/time";
 
 const db = new PrismaClient();
 
@@ -20,16 +20,9 @@ function letterLabel(i: number): string {
   return s;
 }
 
-/** Thứ Hai của tuần chứa ngày `iso`. */
-function mondayOf(iso: string): Date {
-  const d = toServiceDate(iso);
-  const dow = (d.getUTCDay() + 6) % 7;
-  return new Date(d.getTime() - dow * 864e5);
-}
-
 async function main() {
   await db.$executeRawUnsafe(
-    `TRUNCATE "order_event", "tray_feedback", "order_line", "meal_order", "menu_item", "admission", "room", "department", "dish", "diet_code", "restriction_tag", "meal_cutoff", "staff_user" RESTART IDENTITY CASCADE`,
+    `TRUNCATE "order_event", "tray_feedback", "order_line", "meal_order", "menu_item", "admission", "room", "department", "dish", "diet_code", "restriction_tag", "meal_cutoff", "staff_session", "staff_user" RESTART IDENTITY CASCADE`,
   );
 
   await db.mealCutoff.createMany({
@@ -82,7 +75,7 @@ async function main() {
   const byCat = (c: string[]) => dishes.filter((d) => c.includes(d.category));
 
   // 2 tuần thực đơn, bắt đầu từ thứ Hai tuần này.
-  const start = mondayOf(vnToday());
+  const start = toServiceDate(mondayOf(vnToday()));
   const menu: { serviceDate: Date; meal: Meal; dishId: number }[] = [];
   for (let day = 0; day < 14; day++) {
     const serviceDate = new Date(start.getTime() + day * 864e5);

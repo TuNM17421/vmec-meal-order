@@ -44,13 +44,28 @@ npm run dev                                         # mở http://localhost:3000
 
 `npm run db:seed` xóa sạch dữ liệu rồi sinh lại: 3 khoa, 60 phòng, 50 lượt nằm viện, 12 món, 2 tuần thực đơn bắt đầu từ thứ Hai tuần này, 4 tài khoản thử (`bep`, `pvp`, `dieuduong`, `admin`, mật khẩu lấy từ `SEED_STAFF_PASSWORD`). Giờ chốt mock: sáng chốt 20:00 hôm trước, trưa 09:00, tối 14:00.
 
+## Màn hình đã có (tuần 2)
+
+Đăng nhập tại `/dang-nhap` bằng tài khoản thử. Sai mật khẩu 5 lần thì tài khoản khóa 15 phút; phiên đăng nhập hết hạn sau 12 giờ.
+
+| Trang | Ai vào được | Việc |
+| --- | --- | --- |
+| `/` | Mọi nhân viên | Số phòng đã đặt và số suất hôm nay |
+| `/bep/thuc-don` | Bếp, admin | Thực đơn từng tuần: thêm, bỏ món; chép tuần trước; tải file Excel mẫu và nhập lại |
+| `/bep/mon` | Bếp, admin | Danh mục món và giá suất khách |
+| `/dieu-duong` | Điều dưỡng, admin | Nhận bệnh nhân vào phòng, đổi chế độ ăn, cấp lại mã đặt món, cho ra viện |
+
+Quy tắc thực đơn: bữa đã qua giờ chốt thì khóa; không bỏ được món đang có phiếu chọn; file Excel có một dòng lỗi thì không áp dụng dòng nào. Bữa nào có trong file được thay bằng đúng danh sách trong file, bữa không có trong file giữ nguyên.
+
+Màn hình điều dưỡng chỉ nhận nhãn dạng "Bệnh nhân A" (chữ in hoa A–Z, tối đa 3 chữ). Máy chủ từ chối mọi nhãn khác để không ai lỡ nhập tên thật.
+
 ## Lệnh thường dùng
 
 | Lệnh | Việc |
 | --- | --- |
 | `npm run dev` | Chạy bản phát triển |
 | `npm test` | Chạy bài kiểm thử (dùng `TEST_DATABASE_URL`, sẽ xóa dữ liệu trong đó) |
-| `npm run typecheck` | Kiểm tra kiểu TypeScript |
+| `npm run typecheck` | Sinh kiểu cho route rồi kiểm tra kiểu TypeScript |
 | `npm run lint` | ESLint |
 | `npm run db:migrate` | Tạo hoặc áp dụng migration khi sửa `prisma/schema.prisma` |
 | `npm run db:seed` | Sinh lại dữ liệu mock |
@@ -74,6 +89,11 @@ prisma/schema.prisma         mô hình dữ liệu
 prisma/migrations/           migration, gồm các ràng buộc viết tay (index có điều kiện, CHECK, trigger)
 prisma/seed.ts               dữ liệu mock
 src/server/orders.ts         quy tắc phiếu: đặt, đổi, ra viện, đổi chế độ ăn, phòng chưa đặt, tổng hợp cho bếp, xác thực QR
+src/server/menu.ts           thực đơn tuần, danh mục món, đọc và tạo file Excel
+src/server/admissions.ts     nhập viện, cấp lại mã, danh sách phòng
+src/server/auth.ts           đăng nhập, phiên, quyền theo vai trò
+src/server/session.ts        cookie phiên và requireStaff() cho trang và server action
+src/proxy.ts                 chưa đăng nhập thì chuyển sang /dang-nhap
 src/server/time.ts           giờ Việt Nam và giờ chốt
 src/app/                     giao diện (Next.js App Router)
 tests/                       bài kiểm thử Vitest

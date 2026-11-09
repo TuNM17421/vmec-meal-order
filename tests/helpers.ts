@@ -10,7 +10,7 @@ export const BEFORE_ALL_CUTOFFS = new Date("2026-11-30T10:00:00Z");
 
 export async function resetDb() {
   await db.$executeRawUnsafe(
-    `TRUNCATE "order_event", "tray_feedback", "order_line", "meal_order", "menu_item", "admission", "room", "department", "dish", "diet_code", "restriction_tag", "meal_cutoff", "staff_user" RESTART IDENTITY CASCADE`,
+    `TRUNCATE "order_event", "tray_feedback", "order_line", "meal_order", "menu_item", "admission", "room", "department", "dish", "diet_code", "restriction_tag", "meal_cutoff", "staff_session", "staff_user" RESTART IDENTITY CASCADE`,
   );
 }
 
@@ -47,4 +47,16 @@ export async function seedFixture() {
   const a = await db.admission.create({ data: { roomId: room501.id, label: "Bệnh nhân A", dietCode: "BT", verifyCode: "1234" } });
   const b = await db.admission.create({ data: { roomId: room502.id, label: "Bệnh nhân B", dietCode: "BT", verifyCode: "5678" } });
   return { dishes: { chao, pho, com, banhmi }, rooms: { room501, room502 }, admissions: { a, b } };
+}
+
+export async function expectCode(p: Promise<unknown>, code: string) {
+  const { expect } = await import("vitest");
+  const { OrderError } = await import("@/server/errors");
+  const err = await p.then(
+    () => null,
+    (e) => e,
+  );
+  expect(err).toBeInstanceOf(OrderError);
+  expect((err as InstanceType<typeof OrderError>).code).toBe(code);
+  return err as InstanceType<typeof OrderError>;
 }

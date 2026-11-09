@@ -267,12 +267,16 @@ export async function dischargeAdmission(
 export async function changeDiet(
   db: Db,
   params: { admissionId: number; dietCode: string; now?: Date; actor: Actor },
-): Promise<{ flagged: number[] }> {
+): Promise<{ flagged: number[] | null }> {
   const now = params.now ?? new Date();
   return db.$transaction(async (tx) => {
     const admission = await tx.admission.findUnique({ where: { id: params.admissionId } });
     if (!admission) throw new OrderError("ADMISSION_NOT_FOUND", "Không tìm thấy lượt nằm viện");
     if (admission.dischargedAt) throw new OrderError("ADMISSION_CLOSED", "Bệnh nhân đã ra viện");
+    // Chọn lại đúng chế độ đang có: không đánh dấu phiếu nào.
+    if (admission.dietCode === params.dietCode) return { flagged: null };
+    const diet = await tx.dietCode.findUnique({ where: { code: params.dietCode } });
+    if (!diet) throw new OrderError("DIET_NOT_FOUND", "Không có chế độ ăn này");
     await tx.admission.update({ where: { id: admission.id }, data: { dietCode: params.dietCode } });
 
     const rules = new Map((await tx.mealCutoff.findMany()).map((r) => [r.meal, r]));

@@ -11,7 +11,20 @@ export type OrderErrorCode =
   | "ROOM_NOT_FOUND"
   | "NO_OPEN_ADMISSION"
   | "WRONG_CODE"
-  | "LOCKED";
+  | "LOCKED"
+  // Thực đơn
+  | "MENU_LOCKED"
+  | "DISH_IN_USE"
+  | "DISH_NOT_FOUND"
+  | "DISH_EXISTS"
+  | "IMPORT_INVALID"
+  // Nhập viện, ra viện
+  | "INVALID_LABEL"
+  | "ROOM_OCCUPIED"
+  | "DIET_NOT_FOUND"
+  // Đăng nhập
+  | "LOGIN_FAILED"
+  | "LOGIN_LOCKED";
 
 export class OrderError extends Error {
   constructor(

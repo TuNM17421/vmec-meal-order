@@ -31,3 +31,29 @@ export function cutoffInstant(serviceDate: Date, rule: CutoffRule): Date {
 export function isPastCutoff(serviceDate: Date, rule: CutoffRule, now: Date): boolean {
   return now.getTime() >= cutoffInstant(serviceDate, rule).getTime();
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Cộng `n` ngày vào ngày phục vụ "YYYY-MM-DD". */
+export function addDays(iso: string, n: number): string {
+  return formatServiceDate(new Date(toServiceDate(iso).getTime() + n * DAY_MS));
+}
+
+/** Thứ Hai của tuần chứa ngày `iso`, dạng "YYYY-MM-DD". */
+export function mondayOf(iso: string): string {
+  const dow = (toServiceDate(iso).getUTCDay() + 6) % 7;
+  return addDays(iso, -dow);
+}
+
+/** 7 ngày từ thứ Hai `monday`. */
+export function weekDays(monday: string): string[] {
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+}
+
+const WEEKDAY_VI = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+
+/** "Thứ Hai 09/11" */
+export function labelDay(iso: string): string {
+  const d = toServiceDate(iso);
+  return `${WEEKDAY_VI[d.getUTCDay()]} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+}

@@ -211,8 +211,24 @@ model StaffUser {
   username     String    @unique
   displayName  String    @map("display_name")
   role         StaffRole
-  passwordHash String    @map("password_hash")
-  active       Boolean   @default(true)
+  passwordHash   String         @map("password_hash")
+  active         Boolean        @default(true)
+  failedAttempts Int            @default(0) @map("failed_attempts")
+  lockedUntil    DateTime?      @map("locked_until")
+  sessions       StaffSession[]
 
   @@map("staff_user")
+}
+
+// Phiên đăng nhập của nhân viên. Cookie chỉ chứa token ngẫu nhiên; ở đây lưu bản băm SHA-256.
+model StaffSession {
+  id        Int       @id @default(autoincrement())
+  tokenHash String    @unique @map("token_hash")
+  staffId   Int       @map("staff_id")
+  staff     StaffUser @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now()) @map("created_at")
+  expiresAt DateTime  @map("expires_at")
+
+  @@index([staffId])
+  @@map("staff_session")
 }
