@@ -1,0 +1,218 @@
+// Mô hình dữ liệu hệ thống đặt suất ăn (giai đoạn 1).
+// Quy tắc chống trùng nằm ngay trong cơ sở dữ liệu:
+//  - meal_order: duy nhất (admission_id, service_date, meal)
+//  - order_line: đúng một dòng PATIENT mỗi phiếu (index có điều kiện, xem migration)
+//  - admission: mỗi phòng chỉ một lượt nằm viện đang mở (index có điều kiện, xem migration)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Meal {
+  SANG
+  TRUA
+  TOI
+}
+
+enum OrderStatus {
+  OPEN
+  CANCELLED
+}
+
+enum LineKind {
+  PATIENT
+  GUEST
+}
+
+enum Channel {
+  QR
+  PVP
+  NURSE
+  KITCHEN
+  SYSTEM
+}
+
+enum StaffRole {
+  KITCHEN
+  PVP
+  NURSE
+  ADMIN
+}
+
+enum EatenLevel {
+  ALL
+  HALF
+  LITTLE
+}
+
+model Department {
+  id    Int    @id @default(autoincrement())
+  name  String @unique
+  floor Int
+  rooms Room[]
+
+  @@map("department")
+}
+
+model Room {
+  id           Int         @id @default(autoincrement())
+  code         String      @unique
+  departmentId Int         @map("department_id")
+  department   Department  @relation(fields: [departmentId], references: [id])
+  qrToken      String      @unique @map("qr_token")
+  admissions   Admission[]
+  orders       MealOrder[]
+
+  @@map("room")
+}
+
+model DietCode {
+  code       String      @id
+  name       String
+  admissions Admission[]
+
+  @@map("diet_code")
+}
+
+model RestrictionTag {
+  code  String @id
+  label String
+
+  @@map("restriction_tag")
+}
+
+model Admission {
+  id             Int         @id @default(autoincrement())
+  roomId         Int         @map("room_id")
+  room           Room        @relation(fields: [roomId], references: [id])
+  // Giai đoạn 1 chỉ lưu nhãn mock ("Bệnh nhân A"), không lưu tên, PID hay chẩn đoán.
+  label          String
+  dietCode       String      @map("diet_code")
+  diet           DietCode    @relation(fields: [dietCode], references: [code])
+  verifyCode     String      @map("verify_code")
+  failedAttempts Int         @default(0) @map("failed_attempts")
+  lockedUntil    DateTime?   @map("locked_until")
+  admittedAt     DateTime    @default(now()) @map("admitted_at")
+  dischargedAt   DateTime?   @map("discharged_at")
+  orders         MealOrder[]
+
+  @@index([roomId])
+  @@map("admission")
+}
+
+model Dish {
+  id         Int         @id @default(autoincrement())
+  name       String      @unique
+  category   String
+  // Giá suất khách, đơn vị VND.
+  guestPrice Int         @map("guest_price")
+  menuItems  MenuItem[]
+  lines      OrderLine[]
+
+  @@map("dish")
+}
+
+model MenuItem {
+  id          Int      @id @default(autoincrement())
+  serviceDate DateTime @map("service_date") @db.Date
+  meal        Meal
+  dishId      Int      @map("dish_id")
+  dish        Dish     @relation(fields: [dishId], references: [id])
+
+  @@unique([serviceDate, meal, dishId])
+  @@map("menu_item")
+}
+
+model MealCutoff {
+  meal      Meal   @id
+  // Số ngày lệch so với ngày phục vụ: 0 = cùng ngày, -1 = hôm trước.
+  dayOffset Int    @map("day_offset")
+  // Giờ chốt theo giờ Việt Nam, dạng "HH:MM".
+  time      String
+
+  @@map("meal_cutoff")
+}
+
+model MealOrder {
+  id          Int           @id @default(autoincrement())
+  admissionId Int           @map("admission_id")
+  admission   Admission     @relation(fields: [admissionId], references: [id])
+  // Phòng tại thời điểm đặt, để in phiếu và tra cứu.
+  roomId      Int           @map("room_id")
+  room        Room          @relation(fields: [roomId], references: [id])
+  serviceDate DateTime      @map("service_date") @db.Date
+  meal        Meal
+  status      OrderStatus   @default(OPEN)
+  version     Int           @default(1)
+  needsReview Boolean       @default(false) @map("needs_review")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+  lines       OrderLine[]
+  events      OrderEvent[]
+  feedback    TrayFeedback?
+
+  @@unique([admissionId, serviceDate, meal])
+  @@index([serviceDate, meal])
+  @@map("meal_order")
+}
+
+model OrderLine {
+  id       Int       @id @default(autoincrement())
+  orderId  Int       @map("order_id")
+  order    MealOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  kind     LineKind
+  dishId   Int       @map("dish_id")
+  dish     Dish      @relation(fields: [dishId], references: [id])
+  quantity Int
+  tags     String[]  @default([])
+  note     String?
+
+  @@index([orderId])
+  @@map("order_line")
+}
+
+// Lịch sử phiếu: chỉ thêm, không sửa, không xóa.
+model OrderEvent {
+  id        Int       @id @default(autoincrement())
+  orderId   Int       @map("order_id")
+  order     MealOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  action    String
+  channel   Channel
+  actorId   Int?      @map("actor_id")
+  reason    String?
+  before    Json?
+  after     Json?
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([orderId])
+  @@map("order_event")
+}
+
+model TrayFeedback {
+  id         Int         @id @default(autoincrement())
+  orderId    Int         @unique @map("order_id")
+  order      MealOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  eatenLevel EatenLevel? @map("eaten_level")
+  reason     String?
+  rating     Int?
+  comment    String?
+  createdAt  DateTime    @default(now()) @map("created_at")
+
+  @@map("tray_feedback")
+}
+
+model StaffUser {
+  id           Int       @id @default(autoincrement())
+  username     String    @unique
+  displayName  String    @map("display_name")
+  role         StaffRole
+  passwordHash String    @map("password_hash")
+  active       Boolean   @default(true)
+
+  @@map("staff_user")
+}

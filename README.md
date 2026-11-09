@@ -1,0 +1,82 @@
+# vmec-meal-order
+
+Hệ thống đặt suất ăn cho bệnh nhân nội trú của phòng Bếp. Bệnh nhân hoặc người nhà quét QR tại phòng để đặt món cho 3 bữa và đặt thêm suất khách. Nhân viên phục vụ phòng (PVP) lên tận những phòng chưa đặt để hỏi. Bếp nấu theo bảng tổng hợp.
+
+> **Giai đoạn 1 chỉ dùng dữ liệu mock** ("Bệnh nhân A", "Bệnh nhân B"…). Không nhập tên, PID, ngày sinh hay chẩn đoán thật vào hệ thống này cho tới khi CNTT duyệt.
+
+## Quy tắc cốt lõi
+
+- Mỗi lượt nằm viện, mỗi ngày, mỗi bữa có **đúng một phiếu**. Ràng buộc này nằm trong PostgreSQL (`meal_order` duy nhất theo `admission_id, service_date, meal`). Đặt lần đầu là tạo phiếu, mọi lần đổi sau đó là sửa chính phiếu đó.
+- Mỗi phiếu có đúng 1 suất bệnh nhân (đã gồm viện phí) và 0 hoặc nhiều suất khách (tính vào viện phí khi ra viện). Trên 10 suất khách trong một bữa thì phải xác nhận lại.
+- Sửa phiếu dùng khóa lạc quan (`version`): nếu người khác vừa sửa, lần lưu bị từ chối và trả về bản mới nhất.
+- Qua giờ chốt thì phiếu bị khóa. Chỉ điều dưỡng hoặc bếp được sửa sau giờ chốt, và phải ghi lý do.
+- Khi ra viện, các phiếu chưa qua giờ chốt tự hủy. Phiếu đã chốt giữ nguyên và vẫn tính vào viện phí.
+- Phòng chưa đặt không có suất mặc định: PVP lên tận phòng hỏi.
+- Mọi thay đổi được ghi vào `order_event`. Bảng này chỉ cho thêm, không cho sửa.
+
+Toàn bộ quy tắc nằm trong `src/server/orders.ts`, có bài kiểm thử ở `tests/orders.test.ts`.
+
+## Cài đặt trên Ubuntu
+
+Yêu cầu: Node.js 22 trở lên, PostgreSQL 16.
+
+```bash
+# 1. PostgreSQL: chỉ nghe trên 127.0.0.1 (mặc định của Ubuntu)
+sudo apt install postgresql
+sudo -u postgres createuser --pwprompt meal        # đặt mật khẩu
+sudo -u postgres createdb -O meal meal_dev
+sudo -u postgres createdb -O meal meal_test
+
+# 2. Mã nguồn
+git clone https://github.com/TuNM17421/vmec-meal-order.git
+cd vmec-meal-order
+cp .env.example .env                                # sửa mật khẩu trong .env
+npm ci
+npx next telemetry disable                          # không gửi thống kê ra ngoài
+
+# 3. Cơ sở dữ liệu và dữ liệu mock
+npm run db:migrate
+npm run db:seed
+
+# 4. Chạy
+npm run dev                                         # mở http://localhost:3000
+```
+
+`npm run db:seed` xóa sạch dữ liệu rồi sinh lại: 3 khoa, 60 phòng, 50 lượt nằm viện, 12 món, 2 tuần thực đơn bắt đầu từ thứ Hai tuần này, 4 tài khoản thử (`bep`, `pvp`, `dieuduong`, `admin`, mật khẩu lấy từ `SEED_STAFF_PASSWORD`). Giờ chốt mock: sáng chốt 20:00 hôm trước, trưa 09:00, tối 14:00.
+
+## Lệnh thường dùng
+
+| Lệnh | Việc |
+| --- | --- |
+| `npm run dev` | Chạy bản phát triển |
+| `npm test` | Chạy bài kiểm thử (dùng `TEST_DATABASE_URL`, sẽ xóa dữ liệu trong đó) |
+| `npm run typecheck` | Kiểm tra kiểu TypeScript |
+| `npm run lint` | ESLint |
+| `npm run db:migrate` | Tạo hoặc áp dụng migration khi sửa `prisma/schema.prisma` |
+| `npm run db:seed` | Sinh lại dữ liệu mock |
+| `npm run db:studio` | Xem dữ liệu trong trình duyệt |
+
+## Mở cho điện thoại thử qua Cloudflare Tunnel
+
+Wifi trong viện cách ly thiết bị, nên điện thoại không vào thẳng được máy này. Khi thử với dữ liệu mock:
+
+```bash
+npm run build && npx next start -H 127.0.0.1 -p 3000
+cloudflared tunnel --url http://localhost:3000      # in ra https://....trycloudflare.com
+```
+
+Địa chỉ quick tunnel đổi mỗi lần chạy và ai có địa chỉ cũng mở được, nên tắt ngay khi thử xong. Bản chính dùng named tunnel với tên miền cố định, chỉ làm sau khi CNTT duyệt.
+
+## Cấu trúc
+
+```
+prisma/schema.prisma         mô hình dữ liệu
+prisma/migrations/           migration, gồm các ràng buộc viết tay (index có điều kiện, CHECK, trigger)
+prisma/seed.ts               dữ liệu mock
+src/server/orders.ts         quy tắc phiếu: đặt, đổi, ra viện, đổi chế độ ăn, phòng chưa đặt, tổng hợp cho bếp, xác thực QR
+src/server/time.ts           giờ Việt Nam và giờ chốt
+src/app/                     giao diện (Next.js App Router)
+tests/                       bài kiểm thử Vitest
+```
+
+Kế hoạch các tuần tiếp theo: màn hình thực đơn và điều dưỡng (tuần 2), trang QR của bệnh nhân (tuần 3), tablet PVP và bảng điều phối (tuần 4), phản hồi, deploy systemd và kiểm thử trọn luồng (tuần 5).

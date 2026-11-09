@@ -1,0 +1,152 @@
+// Dữ liệu MOCK cho giai đoạn 1. Không có dữ liệu bệnh nhân thật.
+// Chạy: npm run db:seed (xóa sạch dữ liệu cũ rồi sinh lại).
+
+import { randomBytes, randomInt } from "node:crypto";
+import { PrismaClient, type Meal } from "@prisma/client";
+import { hashPassword } from "../src/server/password";
+import { toServiceDate, vnToday } from "../src/server/time";
+
+const db = new PrismaClient();
+
+/** 0 -> "A", 25 -> "Z", 26 -> "AA" ... */
+function letterLabel(i: number): string {
+  let s = "";
+  let n = i + 1;
+  while (n > 0) {
+    const r = (n - 1) % 26;
+    s = String.fromCharCode(65 + r) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+}
+
+/** Thứ Hai của tuần chứa ngày `iso`. */
+function mondayOf(iso: string): Date {
+  const d = toServiceDate(iso);
+  const dow = (d.getUTCDay() + 6) % 7;
+  return new Date(d.getTime() - dow * 864e5);
+}
+
+async function main() {
+  await db.$executeRawUnsafe(
+    `TRUNCATE "order_event", "tray_feedback", "order_line", "meal_order", "menu_item", "admission", "room", "department", "dish", "diet_code", "restriction_tag", "meal_cutoff", "staff_user" RESTART IDENTITY CASCADE`,
+  );
+
+  await db.mealCutoff.createMany({
+    data: [
+      // Giờ chốt tạm thời, bếp sẽ xác nhận lại.
+      { meal: "SANG", dayOffset: -1, time: "20:00" },
+      { meal: "TRUA", dayOffset: 0, time: "09:00" },
+      { meal: "TOI", dayOffset: 0, time: "14:00" },
+    ],
+  });
+
+  await db.dietCode.createMany({
+    data: [
+      { code: "BT", name: "Bình thường (mock)" },
+      { code: "GM", name: "Giảm muối (mock)" },
+      { code: "DTD", name: "Ăn kiêng đường (mock)" },
+      { code: "MEM", name: "Ăn mềm (mock)" },
+      { code: "LONG", name: "Ăn lỏng (mock)" },
+    ],
+  });
+
+  await db.restrictionTag.createMany({
+    data: [
+      { code: "KIENG_BO", label: "Kiêng bò" },
+      { code: "KIENG_HAI_SAN", label: "Kiêng hải sản" },
+      { code: "AN_NHAT", label: "Ăn nhạt" },
+      { code: "KHONG_MO", label: "Không mỡ" },
+      { code: "KHONG_CAY", label: "Không cay" },
+      { code: "CHAY", label: "Ăn chay" },
+      { code: "HALAL", label: "Halal" },
+    ],
+  });
+
+  const dishNames: [string, string, number][] = [
+    ["Cháo thịt bằm", "chao", 35000],
+    ["Cháo cá", "chao", 40000],
+    ["Phở bò", "pho", 50000],
+    ["Phở gà", "pho", 45000],
+    ["Bún cá", "bun", 45000],
+    ["Bánh mì trứng", "banhmi", 30000],
+    ["Cơm gà luộc", "com", 55000],
+    ["Cơm cá kho", "com", 55000],
+    ["Cơm thịt rang", "com", 50000],
+    ["Cơm đậu sốt cà chua", "com", 45000],
+    ["Canh rau ngót cơm trắng", "com", 40000],
+    ["Súp bí đỏ", "sup", 35000],
+  ];
+  await db.dish.createMany({ data: dishNames.map(([name, category, guestPrice]) => ({ name, category, guestPrice })) });
+  const dishes = await db.dish.findMany({ orderBy: { id: "asc" } });
+  const byCat = (c: string[]) => dishes.filter((d) => c.includes(d.category));
+
+  // 2 tuần thực đơn, bắt đầu từ thứ Hai tuần này.
+  const start = mondayOf(vnToday());
+  const menu: { serviceDate: Date; meal: Meal; dishId: number }[] = [];
+  for (let day = 0; day < 14; day++) {
+    const serviceDate = new Date(start.getTime() + day * 864e5);
+    const rotate = <T,>(list: T[], k: number) => list.map((_, i) => list[(i + day + k) % list.length]);
+    for (const d of rotate(byCat(["chao", "pho", "bun", "banhmi"]), 0).slice(0, 4)) menu.push({ serviceDate, meal: "SANG", dishId: d.id });
+    for (const d of rotate(byCat(["com", "sup", "chao"]), 1).slice(0, 4)) menu.push({ serviceDate, meal: "TRUA", dishId: d.id });
+    for (const d of rotate(byCat(["com", "sup", "chao"]), 3).slice(0, 4)) menu.push({ serviceDate, meal: "TOI", dishId: d.id });
+  }
+  await db.menuItem.createMany({ data: menu, skipDuplicates: true });
+
+  const departments = await Promise.all(
+    [
+      { name: "Khoa Nội (mock)", floor: 5 },
+      { name: "Khoa Ngoại (mock)", floor: 6 },
+      { name: "Khoa Sản (mock)", floor: 7 },
+    ].map((d) => db.department.create({ data: d })),
+  );
+
+  const rooms = [];
+  for (const dep of departments) {
+    for (let i = 1; i <= 20; i++) {
+      rooms.push(
+        await db.room.create({
+          data: {
+            code: `${dep.floor}${String(i).padStart(2, "0")}`,
+            departmentId: dep.id,
+            qrToken: randomBytes(24).toString("base64url"),
+          },
+        }),
+      );
+    }
+  }
+
+  const diets = ["BT", "BT", "BT", "GM", "DTD", "MEM", "LONG"];
+  for (let i = 0; i < 50; i++) {
+    await db.admission.create({
+      data: {
+        roomId: rooms[i].id,
+        label: `Bệnh nhân ${letterLabel(i)}`,
+        dietCode: diets[i % diets.length],
+        verifyCode: String(randomInt(0, 10000)).padStart(4, "0"),
+      },
+    });
+  }
+
+  const staff: { username: string; displayName: string; role: "KITCHEN" | "PVP" | "NURSE" | "ADMIN" }[] = [
+    { username: "bep", displayName: "Bếp (thử)", role: "KITCHEN" },
+    { username: "pvp", displayName: "PVP (thử)", role: "PVP" },
+    { username: "dieuduong", displayName: "Điều dưỡng (thử)", role: "NURSE" },
+    { username: "admin", displayName: "Admin (thử)", role: "ADMIN" },
+  ];
+  const seedPassword = process.env.SEED_STAFF_PASSWORD ?? "doi-mat-khau-ngay";
+  for (const s of staff) {
+    await db.staffUser.create({ data: { ...s, passwordHash: hashPassword(seedPassword) } });
+  }
+
+  console.log(
+    `Đã sinh mock: ${departments.length} khoa, ${rooms.length} phòng, 50 lượt nằm viện, ${dishes.length} món, ${menu.length} dòng thực đơn từ ${start.toISOString().slice(0, 10)}, ${staff.length} tài khoản.`,
+  );
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(() => db.$disconnect());
