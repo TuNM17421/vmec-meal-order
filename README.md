@@ -42,7 +42,7 @@ npm run db:seed
 npm run dev                                         # mở http://localhost:3000
 ```
 
-`npm run db:seed` xóa sạch dữ liệu rồi sinh lại: 3 khoa, 60 phòng, 50 lượt nằm viện, 12 món, 2 tuần thực đơn bắt đầu từ thứ Hai tuần này, 4 tài khoản thử (`bep`, `pvp`, `dieuduong`, `admin`, mật khẩu lấy từ `SEED_STAFF_PASSWORD`). Giờ chốt mock: sáng chốt 20:00 hôm trước, trưa 09:00, tối 14:00.
+`npm run db:seed` xóa sạch dữ liệu rồi sinh lại: 3 khoa, 60 phòng, 50 lượt nằm viện, 13 món, 2 tuần thực đơn bắt đầu từ thứ Hai tuần này, 4 tài khoản thử (`bep`, `pvp`, `dieuduong`, `admin`, mật khẩu lấy từ `SEED_STAFF_PASSWORD`). Giờ chốt mock: sáng chốt 20:00 hôm trước, trưa 09:00, tối 14:00.
 
 ## Màn hình đã có (tuần 2)
 

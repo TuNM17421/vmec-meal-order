@@ -13,6 +13,7 @@ const CATEGORIES = [
   ["pho", "Phở"],
   ["bun", "Bún, miến"],
   ["banhmi", "Bánh mì"],
+  ["ngucoc", "Ngũ cốc"],
   ["com", "Cơm"],
   ["sup", "Súp"],
   ["khac", "Khác"],

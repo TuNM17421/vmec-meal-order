@@ -63,6 +63,7 @@ async function main() {
     ["Phở gà", "pho", 45000],
     ["Bún cá", "bun", 45000],
     ["Bánh mì trứng", "banhmi", 30000],
+    ["Ngũ cốc", "ngucoc", 25000],
     ["Cơm gà luộc", "com", 55000],
     ["Cơm cá kho", "com", 55000],
     ["Cơm thịt rang", "com", 50000],
@@ -80,7 +81,8 @@ async function main() {
   for (let day = 0; day < 14; day++) {
     const serviceDate = new Date(start.getTime() + day * 864e5);
     const rotate = <T,>(list: T[], k: number) => list.map((_, i) => list[(i + day + k) % list.length]);
-    for (const d of rotate(byCat(["chao", "pho", "bun", "banhmi"]), 0).slice(0, 4)) menu.push({ serviceDate, meal: "SANG", dishId: d.id });
+    // Theo bếp: sáng khoảng 3 món, trưa và tối không quá 4 món, đổi theo ngày.
+    for (const d of rotate(byCat(["chao", "pho", "bun", "banhmi", "ngucoc"]), 0).slice(0, 3)) menu.push({ serviceDate, meal: "SANG", dishId: d.id });
     for (const d of rotate(byCat(["com", "sup", "chao"]), 1).slice(0, 4)) menu.push({ serviceDate, meal: "TRUA", dishId: d.id });
     for (const d of rotate(byCat(["com", "sup", "chao"]), 3).slice(0, 4)) menu.push({ serviceDate, meal: "TOI", dishId: d.id });
   }
