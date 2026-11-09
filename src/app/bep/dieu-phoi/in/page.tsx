@@ -1,0 +1,142 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import type { Meal } from "@prisma/client";
+import { db } from "@/server/db";
+import { kitchenTickets } from "@/server/rounds";
+import { requireStaff } from "@/server/session";
+import { labelDay, vnTime, vnToday } from "@/server/time";
+import { MEALS } from "@/server/menu";
+import { Icon } from "@/app/_components/icons";
+import { DietBadge } from "@/app/_components/diet";
+import { CardSkeleton } from "@/app/_components/states";
+import { PrintButton } from "@/app/dieu-duong/print-button";
+
+export const metadata: Metadata = { title: "In phiếu · Bếp" };
+
+/**
+ * In cho bếp: phiếu tích món (mỗi phòng một ô để cắt dán lên khay) hoặc bảng kê suất khách (tính viện phí).
+ * ?loai=phieu | khach
+ */
+export default function PrintPage({ searchParams }: PageProps<"/bep/dieu-phoi/in">) {
+  return (
+    <Suspense fallback={<div className="p-8"><CardSkeleton rows={3} /></div>}>
+      <Print searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
+const vnd = (n: number) => `${n.toLocaleString("vi-VN")} đ`;
+
+async function Print({ searchParams }: Pick<PageProps<"/bep/dieu-phoi/in">, "searchParams">) {
+  await connection();
+  const staff = await requireStaff("kitchen");
+  const sp = await searchParams;
+  const raw = one(sp.ngay);
+  const date = raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : vnToday();
+  const meal: Meal = (["SANG", "TRUA", "TOI"] as const).find((m) => m === one(sp.bua)) ?? "TRUA";
+  const guestsOnly = one(sp.loai) === "khach";
+  const tickets = await kitchenTickets(db, { date, meal });
+  const label = MEALS.find((m) => m.meal === meal)!.label;
+  const title = `${guestsOnly ? "Bảng kê suất khách" : "Phiếu tích món"} · bữa ${label.toLowerCase()} · ${labelDay(date)}`;
+  const withGuests = tickets.filter((t) => t.guests.length);
+  const total = withGuests.reduce((s, t) => s + t.guestTotal, 0);
+
+  return (
+    <div className="flex flex-col gap-4 p-6 print:p-0">
+      <style>{"@page { size: A4 portrait; margin: 10mm }"}</style>
+      <div className="flex flex-wrap items-center gap-3 print:hidden">
+        <Link href={`/bep/dieu-phoi?ngay=${date}&bua=${meal}`} className="btn btn-ghost btn-sm">
+          <Icon name="left" size={20} />
+          Quay lại
+        </Link>
+        <h1 className="flex-1 text-xl font-semibold">{title}</h1>
+        <div className="w-40">
+          <PrintButton label="In" />
+        </div>
+      </div>
+      <p className="hidden text-sm print:block">
+        {title} · in lúc {vnTime(new Date())} bởi {staff.displayName}
+      </p>
+
+      {guestsOnly ? (
+        <table className="num w-full max-w-[900px] border-collapse bg-surface text-[15px]">
+          <thead>
+            <tr className="text-left text-sm text-muted">
+              <th className="border-b-2 border-line px-3 py-2">Phòng</th>
+              <th className="border-b-2 border-line px-3 py-2">Bệnh nhân</th>
+              <th className="border-b-2 border-line px-3 py-2">Món khách</th>
+              <th className="border-b-2 border-line px-3 py-2 text-right">SL</th>
+              <th className="border-b-2 border-line px-3 py-2 text-right">Đơn giá</th>
+              <th className="border-b-2 border-line px-3 py-2 text-right">Thành tiền</th>
+            </tr>
+          </thead>
+          <tbody>
+            {withGuests.flatMap((t) =>
+              t.guests.map((g, i) => (
+                <tr key={`${t.orderId}-${i}`} className="break-inside-avoid">
+                  <td className="border-b border-line px-3 py-2 font-bold">{i === 0 ? t.roomCode : ""}</td>
+                  <td className="border-b border-line px-3 py-2">{i === 0 ? t.label : ""}</td>
+                  <td className="border-b border-line px-3 py-2">{g.name}</td>
+                  <td className="border-b border-line px-3 py-2 text-right">{g.quantity}</td>
+                  <td className="border-b border-line px-3 py-2 text-right">{vnd(g.price)}</td>
+                  <td className="border-b border-line px-3 py-2 text-right">{vnd(g.total)}</td>
+                </tr>
+              )),
+            )}
+            {!withGuests.length && (
+              <tr>
+                <td colSpan={6} className="py-6 text-center text-muted">
+                  Bữa này không có suất khách
+                </td>
+              </tr>
+            )}
+          </tbody>
+          <tfoot>
+            <tr className="font-bold">
+              <td colSpan={3} className="border-t-2 border-ink px-3 py-2">
+                Cộng {withGuests.length} phòng
+              </td>
+              <td className="border-t-2 border-ink px-3 py-2 text-right">{withGuests.reduce((s, t) => s + t.guests.reduce((n, g) => n + g.quantity, 0), 0)}</td>
+              <td className="border-t-2 border-ink" />
+              <td className="border-t-2 border-ink px-3 py-2 text-right">{vnd(total)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 print:grid-cols-3 print:gap-0">
+          {tickets.map((t) => (
+            <section key={t.orderId} className="flex break-inside-avoid flex-col gap-1.5 rounded-lg border border-line bg-surface p-3 print:rounded-none print:border-dashed print:border-ink">
+              <div className="flex items-baseline justify-between">
+                <b className="num text-2xl">{t.roomCode}</b>
+                <span className="meta">{label} · {date.slice(8, 10)}/{date.slice(5, 7)}</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <DietBadge code={t.dietCode} name={t.dietName} />
+                <span className="meta">{t.label}</span>
+              </div>
+              <span className="flex items-start gap-2 text-base font-semibold">
+                <span aria-hidden className="mt-0.5 size-4 flex-none rounded border-2 border-ink" />
+                {t.patient?.name ?? "Không có suất bệnh nhân"}
+              </span>
+              {t.patient && (t.patient.tags.length > 0 || t.patient.note) && (
+                <span className="text-sm font-semibold text-danger">
+                  {[...t.patient.tags, t.patient.note].filter(Boolean).join(" · ")}
+                </span>
+              )}
+              {t.guests.map((g, i) => (
+                <span key={i} className="flex items-start gap-2 text-sm">
+                  <span aria-hidden className="mt-0.5 size-4 flex-none rounded border-2 border-ink" />
+                  Khách: {g.name} × {g.quantity}
+                </span>
+              ))}
+            </section>
+          ))}
+          {!tickets.length && <p className="meta">Chưa có phiếu nào cho bữa này.</p>}
+        </div>
+      )}
+    </div>
+  );
+}

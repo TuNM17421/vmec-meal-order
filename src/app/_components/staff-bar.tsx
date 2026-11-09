@@ -11,6 +11,9 @@ import { SyncStatus } from "./sync-status";
 const LINKS: { href: string; label: string; area: Area; icon: IconName }[] = [
   { href: "/", label: "Trang chủ", area: "any", icon: "grid" },
   { href: "/dieu-duong", label: "Danh sách phòng", area: "nurse", icon: "bed" },
+  { href: "/pvp", label: "Tổng quan khoa", area: "pvp", icon: "grid" },
+  { href: "/pvp/di-buong", label: "Đi buồng", area: "pvp", icon: "bed" },
+  { href: "/bep/dieu-phoi", label: "Bảng điều phối", area: "kitchen", icon: "clock" },
   { href: "/bep/thuc-don", label: "Thực đơn tuần", area: "kitchen", icon: "list" },
   { href: "/bep/thuc-don/dang", label: "Đăng thực đơn từ Excel", area: "kitchen", icon: "upload" },
   { href: "/bep/mon", label: "Danh mục món", area: "kitchen", icon: "file" },
@@ -36,7 +39,7 @@ export async function StaffBar({ area = "any", title, meta }: { area?: Area; tit
   await connection();
   const staff = await requireStaff(area);
   const links = LINKS.filter((l) => canAccess(staff.role, l.area));
-  const unit = title ?? (staff.role === "KITCHEN" ? "Bếp trung tâm" : "Suất ăn nội trú");
+  const unit = title ?? (staff.role === "KITCHEN" ? "Bếp trung tâm" : staff.role === "PVP" ? "Phục vụ phòng" : "Suất ăn nội trú");
   return (
     <header className="flex h-16 flex-none items-center justify-between gap-4 border-b border-line bg-surface px-5">
       <Link href="/" className="flex min-w-0 items-center gap-3.5 text-ink no-underline">

@@ -71,6 +71,17 @@ Quy tắc thực đơn: bữa đã qua giờ chốt thì khóa; bỏ món đang 
 
 Màn hình điều dưỡng chỉ nhận nhãn dạng "Bệnh nhân A" (chữ in hoa A–Z, tối đa 3 chữ). Máy chủ từ chối mọi nhãn khác để không ai lỡ nhập tên thật.
 
+### Máy tính bảng PVP và bảng điều phối của bếp (tuần 4)
+
+Phục vụ phòng (tài khoản `pvp`):
+
+- `/pvp`: tổng quan khoa, mỗi phòng một ô theo bữa (đã đặt, chưa đặt, cần chọn lại), tự làm mới;
+- `/pvp/di-buong`: đi từng phòng, chọn món cho 3 bữa, lưu ý kiêng, suất khách, "sao chép đơn hôm nay", lưu xong tự sang phòng kế tiếp. Bữa đã chốt bị từ chối riêng, các bữa khác vẫn lưu;
+- phiếu bị bếp rút món hoặc đổi chế độ ăn hiện cảnh báo để chọn lại;
+- mất Wi-Fi thì phiếu được giữ trên máy (localStorage) và tự gửi khi có mạng lại; nếu người khác vừa sửa cùng phiếu thì báo để tải lại.
+
+Bếp (tài khoản `bep`), `/bep/dieu-phoi`: đếm ngược giờ chốt, tổng suất theo món và theo chế độ ăn, lưu ý kiêng của từng phòng, phòng chưa đặt, các phiếu đổi sau giờ chốt (kèm lý do). Nút in phiếu tích món dán khay (`?loai=phieu`) và bảng kê suất khách để tính viện phí (`?loai=khach`).
+
 ## Lệnh thường dùng
 
 | Lệnh | Việc |
@@ -107,9 +118,10 @@ src/server/admissions.ts     nhập viện, cấp lại mã, danh sách phòng
 src/server/auth.ts           đăng nhập, phiên, quyền theo vai trò
 src/server/session.ts        cookie phiên và requireStaff() cho trang và server action
 src/proxy.ts                 chưa đăng nhập thì chuyển sang /dang-nhap
+src/server/rounds.ts         đi buồng của PVP, bảng điều phối và phiếu in của bếp
 src/server/time.ts           giờ Việt Nam và giờ chốt
 src/app/                     giao diện (Next.js App Router)
 tests/                       bài kiểm thử Vitest
 ```
 
-Kế hoạch các tuần tiếp theo: màn hình thực đơn và điều dưỡng (tuần 2), trang QR của bệnh nhân (tuần 3, đã xong), tablet PVP và bảng điều phối (tuần 4), phản hồi, deploy systemd và kiểm thử trọn luồng (tuần 5).
+Kế hoạch các tuần tiếp theo: màn hình thực đơn và điều dưỡng (tuần 2), trang QR của bệnh nhân (tuần 3, đã xong), tablet PVP và bảng điều phối (tuần 4, đã xong), phản hồi, deploy systemd và kiểm thử trọn luồng (tuần 5).

@@ -69,6 +69,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
   const next = await nextOpenMeal(db);
   const nurse = canAccess(staff.role, "nurse");
   const kitchen = canAccess(staff.role, "kitchen");
+  const pvp = staff.role === "PVP";
 
   return (
     <>
@@ -83,12 +84,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
       </div>
       {nurse && <NurseHome khoa={typeof khoa === "string" ? khoa : undefined} />}
       {kitchen && <KitchenHome />}
-      {!nurse && !kitchen && (
-        <div className="card p-6">
-          <b className="text-lg">Màn phục vụ phòng làm ở tuần 3</b>
-          <p className="meta mt-1">Tài khoản này chưa có màn nào để vào trong giai đoạn thử.</p>
-        </div>
-      )}
+      {pvp && <PvpHome khoa={typeof khoa === "string" ? khoa : undefined} />}
     </>
   );
 }
@@ -182,9 +178,42 @@ async function KitchenHome() {
         </div>
       )}
       <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
+        <Tile href="/bep/dieu-phoi" icon="clock" title="Bảng điều phối" sub="Tổng suất, kiêng khem, in phiếu" />
         <Tile href="/bep/thuc-don" icon="list" title="Thực đơn tuần" sub="Sửa tay từng bữa" />
         <Tile href="/bep/thuc-don/dang" icon="upload" title="Đăng thực đơn" sub="Từ file Excel, kèm ảnh món" />
         <Tile href="/bep/mon" icon="file" title="Danh mục món" sub="Tên, giá suất khách, ảnh" />
+      </div>
+    </section>
+  );
+}
+
+async function PvpHome({ khoa }: { khoa?: string }) {
+  const departments = await db.department.findMany({ orderBy: { floor: "asc" } });
+  const dept = departments.find((d) => String(d.id) === khoa) ?? departments[0];
+  if (!dept) return null;
+  const d = await wardDashboard(db, { departmentId: dept.id });
+  const q = `?khoa=${dept.id}`;
+  return (
+    <section className="flex flex-col gap-5" aria-label="Phục vụ phòng">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="mr-2 text-xl font-semibold">
+          {dept.name.replace(" (mock)", "")} · Tầng {dept.floor}
+        </h2>
+        {departments.length > 1 &&
+          departments.map((x) => (
+            <Link key={x.id} href={`/?khoa=${x.id}`} className={`chip min-h-10 no-underline ${x.id === dept.id ? "on" : ""}`}>
+              {x.name.replace("Khoa ", "").replace(" (mock)", "")}
+            </Link>
+          ))}
+      </div>
+      <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3">
+        <Kpi label={d.next ? `Phòng chưa đặt ${d.next.label.toLowerCase()}` : "Phòng chưa đặt"} value={d.notOrdered} tone={d.notOrdered ? "pri" : undefined} href={`/pvp/di-buong${q}`} />
+        <Kpi label="Phiếu cần chọn lại" value={d.needsReview} tone={d.needsReview ? "warn" : undefined} href={`/pvp/di-buong${q}`} />
+        <Kpi label="Phòng trống" value={d.empty} href={`/pvp${q}`} />
+      </div>
+      <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3">
+        <Tile href={`/pvp/di-buong${q}`} icon="bed" title="Đi buồng" sub="Hỏi phòng chưa đặt, phiếu cần chọn lại" />
+        <Tile href={`/pvp${q}`} icon="grid" title="Tổng quan khoa" sub="Món từng phòng theo bữa" />
       </div>
     </section>
   );

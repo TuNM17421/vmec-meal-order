@@ -30,6 +30,17 @@ const db = new PrismaClient();
   if (khoa) await db.admission.update({ where: { id: khoa.id }, data: { failedAttempts: 5, lockedUntil: new Date(Date.now() + 10 * 60_000) } });
   if (sap) await db.admission.update({ where: { id: sap.id }, data: { plannedDischargeAt: new Date(Date.now() + 2 * 3600_000) } });
   if (roi) await db.admission.update({ where: { id: roi.id }, data: { dischargedAt: new Date(Date.now() - 30 * 60_000) } });
+  // Một phiếu điều dưỡng sửa sau giờ chốt (bếp thấy ở mục "Đổi sau giờ chốt" của bảng điều phối), nếu trưa nay đã chốt.
+  const first = adms[0];
+  const lunch = first && (await db.mealOrder.findFirst({ where: { admissionId: first.id, serviceDate: new Date(`${today}T00:00:00Z`), meal: "TRUA" }, include: { lines: true } }));
+  const p = lunch?.lines.find((l) => l.kind === "PATIENT");
+  if (lunch && p) {
+    await saveOrder(db, {
+      admissionId: first.id, serviceDate: today, meal: "TRUA", expectedVersion: lunch.version,
+      patient: { dishId: p.dishId }, guests: [{ dishId: p.dishId, quantity: 3 }],
+      override: { reason: "Người nhà đến thêm" }, actor: { channel: "NURSE" },
+    }).catch(() => undefined); // trưa chưa chốt thì bỏ qua
+  }
   console.log("Đã sinh phiếu mock cho", adms.length, "bệnh nhân");
   await db.$disconnect();
 })();
