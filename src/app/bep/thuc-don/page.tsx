@@ -1,161 +1,208 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { db } from "@/server/db";
-import { getWeekMenu } from "@/server/menu";
+import { getWeekMenu, type WeekMenu } from "@/server/menu";
 import { requireStaff } from "@/server/session";
-import { addDays, labelDay, mondayOf, shortDay, vnToday } from "@/server/time";
-import { StaffBar } from "@/app/_components/staff-bar";
-import { ActionForm, SubmitButton } from "@/app/_components/action-form";
-import { field, linkBtn } from "@/app/_components/ui";
+import { addDays, mondayOf, shortDay, vnToday } from "@/server/time";
+import { StaffBar, StaffBarSkeleton } from "@/app/_components/staff-bar";
+import { ActionForm, NoticeArea, SubmitButton } from "@/app/_components/action-form";
+import { Icon } from "@/app/_components/icons";
+import { CardSkeleton } from "@/app/_components/states";
+import { CATEGORY_LABEL } from "../categories";
 import { addMenuItemAction, copyPreviousWeekAction, removeMenuItemAction } from "../actions";
-import { ImportPanel } from "./import-panel";
 
-export const metadata: Metadata = { title: "Thực đơn tuần · Đặt suất ăn" };
+export const metadata: Metadata = { title: "Thực đơn tuần · Bếp" };
 
+/** BEP03: sửa tay thực đơn tuần. Hàng là ngày, cột là bữa; bữa đã chốt không sửa được. */
 export default function MenuPage({ searchParams }: PageProps<"/bep/thuc-don">) {
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
-      <Suspense fallback={<div className="h-9" />}>
+    <>
+      <Suspense fallback={<StaffBarSkeleton />}>
         <StaffBar area="kitchen" />
       </Suspense>
-      <Suspense fallback={<p className="mt-6 text-muted">Đang tải thực đơn…</p>}>
-        <Week searchParams={searchParams} />
-      </Suspense>
-    </main>
+      <NoticeArea>
+        <Suspense fallback={<div className="p-8"><CardSkeleton rows={3} /></div>}>
+          <Week searchParams={searchParams} />
+        </Suspense>
+      </NoticeArea>
+    </>
   );
 }
 
+const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
 async function Week({ searchParams }: { searchParams: PageProps<"/bep/thuc-don">["searchParams"] }) {
+  await connection();
   await requireStaff("kitchen");
   const { tuan } = await searchParams;
   const raw = typeof tuan === "string" && /^\d{4}-\d{2}-\d{2}$/.test(tuan) ? tuan : vnToday();
   const monday = mondayOf(raw);
-  const today = vnToday();
-  const thisMonday = mondayOf(today);
+  const thisMonday = mondayOf(vnToday());
   const [menu, dishes] = await Promise.all([
     getWeekMenu(db, { monday }),
     db.dish.findMany({ orderBy: [{ category: "asc" }, { name: "asc" }] }),
   ]);
+  const when = monday === thisMonday ? "Tuần này" : monday > thisMonday ? "Tuần tới" : "Tuần đã qua";
 
   return (
-    <>
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">
-            Thực đơn {monday.slice(8, 10)}/{monday.slice(5, 7)} đến {addDays(monday, 6).slice(8, 10)}/{addDays(monday, 6).slice(5, 7)}
-          </h1>
-          <p className="text-[15px] text-muted">
-            {monday === thisMonday ? "Tuần này" : monday > thisMonday ? "Tuần tới" : "Tuần đã qua"} · thường lệ sáng 3, trưa 4,
-            tối 4 món
-          </p>
+    <div className="flex flex-1 flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-8 py-4">
+        <div className="flex flex-col gap-0.5">
+          <h1 className="text-[26px] font-semibold">Thực đơn tuần</h1>
+          <span className="meta">{when} · thường lệ sáng 3, trưa 4, tối 4 món · sửa xong lưu ngay</span>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href={`/bep/thuc-don?tuan=${addDays(monday, -7)}`} className={linkBtn}>
-            ← Tuần trước
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link href={`/bep/thuc-don?tuan=${addDays(monday, -7)}`} aria-label="Tuần trước" className="btn btn-ghost min-h-12 w-12 px-0">
+            <Icon name="left" />
+          </Link>
+          <span className="num min-w-[140px] text-center text-[17px] font-semibold">
+            {dm(monday)} đến {dm(addDays(monday, 6))}
+          </span>
+          <Link href={`/bep/thuc-don?tuan=${addDays(monday, 7)}`} aria-label="Tuần sau" className="btn btn-ghost min-h-12 w-12 px-0">
+            <Icon name="right" />
           </Link>
           {monday !== thisMonday && (
-            <Link href="/bep/thuc-don" className={linkBtn}>
+            <Link href="/bep/thuc-don" className="btn btn-ghost btn-sm min-h-12 no-underline">
               Tuần này
             </Link>
           )}
-          <Link href={`/bep/thuc-don?tuan=${addDays(monday, 7)}`} className={linkBtn}>
-            Tuần sau →
+          <ActionForm action={copyPreviousWeekAction} notice="page">
+            <input type="hidden" name="monday" value={monday} />
+            <SubmitButton variant="secondary" pendingText="Đang chép…" className="btn-sm min-h-12">
+              Chép tuần trước
+            </SubmitButton>
+          </ActionForm>
+          <Link href={`/bep/thuc-don/dang?tuan=${monday}`} className="btn btn-pri btn-sm min-h-12 no-underline">
+            <Icon name="upload" size={20} />
+            Đăng từ Excel
           </Link>
         </div>
       </div>
-
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_300px]">
-        <ImportPanel templateHref={`/bep/thuc-don/mau?tuan=${monday}`} />
-        <section className="self-start rounded-xl border border-line bg-surface p-5">
-          <h2 className="text-lg font-semibold">Chép tuần trước</h2>
-          <p className="mt-1 text-sm text-muted">
-            Thêm món của tuần {labelDay(addDays(monday, -7)).replace("Thứ Hai ", "")} vào đúng thứ và bữa. Không xóa món
-            đang có, bỏ qua bữa đã chốt.
-          </p>
-          <ActionForm action={copyPreviousWeekAction} className="mt-3 flex flex-wrap items-center gap-2">
-            <input type="hidden" name="monday" value={monday} />
-            <SubmitButton variant="secondary" pendingText="Đang chép…">
-              Chép thực đơn tuần trước
-            </SubmitButton>
-          </ActionForm>
-        </section>
+      <div className="overflow-x-auto px-[26px] pt-3 pb-5">
+        <Grid menu={menu} dishes={dishes} />
+        <p className="meta px-2 pt-1.5">Bữa đã chốt không sửa được · bỏ món đã có người chọn thì phiếu đó được đánh dấu để chọn lại</p>
       </div>
+    </div>
+  );
+}
 
-      <div className="mt-6 flex flex-col gap-3">
+type Dish = { id: number; name: string; category: string };
+
+function Grid({ menu, dishes }: { menu: WeekMenu; dishes: Dish[] }) {
+  return (
+    <table className="w-full min-w-[960px] border-separate border-spacing-1.5">
+      <thead>
+        <tr>
+          <th className="w-24" />
+          {menu.days[0].meals.map((m) => (
+            <th key={m.meal} scope="col" className="px-2 text-left text-[13px] font-semibold text-muted">
+              {m.label}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
         {menu.days.map((day) => (
-          <section key={day.date} className="grid gap-4 rounded-xl border border-line bg-surface p-4 md:grid-cols-[110px_1fr_1fr_1fr]">
-            <h2 className="font-semibold">
+          <tr key={day.date}>
+            <th scope="row" className="num w-24 px-1.5 py-2.5 text-left align-top text-[15px] font-bold">
               {shortDay(day.date)}
-              {day.date === today && <span className="block text-sm font-normal text-primary">Hôm nay</span>}
-            </h2>
-            {day.meals.map((m) => {
-              const onMenu = new Set(m.dishes.map((d) => d.dishId));
-              const addable = dishes.filter((d) => !onMenu.has(d.id));
-              const over = m.dishes.length > m.usualMax;
+            </th>
+            {day.meals.map((slot) => {
+              const over = slot.dishes.length > slot.usualMax;
               return (
-                <div key={m.meal} className={`rounded-lg p-2 ${m.locked ? "bg-soft" : over ? "bg-warn-soft" : ""}`}>
-                  <p className="flex items-center gap-2 text-sm font-semibold text-muted">
-                    {m.label}
-                    {m.locked && <span className="rounded bg-surface px-1.5 text-xs">Đã chốt</span>}
-                    {over && !m.locked && <span className="text-xs text-warn">{m.dishes.length}/{m.usualMax} món</span>}
-                  </p>
-                  {m.dishes.length === 0 && <p className="mt-1 text-sm text-warn">Chưa có món</p>}
-                  <ul className="mt-1 flex flex-col">
-                    {m.dishes.map((d) => (
-                      <li key={d.dishId}>
-                        <ActionForm action={removeMenuItemAction} className="flex flex-wrap items-center gap-2 text-[15px]">
-                          <span className="flex-1 py-1">
-                            {d.name}
-                            {d.orders > 0 && <span className="ml-1 text-sm text-muted">· {d.orders} phiếu</span>}
-                          </span>
-                          {!m.locked && (
-                            <>
-                              <input type="hidden" name="serviceDate" value={day.date} />
-                              <input type="hidden" name="meal" value={m.meal} />
-                              <input type="hidden" name="dishId" value={d.dishId} />
-                              <button
-                                type="submit"
-                                aria-label={`Bỏ ${d.name}`}
-                                className="min-h-9 rounded px-2 text-sm text-muted hover:bg-soft hover:text-ink"
-                              >
-                                Bỏ
-                              </button>
-                            </>
-                          )}
+                <td
+                  key={slot.meal}
+                  className={`rounded-xl border border-line p-2 align-top ${slot.locked ? "bg-soft text-muted" : "bg-surface"} ${
+                    over && !slot.locked ? "shadow-[inset_0_0_0_2px_var(--color-d-dtd)]" : ""
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center">
+                    {slot.dishes.map((d) =>
+                      slot.locked ? (
+                        <span key={d.dishId} className="mr-1 mb-1 inline-flex h-[30px] items-center rounded-lg bg-ground px-2.5 text-[13px] font-medium">
+                          {d.name}
+                        </span>
+                      ) : (
+                        <ActionForm
+                          key={d.dishId}
+                          action={removeMenuItemAction}
+                          notice="page"
+                          confirm={
+                            d.orders
+                              ? {
+                                  title: `Bỏ ${d.name} khỏi bữa ${slot.label.toLowerCase()} ${dm(day.date)}?`,
+                                  body: <span className="text-[17px]">{d.orders} phiếu đã chọn món này sẽ được đánh dấu để PVP hỏi lại.</span>,
+                                  confirmLabel: "Bỏ món",
+                                }
+                              : undefined
+                          }
+                          className="mr-1 mb-1 inline-flex h-[30px] items-center gap-1 rounded-lg bg-ground pr-1 pl-2.5 text-[13px] font-medium"
+                        >
+                          <input type="hidden" name="serviceDate" value={day.date} />
+                          <input type="hidden" name="meal" value={slot.meal} />
+                          <input type="hidden" name="dishId" value={d.dishId} />
+                          {d.name}
+                          {d.orders > 0 && <span className="num text-muted">· {d.orders}</span>}
+                          <button type="submit" aria-label={`Bỏ ${d.name}`} className="flex size-6 items-center justify-center rounded-md text-base text-muted hover:bg-line">
+                            ×
+                          </button>
                         </ActionForm>
-                      </li>
-                    ))}
-                  </ul>
-                  {!m.locked && addable.length > 0 && (
-                    <ActionForm action={addMenuItemAction} className="mt-2 flex flex-wrap gap-2">
-                      <input type="hidden" name="serviceDate" value={day.date} />
-                      <input type="hidden" name="meal" value={m.meal} />
-                      <select
-                        name="dishId"
-                        required
-                        defaultValue=""
-                        aria-label={`Thêm món bữa ${m.label.toLowerCase()} ${day.label}`}
-                        className={`${field} min-w-0 flex-1`}
-                      >
-                        <option value="" disabled>
-                          Thêm món…
-                        </option>
-                        {addable.map((d) => (
-                          <option key={d.id} value={d.id}>
-                            {d.name}
-                          </option>
-                        ))}
-                      </select>
-                      <SubmitButton variant="secondary">Thêm</SubmitButton>
-                    </ActionForm>
+                      ),
+                    )}
+                    {!slot.locked && <AddDish date={day.date} meal={slot.meal} dishes={dishes.filter((x) => !slot.dishes.some((d) => d.dishId === x.id))} />}
+                  </div>
+                  {slot.locked && (
+                    <span className="mt-1 inline-flex items-center gap-1 text-[13px]">
+                      <Icon name="lock" size={14} />
+                      Đã chốt
+                    </span>
                   )}
-                </div>
+                  {over && (
+                    <span className="pill pill-warn num mt-1 h-6 text-xs">
+                      {slot.dishes.length}/{slot.usualMax} món · nhiều hơn thường lệ
+                    </span>
+                  )}
+                  {!slot.dishes.length && !slot.locked && <span className="meta block pt-1">Chưa có món</span>}
+                </td>
               );
             })}
-          </section>
+          </tr>
         ))}
-      </div>
-    </>
+      </tbody>
+    </table>
+  );
+}
+
+
+function AddDish({ date, meal, dishes }: { date: string; meal: string; dishes: Dish[] }) {
+  if (!dishes.length) return null;
+  return (
+    <details className="relative mr-1 mb-1">
+      <summary className="inline-flex h-[30px] cursor-pointer list-none items-center rounded-lg border-[1.5px] border-dashed border-primary bg-surface px-2.5 text-[13px] font-semibold text-primary-hover [&::-webkit-details-marker]:hidden">
+        + Thêm món
+      </summary>
+      <ActionForm
+        action={addMenuItemAction}
+        notice="page"
+        className="card absolute top-9 left-0 z-20 flex max-h-80 w-64 flex-col overflow-y-auto p-1.5 shadow-[0_12px_32px_rgba(28,42,56,.18)]"
+      >
+        <input type="hidden" name="serviceDate" value={date} />
+        <input type="hidden" name="meal" value={meal} />
+        {dishes.map((d) => (
+          <button
+            key={d.id}
+            type="submit"
+            name="dishId"
+            value={d.id}
+            className="flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-left text-[15px] hover:bg-soft"
+          >
+            {d.name}
+            <span className="meta text-xs">{CATEGORY_LABEL[d.category] ?? d.category}</span>
+          </button>
+        ))}
+      </ActionForm>
+    </details>
   );
 }

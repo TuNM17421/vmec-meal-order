@@ -38,7 +38,7 @@ async function main() {
     data: [
       { code: "BT", name: "Bình thường (mock)" },
       { code: "GM", name: "Giảm muối (mock)" },
-      { code: "DTD", name: "Ăn kiêng đường (mock)" },
+      { code: "DTD", name: "Kiêng đường (mock)" },
       { code: "MEM", name: "Ăn mềm (mock)" },
       { code: "LONG", name: "Ăn lỏng (mock)" },
     ],
@@ -71,7 +71,20 @@ async function main() {
     ["Canh rau ngót cơm trắng", "com", 40000],
     ["Súp bí đỏ", "sup", 35000],
   ];
-  await db.dish.createMany({ data: dishNames.map(([name, category, guestPrice]) => ({ name, category, guestPrice })) });
+  // Chế độ ăn hợp với từng món (mock, để thử cảnh báo "Không hợp Ăn mềm").
+  const ALL = ["BT", "GM", "DTD", "MEM", "LONG"];
+  const dietsFor: Record<string, string[]> = {
+    chao: ALL,
+    sup: ALL,
+    pho: ["BT", "GM", "DTD", "MEM"],
+    bun: ["BT", "GM", "DTD"],
+    banhmi: ["BT", "DTD"],
+    ngucoc: ["BT", "GM", "MEM"],
+    com: ["BT", "GM", "DTD"],
+  };
+  await db.dish.createMany({
+    data: dishNames.map(([name, category, guestPrice]) => ({ name, category, guestPrice, diets: dietsFor[category] ?? [] })),
+  });
   const dishes = await db.dish.findMany({ orderBy: { id: "asc" } });
   const byCat = (c: string[]) => dishes.filter((d) => c.includes(d.category));
 
@@ -125,10 +138,10 @@ async function main() {
   }
 
   const staff: { username: string; displayName: string; role: "KITCHEN" | "PVP" | "NURSE" | "ADMIN" }[] = [
-    { username: "bep", displayName: "Bếp (thử)", role: "KITCHEN" },
-    { username: "pvp", displayName: "PVP (thử)", role: "PVP" },
-    { username: "dieuduong", displayName: "Điều dưỡng (thử)", role: "NURSE" },
-    { username: "admin", displayName: "Admin (thử)", role: "ADMIN" },
+    { username: "bep", displayName: "BT 01", role: "KITCHEN" },
+    { username: "pvp", displayName: "PVP 03", role: "PVP" },
+    { username: "dieuduong", displayName: "ĐD 07", role: "NURSE" },
+    { username: "admin", displayName: "QT 01", role: "ADMIN" },
   ];
   const seedPassword = process.env.SEED_STAFF_PASSWORD ?? "doi-mat-khau-ngay";
   for (const s of staff) {

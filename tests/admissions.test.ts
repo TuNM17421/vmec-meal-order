@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { admitPatient, resetVerifyCode, setRestrictions, transferRoom, wardRooms } from "@/server/admissions";
+import { admitPatient, resetVerifyCode, setPlannedDischarge, setRestrictions, transferRoom, unlockVerifyCode, wardRooms } from "@/server/admissions";
 import { cancelUpcomingOrders, changeDiet, dischargeAdmission, saveOrder, upcomingOrders, verifyRoomAccess } from "@/server/orders";
 import { BEFORE_ALL_CUTOFFS, DAY, NEXT_DAY, db, expectCode, seedFixture } from "./helpers";
 
@@ -107,5 +107,33 @@ describe("hủy giúp người bệnh theo từng bữa", () => {
     const r = await cancelUpcomingOrders(db, { admissionId: fx.admissions.a.id, orderIds: [ids[0], ids[2]], reason: "Ra viện tối nay", now, actor: { channel: "NURSE" } });
     expect(r).toEqual({ cancelled: [ids[2]], kept: [ids[0]] });
     expect((await upcomingOrders(db, { admissionId: fx.admissions.a.id, now })).map((o) => o.orderId)).toEqual([ids[0], ids[1]]);
+  });
+});
+
+describe("mã đặt món và giờ ra viện dự kiến", () => {
+  it("mở khóa giữ nguyên mã; cấp mã mới ghi lại giờ cấp", async () => {
+    const a = fx.admissions.a;
+    await db.admission.update({ where: { id: a.id }, data: { failedAttempts: 5, lockedUntil: new Date(Date.now() + 600_000) } });
+    await unlockVerifyCode(db, { admissionId: a.id });
+    const after = await db.admission.findUniqueOrThrow({ where: { id: a.id } });
+    expect([after.verifyCode, after.failedAttempts, after.lockedUntil]).toEqual([a.verifyCode, 0, null]);
+    const before = after.codeIssuedAt;
+    await new Promise((r) => setTimeout(r, 5));
+    await resetVerifyCode(db, { admissionId: a.id });
+    expect((await db.admission.findUniqueOrThrow({ where: { id: a.id } })).codeIssuedAt.getTime()).toBeGreaterThan(before.getTime());
+  });
+
+  it("ghi giờ ra viện dự kiến không đóng phòng và không hủy phiếu", async () => {
+    const a = fx.admissions.a;
+    await saveOrder(db, {
+      admissionId: a.id, serviceDate: NEXT_DAY, meal: "TRUA", expectedVersion: null,
+      patient: { dishId: fx.dishes.com.id }, actor: { channel: "QR" }, now: BEFORE_ALL_CUTOFFS,
+    });
+    const at = new Date("2026-12-01T08:00:00Z");
+    await setPlannedDischarge(db, { admissionId: a.id, at });
+    const rooms = await wardRooms(db, { now: BEFORE_ALL_CUTOFFS });
+    const r = rooms.find((x) => x.roomId === fx.rooms.room501.id)!;
+    expect(r.admission?.plannedDischargeAt).toEqual(at);
+    expect(r.admission?.upcomingOrders).toBe(1);
   });
 });

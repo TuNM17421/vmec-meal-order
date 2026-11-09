@@ -11,7 +11,7 @@ import {
 } from "@prisma/client";
 import { z } from "zod";
 import { OrderError } from "./errors";
-import { formatServiceDate, isPastCutoff, toServiceDate, vnToday } from "./time";
+import { cutoffInstant, formatServiceDate, isPastCutoff, toServiceDate, vnToday } from "./time";
 
 /** Trên số suất khách này trong một bữa thì phải xác nhận lại để tránh bấm nhầm. */
 export const GUEST_CONFIRM_THRESHOLD = 10;
@@ -308,7 +308,11 @@ export type UpcomingOrder = {
   meal: Meal;
   patientDish: string;
   patientDishId: number;
+  /** Chế độ ăn hợp với món suất bệnh nhân (rỗng = món chưa khai báo). */
+  patientDishDiets: string[];
   guests: number;
+  /** Giờ chốt của bữa (null nếu chưa cấu hình). */
+  cutoffAt: Date | null;
   /** Đã qua giờ chốt: không hủy được, vẫn tính tiền. */
   locked: boolean;
   needsReview: boolean;
@@ -335,6 +339,8 @@ export async function upcomingOrders(db: Db, params: { admissionId: number; now?
       meal: o.meal,
       patientDish: patient?.dish.name ?? "",
       patientDishId: patient?.dishId ?? 0,
+      patientDishDiets: patient?.dish.diets ?? [],
+      cutoffAt: rule ? cutoffInstant(o.serviceDate, rule) : null,
       guests: o.lines.filter((l) => l.kind === "GUEST").reduce((s, l) => s + l.quantity, 0),
       locked: rule ? isPastCutoff(o.serviceDate, rule, now) : true,
       needsReview: o.needsReview,

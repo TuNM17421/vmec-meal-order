@@ -8,14 +8,18 @@ export type ActionState = {
   message: string;
   /** Lỗi theo dòng khi nhập file Excel. */
   rows?: { row: number; message: string }[];
+  /** Thành công thì chuyển sang trang này (ví dụ quay về chi tiết phòng). */
+  href?: string;
 } | null;
 
+export type ActionOutcome = string | { message: string; href?: string };
+
 /** Chạy một thao tác, đổi lỗi nghiệp vụ thành thông báo tiếng Việt, rồi làm mới trang. */
-export async function runAction(fn: () => Promise<string>): Promise<ActionState> {
+export async function runAction(fn: () => Promise<ActionOutcome>): Promise<ActionState> {
   try {
-    const message = await fn();
+    const out = await fn();
     refresh();
-    return { ok: true, message };
+    return typeof out === "string" ? { ok: true, message: out } : { ok: true, ...out };
   } catch (e) {
     if (e instanceof OrderError) {
       const rows = (e.details as { errors?: { row: number; message: string }[] } | undefined)?.errors;

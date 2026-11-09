@@ -9,8 +9,11 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from "react";
+import { useRouter } from "next/navigation";
 import type { ActionState } from "@/server/action-result";
+import { Icon } from "./icons";
 
 type Action = (state: ActionState, formData: FormData) => Promise<ActionState>;
 
@@ -18,28 +21,89 @@ const PendingContext = createContext(false);
 const NoticeContext = createContext<((s: NonNullable<ActionState>) => void) | null>(null);
 
 /**
- * Vùng thông báo chung của trang, cho các thao tác làm form biến mất sau khi xong
- * (ví dụ ra viện: dòng phòng đổi sang "Trống", form ra viện không còn để hiện kết quả).
+ * Thông báo nhanh ở đáy màn (ST01), cho các thao tác làm form biến mất sau khi xong
+ * (ví dụ ra viện: dòng phòng đổi sang "Trống", form không còn để hiện kết quả).
+ * Thành công tự ẩn sau 4 giây; lỗi giữ tới khi bấm Đóng.
  */
 export function NoticeArea({ children }: { children: ReactNode }) {
   const [notice, setNotice] = useState<NonNullable<ActionState> | null>(null);
+  useEffect(() => {
+    if (!notice?.ok) return;
+    const t = setTimeout(() => setNotice(null), 4000);
+    return () => clearTimeout(t);
+  }, [notice]);
   return (
     <NoticeContext value={setNotice}>
       {children}
       {notice && (
         <div
           role={notice.ok ? "status" : "alert"}
-          className={`fixed inset-x-4 bottom-4 z-10 mx-auto flex max-w-xl items-start gap-3 rounded-xl border p-4 text-[15px] shadow-lg ${
-            notice.ok ? "border-ok/40 bg-ok-soft text-ink" : "border-danger/40 bg-danger-soft text-danger"
+          className={`fixed inset-x-4 bottom-5 z-30 mx-auto flex min-h-14 max-w-xl items-center gap-3 rounded-[14px] px-4 py-3 text-[15px] text-white shadow-[0_8px_20px_rgba(28,42,56,.25)] ${
+            notice.ok ? "bg-ink" : "bg-[#7A1A14]"
           }`}
         >
+          <span className={notice.ok ? "text-[#81C995]" : ""}>
+            <Icon name={notice.ok ? "check" : "warn"} />
+          </span>
           <p className="flex-1">{notice.message}</p>
-          <button type="button" onClick={() => setNotice(null)} className="font-medium underline-offset-4 hover:underline">
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            className={`min-h-11 font-bold ${notice.ok ? "text-[#8AB4F8]" : "text-white"}`}
+          >
             Đóng
           </button>
         </div>
       )}
     </NoticeContext>
+  );
+}
+
+export type Confirm = {
+  title: string;
+  body?: ReactNode;
+  confirmLabel: string;
+  cancelLabel?: string;
+  danger?: boolean;
+};
+
+/** Hộp hỏi lại trước thao tác không hoàn tác được (ST01). */
+function ConfirmDialog({
+  confirm,
+  dialogRef,
+  onConfirm,
+}: {
+  confirm: Confirm;
+  dialogRef: RefObject<HTMLDialogElement | null>;
+  onConfirm: () => void;
+}) {
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-label={confirm.title}
+      className="m-auto w-[460px] max-w-[calc(100vw-32px)] rounded-[18px] bg-surface p-6 text-ink shadow-[0_12px_32px_rgba(28,42,56,.25)] backdrop:bg-[rgba(28,42,56,.45)]"
+    >
+      <div className="flex flex-col gap-3.5">
+        <h2 className="text-xl font-semibold">{confirm.title}</h2>
+        {confirm.body}
+        <span className="meta">Không hoàn tác được. Bếp nhận ngay.</span>
+        <div className="flex justify-end gap-2.5">
+          <button type="button" className="btn btn-ghost" onClick={() => dialogRef.current?.close()}>
+            {confirm.cancelLabel ?? "Giữ lại"}
+          </button>
+          <button
+            type="button"
+            className={`btn ${confirm.danger === false ? "btn-pri" : "btn-danger"}`}
+            onClick={() => {
+              dialogRef.current?.close();
+              onConfirm();
+            }}
+          >
+            {confirm.confirmLabel}
+          </button>
+        </div>
+      </div>
+    </dialog>
   );
 }
 
@@ -52,14 +116,19 @@ export function ActionForm({
   action,
   children,
   className,
-  confirmText,
+  confirm,
   notice = "inline",
+  onSuccess,
+  id,
 }: {
   action: Action;
   children: ReactNode;
   className?: string;
-  /** Hỏi lại trước khi gửi, dùng cho thao tác như ra viện. */
-  confirmText?: string;
+  /** Hỏi lại trước khi gửi, dùng cho thao tác không hoàn tác được (hủy bữa, ra viện). */
+  confirm?: Confirm;
+  /** Gọi sau khi action báo thành công (ví dụ đóng hộp thoại, kiểm tra lại file). */
+  onSuccess?: () => void;
+  id?: string;
   /** "page": hiện kết quả ở vùng thông báo chung (cần NoticeArea bao ngoài). */
   notice?: "inline" | "page";
 }) {
@@ -67,21 +136,33 @@ export function ActionForm({
   const toPage = notice === "page" && !!setNotice;
   // Đẩy kết quả lên vùng thông báo ngay trong transition, trước khi trang làm mới
   // có thể gỡ form này đi (nếu đợi useEffect thì form đã biến mất, mất thông báo).
-  const run: Action = toPage
-    ? async (prev, data) => {
-        const result = await action(prev, data);
-        if (result) setNotice(result);
-        return result;
-      }
-    : action;
+  const router = useRouter();
+  // Chuyển trang (state.href) cũng làm ngay trong transition: trang làm mới có thể đã gỡ form này
+  // (ví dụ nhận bệnh nhân xong, phòng không còn trống) nên không đợi useEffect được.
+  const run: Action = async (prev, data) => {
+    const result = await action(prev, data);
+    if (result && toPage) setNotice(result);
+    if (result?.ok && result.href) router.replace(result.href, { scroll: false });
+    return result;
+  };
   const [state, formAction, pending] = useActionState(run, null);
   const formRef = useRef<HTMLFormElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const pendingData = useRef<FormData | null>(null);
+  const onSuccessRef = useRef(onSuccess);
   useEffect(() => {
-    if (state?.ok) formRef.current?.reset();
+    onSuccessRef.current = onSuccess;
+  });
+  useEffect(() => {
+    if (state?.ok) {
+      formRef.current?.reset();
+      onSuccessRef.current?.();
+    }
   }, [state]);
   return (
     <form
       ref={formRef}
+      id={id}
       // Giữ action để trước khi trang tải xong JS, form vẫn gửi POST tới server action
       // (không bao giờ rơi về GET đưa mật khẩu lên URL).
       action={formAction}
@@ -89,12 +170,26 @@ export function ActionForm({
       onSubmit={(e) => {
         e.preventDefault();
         if (pending) return;
-        if (confirmText && !window.confirm(confirmText)) return;
         // Kèm nút đã bấm (name/value) để action biết người dùng chọn thao tác nào.
         const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+        if (confirm) {
+          pendingData.current = data;
+          dialogRef.current?.showModal();
+          return;
+        }
         startTransition(() => formAction(data));
       }}
     >
+      {confirm && (
+        <ConfirmDialog
+          confirm={confirm}
+          dialogRef={dialogRef}
+          onConfirm={() => {
+            const data = pendingData.current;
+            if (data) startTransition(() => formAction(data));
+          }}
+        />
+      )}
       <PendingContext value={pending}>{children}</PendingContext>
       {state && !toPage && (
         <div
@@ -123,8 +218,10 @@ export function SubmitButton({
   className,
   name,
   value,
+  disabled,
 }: {
   children: ReactNode;
+  disabled?: boolean;
   variant?: "primary" | "secondary" | "danger";
   pendingText?: string;
   className?: string;
@@ -133,18 +230,14 @@ export function SubmitButton({
   value?: string;
 }) {
   const pending = use(PendingContext);
-  const styles = {
-    primary: "bg-primary text-white hover:bg-primary-hover",
-    secondary: "border border-line bg-surface text-ink hover:bg-soft",
-    danger: "border border-danger text-danger bg-surface hover:bg-danger-soft",
-  }[variant];
+  const styles = { primary: "btn-pri", secondary: "btn-ghost", danger: "btn-danger" }[variant];
   return (
     <button
       type="submit"
       name={name}
       value={value}
-      disabled={pending}
-      className={`min-h-11 rounded-lg px-4 text-[15px] font-semibold disabled:opacity-50 ${styles} ${className ?? ""}`}
+      disabled={pending || disabled}
+      className={`btn ${styles} ${className ?? ""}`}
     >
       {pending ? pendingText : children}
     </button>

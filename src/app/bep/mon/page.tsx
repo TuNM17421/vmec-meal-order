@@ -1,93 +1,189 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { db } from "@/server/db";
 import { requireStaff } from "@/server/session";
-import { StaffBar } from "@/app/_components/staff-bar";
-import { ActionForm, SubmitButton } from "@/app/_components/action-form";
-import { createDishAction, updateDishAction } from "../actions";
-import { field } from "@/app/_components/ui";
+import { normalizeDishName } from "@/server/menu";
+import { photoUrl } from "@/server/photos";
+import { StaffBar, StaffBarSkeleton } from "@/app/_components/staff-bar";
+import { NoticeArea } from "@/app/_components/action-form";
+import { DietBadge } from "@/app/_components/diet";
+import { DishPhoto } from "@/app/_components/dish-photo";
+import { Icon } from "@/app/_components/icons";
+import { CardSkeleton, EmptyState } from "@/app/_components/states";
+import { DishForm } from "../dish-form";
+import { CATEGORIES } from "../categories";
 
-export const metadata: Metadata = { title: "Danh mục món · Đặt suất ăn" };
+export const metadata: Metadata = { title: "Danh mục món · Bếp" };
 
-const CATEGORIES = [
-  ["chao", "Cháo"],
-  ["pho", "Phở"],
-  ["bun", "Bún, miến"],
-  ["banhmi", "Bánh mì"],
-  ["ngucoc", "Ngũ cốc"],
-  ["com", "Cơm"],
-  ["sup", "Súp"],
-  ["khac", "Khác"],
-] as const;
+type SP = PageProps<"/bep/mon">["searchParams"];
+const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
 
-
-
+/** BEP04: danh mục món theo nhóm, bảng có ảnh; thêm hoặc sửa món ở ngăn bên phải. */
 export default function DishesPage({ searchParams }: PageProps<"/bep/mon">) {
   return (
-    <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6 sm:px-6">
-      <Suspense fallback={<div className="h-9" />}>
+    <>
+      <Suspense fallback={<StaffBarSkeleton />}>
         <StaffBar area="kitchen" />
       </Suspense>
-      <h1 className="mt-6 text-2xl font-semibold">Danh mục món</h1>
-      <p className="mt-1 text-sm text-muted">
-        Giá là giá một suất khách (VND). Suất bệnh nhân đã gồm trong viện phí. Tên món phải trùng với tên trong file Excel thực đơn.
-      </p>
-      <Suspense fallback={<p className="mt-6 text-muted">Đang tải…</p>}>
-        <Dishes searchParams={searchParams} />
-      </Suspense>
-    </main>
-  );
-}
-
-function CategorySelect({ value }: { value?: string }) {
-  const known = CATEGORIES.some(([c]) => c === value);
-  return (
-    <select name="category" defaultValue={value ?? "com"} aria-label="Nhóm món" className={field}>
-      {CATEGORIES.map(([c, label]) => (
-        <option key={c} value={c}>
-          {label}
-        </option>
-      ))}
-      {value && !known && <option value={value}>{value}</option>}
-    </select>
-  );
-}
-
-async function Dishes({ searchParams }: { searchParams: PageProps<"/bep/mon">["searchParams"] }) {
-  await requireStaff("kitchen");
-  // Đi từ lỗi "chưa có món" khi nhập Excel: điền sẵn tên món.
-  const { ten } = await searchParams;
-  const prefill = typeof ten === "string" ? ten.slice(0, 80) : "";
-  const dishes = await db.dish.findMany({
-    orderBy: [{ category: "asc" }, { name: "asc" }],
-    include: { _count: { select: { menuItems: true } } },
-  });
-  return (
-    <>
-      <section className="mt-6 rounded-xl border border-line bg-surface p-4">
-        <h2 className="font-semibold">Thêm món</h2>
-        <ActionForm action={createDishAction} className="mt-3 flex flex-wrap items-center gap-2">
-          <input name="name" required defaultValue={prefill} autoFocus={!!prefill} placeholder="Tên món" aria-label="Tên món" className={`${field} min-w-48 flex-1`} />
-          <CategorySelect />
-          <input name="guestPrice" type="number" min={0} step={1000} required placeholder="Giá suất khách" aria-label="Giá suất khách" className={`${field} w-36`} />
-          <SubmitButton>Thêm món</SubmitButton>
-        </ActionForm>
-      </section>
-
-      <ul className="mt-6 flex flex-col divide-y divide-line rounded-xl border border-line bg-surface px-4">
-        {dishes.map((d) => (
-          <li key={d.id} className="py-2">
-            <ActionForm action={updateDishAction} className="flex flex-wrap items-center gap-2">
-              <input type="hidden" name="id" value={d.id} />
-              <input name="name" defaultValue={d.name} required aria-label="Tên món" className={`${field} min-w-48 flex-1`} />
-              <CategorySelect value={d.category} />
-              <input name="guestPrice" type="number" min={0} step={1000} defaultValue={d.guestPrice} required aria-label="Giá suất khách" className={`${field} w-36`} />
-              <span className="w-24 text-xs text-muted">{d._count.menuItems} lần lên thực đơn</span>
-              <SubmitButton variant="secondary">Lưu</SubmitButton>
-            </ActionForm>
-          </li>
-        ))}
-      </ul>
+      <NoticeArea>
+        <Suspense fallback={<div className="p-8"><CardSkeleton rows={3} /></div>}>
+          <Dishes searchParams={searchParams} />
+        </Suspense>
+      </NoticeArea>
     </>
+  );
+}
+
+const price = (n: number) => `${n.toLocaleString("vi-VN")} đ`;
+
+async function Dishes({ searchParams }: { searchParams: SP }) {
+  await connection();
+  await requireStaff("kitchen");
+  const sp = await searchParams;
+  const [dishes, diets] = await Promise.all([
+    db.dish.findMany({ orderBy: { name: "asc" } }),
+    db.dietCode.findMany({ orderBy: { code: "asc" } }),
+  ]);
+  const groups = CATEGORIES.map(([code, label]) => ({ code, label, n: dishes.filter((d) => d.category === code).length })).filter(
+    (g) => g.n > 0 || g.code === one(sp.nhom),
+  );
+  const q = one(sp.q)?.trim() ?? "";
+  const nhom = q ? undefined : (one(sp.nhom) ?? groups[0]?.code ?? "com");
+  const thieuAnh = one(sp.anh) === "thieu";
+  const list = dishes.filter(
+    (d) =>
+      (q ? normalizeDishName(d.name).includes(normalizeDishName(q)) : d.category === nhom) && (!thieuAnh || d.photoVersion == null),
+  );
+  const missing = dishes.filter((d) => (q ? true : d.category === nhom) && d.photoVersion == null).length;
+  const groupLabel = q ? `Tìm "${q}"` : (CATEGORIES.find(([c]) => c === nhom)?.[1] ?? nhom);
+  const self = `/bep/mon?${new URLSearchParams({ ...(nhom ? { nhom } : {}), ...(q ? { q } : {}), ...(thieuAnh ? { anh: "thieu" } : {}) })}`;
+
+  // Ngăn bên phải: ?sua=moi (thêm), ?sua=<id> (sửa), ?ten= điền sẵn tên (đi từ lỗi file).
+  const sua = one(sp.sua) ?? (one(sp.ten) ? "moi" : undefined);
+  const editing = sua && sua !== "moi" ? dishes.find((d) => String(d.id) === sua) : undefined;
+  const back = one(sp.tu) === "dang" ? "/bep/thuc-don/dang" : self;
+  const close = self;
+
+  return (
+    <div className="flex min-h-0 flex-1">
+      <nav aria-label="Nhóm món" className="flex w-[240px] flex-none flex-col gap-1 border-r border-line bg-surface px-3.5 py-5">
+        <span className="px-3.5 pb-2.5 text-xl font-semibold">Danh mục món</span>
+        {groups.map((g) => (
+          <Link
+            key={g.code}
+            href={`/bep/mon?nhom=${g.code}`}
+            aria-current={g.code === nhom ? "page" : undefined}
+            className={`flex min-h-[52px] items-center justify-between rounded-xl px-3.5 text-base font-semibold no-underline ${
+              g.code === nhom ? "bg-primary-soft text-primary-hover" : "text-ink hover:bg-soft"
+            }`}
+          >
+            {g.label}
+            <span className="meta num">{g.n}</span>
+          </Link>
+        ))}
+      </nav>
+
+      <main className="flex min-w-0 flex-1 flex-col gap-3.5 px-7 py-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <h1 className="text-[26px] font-semibold">
+              {groupLabel} <span className="meta num">· {list.length} món</span>
+            </h1>
+            {missing > 0 && (
+              <Link
+                href={thieuAnh ? self.replace(/&?anh=thieu/, "") : `${self}${self.endsWith("?") ? "" : "&"}anh=thieu`}
+                className={`chip min-h-10 no-underline ${thieuAnh ? "on" : ""}`}
+              >
+                Thiếu ảnh {missing}
+              </Link>
+            )}
+          </div>
+          <div className="flex gap-2.5">
+            <form action="/bep/mon" className="relative">
+              <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted">
+                <Icon name="search" size={20} />
+              </span>
+              <input name="q" defaultValue={q} placeholder="Tìm món" aria-label="Tìm món" className="inp inp-sm w-[260px] pl-11" />
+            </form>
+            <Link href={`${self}${self.endsWith("?") ? "" : "&"}sua=moi`} className="btn btn-pri min-h-12 no-underline">
+              <Icon name="plus" size={20} />
+              Thêm món
+            </Link>
+          </div>
+        </div>
+
+        {list.length ? (
+          <div className="card overflow-hidden">
+            <table className="num w-full border-collapse">
+              <thead>
+                <tr className="border-b border-line text-left text-[13px] font-semibold text-muted">
+                  <th className="w-[92px] px-3 py-2.5">Ảnh</th>
+                  <th className="px-3 py-2.5">Tên món</th>
+                  <th className="px-3 py-2.5">Giá suất khách</th>
+                  <th className="px-3 py-2.5">Hợp chế độ</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((d) => (
+                  <tr key={d.id} className={`border-b border-line last:border-0 ${editing?.id === d.id ? "bg-primary-soft" : ""}`}>
+                    <td className="px-3 py-2.5">
+                      <DishPhoto src={photoUrl(d, 160)} alt={d.name} width={64} />
+                    </td>
+                    <td className="px-3 py-2.5 text-[15px] font-semibold">{d.name}</td>
+                    <td className="px-3 py-2.5 text-[15px]">{price(d.guestPrice)}</td>
+                    <td className="px-3 py-2.5">
+                      <span className="flex flex-wrap gap-1">
+                        {d.diets.length ? (
+                          diets.filter((x) => d.diets.includes(x.code)).map((x) => <DietBadge key={x.code} code={x.code} name={x.name} />)
+                        ) : (
+                          <span className="meta">Chưa khai báo</span>
+                        )}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2.5 text-right">
+                      <Link href={`${self}${self.endsWith("?") ? "" : "&"}sua=${d.id}`} className="btn btn-ghost btn-sm no-underline">
+                        Sửa
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="card">
+            <EmptyState icon="search" title={q ? "Không thấy món nào" : "Nhóm này chưa có món"}>
+              {q ? "Thử tên ngắn hơn, hoặc thêm món mới" : "Bấm Thêm món để thêm"}
+            </EmptyState>
+          </div>
+        )}
+      </main>
+
+      {sua && (sua === "moi" || editing) && (
+        <aside className="flex w-[400px] flex-none flex-col gap-3.5 overflow-y-auto border-l border-line bg-surface px-6 py-5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-semibold">{editing ? "Sửa món" : "Thêm món mới"}</h2>
+            <Link href={close} aria-label="Đóng" className="flex size-11 items-center justify-center rounded-xl text-muted hover:bg-soft">
+              <Icon name="close" />
+            </Link>
+          </div>
+          <DishForm
+            key={sua}
+            diets={diets}
+            back={back}
+            note={one(sp.tu) === "dang" ? "Từ lỗi file thực đơn" : undefined}
+            submitLabel={one(sp.tu) === "dang" ? "Lưu và quay lại file" : undefined}
+            value={
+              editing
+                ? { id: editing.id, name: editing.name, category: editing.category, guestPrice: editing.guestPrice, diets: editing.diets, photoSrc: photoUrl(editing, 640) }
+                : { name: one(sp.ten)?.slice(0, 80) ?? "", category: nhom ?? "com", diets: diets.map((x) => x.code).filter((c) => c === "BT") }
+            }
+          />
+        </aside>
+      )}
+    </div>
   );
 }

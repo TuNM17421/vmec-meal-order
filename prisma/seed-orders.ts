@@ -24,6 +24,12 @@ const db = new PrismaClient();
       }
     }
   }
+  // Vài tình huống để thử màn điều dưỡng: phiếu cần xem lại, mã bị khóa, sắp ra viện, đã ra viện còn phiếu.
+  const [rv, khoa, sap, roi] = [adms[1], adms[2], adms[3], adms[9]];
+  if (rv) await db.mealOrder.updateMany({ where: { admissionId: rv.id, serviceDate: new Date(`${addDays(today, 1)}T00:00:00Z`) }, data: { needsReview: true } });
+  if (khoa) await db.admission.update({ where: { id: khoa.id }, data: { failedAttempts: 5, lockedUntil: new Date(Date.now() + 10 * 60_000) } });
+  if (sap) await db.admission.update({ where: { id: sap.id }, data: { plannedDischargeAt: new Date(Date.now() + 2 * 3600_000) } });
+  if (roi) await db.admission.update({ where: { id: roi.id }, data: { dischargedAt: new Date(Date.now() - 30 * 60_000) } });
   console.log("Đã sinh phiếu mock cho", adms.length, "bệnh nhân");
   await db.$disconnect();
 })();

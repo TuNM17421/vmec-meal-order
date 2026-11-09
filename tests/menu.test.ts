@@ -144,6 +144,37 @@ describe("nhập thực đơn từ Excel", () => {
     expect(noHeader.errors[0].message).toMatch(/tiêu đề/);
   });
 
+  it("đọc được kiểu mỗi hàng một ngày, cột Sáng/Trưa/Tối, món cách nhau bằng dấu chấm phẩy", async () => {
+    const { rows, errors } = await parseMenuWorkbook(
+      await xlsx([
+        ["Ngày", "Sáng", "Trưa", "Tối"],
+        ["02/12/2026", "Cháo; Phở", "Cơm", ""],
+        ["03/12/2026", "", "", ""],
+      ]),
+    );
+    expect(errors).toEqual([]);
+    expect(rows.map((r) => `${r.meal}:${r.dishName}`)).toEqual(["SANG:Cháo", "SANG:Phở", "TRUA:Cơm"]);
+    expect(rows.every((r) => r.serviceDate === NEXT_DAY)).toBe(true);
+  });
+
+  it("món chưa có trong danh mục vẫn nằm trên lưới xem trước (đánh dấu lỗi) để bếp thấy ở ô nào", async () => {
+    const { rows } = await parseMenuWorkbook(
+      await xlsx([
+        ["Ngày", "Bữa", "Món"],
+        ["02/12/2026", "Trưa", "Cơm"],
+        ["02/12/2026", "Trưa", "Bún chả"],
+      ]),
+    );
+    const plan = await planMenuImport(db, { rows, now });
+    expect(plan.errors).toHaveLength(1);
+    const trua = plan.slots.find((s) => s.meal === "TRUA")!;
+    expect(trua.dishes.map((d) => [d.name, !!d.unknown])).toEqual([
+      ["Cơm", false],
+      ["Bún chả", true],
+    ]);
+    await expectCode(importMenu(db, { rows, now }), "IMPORT_INVALID");
+  });
+
   it("bữa có trong file được thay đúng bằng danh sách trong file, bữa khác giữ nguyên", async () => {
     const { rows } = await parseMenuWorkbook(
       await xlsx([

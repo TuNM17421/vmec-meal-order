@@ -97,9 +97,12 @@ model Admission {
   // Mã kiêng khem của người bệnh (restriction_tag.code), ví dụ KIENG_BO, KHONG_CAY.
   restrictions   String[]    @default([])
   verifyCode     String      @map("verify_code")
+  codeIssuedAt   DateTime    @default(now()) @map("code_issued_at")
   failedAttempts Int         @default(0) @map("failed_attempts")
   lockedUntil    DateTime?   @map("locked_until")
   admittedAt     DateTime    @default(now()) @map("admitted_at")
+  // Giờ ra viện dự kiến điều dưỡng ghi khi người bệnh nhờ hủy bữa; phòng vẫn mở tới khi xác nhận ra viện.
+  plannedDischargeAt DateTime? @map("planned_discharge_at")
   dischargedAt   DateTime?   @map("discharged_at")
   orders         MealOrder[]
 
@@ -113,6 +116,10 @@ model Dish {
   category   String
   // Giá suất khách, đơn vị VND.
   guestPrice Int         @map("guest_price")
+  // Chế độ ăn hợp với món (diet_code.code). Rỗng = chưa khai báo, không cảnh báo.
+  diets      String[]    @default([])
+  // Có ảnh thì lưu số phiên bản (thời điểm tải lên) để đổi URL khi thay ảnh. Ảnh nằm ở thư mục storage/ trên máy.
+  photoVersion Int?      @map("photo_version")
   menuItems  MenuItem[]
   lines      OrderLine[]
 

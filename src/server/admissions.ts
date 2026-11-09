@@ -115,9 +115,24 @@ export async function resetVerifyCode(db: Db, params: { admissionId: number }): 
   const verifyCode = newVerifyCode();
   await db.admission.update({
     where: { id: admission.id },
-    data: { verifyCode, failedAttempts: 0, lockedUntil: null },
+    data: { verifyCode, codeIssuedAt: new Date(), failedAttempts: 0, lockedUntil: null },
   });
   return { verifyCode };
+}
+
+/** Mở khóa mã đặt món (người nhà nhập sai nhiều lần) mà không đổi mã. */
+export async function unlockVerifyCode(db: Db, params: { admissionId: number }): Promise<void> {
+  const admission = await openAdmission(db, params.admissionId);
+  await db.admission.update({ where: { id: admission.id }, data: { failedAttempts: 0, lockedUntil: null } });
+}
+
+/**
+ * Ghi giờ ra viện dự kiến (người bệnh báo sẽ về). Phòng vẫn mở tới khi điều dưỡng xác nhận ra viện.
+ * Truyền null để bỏ giờ đã ghi.
+ */
+export async function setPlannedDischarge(db: Db, params: { admissionId: number; at: Date | null }): Promise<void> {
+  const admission = await openAdmission(db, params.admissionId);
+  await db.admission.update({ where: { id: admission.id }, data: { plannedDischargeAt: params.at } });
 }
 
 /**
@@ -157,6 +172,9 @@ export async function wardRooms(db: Db, params: { departmentId?: number; now?: D
             dietName: a.diet.name,
             verifyCode: a.verifyCode,
             admittedAt: a.admittedAt,
+            codeIssuedAt: a.codeIssuedAt,
+            plannedDischargeAt: a.plannedDischargeAt,
+            lockedUntil: a.lockedUntil && a.lockedUntil > now ? a.lockedUntil : null,
             locked: !!a.lockedUntil && a.lockedUntil > now,
             restrictions: a.restrictions,
             upcomingOrders: a._count.orders,
@@ -165,7 +183,14 @@ export async function wardRooms(db: Db, params: { departmentId?: number; now?: D
         : null,
       discharged: r.admissions
         .filter((x) => x.dischargedAt)
-        .map((x) => ({ id: x.id, label: x.label, upcomingOrders: x._count.orders })),
+        .map((x) => ({
+          id: x.id,
+          label: x.label,
+          dietCode: x.dietCode,
+          dietName: x.diet.name,
+          dischargedAt: x.dischargedAt!,
+          upcomingOrders: x._count.orders,
+        })),
     };
   });
 }

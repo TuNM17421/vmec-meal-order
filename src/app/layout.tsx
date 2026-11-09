@@ -1,5 +1,14 @@
 import type { Metadata, Viewport } from "next";
+import { Be_Vietnam_Pro } from "next/font/google";
 import "./globals.css";
+
+// Font theo canvas UI/UX; next/font tải về lúc build và phục vụ từ chính máy chủ (trình duyệt không gọi Google).
+const font = Be_Vietnam_Pro({
+  subsets: ["vietnamese", "latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-be-vietnam",
+});
 
 export const metadata: Metadata = {
   title: "Đặt suất ăn",
@@ -13,8 +22,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="vi" className="h-full antialiased">
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+    <html lang="vi" className={`h-full antialiased ${font.variable}`}>
+      <body className="flex min-h-full flex-col font-sans">{children}</body>
     </html>
   );
 }

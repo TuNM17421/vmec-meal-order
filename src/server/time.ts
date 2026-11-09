@@ -64,3 +64,21 @@ const WEEKDAY_SHORT = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 export function shortDay(iso: string): string {
   return `${WEEKDAY_SHORT[toServiceDate(iso).getUTCDay()]} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 }
+
+/** Giờ Việt Nam "HH:MM" của một thời điểm. */
+export function vnTime(d: Date): string {
+  return new Date(d.getTime() + VN_OFFSET_MS).toISOString().slice(11, 16);
+}
+
+/** "dd/mm" theo giờ Việt Nam. */
+export function vnDayMonth(d: Date): string {
+  const s = new Date(d.getTime() + VN_OFFSET_MS).toISOString();
+  return `${s.slice(8, 10)}/${s.slice(5, 7)}`;
+}
+
+/** Thời điểm UTC của giờ Việt Nam "HH:MM" trong ngày `iso`. */
+export function vnInstant(iso: string, hhmm: string): Date {
+  if (!/^\d{2}:\d{2}$/.test(hhmm)) throw new Error(`Giờ không hợp lệ: ${hhmm}`);
+  const [h, m] = hhmm.split(":").map(Number);
+  return new Date(toServiceDate(iso).getTime() - VN_OFFSET_MS + (h * 60 + m) * 60_000);
+}

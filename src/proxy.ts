@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // Kiểm tra sớm: chưa có cookie phiên thì chuyển sang trang đăng nhập.
 // Đây chỉ là bước lạc quan; quyền thật được kiểm tra trong requireStaff() ở từng trang và action.
-const PUBLIC_PATHS = ["/dang-nhap"];
+const PUBLIC_PATHS = ["/dang-nhap", "/anh-mon"];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

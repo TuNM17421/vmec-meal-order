@@ -33,20 +33,24 @@ export async function authenticate(
     throw new OrderError("LOGIN_FAILED", "Sai tên đăng nhập hoặc mật khẩu");
   }
   if (user.lockedUntil && user.lockedUntil > now) {
-    throw new OrderError("LOGIN_LOCKED", `Tài khoản tạm khóa vì nhập sai nhiều lần. Thử lại sau ${LOGIN_LOCK_MINUTES} phút.`);
+    throw new OrderError("LOGIN_LOCKED", `Tạm khóa ${LOGIN_LOCK_MINUTES} phút vì nhập sai nhiều lần`, {
+      lockedUntil: user.lockedUntil.toISOString(),
+    });
   }
   if (!verifyPassword(params.password, user.passwordHash)) {
     const attempts = user.failedAttempts + 1;
     const lock = attempts >= MAX_LOGIN_ATTEMPTS;
+    const lockedUntil = new Date(now.getTime() + LOGIN_LOCK_MINUTES * 60_000);
     await db.staffUser.update({
       where: { id: user.id },
-      data: lock
-        ? { failedAttempts: 0, lockedUntil: new Date(now.getTime() + LOGIN_LOCK_MINUTES * 60_000) }
-        : { failedAttempts: attempts },
+      data: lock ? { failedAttempts: 0, lockedUntil } : { failedAttempts: attempts },
     });
-    throw new OrderError(lock ? "LOGIN_LOCKED" : "LOGIN_FAILED", lock
-      ? `Tài khoản tạm khóa vì nhập sai nhiều lần. Thử lại sau ${LOGIN_LOCK_MINUTES} phút.`
-      : "Sai tên đăng nhập hoặc mật khẩu");
+    if (lock) {
+      throw new OrderError("LOGIN_LOCKED", `Tạm khóa ${LOGIN_LOCK_MINUTES} phút vì nhập sai nhiều lần`, {
+        lockedUntil: lockedUntil.toISOString(),
+      });
+    }
+    throw new OrderError("LOGIN_FAILED", "Sai tên đăng nhập hoặc mật khẩu");
   }
   if (user.failedAttempts || user.lockedUntil) {
     await db.staffUser.update({ where: { id: user.id }, data: { failedAttempts: 0, lockedUntil: null } });
