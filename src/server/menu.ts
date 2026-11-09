@@ -1,7 +1,9 @@
 // Thực đơn tuần của bếp: danh mục món, thêm hoặc bỏ món theo bữa, chép tuần trước, nhập từ Excel.
 // Quy tắc:
 //  - Bữa đã qua giờ chốt thì thực đơn bị khóa (bếp đang nấu theo phiếu đã chốt).
-//  - Không bỏ được món đang có phiếu chọn; phải đổi phiếu trước để không phiếu nào trỏ vào món đã rút.
+//  - Bỏ hoặc thay món đang có phiếu chọn thì vẫn cho, nhưng các phiếu đó được đánh dấu "cần chọn lại"
+//    để PVP và người bệnh chọn món khác (giống khi đổi chế độ ăn).
+//  - Số món mỗi bữa thường là sáng 3, trưa 4, tối 4: vượt thì chỉ cảnh báo, không chặn.
 //  - Nhập Excel là tất cả hoặc không gì cả: một dòng lỗi thì không áp dụng dòng nào.
 
 import ExcelJS from "exceljs";
@@ -19,6 +21,8 @@ export const MEALS: { meal: Meal; label: string }[] = [
   { meal: "TOI", label: "Tối" },
 ];
 const MEAL_LABEL: Record<Meal, string> = { SANG: "Sáng", TRUA: "Trưa", TOI: "Tối" };
+/** Số món thường lệ mỗi bữa (theo bếp). Vượt thì cảnh báo. */
+export const USUAL_MAX_DISHES: Record<Meal, number> = { SANG: 3, TRUA: 4, TOI: 4 };
 
 async function loadRules(tx: Tx | Db): Promise<Map<Meal, MealCutoff>> {
   return new Map((await tx.mealCutoff.findMany()).map((r) => [r.meal, r]));
@@ -39,13 +43,28 @@ function assertSlotOpen(rules: Map<Meal, MealCutoff>, serviceDate: string, meal:
   }
 }
 
-/** Số phiếu đang mở đã chọn món này trong bữa này (cả suất bệnh nhân lẫn suất khách). */
-async function ordersUsingDish(tx: Tx | Db, serviceDate: string, meal: Meal, dishId: number): Promise<number> {
+/** Phiếu đang mở đã chọn món này trong bữa này (cả suất bệnh nhân lẫn suất khách). */
+async function ordersUsingDish(tx: Tx | Db, serviceDate: string, meal: Meal, dishId: number): Promise<number[]> {
   const rows = await tx.mealOrder.findMany({
     where: { serviceDate: toServiceDate(serviceDate), meal, status: "OPEN", lines: { some: { dishId } } },
     select: { id: true },
   });
-  return rows.length;
+  return rows.map((r) => r.id);
+}
+
+/** Đánh dấu các phiếu đang chọn món bị rút khỏi thực đơn để chọn lại, ghi vào lịch sử phiếu. */
+async function flagOrders(tx: Tx, orderIds: number[], dishName: string, actorId?: number) {
+  if (!orderIds.length) return;
+  await tx.mealOrder.updateMany({ where: { id: { in: orderIds } }, data: { needsReview: true } });
+  await tx.orderEvent.createMany({
+    data: orderIds.map((orderId) => ({
+      orderId,
+      action: "FLAG_MENU_CHANGE",
+      channel: "KITCHEN" as const,
+      actorId,
+      reason: `Bếp bỏ món "${dishName}" khỏi thực đơn`,
+    })),
+  });
 }
 
 // ---------------------------------------------------------------- Danh mục món
@@ -93,6 +112,7 @@ export type WeekMenu = {
       meal: Meal;
       label: string;
       locked: boolean;
+      usualMax: number;
       dishes: { dishId: number; name: string; category: string; orders: number }[];
     }[];
   }[];
@@ -133,6 +153,7 @@ export async function getWeekMenu(db: Db, params: { monday: string; now?: Date }
         meal,
         label,
         locked: isSlotLocked(rules, date, meal, now),
+        usualMax: USUAL_MAX_DISHES[meal],
         dishes: items
           .filter((i) => i.meal === meal && formatServiceDate(i.serviceDate) === date)
           .map((i) => ({
@@ -159,21 +180,19 @@ export async function addMenuItem(db: Db, params: SlotParams) {
   });
 }
 
-export async function removeMenuItem(db: Db, params: SlotParams) {
+/** Bỏ món khỏi một bữa. Phiếu đang chọn món đó được đánh dấu cần chọn lại. */
+export async function removeMenuItem(db: Db, params: SlotParams & { actorId?: number }): Promise<{ flagged: number[] }> {
   const now = params.now ?? new Date();
-  await db.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     assertSlotOpen(await loadRules(tx), params.serviceDate, params.meal, now);
-    const inUse = await ordersUsingDish(tx, params.serviceDate, params.meal, params.dishId);
-    if (inUse > 0) {
-      throw new OrderError(
-        "DISH_IN_USE",
-        `Đã có ${inUse} phiếu chọn món này. Đổi các phiếu đó sang món khác trước khi bỏ món khỏi thực đơn.`,
-        { orders: inUse },
-      );
-    }
+    const dish = await tx.dish.findUnique({ where: { id: params.dishId } });
+    if (!dish) throw new OrderError("DISH_NOT_FOUND", "Không tìm thấy món");
+    const flagged = await ordersUsingDish(tx, params.serviceDate, params.meal, params.dishId);
     await tx.menuItem.deleteMany({
       where: { serviceDate: toServiceDate(params.serviceDate), meal: params.meal, dishId: params.dishId },
     });
+    await flagOrders(tx, flagged, dish.name, params.actorId);
+    return { flagged };
   });
 }
 
@@ -314,71 +333,117 @@ export async function parseMenuWorkbook(data: ArrayBuffer): Promise<{ rows: Menu
   return { rows, errors };
 }
 
-export type ImportResult = { slots: number; added: number; removed: number };
+export type ImportPlan = {
+  errors: RowError[];
+  slots: {
+    serviceDate: string;
+    meal: Meal;
+    dishes: { dishId: number; name: string; isNew: boolean }[];
+    removed: { dishId: number; name: string; orders: number[] }[];
+    overLimit: boolean;
+  }[];
+  added: number;
+  removed: number;
+  /** Số phiếu sẽ phải chọn lại vì món của họ bị rút. */
+  affectedOrders: number;
+};
+
+/** Tính trước file sẽ đổi gì (không ghi gì vào cơ sở dữ liệu). */
+export async function planMenuImport(db: Db | Tx, params: { rows: MenuRow[]; now?: Date }): Promise<ImportPlan> {
+  const now = params.now ?? new Date();
+  const errors: RowError[] = [];
+  const rules = await loadRules(db);
+  const dishes = await db.dish.findMany();
+  const byName = new Map(dishes.map((d) => [normalizeDishName(d.name), d]));
+  const nameOf = new Map(dishes.map((d) => [d.id, d.name]));
+
+  const wanted = new Map<string, { serviceDate: string; meal: Meal; dishIds: number[] }>();
+  const lockedSlots = new Map<string, { serviceDate: string; meal: Meal; row: number; dishIds: Set<number> }>();
+  for (const r of params.rows) {
+    const dish = byName.get(normalizeDishName(r.dishName));
+    if (!dish) {
+      errors.push({ row: r.row, message: `Chưa có món "${r.dishName}" trong danh mục` });
+      continue;
+    }
+    const key = `${r.serviceDate}|${r.meal}`;
+    if (isSlotLocked(rules, r.serviceDate, r.meal, now)) {
+      // Bữa đã chốt: chỉ báo lỗi nếu file đổi món so với hiện tại (file mẫu chứa cả các bữa đã qua).
+      if (!lockedSlots.has(key)) lockedSlots.set(key, { serviceDate: r.serviceDate, meal: r.meal, row: r.row, dishIds: new Set() });
+      lockedSlots.get(key)!.dishIds.add(dish.id);
+      continue;
+    }
+    if (!wanted.has(key)) wanted.set(key, { serviceDate: r.serviceDate, meal: r.meal, dishIds: [] });
+    const slot = wanted.get(key)!;
+    if (!slot.dishIds.includes(dish.id)) slot.dishIds.push(dish.id);
+  }
+
+  for (const l of lockedSlots.values()) {
+    const current = await db.menuItem.findMany({ where: { serviceDate: toServiceDate(l.serviceDate), meal: l.meal } });
+    const same = current.length === l.dishIds.size && current.every((c) => l.dishIds.has(c.dishId));
+    if (!same) {
+      errors.push({ row: l.row, message: `Bữa ${MEAL_LABEL[l.meal].toLowerCase()} ${labelDay(l.serviceDate)} đã qua giờ chốt, không đổi món được` });
+    }
+  }
+
+  const slots: ImportPlan["slots"] = [];
+  let added = 0;
+  let removed = 0;
+  let affectedOrders = 0;
+  for (const w of [...wanted.values()].sort((a, b) => (a.serviceDate + a.meal).localeCompare(b.serviceDate + b.meal))) {
+    const current = await db.menuItem.findMany({ where: { serviceDate: toServiceDate(w.serviceDate), meal: w.meal } });
+    const currentIds = new Set(current.map((c) => c.dishId));
+    const removedItems = [];
+    for (const c of current.filter((c) => !w.dishIds.includes(c.dishId))) {
+      const orders = await ordersUsingDish(db, w.serviceDate, w.meal, c.dishId);
+      affectedOrders += orders.length;
+      removedItems.push({ dishId: c.dishId, name: nameOf.get(c.dishId) ?? "", orders });
+    }
+    const slotDishes = w.dishIds.map((id) => ({ dishId: id, name: nameOf.get(id) ?? "", isNew: !currentIds.has(id) }));
+    added += slotDishes.filter((d) => d.isNew).length;
+    removed += removedItems.length;
+    slots.push({
+      serviceDate: w.serviceDate,
+      meal: w.meal,
+      dishes: slotDishes,
+      removed: removedItems,
+      overLimit: w.dishIds.length > USUAL_MAX_DISHES[w.meal],
+    });
+  }
+  return { errors, slots, added, removed, affectedOrders };
+}
+
+export type ImportResult = { slots: number; added: number; removed: number; flagged: number };
 
 /**
  * Áp dụng thực đơn từ file. Mỗi bữa có trong file được đặt đúng bằng danh sách món trong file
  * (thêm món mới, bỏ món không còn). Bữa không có trong file giữ nguyên.
+ * Có lỗi thì không áp dụng dòng nào.
  */
-export async function importMenu(db: Db, params: { rows: MenuRow[]; now?: Date }): Promise<ImportResult> {
-  const now = params.now ?? new Date();
+export async function importMenu(
+  db: Db,
+  params: { rows: MenuRow[]; now?: Date; actorId?: number },
+): Promise<ImportResult> {
   return db.$transaction(async (tx) => {
-    const errors: RowError[] = [];
-    const rules = await loadRules(tx);
-    const dishes = await tx.dish.findMany();
-    const byName = new Map(dishes.map((d) => [normalizeDishName(d.name), d]));
-
-    const slots = new Map<string, { serviceDate: string; meal: Meal; dishIds: Set<number> }>();
-    const lockedSlots = new Set<string>();
-    for (const r of params.rows) {
-      const dish = byName.get(normalizeDishName(r.dishName));
-      if (!dish) {
-        errors.push({ row: r.row, message: `Chưa có món "${r.dishName}" trong danh mục. Thêm món ở trang Danh mục món trước.` });
-        continue;
-      }
-      const key = `${r.serviceDate}|${r.meal}`;
-      if (isSlotLocked(rules, r.serviceDate, r.meal, now)) {
-        if (!lockedSlots.has(key)) {
-          errors.push({ row: r.row, message: `Bữa ${MEAL_LABEL[r.meal].toLowerCase()} ${labelDay(r.serviceDate)} đã qua giờ chốt` });
-          lockedSlots.add(key);
-        }
-        continue;
-      }
-      if (!slots.has(key)) slots.set(key, { serviceDate: r.serviceDate, meal: r.meal, dishIds: new Set() });
-      slots.get(key)!.dishIds.add(dish.id);
+    const plan = await planMenuImport(tx, params);
+    if (plan.errors.length) {
+      throw new OrderError("IMPORT_INVALID", "File có lỗi, chưa áp dụng dòng nào", { errors: plan.errors });
     }
-
-    let added = 0;
-    let removed = 0;
-    const dishName = new Map(dishes.map((d) => [d.id, d.name]));
-    for (const slot of slots.values()) {
+    let flagged = 0;
+    for (const slot of plan.slots) {
       const serviceDate = toServiceDate(slot.serviceDate);
-      const current = await tx.menuItem.findMany({ where: { serviceDate, meal: slot.meal } });
-      const toRemove = current.filter((c) => !slot.dishIds.has(c.dishId));
-      for (const item of toRemove) {
-        const inUse = await ordersUsingDish(tx, slot.serviceDate, slot.meal, item.dishId);
-        if (inUse > 0) {
-          errors.push({
-            row: 0,
-            message: `Bữa ${MEAL_LABEL[slot.meal].toLowerCase()} ${labelDay(slot.serviceDate)}: file bỏ món "${dishName.get(item.dishId)}" nhưng đã có ${inUse} phiếu chọn món này`,
-          });
-        }
+      if (slot.removed.length) {
+        await tx.menuItem.deleteMany({
+          where: { serviceDate, meal: slot.meal, dishId: { in: slot.removed.map((r) => r.dishId) } },
+        });
+        for (const r of slot.removed) await flagOrders(tx, r.orders, r.name, params.actorId);
+        flagged += slot.removed.reduce((n, r) => n + r.orders.length, 0);
       }
-      if (errors.length) continue;
-      if (toRemove.length) {
-        await tx.menuItem.deleteMany({ where: { id: { in: toRemove.map((i) => i.id) } } });
-        removed += toRemove.length;
-      }
-      const { count } = await tx.menuItem.createMany({
-        data: [...slot.dishIds].map((dishId) => ({ serviceDate, meal: slot.meal, dishId })),
+      await tx.menuItem.createMany({
+        data: slot.dishes.map((d) => ({ serviceDate, meal: slot.meal, dishId: d.dishId })),
         skipDuplicates: true,
       });
-      added += count;
     }
-
-    // Có lỗi thì ném ra để hủy cả giao dịch: không áp dụng dòng nào.
-    if (errors.length) throw new OrderError("IMPORT_INVALID", "File có lỗi, chưa áp dụng dòng nào", { errors });
-    return { slots: slots.size, added, removed };
+    return { slots: plan.slots.length, added: plan.added, removed: plan.removed, flagged };
   });
 }
 

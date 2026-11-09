@@ -245,7 +245,14 @@ export async function dischargeAdmission(
  */
 export async function cancelUpcomingOrders(
   db: Db,
-  params: { admissionId: number; reason: string; now?: Date; actor: Actor },
+  params: {
+    admissionId: number;
+    reason: string;
+    /** Chỉ hủy các phiếu này (người bệnh chọn bữa muốn hủy). Bỏ trống: mọi phiếu chưa chốt. */
+    orderIds?: number[];
+    now?: Date;
+    actor: Actor;
+  },
 ): Promise<{ cancelled: number[]; kept: number[] }> {
   const now = params.now ?? new Date();
   const reason = params.reason.trim();
@@ -256,7 +263,11 @@ export async function cancelUpcomingOrders(
 
     const rules = new Map((await tx.mealCutoff.findMany()).map((r) => [r.meal, r]));
     const orders = await tx.mealOrder.findMany({
-      where: { admissionId: admission.id, status: "OPEN" },
+      where: {
+        admissionId: admission.id,
+        status: "OPEN",
+        ...(params.orderIds ? { id: { in: params.orderIds } } : {}),
+      },
       include: { lines: true },
     });
 
@@ -287,6 +298,47 @@ export async function cancelUpcomingOrders(
       cancelled.push(order.id);
     }
     return { cancelled, kept };
+  });
+}
+
+export type UpcomingOrder = {
+  orderId: number;
+  version: number;
+  serviceDate: string;
+  meal: Meal;
+  patientDish: string;
+  patientDishId: number;
+  guests: number;
+  /** Đã qua giờ chốt: không hủy được, vẫn tính tiền. */
+  locked: boolean;
+  needsReview: boolean;
+};
+
+/** Các phiếu còn mở từ hôm nay trở đi của một lượt nằm viện, để xem trước khi hủy giúp hoặc sửa. */
+export async function upcomingOrders(db: Db, params: { admissionId: number; now?: Date }): Promise<UpcomingOrder[]> {
+  const now = params.now ?? new Date();
+  const [rules, orders] = await Promise.all([
+    db.mealCutoff.findMany().then((rs) => new Map(rs.map((r) => [r.meal, r]))),
+    db.mealOrder.findMany({
+      where: { admissionId: params.admissionId, status: "OPEN", serviceDate: { gte: toServiceDate(vnToday(now)) } },
+      include: { lines: { include: { dish: true } } },
+      orderBy: [{ serviceDate: "asc" }, { meal: "asc" }],
+    }),
+  ]);
+  return orders.map((o) => {
+    const patient = o.lines.find((l) => l.kind === "PATIENT");
+    const rule = rules.get(o.meal);
+    return {
+      orderId: o.id,
+      version: o.version,
+      serviceDate: formatServiceDate(o.serviceDate),
+      meal: o.meal,
+      patientDish: patient?.dish.name ?? "",
+      patientDishId: patient?.dishId ?? 0,
+      guests: o.lines.filter((l) => l.kind === "GUEST").reduce((s, l) => s + l.quantity, 0),
+      locked: rule ? isPastCutoff(o.serviceDate, rule, now) : true,
+      needsReview: o.needsReview,
+    };
   });
 }
 

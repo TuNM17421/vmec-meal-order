@@ -31,7 +31,7 @@ async function TodayStatus() {
       <h2 className="text-lg font-semibold">Hôm nay, {today}</h2>
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
         {rows.map(({ label, summary, missing }) => (
-          <div key={label} className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+          <div key={label} className="rounded-xl border border-line bg-surface p-4">
             <p className="font-semibold">{label}</p>
             <p className="mt-2 text-sm">
               Đã đặt {summary.roomsOrdered}/{summary.openAdmissions} phòng
@@ -39,7 +39,7 @@ async function TodayStatus() {
             <p className="text-sm">
               {summary.totalPatient} suất bệnh nhân, {summary.totalGuest} suất khách
             </p>
-            <p className="text-sm text-zinc-500">Chưa đặt: {missing} phòng</p>
+            <p className="text-sm text-muted">Chưa đặt: {missing} phòng</p>
           </div>
         ))}
       </div>
@@ -54,10 +54,10 @@ export default function Home() {
         <StaffBar />
       </Suspense>
       <h1 className="mt-6 text-2xl font-semibold">Đặt suất ăn bệnh nhân</h1>
-      <p className="mt-2 text-zinc-600 dark:text-zinc-400">
+      <p className="mt-2 text-muted">
         Giai đoạn 1, dữ liệu mock. Đã có: thực đơn tuần và danh mục món (bếp), nhập viện và ra viện (điều dưỡng). Trang QR cho người nhà và tablet PVP làm ở tuần 3 và 4.
       </p>
-      <Suspense fallback={<p className="mt-8 text-zinc-500">Đang tải số liệu hôm nay…</p>}>
+      <Suspense fallback={<p className="mt-8 text-muted">Đang tải số liệu hôm nay…</p>}>
         <TodayStatus />
       </Suspense>
     </main>

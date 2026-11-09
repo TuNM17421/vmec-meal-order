@@ -57,3 +57,10 @@ export function labelDay(iso: string): string {
   const d = toServiceDate(iso);
   return `${WEEKDAY_VI[d.getUTCDay()]} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 }
+
+const WEEKDAY_SHORT = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+
+/** "T2 09/11" */
+export function shortDay(iso: string): string {
+  return `${WEEKDAY_SHORT[toServiceDate(iso).getUTCDay()]} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+}

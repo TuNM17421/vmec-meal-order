@@ -20,7 +20,7 @@ export function newVerifyCode(): string {
 
 export async function admitPatient(
   db: Db,
-  params: { roomId: number; label: string; dietCode: string; now?: Date },
+  params: { roomId: number; label: string; dietCode: string; restrictions?: string[]; now?: Date },
 ): Promise<{ admissionId: number; verifyCode: string }> {
   const label = params.label.normalize("NFC").trim().replace(/\s+/g, " ");
   if (!MOCK_LABEL_RE.test(label)) {
@@ -35,11 +35,12 @@ export async function admitPatient(
   ]);
   if (!room) throw new OrderError("ROOM_NOT_FOUND", "Không tìm thấy phòng");
   if (!diet) throw new OrderError("DIET_NOT_FOUND", "Không có chế độ ăn này");
+  const restrictions = await checkRestrictions(db, params.restrictions ?? []);
 
   const verifyCode = newVerifyCode();
   try {
     const admission = await db.admission.create({
-      data: { roomId: room.id, label, dietCode: diet.code, verifyCode, admittedAt: params.now ?? new Date() },
+      data: { roomId: room.id, label, dietCode: diet.code, restrictions, verifyCode, admittedAt: params.now ?? new Date() },
     });
     return { admissionId: admission.id, verifyCode };
   } catch (e) {
@@ -51,11 +52,66 @@ export async function admitPatient(
   }
 }
 
-/** Cấp mã mới (ví dụ người nhà quên mã) và mở khóa nếu đang bị khóa vì nhập sai. */
-export async function resetVerifyCode(db: Db, params: { admissionId: number }): Promise<{ verifyCode: string }> {
-  const admission = await db.admission.findUnique({ where: { id: params.admissionId } });
+async function checkRestrictions(db: Db, codes: string[]): Promise<string[]> {
+  const unique = [...new Set(codes)];
+  if (!unique.length) return [];
+  const known = new Set((await db.restrictionTag.findMany({ where: { code: { in: unique } } })).map((t) => t.code));
+  const unknown = unique.filter((c) => !known.has(c));
+  if (unknown.length) throw new OrderError("INVALID_TAG", "Kiêng khem không hợp lệ", { tags: unknown });
+  return unique;
+}
+
+async function openAdmission(db: Db, admissionId: number) {
+  const admission = await db.admission.findUnique({ where: { id: admissionId } });
   if (!admission) throw new OrderError("ADMISSION_NOT_FOUND", "Không tìm thấy lượt nằm viện");
   if (admission.dischargedAt) throw new OrderError("ADMISSION_CLOSED", "Bệnh nhân đã ra viện");
+  return admission;
+}
+
+/** Ghi kiêng khem của người bệnh. Màn hình đặt món sẽ dùng để cảnh báo món không hợp. */
+export async function setRestrictions(db: Db, params: { admissionId: number; restrictions: string[] }) {
+  await openAdmission(db, params.admissionId);
+  const restrictions = await checkRestrictions(db, params.restrictions);
+  await db.admission.update({ where: { id: params.admissionId }, data: { restrictions } });
+  return { restrictions };
+}
+
+/**
+ * Chuyển người bệnh sang phòng trống khác. Các phiếu từ hôm nay trở đi đi theo người bệnh
+ * (đổi phòng trên phiếu để PVP mang đúng phòng); phiếu các ngày trước giữ phòng cũ.
+ */
+export async function transferRoom(
+  db: Db,
+  params: { admissionId: number; toRoomId: number; now?: Date },
+): Promise<{ fromCode: string; toCode: string; movedOrders: number }> {
+  const now = params.now ?? new Date();
+  const admission = await openAdmission(db, params.admissionId);
+  const [from, to] = await Promise.all([
+    db.room.findUniqueOrThrow({ where: { id: admission.roomId } }),
+    db.room.findUnique({ where: { id: params.toRoomId } }),
+  ]);
+  if (!to) throw new OrderError("ROOM_NOT_FOUND", "Không tìm thấy phòng");
+  if (to.id === from.id) throw new OrderError("ROOM_OCCUPIED", "Người bệnh đang ở phòng này");
+  try {
+    return await db.$transaction(async (tx) => {
+      await tx.admission.update({ where: { id: admission.id }, data: { roomId: to.id } });
+      const { count } = await tx.mealOrder.updateMany({
+        where: { admissionId: admission.id, serviceDate: { gte: toServiceDate(vnToday(now)) } },
+        data: { roomId: to.id },
+      });
+      return { fromCode: from.code, toCode: to.code, movedOrders: count };
+    });
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+      throw new OrderError("ROOM_OCCUPIED", `Phòng ${to.code} đang có bệnh nhân`);
+    }
+    throw e;
+  }
+}
+
+/** Cấp mã mới (ví dụ người nhà quên mã) và mở khóa nếu đang bị khóa vì nhập sai. */
+export async function resetVerifyCode(db: Db, params: { admissionId: number }): Promise<{ verifyCode: string }> {
+  const admission = await openAdmission(db, params.admissionId);
   const verifyCode = newVerifyCode();
   await db.admission.update({
     where: { id: admission.id },
@@ -77,7 +133,11 @@ export async function wardRooms(db: Db, params: { departmentId?: number; now?: D
       department: true,
       admissions: {
         where: { OR: [{ dischargedAt: null }, { orders: { some: fromToday } }] },
-        include: { diet: true, _count: { select: { orders: { where: fromToday } } } },
+        include: {
+          diet: true,
+          _count: { select: { orders: { where: fromToday } } },
+          orders: { where: { ...fromToday, needsReview: true }, select: { id: true } },
+        },
         orderBy: { admittedAt: "desc" },
       },
     },
@@ -98,7 +158,9 @@ export async function wardRooms(db: Db, params: { departmentId?: number; now?: D
             verifyCode: a.verifyCode,
             admittedAt: a.admittedAt,
             locked: !!a.lockedUntil && a.lockedUntil > now,
+            restrictions: a.restrictions,
             upcomingOrders: a._count.orders,
+            needsReview: a.orders.length,
           }
         : null,
       discharged: r.admissions

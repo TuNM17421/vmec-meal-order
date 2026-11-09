@@ -8,6 +8,7 @@ import {
   getWeekMenu,
   importMenu,
   parseMenuWorkbook,
+  planMenuImport,
   removeMenuItem,
 } from "@/server/menu";
 import { saveOrder } from "@/server/orders";
@@ -73,8 +74,8 @@ describe("thực đơn tuần", () => {
     await expectCode(addMenuItem(db, { serviceDate: MONDAY, meal: "TOI", dishId: fx.dishes.com.id, now }), "MENU_LOCKED");
   });
 
-  it("không bỏ được món đang có phiếu chọn", async () => {
-    await saveOrder(db, {
+  it("bỏ món đang có phiếu chọn: vẫn bỏ, phiếu được đánh dấu chọn lại và ghi lịch sử", async () => {
+    const o = await saveOrder(db, {
       admissionId: fx.admissions.a.id,
       serviceDate: DAY,
       meal: "SANG",
@@ -83,10 +84,12 @@ describe("thực đơn tuần", () => {
       actor: { channel: "QR" },
       now,
     });
-    const err = await expectCode(removeMenuItem(db, { serviceDate: DAY, meal: "SANG", dishId: fx.dishes.pho.id, now }), "DISH_IN_USE");
-    expect(err.details).toEqual({ orders: 1 });
-    await removeMenuItem(db, { serviceDate: DAY, meal: "SANG", dishId: fx.dishes.chao.id, now });
-    expect(await slot(DAY, "SANG")).toEqual(["Phở"]);
+    const r = await removeMenuItem(db, { serviceDate: DAY, meal: "SANG", dishId: fx.dishes.pho.id, now, actorId: 9 });
+    expect(r.flagged).toEqual([o.orderId]);
+    expect(await slot(DAY, "SANG")).toEqual(["Cháo"]);
+    expect((await db.mealOrder.findUniqueOrThrow({ where: { id: o.orderId } })).needsReview).toBe(true);
+    const ev = await db.orderEvent.findFirstOrThrow({ where: { orderId: o.orderId, action: "FLAG_MENU_CHANGE" } });
+    expect(ev).toMatchObject({ actorId: 9, reason: 'Bếp bỏ món "Phở" khỏi thực đơn' });
   });
 
   it("chép tuần trước sang đúng thứ, không trùng, bỏ qua bữa đã chốt", async () => {
@@ -150,7 +153,7 @@ describe("nhập thực đơn từ Excel", () => {
       ]),
     );
     const r = await importMenu(db, { rows, now });
-    expect(r).toEqual({ slots: 1, added: 1, removed: 1 });
+    expect(r).toEqual({ slots: 1, added: 1, removed: 1, flagged: 0 });
     expect(await slot(DAY, "SANG")).toEqual(["Bánh mì", "Phở"]);
     expect(await slot(DAY, "TOI")).toEqual(["Cháo", "Cơm"]);
   });
@@ -170,8 +173,8 @@ describe("nhập thực đơn từ Excel", () => {
     expect(await slot(DAY, "TRUA")).toEqual(["Cơm"]);
   });
 
-  it("không bỏ được món đã có phiếu khi nhập file", async () => {
-    await saveOrder(db, {
+  it("xem trước cho biết món mới, món bị bỏ, số phiếu phải chọn lại, bữa quá số món; chưa ghi gì", async () => {
+    const o = await saveOrder(db, {
       admissionId: fx.admissions.a.id,
       serviceDate: DAY,
       meal: "SANG",
@@ -180,10 +183,31 @@ describe("nhập thực đơn từ Excel", () => {
       actor: { channel: "QR" },
       now,
     });
-    const { rows } = await parseMenuWorkbook(await xlsx([["Ngày", "Bữa", "Món"], ["01/12/2026", "Sáng", "Phở"]]));
-    const err = await expectCode(importMenu(db, { rows, now }), "IMPORT_INVALID");
-    expect(JSON.stringify(err.details)).toMatch(/Cháo/);
+    const { rows } = await parseMenuWorkbook(
+      await xlsx([
+        ["Ngày", "Bữa", "Món"],
+        ["01/12/2026", "Sáng", "Phở"],
+        ["01/12/2026", "Sáng", "Bánh mì"],
+        ["01/12/2026", "Sáng", "Cơm"],
+        ["01/12/2026", "Sáng", "Cháo "],
+        ["01/12/2026", "Trưa", "Cơm"],
+      ]),
+    );
+    const plan = await planMenuImport(db, { rows: rows.filter((r) => r.dishName !== "Cháo"), now });
+    expect(plan.errors).toEqual([]);
+    expect(plan.added).toBe(2);
+    expect(plan.removed).toBe(1);
+    expect(plan.affectedOrders).toBe(1);
+    expect(plan.slots[0]).toMatchObject({ meal: "SANG", overLimit: false, removed: [{ name: "Cháo", orders: [o.orderId] }] });
     expect(await slot(DAY, "SANG")).toEqual(["Cháo", "Phở"]);
+
+    const four = await planMenuImport(db, { rows, now });
+    expect(four.slots.find((x) => x.meal === "SANG")?.overLimit).toBe(true);
+
+    const r = await importMenu(db, { rows: rows.filter((r) => r.dishName !== "Cháo"), now });
+    expect(r.flagged).toBe(1);
+    expect(await slot(DAY, "SANG")).toEqual(["Bánh mì", "Cơm", "Phở"]);
+    expect((await db.mealOrder.findUniqueOrThrow({ where: { id: o.orderId } })).needsReview).toBe(true);
   });
 
   it("file mẫu đọc lại ra đúng thực đơn đang có", async () => {
@@ -194,5 +218,10 @@ describe("nhập thực đơn từ Excel", () => {
     const items = await db.menuItem.findMany({ include: { dish: true } });
     const inDb = items.map((i) => `${i.serviceDate.toISOString().slice(0, 10)} ${i.meal} ${i.dish.name}`).sort();
     expect(fromFile).toEqual(inDb);
+
+    // Nhập lại nguyên file mẫu khi tuần đã có bữa chốt: không lỗi, không đổi gì.
+    const plan = await planMenuImport(db, { rows, now });
+    expect(plan.errors).toEqual([]);
+    expect([plan.added, plan.removed]).toEqual([0, 0]);
   });
 });

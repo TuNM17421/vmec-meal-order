@@ -29,10 +29,8 @@ export function NoticeArea({ children }: { children: ReactNode }) {
       {notice && (
         <div
           role={notice.ok ? "status" : "alert"}
-          className={`fixed inset-x-4 bottom-4 z-10 mx-auto flex max-w-xl items-start gap-3 rounded-xl border p-4 text-sm shadow-lg ${
-            notice.ok
-              ? "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100"
-              : "border-red-300 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100"
+          className={`fixed inset-x-4 bottom-4 z-10 mx-auto flex max-w-xl items-start gap-3 rounded-xl border p-4 text-[15px] shadow-lg ${
+            notice.ok ? "border-ok/40 bg-ok-soft text-ink" : "border-danger/40 bg-danger-soft text-danger"
           }`}
         >
           <p className="flex-1">{notice.message}</p>
@@ -92,7 +90,8 @@ export function ActionForm({
         e.preventDefault();
         if (pending) return;
         if (confirmText && !window.confirm(confirmText)) return;
-        const data = new FormData(e.currentTarget);
+        // Kèm nút đã bấm (name/value) để action biết người dùng chọn thao tác nào.
+        const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
         startTransition(() => formAction(data));
       }}
     >
@@ -100,7 +99,7 @@ export function ActionForm({
       {state && !toPage && (
         <div
           role={state.ok ? "status" : "alert"}
-          className={`basis-full text-sm ${state.ok ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}`}
+          className={`basis-full text-sm ${state.ok ? "text-ok" : "text-danger"}`}
         >
           <p>{state.message}</p>
           {state.rows && state.rows.length > 0 && (
@@ -121,22 +120,31 @@ export function SubmitButton({
   children,
   variant = "primary",
   pendingText = "Đang lưu…",
+  className,
+  name,
+  value,
 }: {
   children: ReactNode;
   variant?: "primary" | "secondary" | "danger";
   pendingText?: string;
+  className?: string;
+  /** Dùng khi một form có nhiều nút gửi (ví dụ Kiểm tra / Đăng). */
+  name?: string;
+  value?: string;
 }) {
   const pending = use(PendingContext);
   const styles = {
-    primary: "bg-zinc-900 text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900",
-    secondary: "border border-zinc-300 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800",
-    danger: "border border-red-300 text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-400",
+    primary: "bg-primary text-white hover:bg-primary-hover",
+    secondary: "border border-line bg-surface text-ink hover:bg-soft",
+    danger: "border border-danger text-danger bg-surface hover:bg-danger-soft",
   }[variant];
   return (
     <button
       type="submit"
+      name={name}
+      value={value}
       disabled={pending}
-      className={`rounded-lg px-3 py-1.5 text-sm font-medium disabled:opacity-50 ${styles}`}
+      className={`min-h-11 rounded-lg px-4 text-[15px] font-semibold disabled:opacity-50 ${styles} ${className ?? ""}`}
     >
       {pending ? pendingText : children}
     </button>

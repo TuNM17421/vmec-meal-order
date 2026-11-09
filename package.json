@@ -12,7 +12,8 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "db:seed:phieu": "tsx prisma/seed-orders.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

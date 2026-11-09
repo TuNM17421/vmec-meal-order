@@ -118,6 +118,7 @@ async function main() {
         roomId: rooms[i].id,
         label: `Bệnh nhân ${letterLabel(i)}`,
         dietCode: diets[i % diets.length],
+        restrictions: i % 6 === 0 ? ["KIENG_BO"] : i % 9 === 0 ? ["KIENG_HAI_SAN", "KHONG_CAY"] : [],
         verifyCode: String(randomInt(0, 10000)).padStart(4, "0"),
       },
     });

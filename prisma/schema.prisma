@@ -94,6 +94,8 @@ model Admission {
   label          String
   dietCode       String      @map("diet_code")
   diet           DietCode    @relation(fields: [dietCode], references: [code])
+  // Mã kiêng khem của người bệnh (restriction_tag.code), ví dụ KIENG_BO, KHONG_CAY.
+  restrictions   String[]    @default([])
   verifyCode     String      @map("verify_code")
   failedAttempts Int         @default(0) @map("failed_attempts")
   lockedUntil    DateTime?   @map("locked_until")

@@ -51,11 +51,11 @@ npm run dev                                         # mở http://localhost:3000
 | Trang | Ai vào được | Việc |
 | --- | --- | --- |
 | `/` | Mọi nhân viên | Số phòng đã đặt và số suất hôm nay |
-| `/bep/thuc-don` | Bếp, admin | Thực đơn từng tuần: thêm, bỏ món; chép tuần trước; tải file Excel mẫu và nhập lại |
+| `/bep/thuc-don` | Bếp, admin | Thực đơn từng tuần: thêm, bỏ món; chép tuần trước; đăng từ Excel theo 3 bước (tải file, kiểm tra xem trước, đăng) |
 | `/bep/mon` | Bếp, admin | Danh mục món và giá suất khách |
-| `/dieu-duong` | Điều dưỡng, admin | Nhận bệnh nhân vào phòng, đổi chế độ ăn, cấp lại mã đặt món, cho ra viện, hủy phiếu chưa chốt khi người bệnh nhắc |
+| `/dieu-duong` | Điều dưỡng, admin | Danh sách phòng bên trái, chi tiết bên phải: nhận bệnh nhân, chế độ ăn, kiêng khem, cấp lại mã, sửa phiếu (sau giờ chốt phải ghi lý do), chuyển phòng, hủy giúp từng bữa khi người bệnh nhờ, ra viện |
 
-Quy tắc thực đơn: bữa đã qua giờ chốt thì khóa; không bỏ được món đang có phiếu chọn; file Excel có một dòng lỗi thì không áp dụng dòng nào. Bữa nào có trong file được thay bằng đúng danh sách trong file, bữa không có trong file giữ nguyên.
+Quy tắc thực đơn: bữa đã qua giờ chốt thì khóa; bỏ món đang có phiếu chọn thì các phiếu đó được đánh dấu để chọn lại; thường lệ sáng 3, trưa 4, tối 4 món (vượt chỉ cảnh báo); file Excel có một dòng lỗi thì không áp dụng dòng nào. Bữa nào có trong file được thay bằng đúng danh sách trong file, bữa không có trong file giữ nguyên.
 
 Màn hình điều dưỡng chỉ nhận nhãn dạng "Bệnh nhân A" (chữ in hoa A–Z, tối đa 3 chữ). Máy chủ từ chối mọi nhãn khác để không ai lỡ nhập tên thật.
 
@@ -69,6 +69,7 @@ Màn hình điều dưỡng chỉ nhận nhãn dạng "Bệnh nhân A" (chữ in
 | `npm run lint` | ESLint |
 | `npm run db:migrate` | Tạo hoặc áp dụng migration khi sửa `prisma/schema.prisma` |
 | `npm run db:seed` | Sinh lại dữ liệu mock |
+| `npm run db:seed:phieu` | Thêm phiếu mock hôm nay và ngày mai cho 12 bệnh nhân đầu (chạy sau `db:seed`) |
 | `npm run db:studio` | Xem dữ liệu trong trình duyệt |
 
 ## Mở cho điện thoại thử qua Cloudflare Tunnel
