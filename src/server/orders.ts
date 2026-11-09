@@ -11,7 +11,7 @@ import {
 } from "@prisma/client";
 import { z } from "zod";
 import { OrderError } from "./errors";
-import { formatServiceDate, isPastCutoff, toServiceDate } from "./time";
+import { formatServiceDate, isPastCutoff, toServiceDate, vnToday } from "./time";
 
 /** Trên số suất khách này trong một bữa thì phải xác nhận lại để tránh bấm nhầm. */
 export const GUEST_CONFIRM_THRESHOLD = 10;
@@ -213,20 +213,46 @@ export async function saveOrder(db: Db, rawInput: SaveOrderInput): Promise<Order
 }
 
 /**
- * Ra viện: đóng lượt nằm viện, hủy mọi phiếu chưa qua giờ chốt.
- * Phiếu đã qua giờ chốt giữ nguyên và vẫn tính vào viện phí.
+ * Ra viện: đóng lượt nằm viện để phòng nhận người mới. KHÔNG tự hủy phiếu.
+ * Chưa nối Orion Health nên hệ thống không tự biết giờ ra viện chính xác; người bệnh phải nhắc
+ * hủy (xem cancelUpcomingOrders), nếu không phiếu vẫn được nấu và tính tiền.
+ * Trả về các phiếu còn mở để màn hình nhắc điều dưỡng hỏi người bệnh.
  */
 export async function dischargeAdmission(
   db: Db,
   params: { admissionId: number; at?: Date; actor: Actor },
-): Promise<{ cancelled: number[]; kept: number[] }> {
+): Promise<{ openOrders: number[] }> {
   const at = params.at ?? new Date();
   return db.$transaction(async (tx) => {
     const admission = await tx.admission.findUnique({ where: { id: params.admissionId } });
     if (!admission) throw new OrderError("ADMISSION_NOT_FOUND", "Không tìm thấy lượt nằm viện");
-    if (admission.dischargedAt) return { cancelled: [], kept: [] };
+    if (!admission.dischargedAt) {
+      await tx.admission.update({ where: { id: admission.id }, data: { dischargedAt: at } });
+    }
+    const open = await tx.mealOrder.findMany({
+      where: { admissionId: admission.id, status: "OPEN", serviceDate: { gte: toServiceDate(vnToday(at)) } },
+      select: { id: true },
+      orderBy: [{ serviceDate: "asc" }, { meal: "asc" }],
+    });
+    return { openOrders: open.map((o) => o.id) };
+  });
+}
 
-    await tx.admission.update({ where: { id: admission.id }, data: { dischargedAt: at } });
+/**
+ * Hủy các phiếu chưa qua giờ chốt của một lượt nằm viện, khi người bệnh hoặc người nhà yêu cầu
+ * (thường là lúc ra viện). Dùng được cả sau khi đã bấm ra viện, nếu bữa chưa chốt.
+ * Phiếu đã chốt giữ nguyên và vẫn tính tiền.
+ */
+export async function cancelUpcomingOrders(
+  db: Db,
+  params: { admissionId: number; reason: string; now?: Date; actor: Actor },
+): Promise<{ cancelled: number[]; kept: number[] }> {
+  const now = params.now ?? new Date();
+  const reason = params.reason.trim();
+  if (reason.length < 3) throw new OrderError("CANCEL_REASON_REQUIRED", "Cần ghi lý do hủy");
+  return db.$transaction(async (tx) => {
+    const admission = await tx.admission.findUnique({ where: { id: params.admissionId } });
+    if (!admission) throw new OrderError("ADMISSION_NOT_FOUND", "Không tìm thấy lượt nằm viện");
 
     const rules = new Map((await tx.mealCutoff.findMany()).map((r) => [r.meal, r]));
     const orders = await tx.mealOrder.findMany({
@@ -239,7 +265,7 @@ export async function dischargeAdmission(
     for (const order of orders) {
       const rule = rules.get(order.meal);
       if (!rule) throw new OrderError("NO_CUTOFF_CONFIG", `Chưa cấu hình giờ chốt cho bữa ${order.meal}`);
-      if (isPastCutoff(order.serviceDate, rule, at)) {
+      if (isPastCutoff(order.serviceDate, rule, now)) {
         kept.push(order.id);
         continue;
       }
@@ -251,9 +277,10 @@ export async function dischargeAdmission(
       await tx.orderEvent.create({
         data: {
           orderId: order.id,
-          action: "CANCEL_DISCHARGE",
+          action: "CANCEL_ON_REQUEST",
           channel: params.actor.channel,
           actorId: params.actor.userId,
+          reason,
           before: before as unknown as Prisma.InputJsonValue,
         },
       });
@@ -263,7 +290,6 @@ export async function dischargeAdmission(
   });
 }
 
-/** Đổi chế độ ăn: gắn cờ các phiếu chưa chốt để chọn lại. */
 export async function changeDiet(
   db: Db,
   params: { admissionId: number; dietCode: string; now?: Date; actor: Actor },

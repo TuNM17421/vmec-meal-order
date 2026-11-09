@@ -6,7 +6,7 @@ import { wardRooms } from "@/server/admissions";
 import { requireStaff } from "@/server/session";
 import { StaffBar } from "@/app/_components/staff-bar";
 import { ActionForm, NoticeArea, SubmitButton } from "@/app/_components/action-form";
-import { admitAction, changeDietAction, dischargeAction, resetCodeAction } from "./actions";
+import { admitAction, cancelUpcomingAction, changeDietAction, dischargeAction, resetCodeAction } from "./actions";
 
 export const metadata: Metadata = { title: "Điều dưỡng · Đặt suất ăn" };
 
@@ -28,6 +28,29 @@ export default function NursePage({ searchParams }: PageProps<"/dieu-duong">) {
         </Suspense>
       </NoticeArea>
     </main>
+  );
+}
+
+/** Hủy phiếu chưa chốt khi người bệnh nhắc. Không nhắc thì phiếu vẫn nấu và tính tiền. */
+function CancelForm({ admissionId, label, roomCode, count }: { admissionId: number; label: string; roomCode: string; count: number }) {
+  return (
+    <ActionForm
+      action={cancelUpcomingAction}
+      notice="page"
+      confirmText={`Hủy các phiếu chưa chốt của ${label} (phòng ${roomCode})? Hiện còn ${count} phiếu từ hôm nay; phiếu đã qua giờ chốt vẫn giữ và tính tiền.`}
+      className="flex flex-wrap items-center gap-2"
+    >
+      <input type="hidden" name="admissionId" value={admissionId} />
+      <input
+        name="reason"
+        defaultValue="Người bệnh yêu cầu hủy"
+        required
+        minLength={3}
+        aria-label="Lý do hủy"
+        className={`${field} w-48`}
+      />
+      <SubmitButton variant="secondary">Hủy phiếu chưa chốt</SubmitButton>
+    </ActionForm>
   );
 }
 
@@ -96,6 +119,15 @@ async function Ward({ searchParams }: { searchParams: PageProps<"/dieu-duong">["
               )}
             </div>
 
+            {r.discharged.map((d) => (
+              <div key={d.id} className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 p-2 text-sm dark:bg-amber-950">
+                <span>
+                  {d.label} đã ra viện, còn {d.upcomingOrders} phiếu từ hôm nay vẫn tính tiền.
+                </span>
+                <CancelForm admissionId={d.id} label={d.label} roomCode={r.roomCode} count={d.upcomingOrders} />
+              </div>
+            ))}
+
             {r.admission ? (
               <div className="mt-2 flex flex-wrap items-start gap-x-6 gap-y-2">
                 <ActionForm action={changeDietAction} className="flex flex-wrap items-center gap-2">
@@ -119,10 +151,14 @@ async function Ward({ searchParams }: { searchParams: PageProps<"/dieu-duong">["
                   <SubmitButton variant="secondary">Cấp mã mới</SubmitButton>
                 </ActionForm>
 
+                {r.admission.upcomingOrders > 0 && (
+                  <CancelForm admissionId={r.admission.id} label={r.admission.label} roomCode={r.roomCode} count={r.admission.upcomingOrders} />
+                )}
+
                 <ActionForm
                   action={dischargeAction}
                   notice="page"
-                  confirmText={`Cho ${r.admission.label} (phòng ${r.roomCode}) ra viện? Các phiếu chưa chốt sẽ bị hủy.`}
+                  confirmText={`Cho ${r.admission.label} (phòng ${r.roomCode}) ra viện?\n\nPhiếu đã đặt KHÔNG tự hủy: vẫn được nấu và tính tiền. Nếu người bệnh muốn hủy, bấm "Hủy phiếu chưa chốt" (trước hoặc sau khi ra viện đều được, miễn bữa chưa chốt).`}
                   className="flex flex-wrap items-center gap-2"
                 >
                   <input type="hidden" name="admissionId" value={r.admission.id} />

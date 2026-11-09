@@ -10,7 +10,7 @@ Hệ thống đặt suất ăn cho bệnh nhân nội trú của phòng Bếp. B
 - Mỗi phiếu có đúng 1 suất bệnh nhân (đã gồm viện phí) và 0 hoặc nhiều suất khách (tính vào viện phí khi ra viện). Trên 10 suất khách trong một bữa thì phải xác nhận lại.
 - Sửa phiếu dùng khóa lạc quan (`version`): nếu người khác vừa sửa, lần lưu bị từ chối và trả về bản mới nhất.
 - Qua giờ chốt thì phiếu bị khóa. Chỉ điều dưỡng hoặc bếp được sửa sau giờ chốt, và phải ghi lý do.
-- Khi ra viện, các phiếu chưa qua giờ chốt tự hủy. Phiếu đã chốt giữ nguyên và vẫn tính vào viện phí.
+- Ra viện KHÔNG tự hủy phiếu (chưa nối Orion Health). Người bệnh hoặc người nhà phải nhắc hủy; khi đó các phiếu chưa qua giờ chốt được hủy và ghi lý do. Không nhắc thì phiếu vẫn nấu và tính vào viện phí. Phiếu đã chốt luôn giữ nguyên.
 - Phòng chưa đặt không có suất mặc định: PVP lên tận phòng hỏi.
 - Mọi thay đổi được ghi vào `order_event`. Bảng này chỉ cho thêm, không cho sửa.
 
@@ -53,7 +53,7 @@ npm run dev                                         # mở http://localhost:3000
 | `/` | Mọi nhân viên | Số phòng đã đặt và số suất hôm nay |
 | `/bep/thuc-don` | Bếp, admin | Thực đơn từng tuần: thêm, bỏ món; chép tuần trước; tải file Excel mẫu và nhập lại |
 | `/bep/mon` | Bếp, admin | Danh mục món và giá suất khách |
-| `/dieu-duong` | Điều dưỡng, admin | Nhận bệnh nhân vào phòng, đổi chế độ ăn, cấp lại mã đặt món, cho ra viện |
+| `/dieu-duong` | Điều dưỡng, admin | Nhận bệnh nhân vào phòng, đổi chế độ ăn, cấp lại mã đặt món, cho ra viện, hủy phiếu chưa chốt khi người bệnh nhắc |
 
 Quy tắc thực đơn: bữa đã qua giờ chốt thì khóa; không bỏ được món đang có phiếu chọn; file Excel có một dòng lỗi thì không áp dụng dòng nào. Bữa nào có trong file được thay bằng đúng danh sách trong file, bữa không có trong file giữ nguyên.
 

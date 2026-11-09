@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
+  cancelUpcomingOrders,
   changeDiet,
   dischargeAdmission,
   kitchenSummary,
@@ -121,9 +122,8 @@ describe("giờ chốt", () => {
   });
 });
 
-describe("ra viện", () => {
-  it("hủy bữa chưa chốt, giữ bữa đã chốt", async () => {
-    const a = fx.admissions.a.id;
+describe("ra viện và hủy phiếu", () => {
+  async function orderFour(a: number) {
     const ids: Record<string, number> = {};
     for (const [day, meal, dish] of [
       [DAY, "SANG", fx.dishes.chao.id],
@@ -134,17 +134,36 @@ describe("ra viện", () => {
       const o = await saveOrder(db, { admissionId: a, serviceDate: day, meal, expectedVersion: null, patient: { dishId: dish }, actor: qr, now });
       ids[`${day}-${meal}`] = o.orderId;
     }
-    // 10:00 giờ VN ngày 1/12: sáng và trưa đã chốt, tối chưa.
-    const res = await dischargeAdmission(db, { admissionId: a, at: new Date("2026-12-01T03:00:00Z"), actor: { channel: "NURSE" } });
-    expect(res.kept.sort()).toEqual([ids[`${DAY}-SANG`], ids[`${DAY}-TRUA`]].sort());
-    expect(res.cancelled.sort()).toEqual([ids[`${DAY}-TOI`], ids[`${NEXT_DAY}-SANG`]].sort());
+    return ids;
+  }
+  // 10:00 giờ VN ngày 1/12: sáng và trưa đã chốt, tối chưa.
+  const at = new Date("2026-12-01T03:00:00Z");
 
-    const toi = await kitchenSummary(db, { serviceDate: DAY, meal: "TOI" });
-    expect(toi.totalPatient).toBe(0);
+  it("ra viện không tự hủy phiếu nào: không nhắc hủy thì vẫn nấu và tính tiền", async () => {
+    const a = fx.admissions.a.id;
+    const ids = await orderFour(a);
+    const res = await dischargeAdmission(db, { admissionId: a, at, actor: { channel: "NURSE" } });
+    expect(res.openOrders.sort()).toEqual(Object.values(ids).sort());
+    expect((await kitchenSummary(db, { serviceDate: DAY, meal: "TOI" })).totalPatient).toBe(1);
     await expectCode(
       saveOrder(db, { admissionId: a, serviceDate: NEXT_DAY, meal: "TRUA", expectedVersion: null, patient: { dishId: fx.dishes.com.id }, actor: qr, now }),
       "ADMISSION_CLOSED",
     );
+  });
+
+  it("người bệnh nhắc hủy: hủy bữa chưa chốt, giữ bữa đã chốt, ghi lý do; làm được cả sau khi ra viện", async () => {
+    const a = fx.admissions.a.id;
+    const ids = await orderFour(a);
+    await dischargeAdmission(db, { admissionId: a, at, actor: { channel: "NURSE" } });
+    await expectCode(cancelUpcomingOrders(db, { admissionId: a, reason: " ", now: at, actor: { channel: "NURSE" } }), "CANCEL_REASON_REQUIRED");
+    const res = await cancelUpcomingOrders(db, { admissionId: a, reason: "Người nhà báo hủy khi ra viện", now: at, actor: { channel: "NURSE", userId: 7 } });
+    expect(res.kept.sort()).toEqual([ids[`${DAY}-SANG`], ids[`${DAY}-TRUA`]].sort());
+    expect(res.cancelled.sort()).toEqual([ids[`${DAY}-TOI`], ids[`${NEXT_DAY}-SANG`]].sort());
+    expect((await kitchenSummary(db, { serviceDate: DAY, meal: "TOI" })).totalPatient).toBe(0);
+    const ev = await db.orderEvent.findFirstOrThrow({ where: { orderId: ids[`${DAY}-TOI`], action: "CANCEL_ON_REQUEST" } });
+    expect(ev).toMatchObject({ reason: "Người nhà báo hủy khi ra viện", actorId: 7, channel: "NURSE" });
+    // Bấm lần nữa không hủy thêm gì.
+    expect((await cancelUpcomingOrders(db, { admissionId: a, reason: "lần hai", now: at, actor: { channel: "NURSE" } })).cancelled).toEqual([]);
   });
 });
 

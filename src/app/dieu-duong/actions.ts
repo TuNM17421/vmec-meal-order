@@ -5,7 +5,7 @@ import { db } from "@/server/db";
 import { runAction, type ActionState } from "@/server/action-result";
 import { requireStaff } from "@/server/session";
 import { admitPatient, resetVerifyCode } from "@/server/admissions";
-import { changeDiet, dischargeAdmission } from "@/server/orders";
+import { cancelUpcomingOrders, changeDiet, dischargeAdmission } from "@/server/orders";
 import { OrderError } from "@/server/errors";
 
 const id = z.coerce.number().int().positive();
@@ -42,11 +42,31 @@ export async function dischargeAction(_: ActionState, formData: FormData): Promi
     const admissionId = id.parse(formData.get("admissionId"));
     const admission = await db.admission.findUnique({ where: { id: admissionId }, include: { room: true } });
     if (!admission) throw new OrderError("ADMISSION_NOT_FOUND", "Không tìm thấy lượt nằm viện");
-    const { cancelled, kept } = await dischargeAdmission(db, {
+    const { openOrders } = await dischargeAdmission(db, {
       admissionId,
       actor: { channel: "NURSE", userId: staff.id },
     });
-    return `Phòng ${admission.room.code}: đã cho ${admission.label} ra viện. Hủy ${cancelled.length} phiếu chưa chốt, giữ ${kept.length} phiếu đã chốt (vẫn tính viện phí).`;
+    const still = openOrders.length
+      ? ` Còn ${openOrders.length} phiếu từ hôm nay vẫn được nấu và tính tiền. Nếu người bệnh muốn hủy, bấm "Hủy phiếu chưa chốt" ở phòng ${admission.room.code}.`
+      : "";
+    return `Phòng ${admission.room.code}: đã cho ${admission.label} ra viện.${still}`;
+  });
+}
+
+export async function cancelUpcomingAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  const staff = await requireStaff("nurse");
+  return runAction(async () => {
+    const input = z
+      .object({ admissionId: id, reason: z.string().max(200) })
+      .parse(Object.fromEntries(formData));
+    const admission = await db.admission.findUnique({ where: { id: input.admissionId }, include: { room: true } });
+    if (!admission) throw new OrderError("ADMISSION_NOT_FOUND", "Không tìm thấy lượt nằm viện");
+    const { cancelled, kept } = await cancelUpcomingOrders(db, {
+      ...input,
+      actor: { channel: "NURSE", userId: staff.id },
+    });
+    const keptText = kept.length ? ` ${kept.length} phiếu đã qua giờ chốt nên giữ nguyên và vẫn tính tiền.` : "";
+    return `Phòng ${admission.room.code}, ${admission.label}: đã hủy ${cancelled.length} phiếu chưa chốt.${keptText}`;
   });
 }
 

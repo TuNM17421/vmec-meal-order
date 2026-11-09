@@ -1,9 +1,10 @@
 // Nhập viện, đổi chế độ ăn, ra viện, cấp lại mã xác thực: màn hình điều dưỡng.
-// Ra viện và đổi chế độ ăn dùng quy tắc trong orders.ts (hủy phiếu chưa chốt, đánh dấu phiếu cần xem lại).
+// Ra viện và đổi chế độ ăn dùng quy tắc trong orders.ts (ra viện không tự hủy phiếu; đổi chế độ ăn đánh dấu phiếu cần xem lại).
 
 import { randomInt } from "node:crypto";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { OrderError } from "./errors";
+import { toServiceDate, vnToday } from "./time";
 
 type Db = PrismaClient;
 
@@ -63,19 +64,27 @@ export async function resetVerifyCode(db: Db, params: { admissionId: number }): 
   return { verifyCode };
 }
 
-/** Danh sách phòng theo khoa, kèm lượt nằm viện đang mở (nếu có). */
+/**
+ * Danh sách phòng theo khoa, kèm lượt nằm viện đang mở (nếu có) và lượt đã ra viện
+ * nhưng còn phiếu từ hôm nay trở đi (để điều dưỡng hủy khi người bệnh nhắc).
+ */
 export async function wardRooms(db: Db, params: { departmentId?: number; now?: Date }) {
   const now = params.now ?? new Date();
+  const fromToday = { status: "OPEN" as const, serviceDate: { gte: toServiceDate(vnToday(now)) } };
   const rooms = await db.room.findMany({
     where: params.departmentId ? { departmentId: params.departmentId } : undefined,
     include: {
       department: true,
-      admissions: { where: { dischargedAt: null }, include: { diet: true }, take: 1 },
+      admissions: {
+        where: { OR: [{ dischargedAt: null }, { orders: { some: fromToday } }] },
+        include: { diet: true, _count: { select: { orders: { where: fromToday } } } },
+        orderBy: { admittedAt: "desc" },
+      },
     },
     orderBy: { code: "asc" },
   });
   return rooms.map((r) => {
-    const a = r.admissions[0];
+    const a = r.admissions.find((x) => !x.dischargedAt);
     return {
       roomId: r.id,
       roomCode: r.code,
@@ -89,8 +98,12 @@ export async function wardRooms(db: Db, params: { departmentId?: number; now?: D
             verifyCode: a.verifyCode,
             admittedAt: a.admittedAt,
             locked: !!a.lockedUntil && a.lockedUntil > now,
+            upcomingOrders: a._count.orders,
           }
         : null,
+      discharged: r.admissions
+        .filter((x) => x.dischargedAt)
+        .map((x) => ({ id: x.id, label: x.label, upcomingOrders: x._count.orders })),
     };
   });
 }

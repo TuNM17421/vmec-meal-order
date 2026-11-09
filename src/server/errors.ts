@@ -12,6 +12,7 @@ export type OrderErrorCode =
   | "NO_OPEN_ADMISSION"
   | "WRONG_CODE"
   | "LOCKED"
+  | "CANCEL_REASON_REQUIRED"
   // Thực đơn
   | "MENU_LOCKED"
   | "DISH_IN_USE"
