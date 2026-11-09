@@ -65,6 +65,8 @@ export type Confirm = {
   confirmLabel: string;
   cancelLabel?: string;
   danger?: boolean;
+  /** Dòng nhắc dưới cùng; mặc định "Không hoàn tác được. Bếp nhận ngay." */
+  note?: string;
 };
 
 /** Hộp hỏi lại trước thao tác không hoàn tác được (ST01). */
@@ -86,7 +88,7 @@ function ConfirmDialog({
       <div className="flex flex-col gap-3.5">
         <h2 className="text-xl font-semibold">{confirm.title}</h2>
         {confirm.body}
-        <span className="meta">Không hoàn tác được. Bếp nhận ngay.</span>
+        <span className="meta">{confirm.note ?? "Không hoàn tác được. Bếp nhận ngay."}</span>
         <div className="flex justify-end gap-2.5">
           <button type="button" className="btn btn-ghost" onClick={() => dialogRef.current?.close()}>
             {confirm.cancelLabel ?? "Giữ lại"}

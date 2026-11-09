@@ -21,7 +21,7 @@ export function DietBadge({ code, name, large }: { code: string; name: string; l
   const s = dietStyle(code);
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full font-semibold ${s.bg} ${s.text} ${
+      className={`inline-flex flex-none items-center gap-1.5 rounded-full font-semibold whitespace-nowrap ${s.bg} ${s.text} ${
         large ? "h-9 px-3.5 text-base" : "h-6 px-2.5 text-[13px]"
       }`}
     >

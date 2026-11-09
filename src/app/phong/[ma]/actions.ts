@@ -1,0 +1,161 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { z } from "zod";
+import { db } from "@/server/db";
+import { OrderError } from "@/server/errors";
+import { runAction, type ActionState } from "@/server/action-result";
+import {
+  copyFromToday,
+  lastEditor,
+  openPatientSession,
+  patientCancel,
+  patientDay,
+  patientSaveOrder,
+  patientUndoCancel,
+} from "@/server/patient";
+import { patientPath, requirePatient, setPatientCookie } from "@/server/patient-session";
+import { MEAL_LABEL } from "@/server/menu";
+import { vnTime } from "@/server/time";
+
+const token = z.string().min(8).max(64).regex(/^[A-Za-z0-9_-]+$/);
+const iso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const meal = z.enum(["SANG", "TRUA", "TOI"]);
+const id = z.coerce.number().int().positive();
+
+export type CodeState = { ok: boolean; message: string; remaining?: number | null; locked?: boolean } | null;
+
+/** BN01: nhập mã 4 số. Đúng mã thì mở phiên và vào tổng quan. */
+export async function enterCodeAction(qrToken: string, _: CodeState, formData: FormData): Promise<CodeState> {
+  const t = token.parse(qrToken);
+  const code = String(formData.get("code") ?? "");
+  try {
+    const s = await openPatientSession(db, { qrToken: t, code });
+    await setPatientCookie(t, s.token, s.expiresAt);
+    return { ok: true, message: "Đã vào" };
+  } catch (e) {
+    if (!(e instanceof OrderError)) throw e;
+    if (e.code === "LOCKED") {
+      refresh();
+      return { ok: false, message: e.message, locked: true };
+    }
+    if (e.code === "WRONG_CODE") {
+      const remaining = (e.details as { remaining?: number | null } | undefined)?.remaining ?? null;
+      return { ok: false, message: remaining === null ? e.message : "Mã chưa đúng", remaining };
+    }
+    // Phòng vừa trống hoặc QR không còn đúng: làm mới để hiện màn tương ứng.
+    refresh();
+    return { ok: false, message: e.message };
+  }
+}
+
+const saveInput = z.object({
+  date: iso,
+  meal,
+  version: z.number().int().positive().nullable(),
+  patientDishId: z.number().int().positive({ message: "Chưa chọn món cho người bệnh" }),
+  tags: z.array(z.string().max(40)).max(20),
+  note: z.string().trim().max(140).optional(),
+  guests: z.array(z.object({ dishId: z.number().int().positive(), quantity: z.number().int().min(0).max(50) })).max(20),
+  confirm: z.boolean().optional(),
+});
+
+export type SaveInput = z.input<typeof saveInput>;
+
+export type Draft = { version: number | null; patientDishId: number; tags: string[]; note: string; guests: Record<number, number> };
+
+export type SaveResult =
+  | { kind: "saved"; href: string }
+  | { kind: "confirm"; guestTotal: number }
+  | { kind: "conflict"; latest: Draft; who: string; at: string }
+  | { kind: "error"; message: string };
+
+/**
+ * BN03: lưu phiếu một bữa. Trả về:
+ * - confirm: trên 10 suất khách, cần bấm xác nhận (BN03b),
+ * - conflict: người khác (thường là PVP) vừa sửa phiếu, kèm bản mới nhất để so (BN05).
+ */
+export async function saveMealAction(qrToken: string, raw: SaveInput): Promise<SaveResult> {
+  const t = token.parse(qrToken);
+  const p = await requirePatient(t);
+  const parsed = saveInput.safeParse(raw);
+  if (!parsed.success) return { kind: "error", message: parsed.error.issues.map((i) => i.message).join("; ") };
+  const input = parsed.data;
+  try {
+    await patientSaveOrder(db, {
+      admissionId: p.admissionId,
+      serviceDate: input.date,
+      meal: input.meal,
+      expectedVersion: input.version,
+      patientDishId: input.patientDishId,
+      tags: input.tags,
+      note: input.note,
+      guests: input.guests,
+      confirmLargeGuestCount: input.confirm,
+    });
+  } catch (e) {
+    if (!(e instanceof OrderError)) throw e;
+    if (e.code === "NEEDS_CONFIRMATION") {
+      return { kind: "confirm", guestTotal: (e.details as { guestTotal: number }).guestTotal };
+    }
+    if (e.code === "VERSION_CONFLICT") {
+      const day = await patientDay(db, { admissionId: p.admissionId, dietCode: p.dietCode, date: input.date });
+      const o = day.find((m) => m.meal === input.meal)?.order;
+      if (!o?.patient) return { kind: "error", message: "Phiếu vừa thay đổi, tải lại trang để xem bản mới" };
+      const editor = await lastEditor(db, o.orderId);
+      return {
+        kind: "conflict",
+        latest: {
+          version: o.version,
+          patientDishId: o.patient.dishId,
+          tags: o.patient.tags,
+          note: o.patient.note ?? "",
+          guests: Object.fromEntries(o.guests.map((g) => [g.dishId, g.quantity])),
+        },
+        who: editor?.who ?? "Người khác",
+        at: editor ? vnTime(editor.at) : "",
+      };
+    }
+    if (e.code === "CUTOFF_PASSED") {
+      return { kind: "error", message: "Bữa này vừa qua giờ chốt. Cần đổi thì báo điều dưỡng khoa" };
+    }
+    return { kind: "error", message: e.message };
+  }
+  refresh();
+  return { kind: "saved", href: `${patientPath(t)}/da-luu?ngay=${input.date}&bua=${input.meal}` };
+}
+
+/** BN02: "Đặt giống hôm nay" cho các bữa chưa đặt của một ngày. */
+export async function copyTodayAction(qrToken: string, _: ActionState, formData: FormData): Promise<ActionState> {
+  const t = token.parse(qrToken);
+  const p = await requirePatient(t);
+  return runAction(async () => {
+    const date = iso.parse(formData.get("date"));
+    const { copied, skipped } = await copyFromToday(db, { admissionId: p.admissionId, dietCode: p.dietCode, date });
+    if (!copied.length) throw new OrderError("DISH_NOT_ON_MENU", "Không có bữa nào đặt giống được, chọn món từng bữa nhé");
+    const names = copied.map((m) => MEAL_LABEL[m].toLowerCase()).join(" và ");
+    const miss = skipped.length ? `. Bữa ${skipped.map((m) => MEAL_LABEL[m].toLowerCase()).join(", ")} không có món đó, chọn riêng nhé` : "";
+    return `Đã đặt bữa ${names} giống hôm nay${miss}`;
+  });
+}
+
+/** BN06: tự hủy một hoặc nhiều bữa chưa chốt. */
+export async function cancelMealsAction(qrToken: string, _: ActionState, formData: FormData): Promise<ActionState> {
+  const t = token.parse(qrToken);
+  const p = await requirePatient(t);
+  return runAction(async () => {
+    const orderIds = formData.getAll("orderId").map((v) => id.parse(v));
+    const { cancelled, kept } = await patientCancel(db, { admissionId: p.admissionId, orderIds });
+    const keptText = kept.length ? `. ${kept.length} bữa vừa qua giờ chốt nên vẫn giữ` : "";
+    return `Đã hủy ${cancelled.length} bữa, bếp đã nhận${keptText}`;
+  });
+}
+
+export async function undoCancelAction(qrToken: string, _: ActionState, formData: FormData): Promise<ActionState> {
+  const t = token.parse(qrToken);
+  const p = await requirePatient(t);
+  return runAction(async () => {
+    await patientUndoCancel(db, { admissionId: p.admissionId, orderId: id.parse(formData.get("orderId")) });
+    return "Đã đặt lại bữa này";
+  });
+}

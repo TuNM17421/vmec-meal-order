@@ -1,0 +1,84 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { db } from "@/server/db";
+import { PATIENT_DAYS_AHEAD, patientDay } from "@/server/patient";
+import { requirePatient } from "@/server/patient-session";
+import { photoUrl } from "@/server/photos";
+import { vnToday, addDays } from "@/server/time";
+import { CardSkeleton } from "@/app/_components/states";
+import { PatientHeader, PatientShell, cutoffLabel } from "../ui";
+import { MealForm } from "./meal-form";
+
+export const metadata: Metadata = { title: "Chọn món · Suất ăn tại phòng" };
+
+/** BN03 chọn món một bữa (kèm BN03b xác nhận trên 10 suất khách, BN05 xung đột). */
+export default function ChoosePage({ params, searchParams }: PageProps<"/phong/[ma]/chon">) {
+  return (
+    <PatientShell>
+      <Suspense fallback={<div className="flex flex-col gap-3 p-5"><CardSkeleton rows={4} /></div>}>
+        <Choose params={params} searchParams={searchParams} />
+      </Suspense>
+    </PatientShell>
+  );
+}
+
+async function Choose({ params, searchParams }: Pick<PageProps<"/phong/[ma]/chon">, "params" | "searchParams">) {
+  await connection();
+  const { ma } = await params;
+  const patient = await requirePatient(ma);
+  const sp = await searchParams;
+  const today = vnToday();
+  const date = typeof sp.ngay === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.ngay) && sp.ngay >= today && sp.ngay <= addDays(today, PATIENT_DAYS_AHEAD - 1) ? sp.ngay : today;
+  const base = `/phong/${ma}`;
+  const [meals, tags] = await Promise.all([
+    patientDay(db, { admissionId: patient.admissionId, dietCode: patient.dietCode, date }),
+    db.restrictionTag.findMany({ orderBy: { label: "asc" } }),
+  ]);
+  const m = meals.find((x) => x.meal === sp.bua) ?? meals.find((x) => !x.locked) ?? meals[0];
+  const dm = `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+  const title = `Bữa ${m.label.toLowerCase()} · ${dm}`;
+
+  if (m.locked || !m.dishes.length) {
+    return (
+      <>
+        <PatientHeader title={title} patient={patient} back={`${base}?ngay=${date}`} />
+        <main className="flex flex-1 flex-col gap-4 p-5">
+          <p className="note">
+            {m.locked ? "Bữa này đã qua giờ chốt, bếp đang chuẩn bị. Cần đổi thì báo điều dưỡng khoa." : "Bếp chưa đăng thực đơn bữa này."}
+          </p>
+          <Link href={`${base}?ngay=${date}`} className="btn btn-ghost w-full">
+            Xem cả ngày
+          </Link>
+        </main>
+      </>
+    );
+  }
+
+  const o = m.order;
+  // Phiếu cũ chọn món nay không còn trong thực đơn (bếp rút món) hoặc không hợp chế độ ăn: bỏ chọn để chọn lại.
+  const keep = o?.patient && m.dishes.some((d) => d.dishId === o.patient!.dishId && !d.unfit) ? o.patient.dishId : 0;
+  const onMenu = new Set(m.dishes.map((d) => d.dishId));
+  return (
+    <MealForm
+      qrToken={ma}
+      date={date}
+      meal={m.meal}
+      header={{ title, back: `${base}?ngay=${date}` }}
+      patient={patient}
+      cutoff={cutoffLabel(m.cutoffAt)}
+      dietName={patient.dietName.replace(/\s*\(mock\)$/, "")}
+      dishes={m.dishes.map((d) => ({ ...d, photo: photoUrl({ id: d.dishId, photoVersion: d.photoVersion }, 160) }))}
+      tags={tags.map((t) => ({ code: t.code, label: t.label }))}
+      needsReview={!!o?.needsReview && !o.cancelled}
+      initial={{
+        version: o?.version ?? null,
+        patientDishId: keep,
+        tags: o?.patient?.tags ?? patient.restrictions,
+        note: o?.patient?.note ?? "",
+        guests: Object.fromEntries((o?.guests ?? []).filter((g) => onMenu.has(g.dishId)).map((g) => [g.dishId, g.quantity])),
+      }}
+    />
+  );
+}

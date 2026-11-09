@@ -170,9 +170,9 @@ export async function saveOrder(db: Db, rawInput: SaveOrderInput): Promise<Order
       }
 
       const before = snapshot(existing);
-      if (existing.status === "CANCELLED") {
-        throw new OrderError("ADMISSION_CLOSED", "Phiếu đã bị hủy");
-      }
+      // Phiếu đã hủy (người bệnh tự hủy rồi đổi ý) được mở lại nếu bữa còn trước giờ chốt:
+      // vẫn là chính phiếu đó, ghi REOPEN vào lịch sử.
+      const reopening = existing.status === "CANCELLED";
       if (input.expectedVersion !== existing.version) {
         throw new OrderError("VERSION_CONFLICT", "Phiếu vừa được người khác sửa, vui lòng xem lại", { current: before });
       }
@@ -180,7 +180,7 @@ export async function saveOrder(db: Db, rawInput: SaveOrderInput): Promise<Order
       // Khóa lạc quan: chỉ cập nhật nếu version vẫn đúng như lúc đọc.
       const bumped = await tx.mealOrder.updateMany({
         where: { id: existing.id, version: existing.version },
-        data: { version: { increment: 1 }, needsReview: false },
+        data: { version: { increment: 1 }, needsReview: false, status: "OPEN" },
       });
       if (bumped.count === 0) {
         throw new OrderError("VERSION_CONFLICT", "Phiếu vừa được người khác sửa, vui lòng xem lại", { current: before });
@@ -193,7 +193,7 @@ export async function saveOrder(db: Db, rawInput: SaveOrderInput): Promise<Order
       await tx.orderEvent.create({
         data: {
           orderId: existing.id,
-          action: past ? "UPDATE_AFTER_CUTOFF" : "UPDATE",
+          action: reopening ? "REOPEN" : past ? "UPDATE_AFTER_CUTOFF" : "UPDATE",
           channel: actor.channel,
           actorId: actor.userId,
           reason: input.override?.reason,

@@ -1,0 +1,349 @@
+"use client";
+
+import { useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import type { Meal } from "@prisma/client";
+import type { PatientContext, PatientDish } from "@/server/patient";
+import { Icon } from "@/app/_components/icons";
+import { DishPhoto } from "@/app/_components/dish-photo";
+import { saveMealAction, type Draft } from "../actions";
+import { PatientHeader, vnd } from "../ui";
+
+type Dish = PatientDish & { photo: string | null };
+const GUEST_CONFIRM_THRESHOLD = 10;
+
+/**
+ * BN03: một màn cho suất bệnh nhân, lưu ý cho bếp và suất khách.
+ * BN03b: trên 10 suất khách thì hiện tấm xác nhận ở đáy.
+ * BN05: người khác vừa sửa phiếu thì hiện chỗ khác nhau để chọn giữ bản nào.
+ */
+export function MealForm(props: {
+  qrToken: string;
+  date: string;
+  meal: Meal;
+  header: { title: string; back: string };
+  patient: PatientContext;
+  cutoff: string;
+  dietName: string;
+  dishes: Dish[];
+  tags: { code: string; label: string }[];
+  needsReview: boolean;
+  initial: Draft;
+}) {
+  const { dishes, tags } = props;
+  const router = useRouter();
+  const [draft, setDraft] = useState<Draft>(props.initial);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmTotal, setConfirmTotal] = useState<number | null>(null);
+  const [conflict, setConflict] = useState<{ latest: Draft; mine: Draft; who: string; at: string } | null>(null);
+  const [pending, start] = useTransition();
+  const sheet = useRef<HTMLDialogElement>(null);
+
+  const guestLines = dishes.map((d) => ({ dish: d, qty: draft.guests[d.dishId] ?? 0 })).filter((g) => g.qty > 0);
+  const guestCount = guestLines.reduce((s, g) => s + g.qty, 0);
+  const guestTotal = guestLines.reduce((s, g) => s + g.qty * g.dish.guestPrice, 0);
+  const mealLower = props.header.title.split(" · ")[0].toLowerCase();
+
+  const save = (d: Draft, confirm = false) => {
+    setError(null);
+    start(async () => {
+      const r = await saveMealAction(props.qrToken, {
+        date: props.date,
+        meal: props.meal,
+        version: d.version,
+        patientDishId: d.patientDishId,
+        tags: d.tags,
+        note: d.note,
+        guests: Object.entries(d.guests).map(([dishId, quantity]) => ({ dishId: Number(dishId), quantity })),
+        confirm,
+      });
+      if (r.kind === "saved") {
+        sheet.current?.close();
+        router.push(r.href);
+      } else if (r.kind === "confirm") {
+        setConfirmTotal(r.guestTotal);
+        sheet.current?.showModal();
+      } else if (r.kind === "conflict") {
+        sheet.current?.close();
+        setConflict({ latest: r.latest, mine: d, who: r.who, at: r.at });
+        // Bắt đầu từ bản của mình, chỉ đổi số phiên bản để lần lưu tới khớp bản mới nhất.
+        setDraft({ ...d, version: r.latest.version });
+      } else {
+        setError(r.message);
+      }
+    });
+  };
+
+  const setGuest = (dishId: number, delta: number) =>
+    setDraft((s) => ({ ...s, guests: { ...s.guests, [dishId]: Math.max(0, Math.min(50, (s.guests[dishId] ?? 0) + delta)) } }));
+  const toggleTag = (code: string) =>
+    setDraft((s) => ({ ...s, tags: s.tags.includes(code) ? s.tags.filter((t) => t !== code) : [...s.tags, code] }));
+
+  const errorBox = error && (
+    <p role="alert" className="alert-danger text-[15px]">
+      <Icon name="warn" />
+      {error}
+    </p>
+  );
+
+  const confirmSheet = (
+    <dialog
+      ref={sheet}
+      aria-label="Xác nhận số suất khách"
+      className="mx-auto mt-auto mb-0 w-full max-w-[480px] rounded-t-[20px] bg-surface p-5 pb-6 text-ink backdrop:bg-[rgba(28,42,56,.45)]"
+    >
+      <div className="flex flex-col gap-3.5">
+        <span aria-hidden className="h-[5px] w-11 self-center rounded bg-line" />
+        <div className="flex items-center gap-3">
+          <span className="text-d-dtd">
+            <Icon name="warn" size={28} />
+          </span>
+          <h2 className="text-xl font-semibold">Đặt {confirmTotal ?? guestCount} suất khách?</h2>
+        </div>
+        <div className="card px-4 py-1">
+          {guestLines.map((g) => (
+            <div key={g.dish.dishId} className="flex items-center justify-between gap-3 border-b border-line py-3">
+              <span className="truncate text-base">{g.dish.name}</span>
+              <b className="num text-base">× {g.qty}</b>
+            </div>
+          ))}
+          <div className="flex items-center justify-between py-3">
+            <span className="text-sm text-muted">Cộng viện phí</span>
+            <b className="num text-lg">{vnd(guestTotal)}</b>
+          </div>
+        </div>
+        <button type="button" className="btn btn-pri min-h-14 w-full" disabled={pending} onClick={() => save(draft, true)}>
+          {pending ? "Đang lưu…" : `Đúng, đặt ${guestCount} suất`}
+        </button>
+        <button type="button" className="btn btn-ghost w-full" onClick={() => sheet.current?.close()}>
+          Sửa số lượng
+        </button>
+      </div>
+    </dialog>
+  );
+
+  const footer = (label: string, onClick: () => void) => (
+    <footer className="sticky bottom-0 flex flex-none flex-col gap-2 bg-surface px-5 py-4 shadow-[0_-2px_8px_rgba(28,42,56,.06)]">
+      <div className="flex items-baseline justify-between">
+        <span className="text-sm text-muted">1 suất bệnh nhân{guestCount ? ` + ${guestCount} suất khách` : ""}</span>
+        <span className="num text-lg font-semibold">{vnd(guestTotal)}</span>
+      </div>
+      <button type="button" className="btn btn-pri min-h-[60px] w-full" disabled={pending} onClick={onClick}>
+        {pending ? "Đang lưu…" : label}
+      </button>
+    </footer>
+  );
+
+  if (conflict) {
+    const { latest, mine } = conflict;
+    const name = (id: number) => dishes.find((d) => d.dishId === id)?.name ?? "Món khác";
+    const ids = [...new Set([...Object.keys(latest.guests), ...Object.keys(mine.guests)].map(Number))].filter((id) => dishes.some((d) => d.dishId === id));
+    const diffs = (latest.patientDishId !== mine.patientDishId ? 1 : 0) + ids.filter((id) => (latest.guests[id] ?? 0) !== (mine.guests[id] ?? 0)).length;
+    const theirs = conflict.who === "Phục vụ phòng" ? "Bản của PVP" : `Bản của ${conflict.who.toLowerCase()}`;
+    const choice = (a: { label: string; value: string; on: boolean; pick: () => void }, b: { label: string; value: string; on: boolean; pick: () => void }) => (
+      <div className="grid grid-cols-2 gap-2">
+        {[a, b].map((x) => (
+          <button
+            key={x.label}
+            type="button"
+            aria-pressed={x.on}
+            onClick={x.pick}
+            className={`flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-sm font-medium ${
+              x.on ? "border-[3px] border-primary bg-soft" : "border-[1.5px] border-line bg-surface"
+            }`}
+          >
+            {x.label}
+            <b className="num text-center text-lg leading-tight">{x.value}</b>
+          </button>
+        ))}
+      </div>
+    );
+    return (
+      <>
+        <PatientHeader title={props.header.title} patient={props.patient} back={props.header.back} />
+        <main className="flex flex-1 flex-col gap-4 px-5 py-4">
+          <p className="note flex items-start gap-2.5">
+            <Icon name="refresh" />
+            <span>
+              <b>{conflict.who} vừa sửa phiếu</b> {conflict.at && <span className="meta num">{conflict.at}</span>}
+              <br />
+              {diffs ? `${diffs} chỗ khác, chọn bản giữ lại bên dưới` : "Giống bản của bạn, lưu lại là xong"}
+            </span>
+          </p>
+          {errorBox}
+          <section className="flex flex-col gap-2">
+            <h2 className="text-lg font-semibold">Suất bệnh nhân</h2>
+            {latest.patientDishId === mine.patientDishId ? (
+              <Same text={name(mine.patientDishId)} />
+            ) : (
+              choice(
+                { label: theirs, value: name(latest.patientDishId), on: draft.patientDishId === latest.patientDishId, pick: () => setDraft((s) => ({ ...s, patientDishId: latest.patientDishId })) },
+                { label: "Bạn vừa chọn", value: name(mine.patientDishId), on: draft.patientDishId === mine.patientDishId, pick: () => setDraft((s) => ({ ...s, patientDishId: mine.patientDishId })) },
+              )
+            )}
+          </section>
+          {ids.length > 0 && (
+            <section className="flex flex-col gap-2">
+              <h2 className="text-lg font-semibold">Suất khách</h2>
+              {ids.map((id) => {
+                const a = latest.guests[id] ?? 0;
+                const b = mine.guests[id] ?? 0;
+                const d = dishes.find((x) => x.dishId === id)!;
+                if (a === b) return <Same key={id} text={`${d.name} × ${a}`} />;
+                const set = (q: number) => () => setDraft((s) => ({ ...s, guests: { ...s.guests, [id]: q } }));
+                const cur = draft.guests[id] ?? 0;
+                return (
+                  <div key={id} className="flex flex-col gap-2.5 rounded-[14px] border-2 border-ink bg-surface p-3">
+                    <div className="flex items-baseline justify-between">
+                      <span className="text-base font-semibold">{d.name}</span>
+                      <span className="meta num">{vnd(d.guestPrice)}</span>
+                    </div>
+                    {choice(
+                      { label: theirs, value: String(a), on: cur === a, pick: set(a) },
+                      { label: "Bạn vừa chọn", value: String(b), on: cur === b, pick: set(b) },
+                    )}
+                  </div>
+                );
+              })}
+            </section>
+          )}
+        </main>
+        {footer(guestCount ? `Lưu với ${guestCount} suất khách` : "Lưu phiếu", () => save(draft))}
+        {confirmSheet}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <PatientHeader title={props.header.title} patient={props.patient} back={props.header.back} />
+      <main className="flex flex-1 flex-col gap-[22px] px-5 py-4">
+        {props.needsReview && (
+          <p className="note border border-d-dtd/40 bg-d-dtd-soft text-[15px]">
+            Bếp vừa đổi thực đơn hoặc chế độ ăn vừa đổi. Chọn lại món cho người bệnh giúp bếp nhé.
+          </p>
+        )}
+        <section className="flex flex-col gap-2.5" aria-labelledby="bn-h">
+          <div className="flex items-center justify-between">
+            <h2 id="bn-h" className="text-lg font-semibold">Suất bệnh nhân</h2>
+            <span className="num flex items-center gap-1.5 text-sm text-muted">
+              <Icon name="clock" size={18} />
+              Sửa đến {props.cutoff}
+            </span>
+          </div>
+          <div role="radiogroup" aria-labelledby="bn-h" className="flex flex-col gap-2.5">
+            {dishes.map((d) => {
+              const on = draft.patientDishId === d.dishId;
+              return (
+                <button
+                  key={d.dishId}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  aria-disabled={d.unfit}
+                  onClick={() => !d.unfit && setDraft((s) => ({ ...s, patientDishId: d.dishId }))}
+                  className={`flex items-center gap-3 rounded-[14px] bg-surface text-left text-base font-medium ${
+                    on ? "border-[3px] border-primary p-[8.5px_14.5px]" : "border-[1.5px] border-line px-4 py-2.5"
+                  } ${d.unfit ? "cursor-not-allowed" : ""}`}
+                >
+                  <span
+                    aria-hidden
+                    className={`size-[22px] flex-none rounded-full ${on ? "border-[7px] border-primary" : d.unfit ? "border-2 border-danger" : "border-2 border-muted"}`}
+                  />
+                  <DishPhoto src={d.photo} alt={d.name} width={64} />
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className={`line-clamp-2 ${d.unfit ? "text-muted" : ""}`}>{d.name}</span>
+                    {d.unfit && (
+                      <span className="flex items-center gap-1 text-sm font-semibold text-danger">
+                        <Icon name="warn" size={16} />
+                        Không hợp {props.dietName}
+                      </span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-2.5">
+          <h3 className="text-base font-semibold">Lưu ý cho bếp</h3>
+          <div className="flex flex-wrap gap-2">
+            {tags.map((t) => (
+              <button key={t.code} type="button" aria-pressed={draft.tags.includes(t.code)} onClick={() => toggleTag(t.code)} className="chip">
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <details className="more" open={!!props.initial.note}>
+            <summary>Thêm ghi chú</summary>
+            <div className="body">
+              <textarea
+                rows={2}
+                maxLength={140}
+                aria-label="Ghi chú cho bếp"
+                placeholder="Ví dụ: cắt nhỏ thịt, ít cơm"
+                value={draft.note}
+                onChange={(e) => setDraft((s) => ({ ...s, note: e.target.value }))}
+                className="inp min-h-0 py-3 text-base"
+              />
+            </div>
+          </details>
+        </section>
+
+        <section className="card flex flex-col gap-2.5 p-4" aria-labelledby="khach-h">
+          <div className="flex items-baseline justify-between">
+            <h2 id="khach-h" className="text-lg font-semibold">Suất khách</h2>
+            <span className="pill pill-lock">Có phí</span>
+          </div>
+          {dishes.map((d) => {
+            const q = draft.guests[d.dishId] ?? 0;
+            return (
+              <div key={d.dishId} className="flex items-center justify-between gap-2 py-1">
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-base">{d.name}</span>
+                  <span className="meta num">{vnd(d.guestPrice)}</span>
+                </div>
+                <div className="flex flex-none items-center rounded-xl border-[1.5px] border-line">
+                  <button type="button" onClick={() => setGuest(d.dishId, -1)} disabled={!q} aria-label={`Bớt một suất ${d.name}`} className="size-12 text-2xl text-ink disabled:text-line">
+                    −
+                  </button>
+                  <span className="num w-8 text-center text-lg font-semibold" aria-live="polite">
+                    {q}
+                  </span>
+                  <button type="button" onClick={() => setGuest(d.dishId, 1)} aria-label={`Thêm một suất ${d.name}`} className="size-12 text-2xl text-primary">
+                    +
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+          {guestCount > GUEST_CONFIRM_THRESHOLD && (
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-danger">
+              <Icon name="warn" size={18} />
+              Trên 10 suất, kiểm tra lại
+            </p>
+          )}
+        </section>
+        {errorBox}
+      </main>
+      {footer(`Lưu phiếu ${mealLower}`, () => {
+        if (!draft.patientDishId) return setError("Chưa chọn món cho người bệnh");
+        save(draft);
+      })}
+      {confirmSheet}
+    </>
+  );
+}
+
+function Same({ text }: { text: string }) {
+  return (
+    <div className="flex items-center justify-between gap-2 rounded-xl border-[1.5px] border-line bg-surface px-4 py-3">
+      <span className="text-base">{text}</span>
+      <span className="flex items-center gap-1 text-sm text-ok">
+        <Icon name="check" size={18} />
+        Giống nhau
+      </span>
+    </div>
+  );
+}

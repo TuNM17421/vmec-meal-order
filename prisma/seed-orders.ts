@@ -6,7 +6,7 @@ import { addDays, vnToday } from "../src/server/time";
 const db = new PrismaClient();
 (async () => {
   const today = vnToday();
-  const early = new Date(`${addDays(today, -1)}T05:00:00Z`); // 12:00 hôm qua, mọi bữa hôm nay còn mở
+  const early = new Date(`${addDays(today, -1)}T05:00:00Z`); // 12:00 hôm qua: mọi bữa hôm nay và ngày mai còn mở, chạy lúc nào trong ngày cũng được
   const adms = await db.admission.findMany({ where: { dischargedAt: null }, take: 12, orderBy: { id: "asc" } });
   let n = 0;
   for (const [i, a] of adms.entries()) {
@@ -18,7 +18,7 @@ const db = new PrismaClient();
         await saveOrder(db, {
           admissionId: a.id, serviceDate: day, meal, expectedVersion: null,
           patient: { dishId: dish.dishId }, guests: i % 4 === 0 ? [{ dishId: dish.dishId, quantity: 2 }] : [],
-          actor: { channel: "QR" }, now: day === today ? early : new Date(),
+          actor: { channel: "QR" }, now: early,
         });
         n++;
       }

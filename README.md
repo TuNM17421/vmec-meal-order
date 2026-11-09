@@ -55,6 +55,18 @@ npm run dev                                         # mở http://localhost:3000
 | `/bep/mon` | Bếp, admin | Danh mục món và giá suất khách |
 | `/dieu-duong` | Điều dưỡng, admin | Danh sách phòng bên trái, chi tiết bên phải: nhận bệnh nhân, chế độ ăn, kiêng khem, cấp lại mã, sửa phiếu (sau giờ chốt phải ghi lý do), chuyển phòng, hủy giúp từng bữa khi người bệnh nhờ, ra viện |
 
+### Trang QR của người bệnh và người nhà (tuần 3)
+
+Mỗi phòng có một mã QR cố định dẫn tới `/phong/<mã>`. Điều dưỡng in tờ A5 dán phòng ở `/dieu-duong/in-qr` (hoặc nút "In tờ QR dán phòng" trên màn mã đặt món). Người nhà quét QR, nhập mã 4 số điều dưỡng đưa, rồi:
+
+- xem 3 bữa của hôm nay và 3 ngày tới, đặt hoặc sửa trước giờ chốt, "đặt giống hôm nay" cho ngày mai;
+- chọn món suất bệnh nhân (món không hợp chế độ ăn bị khóa), lưu ý cho bếp, suất khách có giá (trên 10 suất phải xác nhận);
+- nếu PVP hoặc điều dưỡng vừa sửa cùng phiếu, màn hình hiện chỗ khác nhau để chọn giữ bản nào;
+- tự hủy các bữa chưa chốt khi sắp ra viện, hoàn tác được tới giờ chốt;
+- xem thực đơn 7 ngày tới, có giá suất khách.
+
+Phiên của người nhà lưu ở bảng `patient_session` (cookie chỉ giữ token ngẫu nhiên, chỉ gửi kèm trang của đúng phòng). Phiên mất hiệu lực khi điều dưỡng cấp mã mới, khi ra viện hoặc chuyển phòng, hoặc sau 7 ngày. Nhập sai mã 5 lần thì khóa 15 phút. Mã QR được vẽ ngay trên máy chủ, không gọi dịch vụ ngoài. Khi đã có tên miền cố định, đặt `PUBLIC_BASE_URL` để QR in ra luôn trỏ đúng địa chỉ.
+
 Quy tắc thực đơn: bữa đã qua giờ chốt thì khóa; bỏ món đang có phiếu chọn thì các phiếu đó được đánh dấu để chọn lại; thường lệ sáng 3, trưa 4, tối 4 món (vượt chỉ cảnh báo); file Excel có một dòng lỗi thì không áp dụng dòng nào. Bữa nào có trong file được thay bằng đúng danh sách trong file, bữa không có trong file giữ nguyên.
 
 Màn hình điều dưỡng chỉ nhận nhãn dạng "Bệnh nhân A" (chữ in hoa A–Z, tối đa 3 chữ). Máy chủ từ chối mọi nhãn khác để không ai lỡ nhập tên thật.
@@ -100,4 +112,4 @@ src/app/                     giao diện (Next.js App Router)
 tests/                       bài kiểm thử Vitest
 ```
 
-Kế hoạch các tuần tiếp theo: màn hình thực đơn và điều dưỡng (tuần 2), trang QR của bệnh nhân (tuần 3), tablet PVP và bảng điều phối (tuần 4), phản hồi, deploy systemd và kiểm thử trọn luồng (tuần 5).
+Kế hoạch các tuần tiếp theo: màn hình thực đơn và điều dưỡng (tuần 2), trang QR của bệnh nhân (tuần 3, đã xong), tablet PVP và bảng điều phối (tuần 4), phản hồi, deploy systemd và kiểm thử trọn luồng (tuần 5).

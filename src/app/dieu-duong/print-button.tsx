@@ -2,11 +2,11 @@
 
 import { Icon } from "@/app/_components/icons";
 
-export function PrintButton() {
+export function PrintButton({ label = "In phiếu mã" }: { label?: string }) {
   return (
     <button type="button" onClick={() => window.print()} className="btn btn-ghost w-full justify-start">
       <Icon name="print" />
-      In phiếu mã
+      {label}
     </button>
   );
 }
