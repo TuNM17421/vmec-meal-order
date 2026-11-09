@@ -18,29 +18,32 @@ Toàn bộ quy tắc nằm trong `src/server/orders.ts`, có bài kiểm thử �
 
 ## Cài đặt trên Ubuntu
 
-Yêu cầu: Node.js 22 trở lên, PostgreSQL 16.
+Yêu cầu: Node.js 22 trở lên, Docker (để chạy PostgreSQL 16). Mọi dữ liệu nằm trên máy này.
 
 ```bash
-# 1. PostgreSQL: chỉ nghe trên 127.0.0.1 (mặc định của Ubuntu)
-sudo apt install postgresql
-sudo -u postgres createuser --pwprompt meal        # đặt mật khẩu
-sudo -u postgres createdb -O meal meal_dev
-sudo -u postgres createdb -O meal meal_test
-
-# 2. Mã nguồn
+# 1. Mã nguồn
 git clone https://github.com/TuNM17421/vmec-meal-order.git
 cd vmec-meal-order
-cp .env.example .env                                # sửa mật khẩu trong .env
+cp .env.example .env                                # đổi DOI_MAT_KHAU ở cả 3 chỗ thành cùng một mật khẩu
 npm ci
 npx next telemetry disable                          # không gửi thống kê ra ngoài
+
+# 2. PostgreSQL bằng Docker: chỉ nghe trên 127.0.0.1, tạo sẵn meal_dev và meal_test
+docker compose up -d
+docker compose ps                                   # đợi cột STATUS báo (healthy)
 
 # 3. Cơ sở dữ liệu và dữ liệu mock
 npm run db:migrate
 npm run db:seed
+npm run db:seed:phieu                               # thêm phiếu mẫu cho hôm nay và ngày mai
 
 # 4. Chạy
 npm run dev                                         # mở http://localhost:3000
 ```
+
+Dữ liệu PostgreSQL nằm trong Docker volume `vmec-meal-order_pgdata` trên máy này. `docker compose stop` tắt database và giữ dữ liệu; `docker compose down -v` xóa hẳn dữ liệu. Nếu cổng 5432 đã bận (ví dụ máy có sẵn PostgreSQL), đặt `POSTGRES_PORT=5433` trong `.env` và sửa cổng trong 2 URL cho khớp.
+
+Không dùng Docker thì cài PostgreSQL 16 trực tiếp (`sudo apt install postgresql`), tạo user `meal` và 2 database `meal_dev`, `meal_test`.
 
 `npm run db:seed` xóa sạch dữ liệu rồi sinh lại: 3 khoa, 60 phòng, 50 lượt nằm viện, 13 món, 2 tuần thực đơn bắt đầu từ thứ Hai tuần này, 4 tài khoản thử (`bep`, `pvp`, `dieuduong`, `admin`, mật khẩu lấy từ `SEED_STAFF_PASSWORD`). Giờ chốt mock: sáng chốt 20:00 hôm trước, trưa 09:00, tối 14:00.
 
