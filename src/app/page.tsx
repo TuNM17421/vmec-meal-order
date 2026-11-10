@@ -69,6 +69,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
   const next = await nextOpenMeal(db);
   const nurse = canAccess(staff.role, "nurse");
   const kitchen = canAccess(staff.role, "kitchen");
+  const pvp = staff.role === "PVP";
 
   return (
     <>
@@ -83,12 +84,8 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
       </div>
       {nurse && <NurseHome khoa={typeof khoa === "string" ? khoa : undefined} />}
       {kitchen && <KitchenHome />}
-      {!nurse && !kitchen && (
-        <div className="card p-6">
-          <b className="text-lg">Màn phục vụ phòng làm ở tuần 3</b>
-          <p className="meta mt-1">Tài khoản này chưa có màn nào để vào trong giai đoạn thử.</p>
-        </div>
-      )}
+      {pvp && <PvpHome khoa={typeof khoa === "string" ? khoa : undefined} />}
+      {staff.role === "ADMIN" && <AdminHome />}
     </>
   );
 }
@@ -182,9 +179,62 @@ async function KitchenHome() {
         </div>
       )}
       <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
+        <Tile href="/bep/dieu-phoi" icon="clock" title="Bảng điều phối" sub="Tổng suất, kiêng khem, in phiếu" />
         <Tile href="/bep/thuc-don" icon="list" title="Thực đơn tuần" sub="Sửa tay từng bữa" />
         <Tile href="/bep/thuc-don/dang" icon="upload" title="Đăng thực đơn" sub="Từ file Excel, kèm ảnh món" />
         <Tile href="/bep/mon" icon="file" title="Danh mục món" sub="Tên, giá suất khách, ảnh" />
+        <Tile href="/bep/thu-khay" icon="check" title="Thu khay và phản hồi" sub="Món bị bỏ thừa, đánh giá của người nhà" />
+      </div>
+    </section>
+  );
+}
+
+async function PvpHome({ khoa }: { khoa?: string }) {
+  const departments = await db.department.findMany({ orderBy: { floor: "asc" } });
+  const dept = departments.find((d) => String(d.id) === khoa) ?? departments[0];
+  if (!dept) return null;
+  const d = await wardDashboard(db, { departmentId: dept.id });
+  const q = `?khoa=${dept.id}`;
+  return (
+    <section className="flex flex-col gap-5" aria-label="Phục vụ phòng">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="mr-2 text-xl font-semibold">
+          {dept.name.replace(" (mock)", "")} · Tầng {dept.floor}
+        </h2>
+        {departments.length > 1 &&
+          departments.map((x) => (
+            <Link key={x.id} href={`/?khoa=${x.id}`} className={`chip min-h-10 no-underline ${x.id === dept.id ? "on" : ""}`}>
+              {x.name.replace("Khoa ", "").replace(" (mock)", "")}
+            </Link>
+          ))}
+      </div>
+      <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3">
+        <Kpi label={d.next ? `Phòng chưa đặt ${d.next.label.toLowerCase()}` : "Phòng chưa đặt"} value={d.notOrdered} tone={d.notOrdered ? "pri" : undefined} href={`/pvp/di-buong${q}`} />
+        <Kpi label="Phiếu cần chọn lại" value={d.needsReview} tone={d.needsReview ? "warn" : undefined} href={`/pvp/di-buong${q}`} />
+        <Kpi label="Phòng trống" value={d.empty} href={`/pvp${q}`} />
+      </div>
+      <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3">
+        <Tile href={`/pvp/di-buong${q}`} icon="bed" title="Đi buồng" sub="Hỏi phòng chưa đặt, phiếu cần chọn lại" />
+        <Tile href={`/pvp${q}`} icon="grid" title="Tổng quan khoa" sub="Món từng phòng theo bữa" />
+        <Tile href={`/pvp/thu-khay${q}`} icon="check" title="Thu khay" sub="Ghi mức ăn từng khay sau bữa" />
+      </div>
+    </section>
+  );
+}
+
+async function AdminHome() {
+  const [staff, locked, unprinted] = await Promise.all([
+    db.staffUser.count({ where: { active: true } }),
+    db.staffUser.count({ where: { active: true, lockedUntil: { gt: new Date() } } }),
+    db.room.count({ where: { qrPrintedAt: null } }),
+  ]);
+  return (
+    <section className="flex flex-col gap-5" aria-label="Quản trị">
+      <h2 className="text-xl font-semibold">Quản trị</h2>
+      <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3">
+        <Tile href="/quan-tri/tai-khoan" icon="user" title="Tài khoản" sub={`${staff} đang hoạt động${locked ? ` · ${locked} đang tạm khóa` : ""}`} />
+        <Tile href="/quan-tri/phong" icon="grid" title="Khoa, phòng, mã QR" sub={unprinted ? `${unprinted} phòng chưa in tờ QR` : "Mọi phòng đã có tờ QR"} />
+        <Tile href="/quan-tri/cau-hinh" icon="clock" title="Cấu hình" sub="Giờ chốt, số món, chế độ ăn, kiêng khem" />
       </div>
     </section>
   );

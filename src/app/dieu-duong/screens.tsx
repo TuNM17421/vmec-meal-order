@@ -11,6 +11,7 @@ import { ActionForm, SubmitButton } from "@/app/_components/action-form";
 import { DietBadge, RestrictionPill, dietShortName, dietStyle } from "@/app/_components/diet";
 import { Icon, type IconName } from "@/app/_components/icons";
 import { EmptyState } from "@/app/_components/states";
+import { qrSvg, roomUrl } from "@/server/qr";
 import { PrintButton } from "./print-button";
 import {
   admitAction,
@@ -455,8 +456,11 @@ export async function EditOrderScreen({ ctx }: { ctx: Ctx }) {
 
 // ------------------------------------------------------------------ DD06 mã đặt món
 
-export function CodeScreen({ ctx }: { ctx: Ctx }) {
+export async function CodeScreen({ ctx }: { ctx: Ctx }) {
   const a = ctx.room.admission!;
+  const room = await db.room.findUniqueOrThrow({ where: { id: ctx.room.roomId }, select: { qrToken: true } });
+  const url = await roomUrl(room.qrToken);
+  const svg = await qrSvg(url);
   return (
     <>
       <Header
@@ -491,9 +495,28 @@ export function CodeScreen({ ctx }: { ctx: Ctx }) {
           <span className="meta num">
             Cấp lúc {vnTime(a.codeIssuedAt)} · {dm(a.codeIssuedAt)}
           </span>
+          <div className="mt-2 flex items-center gap-4 border-t border-line pt-4">
+            <span
+              role="img"
+              aria-label={`Mã QR phòng ${ctx.room.roomCode}`}
+              className="block size-[132px] flex-none overflow-hidden rounded-lg bg-surface [&>svg]:size-full"
+              dangerouslySetInnerHTML={{ __html: svg }}
+            />
+            <span className="flex flex-col gap-1 text-[15px]">
+              <b>Quét mã QR dán ở phòng</b>
+              <span className="text-muted">rồi nhập 4 số trên. Dùng Wi-Fi bệnh viện.</span>
+              <a href={url} target="_blank" rel="noreferrer" className="meta break-all text-primary print:hidden">
+                Mở trang người nhà
+              </a>
+            </span>
+          </div>
         </div>
         <div className="flex flex-col gap-2.5 sm:w-[300px] print:hidden">
           <PrintButton />
+          <Link href={`/dieu-duong/in-qr?khoa=${ctx.deptId}&phong=${ctx.room.roomId}`} className="btn btn-ghost w-full justify-start">
+            <Icon name="grid" />
+            In tờ QR dán phòng
+          </Link>
           <ActionForm
             action={resetCodeAction}
             notice="page"

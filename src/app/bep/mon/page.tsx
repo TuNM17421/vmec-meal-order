@@ -67,15 +67,15 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
   const close = self;
 
   return (
-    <div className="flex min-h-0 flex-1">
-      <nav aria-label="Nhóm món" className="flex w-[240px] flex-none flex-col gap-1 border-r border-line bg-surface px-3.5 py-5">
-        <span className="px-3.5 pb-2.5 text-xl font-semibold">Danh mục món</span>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row">
+      <nav aria-label="Nhóm món" className="flex flex-none gap-1 overflow-x-auto border-b border-line bg-surface px-3.5 py-3 lg:w-[240px] lg:flex-col lg:border-r lg:border-b-0 lg:py-5">
+        <span className="hidden px-3.5 pb-2.5 text-xl font-semibold lg:block">Danh mục món</span>
         {groups.map((g) => (
           <Link
             key={g.code}
             href={`/bep/mon?nhom=${g.code}`}
             aria-current={g.code === nhom ? "page" : undefined}
-            className={`flex min-h-[52px] items-center justify-between rounded-xl px-3.5 text-base font-semibold no-underline ${
+            className={`flex min-h-[52px] shrink-0 items-center justify-between gap-3 rounded-xl px-3.5 whitespace-nowrap text-base font-semibold no-underline ${
               g.code === nhom ? "bg-primary-soft text-primary-hover" : "text-ink hover:bg-soft"
             }`}
           >
@@ -85,9 +85,9 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
         ))}
       </nav>
 
-      <main className="flex min-w-0 flex-1 flex-col gap-3.5 px-7 py-5">
+      <main className="flex min-w-0 flex-1 flex-col gap-3.5 px-4 py-5 md:px-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-[26px] font-semibold">
               {groupLabel} <span className="meta num">· {list.length} món</span>
             </h1>
@@ -100,12 +100,12 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
               </Link>
             )}
           </div>
-          <div className="flex gap-2.5">
-            <form action="/bep/mon" className="relative">
+          <div className="flex flex-wrap gap-2.5">
+            <form action="/bep/mon" className="relative min-w-0 flex-1 sm:flex-none">
               <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted">
                 <Icon name="search" size={20} />
               </span>
-              <input name="q" defaultValue={q} placeholder="Tìm món" aria-label="Tìm món" className="inp inp-sm w-[260px] pl-11" />
+              <input name="q" defaultValue={q} placeholder="Tìm món" aria-label="Tìm món" className="inp inp-sm w-full pl-11 sm:w-[260px]" />
             </form>
             <Link href={`${self}${self.endsWith("?") ? "" : "&"}sua=moi`} className="btn btn-pri min-h-12 no-underline">
               <Icon name="plus" size={20} />
@@ -115,7 +115,7 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
         </div>
 
         {list.length ? (
-          <div className="card overflow-hidden">
+          <div className="card overflow-x-auto">
             <table className="num w-full border-collapse">
               <thead>
                 <tr className="border-b border-line text-left text-[13px] font-semibold text-muted">
@@ -132,7 +132,7 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
                     <td className="px-3 py-2.5">
                       <DishPhoto src={photoUrl(d, 160)} alt={d.name} width={64} />
                     </td>
-                    <td className="px-3 py-2.5 text-[15px] font-semibold">{d.name}</td>
+                    <td className="min-w-40 px-3 py-2.5 text-[15px] font-semibold">{d.name}</td>
                     <td className="px-3 py-2.5 text-[15px]">{price(d.guestPrice)}</td>
                     <td className="px-3 py-2.5">
                       <span className="flex flex-wrap gap-1">
@@ -163,7 +163,7 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
       </main>
 
       {sua && (sua === "moi" || editing) && (
-        <aside className="flex w-[400px] flex-none flex-col gap-3.5 overflow-y-auto border-l border-line bg-surface px-6 py-5">
+        <aside className="flex w-full flex-none flex-col gap-3.5 overflow-y-auto border-t border-line lg:w-[400px] lg:border-t-0 lg:border-l bg-surface px-6 py-5">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-semibold">{editing ? "Sửa món" : "Thêm món mới"}</h2>
             <Link href={close} aria-label="Đóng" className="flex size-11 items-center justify-center rounded-xl text-muted hover:bg-soft">

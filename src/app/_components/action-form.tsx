@@ -14,6 +14,7 @@ import {
 import { useRouter } from "next/navigation";
 import type { ActionState } from "@/server/action-result";
 import { Icon } from "./icons";
+import { AnimatedList } from "./motion";
 
 type Action = (state: ActionState, formData: FormData) => Promise<ActionState>;
 
@@ -35,10 +36,12 @@ export function NoticeArea({ children }: { children: ReactNode }) {
   return (
     <NoticeContext value={setNotice}>
       {children}
+      <AnimatedList as="div" className="pointer-events-none fixed inset-x-4 bottom-5 z-30 mx-auto max-w-xl">
       {notice && (
         <div
+          key={notice.message}
           role={notice.ok ? "status" : "alert"}
-          className={`fixed inset-x-4 bottom-5 z-30 mx-auto flex min-h-14 max-w-xl items-center gap-3 rounded-[14px] px-4 py-3 text-[15px] text-white shadow-[0_8px_20px_rgba(28,42,56,.25)] ${
+          className={`pointer-events-auto flex min-h-14 items-center gap-3 rounded-[14px] px-4 py-3 text-[15px] text-white shadow-[0_8px_20px_rgba(28,42,56,.25)] ${
             notice.ok ? "bg-ink" : "bg-[#7A1A14]"
           }`}
         >
@@ -55,6 +58,7 @@ export function NoticeArea({ children }: { children: ReactNode }) {
           </button>
         </div>
       )}
+      </AnimatedList>
     </NoticeContext>
   );
 }
@@ -65,6 +69,8 @@ export type Confirm = {
   confirmLabel: string;
   cancelLabel?: string;
   danger?: boolean;
+  /** Dòng nhắc dưới cùng; mặc định "Không hoàn tác được. Bếp nhận ngay." */
+  note?: string;
 };
 
 /** Hộp hỏi lại trước thao tác không hoàn tác được (ST01). */
@@ -86,7 +92,7 @@ function ConfirmDialog({
       <div className="flex flex-col gap-3.5">
         <h2 className="text-xl font-semibold">{confirm.title}</h2>
         {confirm.body}
-        <span className="meta">Không hoàn tác được. Bếp nhận ngay.</span>
+        <span className="meta">{confirm.note ?? "Không hoàn tác được. Bếp nhận ngay."}</span>
         <div className="flex justify-end gap-2.5">
           <button type="button" className="btn btn-ghost" onClick={() => dialogRef.current?.close()}>
             {confirm.cancelLabel ?? "Giữ lại"}

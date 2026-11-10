@@ -8,6 +8,7 @@ import { requireStaff } from "@/server/session";
 import { StaffBar, StaffBarSkeleton } from "@/app/_components/staff-bar";
 import { NoticeArea } from "@/app/_components/action-form";
 import { CardSkeleton } from "@/app/_components/states";
+import { AnimatedList } from "@/app/_components/motion";
 import { DietBadge, RestrictionPill, dietShortName, dietStyle } from "@/app/_components/diet";
 import { vnTime } from "@/server/time";
 import {
@@ -134,6 +135,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
               <DietBadge key={d.code} code={d.code} name={`${dietShortName(d.name)} ${d.n}`} />
             ))}
           </div>
+          <AnimatedList as="div" className="flex flex-col gap-1.5">
           {rooms.map((r) => {
             const on = r.roomId === selected?.roomId;
             const a = r.admission;
@@ -141,42 +143,56 @@ async function Ward({ searchParams }: { searchParams: SP }) {
             const gone = r.discharged.find((d) => d.upcomingOrders > 0);
             const href = a ? `${base}&phong=${r.roomId}` : gone ? `${base}&phong=${r.roomId}&man=huy` : `${base}&phong=${r.roomId}&man=nhan`;
             const stripe = a ? dietStyle(a.dietCode).bar : gone ? dietStyle(gone.dietCode).bar : "";
+            // Cột phải chỉ hiện 2 nhãn, còn lại gộp "+N" để tên và số phòng không bị ép.
+            const pills = [
+              a?.plannedDischargeAt && <span key="rv" className="pill pill-lock num">Ra viện {vnTime(a.plannedDischargeAt)}</span>,
+              !a && gone && <span key="gone" className="pill pill-off num">Đã ra viện · còn {left} phiếu</span>,
+              a && a.needsReview > 0 && <span key="xl" className="pill pill-warn">Xem lại</span>,
+              a?.locked && <span key="km" className="pill pill-off">Khóa mã</span>,
+              ...(a && !a.plannedDischargeAt ? a.restrictions.map((c) => <RestrictionPill key={c} label={tagLabel.get(c) ?? c} />) : []),
+              a && left > 0 && <span key="cu" className="pill pill-off num">Còn {left} phiếu cũ</span>,
+              !a && !gone && <span key="nhan" className="font-bold whitespace-nowrap text-ink">+ Nhận BN</span>,
+            ].filter(Boolean);
             return (
               <Link
                 key={r.roomId}
                 href={href}
                 aria-current={on ? "true" : undefined}
-                className={`relative grid min-h-16 grid-cols-[64px_1fr_auto] items-center gap-2.5 overflow-hidden rounded-xl py-2 pr-3 pl-[18px] text-[15px] text-ink no-underline ${
+                className={`relative grid min-h-16 grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-2.5 overflow-hidden rounded-xl border-[1.5px] py-2 pr-3 pl-[18px] text-[15px] text-ink no-underline ${
                   a || gone ? "bg-surface" : "border-dashed bg-soft text-muted"
-                } ${on ? "border-[3px] border-primary" : "border-[1.5px] border-line"}`}
+                } ${on ? "border-primary shadow-[inset_0_0_0_1.5px_var(--color-primary)]" : "border-line"}`}
               >
                 {stripe && <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${stripe}`} />}
                 <span className="num text-xl font-semibold text-ink">{r.roomCode}</span>
                 {a ? (
-                  <span className="flex flex-col items-start gap-1">
-                    <span className="meta">{a.label}</span>
+                  <span className="flex min-w-0 flex-col items-start gap-1 [&>*]:max-w-full [&>*]:overflow-hidden">
+                    <span className="meta max-w-full truncate" title={a.label}>
+                      {a.label}
+                    </span>
                     <DietBadge code={a.dietCode} name={a.dietName} />
                   </span>
                 ) : gone ? (
-                  <span className="flex flex-col items-start gap-1">
-                    <span className="meta">{gone.label}</span>
+                  <span className="flex min-w-0 flex-col items-start gap-1 [&>*]:max-w-full [&>*]:overflow-hidden">
+                    <span className="meta max-w-full truncate" title={gone.label}>
+                      {gone.label}
+                    </span>
                     <DietBadge code={gone.dietCode} name={gone.dietName} />
                   </span>
                 ) : (
                   <span>Phòng trống</span>
                 )}
-                <span className="flex flex-col items-end gap-1">
-                  {a?.plannedDischargeAt && <span className="pill pill-lock num">Ra viện {vnTime(a.plannedDischargeAt)}</span>}
-                  {!a && gone && <span className="pill pill-off num">Đã ra viện · còn {left} phiếu</span>}
-                  {a && a.needsReview > 0 && <span className="pill pill-warn">Xem lại</span>}
-                  {a?.locked && <span className="pill pill-off">Khóa mã</span>}
-                  {!a?.plannedDischargeAt && a?.restrictions.slice(0, 1).map((c) => <RestrictionPill key={c} label={tagLabel.get(c) ?? c} />)}
-                  {a && left > 0 && <span className="pill pill-off num">Còn {left} phiếu cũ</span>}
-                  {!a && !gone && <span className="font-bold text-ink">+ Nhận BN</span>}
+                <span className="flex max-w-[112px] flex-col items-end gap-1 sm:max-w-[160px] [&>*]:max-w-full [&>*]:overflow-hidden">
+                  {pills.slice(0, 2)}
+                  {pills.length > 2 && (
+                    <span className="pill pill-lock num" title={`Còn ${pills.length - 2} nhãn khác, mở phòng để xem`}>
+                      +{pills.length - 2}
+                    </span>
+                  )}
                 </span>
               </Link>
             );
           })}
+          </AnimatedList>
           <p className="meta px-1 pt-1">Giai đoạn thử: chỉ nhãn &quot;Bệnh nhân A&quot;…, không nhập tên, PID hay chẩn đoán thật.</p>
         </nav>
 
