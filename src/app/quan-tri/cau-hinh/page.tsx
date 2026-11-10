@@ -38,7 +38,7 @@ async function Config() {
   const [meals, { diets, tags }] = await Promise.all([getMealConfig(db), listCatalogs(db)]);
 
   return (
-    <AdminShell active="cau-hinh">
+    <AdminShell>
       <h1 className="text-[26px] font-semibold">Cấu hình</h1>
       <ActionForm action={saveMealConfigAction} className="card flex flex-col gap-3 p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">

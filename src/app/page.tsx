@@ -8,13 +8,14 @@ import { canAccess } from "@/server/auth";
 import { requireStaff } from "@/server/session";
 import { toServiceDate, vnDayMonth, vnToday } from "@/server/time";
 import { StaffBar, StaffBarSkeleton } from "@/app/_components/staff-bar";
+import { StaffFrame } from "@/app/_components/side-nav";
 import { Icon, type IconName } from "@/app/_components/icons";
 import { CardSkeleton } from "@/app/_components/states";
 
 /** NV02: trang chủ sau đăng nhập. Số liệu hôm nay, lối vào từng màn, việc cần xử lý. */
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
-    <>
+    <StaffFrame>
       <Suspense fallback={<StaffBarSkeleton />}>
         <StaffBar />
       </Suspense>
@@ -23,7 +24,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
           <Dashboard searchParams={searchParams} />
         </Suspense>
       </main>
-    </>
+    </StaffFrame>
   );
 }
 

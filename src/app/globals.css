@@ -1,6 +1,22 @@
 @import "tailwindcss";
 
 /*
+ * Thanh điều hướng trái (NV-04). Mặc định là rail 76px (icon kèm nhãn ngắn).
+ * navwide: áp khi thanh mở rộng 248px: luôn trong ngăn kéo điện thoại (.snav-wide),
+ * và từ 1280px trở lên khi người dùng chưa bấm Thu gọn (.snav[data-open]).
+ */
+@custom-variant navwide {
+  &:where(.snav-wide, .snav-wide *) {
+    @slot;
+  }
+  @media (width >= 80rem) {
+    &:where(.snav[data-open], .snav[data-open] *) {
+      @slot;
+    }
+  }
+}
+
+/*
  * Hệ màu theo tài liệu UI/UX (09/11): nền xám mát, thẻ trắng, chữ xám than, xanh y tế cho nút chính.
  * Màu chỉ dành cho chế độ ăn; đỏ chỉ cho dị ứng, kiêng khem, ra viện.
  */

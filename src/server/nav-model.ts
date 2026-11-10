@@ -1,0 +1,71 @@
+// Danh mục màn của thanh điều hướng trái (NV-04). Thuần dữ liệu, dùng được cả ở server lẫn trình duyệt.
+
+import type { Area } from "./auth";
+
+/** Cookie ghi lựa chọn Thu gọn thanh trái (màn từ 1280px). */
+export const NAV_COOKIE = "nav_thu_gon";
+
+export type NavKey =
+  | "home"
+  | "rooms"
+  | "ward"
+  | "rounds"
+  | "trays"
+  | "board"
+  | "menu"
+  | "publish"
+  | "dishes"
+  | "feedback"
+  | "staff"
+  | "qr"
+  | "config";
+
+export type NavItem = { key: NavKey; href: string; label: string; short: string; area: Area };
+export type NavGroup = { label: string | null; items: NavItem[] };
+
+/** Thứ tự và nhãn theo canvas NV-04. `short` là nhãn dưới icon ở dạng rail (máy tính bảng). */
+export const NAV_GROUPS: NavGroup[] = [
+  { label: null, items: [{ key: "home", href: "/", label: "Trang chủ", short: "Trang chủ", area: "any" }] },
+  {
+    label: "Khoa",
+    items: [
+      { key: "rooms", href: "/dieu-duong", label: "Danh sách phòng", short: "Phòng", area: "nurse" },
+      { key: "ward", href: "/pvp", label: "Tổng quan khoa", short: "Tổng quan", area: "pvp" },
+      { key: "rounds", href: "/pvp/di-buong", label: "Đi buồng", short: "Đi buồng", area: "pvp" },
+      { key: "trays", href: "/pvp/thu-khay", label: "Thu khay", short: "Thu khay", area: "pvp" },
+    ],
+  },
+  {
+    label: "Bếp",
+    items: [
+      { key: "board", href: "/bep/dieu-phoi", label: "Bảng điều phối", short: "Điều phối", area: "kitchen" },
+      { key: "menu", href: "/bep/thuc-don", label: "Thực đơn tuần", short: "Thực đơn", area: "kitchen" },
+      { key: "publish", href: "/bep/thuc-don/dang", label: "Đăng thực đơn", short: "Đăng", area: "kitchen" },
+      { key: "dishes", href: "/bep/mon", label: "Danh mục món", short: "Món", area: "kitchen" },
+      { key: "feedback", href: "/bep/thu-khay", label: "Thu khay và phản hồi", short: "Phản hồi", area: "kitchen" },
+    ],
+  },
+  {
+    label: "Quản trị",
+    items: [
+      { key: "staff", href: "/quan-tri/tai-khoan", label: "Tài khoản", short: "Tài khoản", area: "admin" },
+      { key: "qr", href: "/quan-tri/phong", label: "Phòng và mã QR", short: "Mã QR", area: "admin" },
+      { key: "config", href: "/quan-tri/cau-hinh", label: "Cấu hình", short: "Cấu hình", area: "admin" },
+    ],
+  },
+];
+
+/**
+ * Mục đang mở: mục có href khớp dài nhất với đường dẫn, để /bep/thuc-don/dang
+ * sáng "Đăng thực đơn" chứ không sáng "Thực đơn tuần".
+ */
+export function activeNav(groups: NavGroup[], pathname: string): NavKey | null {
+  let best: NavItem | null = null;
+  for (const i of groups.flatMap((g) => g.items)) {
+    const hit = i.href === "/" ? pathname === "/" : pathname === i.href || pathname.startsWith(`${i.href}/`);
+    if (hit && (!best || i.href.length > best.href.length)) best = i;
+  }
+  return best?.key ?? null;
+}
+
+export type NavBadges = Partial<Record<NavKey, number>>;
