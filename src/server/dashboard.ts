@@ -1,0 +1,80 @@
+// Số liệu cho trang chủ nhân viên (NV02): bữa sắp chốt, việc cần xử lý của khoa.
+
+import type { Meal, PrismaClient } from "@prisma/client";
+import { addDays, cutoffInstant, toServiceDate, vnDayMonth, vnTime, vnToday } from "./time";
+import { MEAL_LABEL } from "./menu";
+
+type Db = PrismaClient;
+const ORDER: Meal[] = ["SANG", "TRUA", "TOI"];
+
+/** Bữa gần nhất còn đặt được (chưa qua giờ chốt), xét hôm nay rồi ngày mai. */
+export async function nextOpenMeal(db: Db, now: Date = new Date()) {
+  const rules = new Map((await db.mealCutoff.findMany()).map((r) => [r.meal, r]));
+  const today = vnToday(now);
+  for (const date of [today, addDays(today, 1)]) {
+    for (const meal of ORDER) {
+      const rule = rules.get(meal);
+      if (!rule) continue;
+      const at = cutoffInstant(toServiceDate(date), rule);
+      if (at > now) return { serviceDate: date, meal, cutoffAt: at, label: `${MEAL_LABEL[meal]} ${vnDayMonth(toServiceDate(date))}`, time: vnTime(at) };
+    }
+  }
+  return null;
+}
+
+export type WardTodo = { roomId: number; roomCode: string; text: string; pill: string; tone: "warn" | "lock" | "off" };
+
+/** KPI và danh sách "Cần xử lý" của một khoa. */
+export async function wardDashboard(db: Db, params: { departmentId: number; now?: Date }) {
+  const now = params.now ?? new Date();
+  const today = vnToday(now);
+  const fromToday = { gte: toServiceDate(today) };
+  const next = await nextOpenMeal(db, now);
+  const startToday = new Date(toServiceDate(today).getTime() - 7 * 3600_000);
+  const endToday = new Date(startToday.getTime() + 24 * 3600_000);
+
+  const rooms = await db.room.findMany({
+    where: { departmentId: params.departmentId },
+    include: {
+      admissions: {
+        where: { OR: [{ dischargedAt: null }, { dischargedAt: { gte: startToday } }, { orders: { some: { status: "OPEN", serviceDate: fromToday } } }] },
+        include: {
+          orders: { where: { status: "OPEN", serviceDate: fromToday }, select: { serviceDate: true, meal: true, needsReview: true } },
+        },
+      },
+    },
+    orderBy: { code: "asc" },
+  });
+
+  let notOrdered = 0;
+  let needsReview = 0;
+  let empty = 0;
+  let leavingToday = 0;
+  const todo: WardTodo[] = [];
+  for (const r of rooms) {
+    const open = r.admissions.find((a) => !a.dischargedAt);
+    if (!open) empty++;
+    for (const a of r.admissions) {
+      const review = a.orders.filter((o) => o.needsReview).length;
+      needsReview += review;
+      const leaving =
+        (a.dischargedAt && a.dischargedAt >= startToday && a.dischargedAt < endToday) ||
+        (a.plannedDischargeAt && a.plannedDischargeAt >= startToday && a.plannedDischargeAt < endToday);
+      if (leaving) leavingToday++;
+      if (review) todo.push({ roomId: r.id, roomCode: r.code, text: `${a.label}: ${review} phiếu cần chọn lại món`, pill: "Xem lại", tone: "warn" });
+      if (a.dischargedAt && a.orders.length) {
+        todo.push({ roomId: r.id, roomCode: r.code, text: `${a.label} đã ra viện, còn ${a.orders.length} phiếu vẫn tính phí`, pill: "Hủy muộn", tone: "off" });
+      }
+      if (!a.dischargedAt && a.lockedUntil && a.lockedUntil > now) {
+        todo.push({ roomId: r.id, roomCode: r.code, text: `${a.label}: mã đặt món bị khóa tới ${vnTime(a.lockedUntil)}`, pill: "Khóa mã", tone: "off" });
+      }
+      if (!a.dischargedAt && a.plannedDischargeAt) {
+        todo.push({ roomId: r.id, roomCode: r.code, text: `${a.label} ra viện ${vnTime(a.plannedDischargeAt)}, chưa xác nhận`, pill: "Ra viện", tone: "lock" });
+      }
+    }
+    if (open && next && !open.orders.some((o) => o.meal === next.meal && o.serviceDate.toISOString().slice(0, 10) === next.serviceDate)) {
+      notOrdered++;
+    }
+  }
+  return { next, notOrdered, needsReview, empty, leavingToday, total: rooms.length, todo };
+}

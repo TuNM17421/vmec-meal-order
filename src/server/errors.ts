@@ -11,7 +11,33 @@ export type OrderErrorCode =
   | "ROOM_NOT_FOUND"
   | "NO_OPEN_ADMISSION"
   | "WRONG_CODE"
-  | "LOCKED";
+  | "LOCKED"
+  | "CANCEL_REASON_REQUIRED"
+  // Thực đơn
+  | "MENU_LOCKED"
+  | "DISH_IN_USE"
+  | "DISH_NOT_FOUND"
+  | "DISH_EXISTS"
+  | "IMPORT_INVALID"
+  // Nhập viện, ra viện
+  | "INVALID_LABEL"
+  | "ROOM_OCCUPIED"
+  | "DIET_NOT_FOUND"
+  // Đăng nhập
+  | "LOGIN_FAILED"
+  | "LOGIN_LOCKED"
+  // Thu khay, đánh giá
+  | "ORDER_NOT_FOUND"
+  | "NOT_SERVED"
+  | "NOT_RATEABLE"
+  // Quản trị
+  | "STAFF_NOT_FOUND"
+  | "USERNAME_TAKEN"
+  | "CANNOT_CHANGE_SELF"
+  | "ROOM_EXISTS"
+  | "DEPARTMENT_NOT_FOUND"
+  | "CONFIG_INVALID"
+  | "CODE_TAKEN";
 
 export class OrderError extends Error {
   constructor(

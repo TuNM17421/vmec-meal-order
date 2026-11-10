@@ -1,0 +1,310 @@
+// Phục vụ phòng (PVP02, PVP04, PVP05) và bảng điều phối của bếp (BEP01).
+// PVP lên tận phòng chưa đặt hoặc có phiếu cần chọn lại, hỏi người bệnh rồi nhập giúp cả 3 bữa của một ngày.
+// PVP chỉ sửa được trước giờ chốt (sau giờ chốt là việc của điều dưỡng hoặc bếp, phải ghi lý do).
+
+import type { Meal, PrismaClient } from "@prisma/client";
+import { OrderError } from "./errors";
+import { MEALS } from "./menu";
+import { saveOrder, type Actor } from "./orders";
+import { cutoffInstant, formatServiceDate, isPastCutoff, toServiceDate } from "./time";
+
+type Db = PrismaClient;
+
+export type SlotDish = { dishId: number; name: string; guestPrice: number; photoVersion: number | null; diets: string[] };
+
+export type RoomMeal = {
+  meal: Meal;
+  orderId: number | null;
+  version: number | null;
+  needsReview: boolean;
+  patient: { dishId: number; name: string; tags: string[]; note: string | null; onMenu: boolean } | null;
+  guests: { dishId: number; name: string; quantity: number }[];
+};
+
+export type WardRoom = {
+  roomId: number;
+  roomCode: string;
+  admission: {
+    id: number;
+    label: string;
+    dietCode: string;
+    dietName: string;
+    restrictions: string[];
+    meals: RoomMeal[];
+    /** Món suất bệnh nhân hôm nay theo bữa (để "sao chép đơn hôm nay" cho ngày mai). */
+    today: Partial<Record<Meal, number>>;
+  } | null;
+};
+
+export type WardMeals = {
+  date: string;
+  slots: { meal: Meal; label: string; cutoffAt: Date; locked: boolean; dishes: SlotDish[] }[];
+  rooms: WardRoom[];
+};
+
+/** Mọi phòng của một khoa với phiếu 3 bữa của một ngày, kèm thực đơn và giờ chốt từng bữa. */
+export async function wardMeals(
+  db: Db,
+  params: { departmentId: number; date: string; today?: string; now?: Date },
+): Promise<WardMeals> {
+  const now = params.now ?? new Date();
+  const serviceDate = toServiceDate(params.date);
+  const todayDate = params.today && params.today !== params.date ? toServiceDate(params.today) : null;
+  const [rules, items, rooms] = await Promise.all([
+    db.mealCutoff.findMany().then((rs) => new Map(rs.map((r) => [r.meal, r]))),
+    db.menuItem.findMany({ where: { serviceDate }, include: { dish: true }, orderBy: { dish: { name: "asc" } } }),
+    db.room.findMany({
+      where: { departmentId: params.departmentId },
+      orderBy: { code: "asc" },
+      include: {
+        admissions: {
+          where: { dischargedAt: null },
+          include: {
+            diet: true,
+            orders: {
+              where: { serviceDate: todayDate ? { in: [serviceDate, todayDate] } : serviceDate, status: "OPEN" },
+              include: { lines: { include: { dish: true } } },
+            },
+          },
+        },
+      },
+    }),
+  ]);
+  const slots = MEALS.map(({ meal, label }) => {
+    const rule = rules.get(meal);
+    if (!rule) throw new OrderError("NO_CUTOFF_CONFIG", `Chưa cấu hình giờ chốt cho bữa ${meal}`);
+    return {
+      meal,
+      label,
+      cutoffAt: cutoffInstant(serviceDate, rule),
+      locked: isPastCutoff(serviceDate, rule, now),
+      dishes: items
+        .filter((i) => i.meal === meal)
+        .map((i) => ({ dishId: i.dishId, name: i.dish.name, guestPrice: i.dish.guestPrice, photoVersion: i.dish.photoVersion, diets: i.dish.diets })),
+    };
+  });
+  const onMenu = (meal: Meal, dishId: number) => slots.find((s) => s.meal === meal)!.dishes.some((d) => d.dishId === dishId);
+  return {
+    date: params.date,
+    slots,
+    rooms: rooms.map((r) => {
+      const a = r.admissions[0];
+      if (!a) return { roomId: r.id, roomCode: r.code, admission: null };
+      const day = a.orders.filter((o) => formatServiceDate(o.serviceDate) === params.date);
+      const today = a.orders.filter((o) => todayDate && formatServiceDate(o.serviceDate) === params.today);
+      return {
+        roomId: r.id,
+        roomCode: r.code,
+        admission: {
+          id: a.id,
+          label: a.label,
+          dietCode: a.dietCode,
+          dietName: a.diet.name.replace(/\s*\(mock\)$/, ""),
+          restrictions: a.restrictions,
+          today: Object.fromEntries(
+            today.map((o) => [o.meal, o.lines.find((l) => l.kind === "PATIENT")?.dishId]).filter(([, d]) => d),
+          ),
+          meals: MEALS.map(({ meal }) => {
+            const o = day.find((x) => x.meal === meal);
+            const p = o?.lines.find((l) => l.kind === "PATIENT");
+            return {
+              meal,
+              orderId: o?.id ?? null,
+              version: o?.version ?? null,
+              needsReview: o?.needsReview ?? false,
+              patient: p ? { dishId: p.dishId, name: p.dish.name, tags: p.tags, note: p.note, onMenu: onMenu(meal, p.dishId) } : null,
+              guests: (o?.lines ?? []).filter((l) => l.kind === "GUEST").map((l) => ({ dishId: l.dishId, name: l.dish.name, quantity: l.quantity })),
+            };
+          }),
+        },
+      };
+    }),
+  };
+}
+
+/** Phòng cần PVP lên hỏi: còn bữa chưa chốt mà chưa đặt, hoặc có phiếu cần chọn lại. */
+export function roomTodo(room: WardRoom, slots: WardMeals["slots"]) {
+  if (!room.admission) return { missing: 0, review: 0 };
+  let missing = 0;
+  let review = 0;
+  for (const m of room.admission.meals) {
+    const slot = slots.find((s) => s.meal === m.meal)!;
+    if (slot.locked || !slot.dishes.length) continue;
+    if (!m.orderId) missing++;
+    else if (m.needsReview) review++;
+  }
+  return { missing, review };
+}
+
+export type PvpMealInput = {
+  meal: Meal;
+  version: number | null;
+  patientDishId: number;
+  tags: string[];
+  note?: string;
+  guests: { dishId: number; quantity: number }[];
+};
+
+/**
+ * PVP lưu các bữa vừa hỏi của một phòng. Mỗi bữa lưu riêng (một phiếu một giao dịch) để một bữa
+ * bị từ chối (vừa qua giờ chốt, người nhà vừa sửa) không làm mất các bữa còn lại.
+ */
+export async function pvpSaveRoom(
+  db: Db,
+  params: { admissionId: number; date: string; meals: PvpMealInput[]; confirmLargeGuestCount?: boolean; actor: Actor; now?: Date },
+): Promise<{ saved: Meal[]; failed: { meal: Meal; code: string; message: string }[] }> {
+  const saved: Meal[] = [];
+  const failed: { meal: Meal; code: string; message: string }[] = [];
+  for (const m of params.meals) {
+    try {
+      await saveOrder(db, {
+        admissionId: params.admissionId,
+        serviceDate: params.date,
+        meal: m.meal,
+        expectedVersion: m.version,
+        patient: { dishId: m.patientDishId, tags: m.tags, note: m.note || undefined },
+        guests: m.guests.filter((g) => g.quantity > 0).map((g) => ({ dishId: g.dishId, quantity: g.quantity })),
+        confirmLargeGuestCount: params.confirmLargeGuestCount ?? false,
+        actor: params.actor,
+        now: params.now,
+      });
+      saved.push(m.meal);
+    } catch (e) {
+      if (!(e instanceof OrderError)) throw e;
+      failed.push({ meal: m.meal, code: e.code, message: e.message });
+    }
+  }
+  return { saved, failed };
+}
+
+// ---------------------------------------------------------------- Bảng điều phối của bếp (BEP01)
+
+type Snap = { lines: { kind: string; dishId: number; quantity: number }[] } | null;
+
+/** Mô tả ngắn một lần đổi sau giờ chốt: "Cơm bò xào → Cơm gà luộc", "Khách Cơm rang 1 → 2". */
+function describeChange(before: Snap, after: Snap, name: (id: number) => string): string {
+  if (!after) return "Hủy";
+  if (!before) {
+    const p = after.lines.find((l) => l.kind === "PATIENT");
+    return `Thêm phiếu: ${p ? name(p.dishId) : ""}`;
+  }
+  const parts: string[] = [];
+  const bp = before?.lines.find((l) => l.kind === "PATIENT");
+  const ap = after.lines.find((l) => l.kind === "PATIENT");
+  if (bp && ap && bp.dishId !== ap.dishId) parts.push(`${name(bp.dishId)} → ${name(ap.dishId)}`);
+  const g = (s: Snap) => new Map((s?.lines ?? []).filter((l) => l.kind === "GUEST").map((l) => [l.dishId, l.quantity]));
+  const bg = g(before);
+  const ag = g(after);
+  for (const id of new Set([...bg.keys(), ...ag.keys()])) {
+    const x = bg.get(id) ?? 0;
+    const y = ag.get(id) ?? 0;
+    if (x !== y) parts.push(`Khách ${name(id)} ${x} → ${y}`);
+  }
+  return parts.join(" · ") || "Sửa lưu ý";
+}
+
+export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; now?: Date }) {
+  const now = params.now ?? new Date();
+  const serviceDate = toServiceDate(params.date);
+  const rule = await db.mealCutoff.findUnique({ where: { meal: params.meal } });
+  if (!rule) throw new OrderError("NO_CUTOFF_CONFIG", `Chưa cấu hình giờ chốt cho bữa ${params.meal}`);
+  const cutoffAt = cutoffInstant(serviceDate, rule);
+  const [admissions, orders, tags, diets, dishes] = await Promise.all([
+    db.admission.findMany({ where: { dischargedAt: null }, include: { room: { include: { department: true } } } }),
+    db.mealOrder.findMany({
+      where: { serviceDate, meal: params.meal, status: "OPEN" },
+      include: {
+        lines: { include: { dish: true } },
+        room: true,
+        admission: true,
+        // Đổi sau giờ chốt: chỉ điều dưỡng hoặc bếp làm được, luôn kèm lý do.
+        events: {
+          where: { OR: [{ action: "UPDATE_AFTER_CUTOFF" }, { createdAt: { gt: cutoffAt }, reason: { not: null }, action: { not: "CANCEL_ON_REQUEST" } }] },
+          orderBy: { createdAt: "desc" },
+        },
+      },
+    }),
+    db.restrictionTag.findMany(),
+    db.dietCode.findMany({ orderBy: { code: "asc" } }),
+    db.dish.findMany({ select: { id: true, name: true } }),
+  ]);
+  const tagLabel = new Map(tags.map((t) => [t.code, t.label]));
+  const dishName = new Map(dishes.map((d) => [d.id, d.name]));
+
+  const byDish = new Map<number, { name: string; patient: number; guest: number }>();
+  const byDiet = new Map<string, number>();
+  const notes: { roomCode: string; dish: string; tags: string[]; note: string | null }[] = [];
+  const changed: { roomCode: string; text: string; at: Date; reason: string | null }[] = [];
+  for (const o of orders) {
+    for (const l of o.lines) {
+      const row = byDish.get(l.dishId) ?? { name: l.dish.name, patient: 0, guest: 0 };
+      if (l.kind === "PATIENT") row.patient += l.quantity;
+      else row.guest += l.quantity;
+      byDish.set(l.dishId, row);
+    }
+    const p = o.lines.find((l) => l.kind === "PATIENT");
+    if (p) {
+      byDiet.set(o.admission.dietCode, (byDiet.get(o.admission.dietCode) ?? 0) + 1);
+      if (p.tags.length || p.note) notes.push({ roomCode: o.room.code, dish: p.dish.name, tags: p.tags.map((t) => tagLabel.get(t) ?? t), note: p.note });
+    }
+    for (const e of o.events) {
+      changed.push({
+        roomCode: o.room.code,
+        text: describeChange(e.before as Snap, e.after as Snap, (id) => dishName.get(id) ?? `Món ${id}`),
+        at: e.createdAt,
+        reason: e.reason,
+      });
+    }
+  }
+  const ordered = new Set(orders.map((o) => o.admissionId));
+  const unordered = admissions
+    .filter((a) => !ordered.has(a.id))
+    .map((a) => ({ roomCode: a.room.code, department: a.room.department.name.replace("Khoa ", "").replace(" (mock)", "") }))
+    .sort((a, b) => a.roomCode.localeCompare(b.roomCode));
+  const dishRows = [...byDish.values()].sort((a, b) => b.patient + b.guest - (a.patient + a.guest) || a.name.localeCompare(b.name, "vi"));
+  return {
+    date: params.date,
+    meal: params.meal,
+    cutoffAt,
+    locked: now >= cutoffAt,
+    openAdmissions: admissions.length,
+    roomsOrdered: orders.length,
+    totalPatient: dishRows.reduce((s, d) => s + d.patient, 0),
+    totalGuest: dishRows.reduce((s, d) => s + d.guest, 0),
+    dishes: dishRows,
+    diets: diets.map((d) => ({ code: d.code, name: d.name.replace(/\s*\(mock\)$/, ""), count: byDiet.get(d.code) ?? 0 })).filter((d) => d.count > 0),
+    notes: notes.sort((a, b) => a.roomCode.localeCompare(b.roomCode)),
+    changed: changed.sort((a, b) => b.at.getTime() - a.at.getTime()),
+    unordered,
+  };
+}
+
+/** Phiếu từng phòng của một bữa, để in phiếu tích món và bảng kê suất khách. */
+export async function kitchenTickets(db: Db, params: { date: string; meal: Meal }) {
+  const [orders, tags] = await Promise.all([
+    db.mealOrder.findMany({
+      where: { serviceDate: toServiceDate(params.date), meal: params.meal, status: "OPEN" },
+      include: { lines: { include: { dish: true } }, room: { include: { department: true } }, admission: { include: { diet: true } } },
+      orderBy: { room: { code: "asc" } },
+    }),
+    db.restrictionTag.findMany(),
+  ]);
+  const tagLabel = new Map(tags.map((t) => [t.code, t.label]));
+  return orders.map((o) => {
+    const p = o.lines.find((l) => l.kind === "PATIENT");
+    const guests = o.lines
+      .filter((l) => l.kind === "GUEST")
+      .map((l) => ({ name: l.dish.name, quantity: l.quantity, price: l.dish.guestPrice, total: l.quantity * l.dish.guestPrice }));
+    return {
+      orderId: o.id,
+      roomCode: o.room.code,
+      department: o.room.department.name.replace(" (mock)", ""),
+      label: o.admission.label,
+      dietCode: o.admission.dietCode,
+      dietName: o.admission.diet.name.replace(/\s*\(mock\)$/, ""),
+      patient: p ? { name: p.dish.name, tags: p.tags.map((t) => tagLabel.get(t) ?? t), note: p.note } : null,
+      guests,
+      guestTotal: guests.reduce((s, g) => s + g.total, 0),
+    };
+  });
+}

@@ -1,0 +1,181 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { z } from "zod";
+import { db } from "@/server/db";
+import { runAction, type ActionState } from "@/server/action-result";
+import { requireStaff } from "@/server/session";
+import {
+  addMenuItem,
+  copyWeek,
+  createDish,
+  importMenu,
+  parseMenuWorkbook,
+  planMenuImport,
+  removeMenuItem,
+  type ImportPlan,
+  updateDish,
+} from "@/server/menu";
+import { OrderError } from "@/server/errors";
+import { addDays, labelDay } from "@/server/time";
+import { attachPhotosByName, deleteDishPhoto, isImageFile, saveDishPhoto } from "@/server/photos";
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày không hợp lệ");
+const slotSchema = z.object({
+  serviceDate: isoDate,
+  meal: z.enum(["SANG", "TRUA", "TOI"]),
+  dishId: z.coerce.number().int().positive("Chưa chọn món"),
+});
+
+export async function addMenuItemAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  await requireStaff("kitchen");
+  return runAction(async () => {
+    await addMenuItem(db, slotSchema.parse(Object.fromEntries(formData)));
+    return "Đã thêm món";
+  });
+}
+
+export async function removeMenuItemAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  const staff = await requireStaff("kitchen");
+  return runAction(async () => {
+    const { flagged } = await removeMenuItem(db, { ...slotSchema.parse(Object.fromEntries(formData)), actorId: staff.id });
+    return flagged.length
+      ? `Đã bỏ món. ${flagged.length} phiếu đã chọn món này được đánh dấu để chọn lại.`
+      : "Đã bỏ món";
+  });
+}
+
+export async function copyPreviousWeekAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  await requireStaff("kitchen");
+  return runAction(async () => {
+    const monday = isoDate.parse(formData.get("monday"));
+    const { added, skippedLocked } = await copyWeek(db, { fromMonday: addDays(monday, -7), toMonday: monday });
+    const locked = skippedLocked ? `, bỏ qua ${skippedLocked} món ở các bữa đã qua giờ chốt` : "";
+    return added || skippedLocked
+      ? `Đã chép ${added} món từ tuần ${labelDay(addDays(monday, -7))}${locked}`
+      : "Tuần trước chưa có thực đơn, hoặc tuần này đã có đủ các món đó";
+  });
+}
+
+const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
+const MAX_PHOTOS = 60;
+
+export type ImportState = {
+  ok: boolean;
+  message: string;
+  rows?: { row: number; message: string }[];
+  /** Bước 2: kết quả kiểm tra, chưa ghi gì vào thực đơn. */
+  plan?: ImportPlan;
+  fileName?: string;
+  /** Số món trong file (đếm cả món lỗi). */
+  dishCount?: number;
+  /** Ảnh gửi kèm: đã gắn vào món nào, file nào không khớp tên món. */
+  photos?: { saved: string[]; unmatched: string[] };
+  /** Bước 3: đã đăng. */
+  published?: { added: number; removed: number; flagged: number };
+} | null;
+
+function isXlsx(f: File) {
+  return /\.xlsx$/i.test(f.name) || f.type.includes("spreadsheetml");
+}
+
+/**
+ * Đăng thực đơn từ Excel theo 3 bước: tải file (kèm ảnh món), kiểm tra (xem trước), đăng.
+ * Ảnh món gắn ngay ở bước kiểm tra (không ảnh hưởng thực đơn). Bước đăng đọc lại file và kiểm tra lại
+ * từ đầu, không tin kết quả xem trước gửi từ trình duyệt.
+ */
+export async function importMenuAction(_: ImportState, formData: FormData): Promise<ImportState> {
+  const staff = await requireStaff("kitchen");
+  const intent = formData.get("intent") === "publish" ? "publish" : "check";
+  const files = [...formData.getAll("upload"), ...formData.getAll("photos")].filter((f): f is File => f instanceof File && f.size > 0);
+  const file = files.find(isXlsx);
+  if (!file) return { ok: false, message: "Chưa có file Excel (.xlsx) thực đơn" };
+  if (file.size > MAX_UPLOAD_BYTES) return { ok: false, message: "File Excel quá lớn (tối đa 2 MB)" };
+
+  let photos: { saved: string[]; unmatched: string[] } | undefined;
+  if (intent === "check") {
+    const images = files.filter((f) => f !== file && isImageFile(f));
+    if (images.length > MAX_PHOTOS) return { ok: false, message: `Gửi tối đa ${MAX_PHOTOS} ảnh mỗi lần` };
+    if (images.length) {
+      try {
+        photos = await attachPhotosByName(db, images);
+      } catch (e) {
+        if (e instanceof OrderError) return { ok: false, message: e.message };
+        throw e;
+      }
+    }
+  }
+
+  const { rows, errors } = await parseMenuWorkbook(await file.arrayBuffer());
+  if (errors.length) return { ok: false, message: "File có lỗi, sửa rồi tải lại", rows: errors, fileName: file.name, photos };
+  const plan = await planMenuImport(db, { rows });
+  const base = { plan, fileName: file.name, dishCount: rows.length, photos };
+  if (plan.errors.length) {
+    return { ok: false, message: "File có lỗi, sửa rồi kiểm tra lại", rows: plan.errors, ...base };
+  }
+  if (intent === "check") {
+    return { ok: true, message: "Kiểm tra xong, chưa đăng", ...base };
+  }
+  try {
+    const r = await importMenu(db, { rows, actorId: staff.id });
+    refresh();
+    return {
+      ok: true,
+      ...base,
+      published: { added: r.added, removed: r.removed, flagged: r.flagged },
+      message: `Đã đăng ${r.slots} bữa: thêm ${r.added} món, bỏ ${r.removed} món`,
+    };
+  } catch (e) {
+    if (e instanceof OrderError) {
+      const rows = (e.details as { errors?: { row: number; message: string }[] } | undefined)?.errors;
+      return { ok: false, message: e.message, rows, ...base };
+    }
+    throw e;
+  }
+}
+
+const dishSchema = z.object({
+  name: z.string(),
+  category: z.string(),
+  guestPrice: z.coerce
+    .number({ message: "Giá không hợp lệ" })
+    .int("Giá phải là số nguyên")
+    .min(0, "Giá không được âm"),
+});
+
+function dishInput(formData: FormData) {
+  const raw = Object.fromEntries(formData);
+  // Ô giá có thể gõ "50.000": bỏ dấu chấm, dấu phẩy, khoảng trắng.
+  const price = String(raw.guestPrice ?? "").replace(/[.,\s]/g, "");
+  return { ...dishSchema.parse({ ...raw, guestPrice: price }), diets: formData.getAll("diets").map(String) };
+}
+
+async function savePhotoFrom(formData: FormData, dishId: number) {
+  const photo = formData.get("photo");
+  if (photo instanceof File && photo.size > 0) {
+    if (!isImageFile(photo)) throw new OrderError("IMPORT_INVALID", "Ảnh món phải là file ảnh (jpg, png, webp)");
+    await saveDishPhoto(db, { dishId, data: await photo.arrayBuffer() });
+  }
+}
+
+export async function createDishAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  await requireStaff("kitchen");
+  return runAction(async () => {
+    const dish = await createDish(db, dishInput(formData));
+    await savePhotoFrom(formData, dish.id);
+    const back = String(formData.get("back") ?? "");
+    return { message: `Đã thêm món "${dish.name}"`, href: back.startsWith("/bep/") ? back : undefined };
+  });
+}
+
+export async function updateDishAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  await requireStaff("kitchen");
+  return runAction(async () => {
+    const id = z.coerce.number().int().positive().parse(formData.get("id"));
+    const dish = await updateDish(db, id, dishInput(formData));
+    await savePhotoFrom(formData, dish.id);
+    if (formData.get("removePhoto") === "1") await deleteDishPhoto(db, dish.id);
+    const back = String(formData.get("back") ?? "");
+    return { message: `Đã lưu "${dish.name}"`, href: back.startsWith("/bep/") ? back : undefined };
+  });
+}

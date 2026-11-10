@@ -1,0 +1,9 @@
+[Unit]
+Description=VMEC dat suat an: sao luu luc 02:30 moi ngay
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
