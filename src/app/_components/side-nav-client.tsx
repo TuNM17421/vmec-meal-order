@@ -120,7 +120,7 @@ export function SideNav({ groups, badges, collapsed: initial }: { groups: NavGro
         className="snav sticky top-0 hidden h-dvh w-[76px] flex-none flex-col border-r border-line bg-surface md:flex navwide:w-[248px] print:hidden"
       >
         <Brand />
-        <div className="min-h-0 flex-1 overflow-y-auto py-3">
+        <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain py-3">
           <Groups groups={groups} badges={badges} active={active} />
         </div>
         <button
@@ -149,7 +149,7 @@ export function SideNav({ groups, badges, collapsed: initial }: { groups: NavGro
               <Icon name="close" />
             </button>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto py-3">
+          <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain py-3">
             <Groups groups={groups} badges={badges} active={active} />
           </div>
         </div>
