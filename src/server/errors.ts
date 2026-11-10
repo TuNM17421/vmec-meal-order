@@ -25,7 +25,19 @@ export type OrderErrorCode =
   | "DIET_NOT_FOUND"
   // Đăng nhập
   | "LOGIN_FAILED"
-  | "LOGIN_LOCKED";
+  | "LOGIN_LOCKED"
+  // Thu khay, đánh giá
+  | "ORDER_NOT_FOUND"
+  | "NOT_SERVED"
+  | "NOT_RATEABLE"
+  // Quản trị
+  | "STAFF_NOT_FOUND"
+  | "USERNAME_TAKEN"
+  | "CANNOT_CHANGE_SELF"
+  | "ROOM_EXISTS"
+  | "DEPARTMENT_NOT_FOUND"
+  | "CONFIG_INVALID"
+  | "CODE_TAKEN";
 
 export class OrderError extends Error {
   constructor(

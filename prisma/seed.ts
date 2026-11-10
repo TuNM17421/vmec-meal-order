@@ -22,13 +22,13 @@ function letterLabel(i: number): string {
 
 async function main() {
   await db.$executeRawUnsafe(
-    `TRUNCATE "order_event", "tray_feedback", "order_line", "meal_order", "menu_item", "admission", "room", "department", "dish", "diet_code", "restriction_tag", "meal_cutoff", "staff_session", "staff_user" RESTART IDENTITY CASCADE`,
+    `TRUNCATE "order_event", "tray_feedback", "meal_rating", "order_line", "meal_order", "menu_item", "admission", "room", "department", "dish", "diet_code", "restriction_tag", "meal_cutoff", "staff_session", "staff_user" RESTART IDENTITY CASCADE`,
   );
 
   await db.mealCutoff.createMany({
     data: [
       // Giờ chốt tạm thời, bếp sẽ xác nhận lại.
-      { meal: "SANG", dayOffset: -1, time: "20:00" },
+      { meal: "SANG", dayOffset: -1, time: "20:00", usualMax: 3 },
       { meal: "TRUA", dayOffset: 0, time: "09:00" },
       { meal: "TOI", dayOffset: 0, time: "14:00" },
     ],
@@ -70,6 +70,8 @@ async function main() {
     ["Cơm đậu sốt cà chua", "com", 45000],
     ["Canh rau ngót cơm trắng", "com", 40000],
     ["Súp bí đỏ", "sup", 35000],
+    // Tên dài để thử giao diện không tràn (khoảng 60 ký tự).
+    ["Cháo thịt bằm bí đỏ cà rốt nấu nhừ kiểu truyền thống Hà Nội", "chao", 50000],
   ];
   // Chế độ ăn hợp với từng món (mock, để thử cảnh báo "Không hợp Ăn mềm").
   const ALL = ["BT", "GM", "DTD", "MEM", "LONG"];
@@ -131,7 +133,15 @@ async function main() {
         roomId: rooms[i].id,
         label: `Bệnh nhân ${letterLabel(i)}`,
         dietCode: diets[i % diets.length],
-        restrictions: i % 6 === 0 ? ["KIENG_BO"] : i % 9 === 0 ? ["KIENG_HAI_SAN", "KHONG_CAY"] : [],
+        // Bệnh nhân B có 5 mục kiêng khem để thử giao diện không tràn.
+        restrictions:
+          i === 1
+            ? ["KIENG_BO", "KIENG_HAI_SAN", "AN_NHAT", "KHONG_MO", "KHONG_CAY"]
+            : i % 6 === 0
+              ? ["KIENG_BO"]
+              : i % 9 === 0
+                ? ["KIENG_HAI_SAN", "KHONG_CAY"]
+                : [],
         verifyCode: String(randomInt(0, 10000)).padStart(4, "0"),
       },
     });

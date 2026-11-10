@@ -87,6 +87,8 @@ export async function deleteSession(db: Db, params: { token: string }) {
 export const AREA_ROLES = {
   kitchen: ["KITCHEN", "ADMIN"],
   nurse: ["NURSE", "ADMIN"],
+  pvp: ["PVP", "ADMIN"],
+  admin: ["ADMIN"],
   any: ["KITCHEN", "NURSE", "PVP", "ADMIN"],
 } as const satisfies Record<string, readonly StaffRole[]>;
 

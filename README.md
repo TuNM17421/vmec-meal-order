@@ -16,31 +16,168 @@ Hệ thống đặt suất ăn cho bệnh nhân nội trú của phòng Bếp. B
 
 Toàn bộ quy tắc nằm trong `src/server/orders.ts`, có bài kiểm thử ở `tests/orders.test.ts`.
 
-## Cài đặt trên Ubuntu
+## Cài đặt trên máy local (Ubuntu + Docker)
 
-Yêu cầu: Node.js 22 trở lên, PostgreSQL 16.
+Các bước dưới đây viết để người hoặc agent chạy lần lượt từ trên xuống. Bước nào cũng có lệnh kiểm tra: chỉ sang bước sau khi kiểm tra đạt. Mọi lệnh chạy từ thư mục gốc của repo (thư mục có `package.json`). Bước nào báo lỗi thì tra bảng "Lỗi thường gặp" ngay bên dưới.
+
+**Giới hạn bắt buộc khi cài (cả người và agent):**
+
+- Mọi dữ liệu chỉ nằm trên máy này. PostgreSQL chỉ mở ở `127.0.0.1`, không mở cổng ra mạng, không dùng database trên cloud.
+- Không mở tunnel, ngrok hay chia sẻ địa chỉ ra ngoài nếu chủ dự án chưa đồng ý.
+- Không commit hoặc gửi file `.env` đi đâu. Khi dán log, che mật khẩu.
+- Không chạy `npm audit fix --force` (nâng phiên bản lớn, dễ hỏng ứng dụng).
+- Chỉ dùng dữ liệu mock từ `npm run db:seed`, không nhập dữ liệu bệnh nhân thật.
+
+### Bước 0. Kiểm tra công cụ
 
 ```bash
-# 1. PostgreSQL: chỉ nghe trên 127.0.0.1 (mặc định của Ubuntu)
-sudo apt install postgresql
-sudo -u postgres createuser --pwprompt meal        # đặt mật khẩu
-sudo -u postgres createdb -O meal meal_dev
-sudo -u postgres createdb -O meal meal_test
+node -v                  # cần v22 trở lên
+npm -v
+git --version
+docker --version
+docker compose version   # cần Docker Compose v2 ("docker compose", không phải "docker-compose")
+```
 
-# 2. Mã nguồn
+### Bước 1. Quyền dùng Docker
+
+```bash
+docker ps
+```
+
+Nếu báo `permission denied while trying to connect to the docker API at unix:///var/run/docker.sock`, thêm user vào nhóm `docker` (cần sudo, làm một lần):
+
+```bash
+sudo usermod -aG docker $USER
+newgrp docker            # hoặc đăng xuất rồi đăng nhập lại
+docker ps                # phải chạy được, không báo lỗi
+```
+
+Nếu báo `Cannot connect to the Docker daemon`, bật dịch vụ: `sudo systemctl enable --now docker`.
+
+### Bước 2. Lấy mã nguồn
+
+```bash
 git clone https://github.com/TuNM17421/vmec-meal-order.git
 cd vmec-meal-order
-cp .env.example .env                                # sửa mật khẩu trong .env
-npm ci
-npx next telemetry disable                          # không gửi thống kê ra ngoài
-
-# 3. Cơ sở dữ liệu và dữ liệu mock
-npm run db:migrate
-npm run db:seed
-
-# 4. Chạy
-npm run dev                                         # mở http://localhost:3000
+git checkout tuan-4-pvp-dieu-phoi     # nhánh mới nhất cho tới khi các PR được merge
+git pull
 ```
+
+### Bước 3. Chọn cổng cho PostgreSQL
+
+```bash
+ss -ltn | grep -E ':5432\b' || echo "5432 trống"
+```
+
+- In ra `5432 trống`: dùng `PG_PORT=5432`.
+- In ra một dòng đang nghe ở 5432 (thường là PostgreSQL cài sẵn bằng apt): dùng `PG_PORT=5433`. Không cần gỡ bản cài sẵn.
+
+### Bước 4. Tạo file `.env`
+
+Chỉ làm khi chưa có `.env`. Đoạn dưới sinh một mật khẩu ngẫu nhiên chỉ gồm chữ và số (ký tự `@ : / # ?` làm hỏng URL kết nối), rồi điền cùng mật khẩu và cổng vào cả 3 chỗ:
+
+```bash
+PG_PORT=5432             # hoặc 5433 theo bước 3
+test -f .env && echo "Đã có .env, không ghi đè" || {
+  PW=$(openssl rand -hex 16)
+  sed -e "s/DOI_MAT_KHAU/$PW/g" -e "s/127.0.0.1:5432/127.0.0.1:$PG_PORT/g" .env.example > .env
+  echo "POSTGRES_PORT=$PG_PORT" >> .env
+}
+grep -E '^(POSTGRES_PORT|DATABASE_URL|TEST_DATABASE_URL)=' .env | sed -E 's/:[^:@]+@/:***@/'
+```
+
+Kiểm tra: 2 URL phải có cùng cổng với `POSTGRES_PORT`.
+
+Nếu đã có `.env` từ lần thử trước và từng gặp lỗi P1000, cài lại sạch: `mv .env .env.bak && docker compose down -v`, rồi chạy lại đoạn trên.
+
+### Bước 5. Chạy PostgreSQL bằng Docker
+
+```bash
+docker compose up -d
+for i in $(seq 1 30); do docker compose ps db | grep -q healthy && break; sleep 2; done
+docker compose ps        # cột STATUS phải có (healthy)
+docker compose exec db psql -U meal -d meal_dev -c "select 1" -c "\l meal_test"
+```
+
+Container tên `vmec-meal-db`, dữ liệu nằm trong volume `vmec-meal-order_pgdata` trên máy này. Lần chạy đầu tự tạo 2 database `meal_dev` (chạy ứng dụng) và `meal_test` (bài kiểm thử, bị xóa mỗi lần chạy test).
+
+### Bước 6. Cài thư viện và dựng bảng
+
+```bash
+npm ci
+npx next telemetry disable          # không gửi thống kê ra ngoài
+npx prisma migrate deploy           # dựng bảng trong meal_dev, không hỏi gì
+```
+
+Kiểm tra: dòng cuối báo `All migrations have been successfully applied` hoặc `No pending migrations to apply`.
+
+(`npm run db:migrate` là `prisma migrate dev`, dành cho lúc sửa schema, có thể hỏi tương tác nên agent không dùng khi cài.)
+
+### Bước 7. Dữ liệu mock
+
+```bash
+npm run db:seed          # xóa sạch rồi sinh lại toàn bộ dữ liệu mock
+npm run db:seed:phieu    # thêm phiếu mẫu cho hôm nay và ngày mai
+```
+
+`npm run db:seed:phieu` chỉ chạy được ngay sau `db:seed`. Chạy lại lần hai sẽ báo `VERSION_CONFLICT` vì phiếu đã có; muốn làm lại thì chạy cả hai lệnh lại từ đầu.
+
+### Bước 8. Chạy bài kiểm thử
+
+```bash
+npm test                 # dùng meal_test, phải báo toàn bộ bài đạt (passed)
+```
+
+### Bước 9. Chạy ứng dụng
+
+Chạy thử khi đang phát triển:
+
+```bash
+npm run dev              # mở http://localhost:3000
+```
+
+Hoặc bản build (nhanh hơn, giống lúc dùng thật):
+
+```bash
+npm run build
+npx next start -H 127.0.0.1 -p 3000
+```
+
+Kiểm tra từ terminal khác: `curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000/dang-nhap` phải in `200`.
+
+Đăng nhập bằng một trong 4 tài khoản thử, mật khẩu chung `doi-mat-khau-ngay` (hoặc giá trị `SEED_STAFF_PASSWORD` trong `.env`):
+
+| Tài khoản | Vai trò | Màn chính |
+|---|---|---|
+| `bep` | Bếp | `/bep/dieu-phoi`, thực đơn |
+| `pvp` | Phục vụ phòng | `/pvp`, `/pvp/di-buong` |
+| `dieuduong` | Điều dưỡng | `/dieu-duong`, cấp mã, in QR |
+| `admin` | Quản trị | mọi khu |
+
+Người nhà không cần tài khoản: đăng nhập `dieuduong`, cấp mã cho một phòng, mở đường dẫn QR `/phong/<mã>` rồi nhập mã 4 số.
+
+### Lỗi thường gặp
+
+| Lỗi | Nguyên nhân | Cách sửa |
+|---|---|---|
+| `permission denied ... /var/run/docker.sock` | User chưa ở nhóm `docker` | Bước 1 |
+| `Bind for 127.0.0.1:5432 failed: port is already allocated` | Cổng 5432 đã có PostgreSQL khác | Đặt `POSTGRES_PORT=5433` và đổi cổng trong 2 URL ở `.env`, rồi `docker compose up -d` |
+| `P1000: Authentication failed ... for meal` | Mật khẩu trong URL khác `POSTGRES_PASSWORD`, hoặc đang kết nối nhầm vào PostgreSQL cài sẵn, hoặc volume đã tạo trước đó với mật khẩu cũ | Kiểm tra lại bước 4. Nếu đúng cả mà vẫn lỗi: `docker compose down -v && docker compose up -d` (xóa database trong Docker, an toàn vì chỉ có dữ liệu mock) |
+| `P1001: Can't reach database server` | Container chưa chạy hoặc sai cổng | `docker compose ps`, `docker compose logs db \| tail -20` |
+| `required variable POSTGRES_PASSWORD is missing` | `.env` thiếu dòng `POSTGRES_PASSWORD` (tạo từ bản `.env.example` cũ) | Thêm dòng đó, trùng mật khẩu trong URL |
+| `Thiếu TEST_DATABASE_URL` khi chạy test | `.env` thiếu dòng này | Thêm theo `.env.example` |
+| `VERSION_CONFLICT` khi `db:seed:phieu` | Đã có phiếu mẫu | Chạy `npm run db:seed` rồi `npm run db:seed:phieu` |
+| `EADDRINUSE :3000` | Đã có server khác ở cổng 3000 | Tắt server cũ, hoặc chạy cổng khác `-p 3001` |
+
+Dừng và xóa:
+
+```bash
+docker compose stop      # tắt database, giữ dữ liệu
+docker compose start     # bật lại
+docker compose down -v   # xóa hẳn container và dữ liệu
+```
+
+Không dùng Docker thì cài PostgreSQL 16 trực tiếp (`sudo apt install postgresql`), tạo user `meal` có mật khẩu và 2 database `meal_dev`, `meal_test` thuộc user đó, rồi làm tiếp từ bước 4.
 
 `npm run db:seed` xóa sạch dữ liệu rồi sinh lại: 3 khoa, 60 phòng, 50 lượt nằm viện, 13 món, 2 tuần thực đơn bắt đầu từ thứ Hai tuần này, 4 tài khoản thử (`bep`, `pvp`, `dieuduong`, `admin`, mật khẩu lấy từ `SEED_STAFF_PASSWORD`). Giờ chốt mock: sáng chốt 20:00 hôm trước, trưa 09:00, tối 14:00.
 
@@ -71,6 +208,26 @@ Quy tắc thực đơn: bữa đã qua giờ chốt thì khóa; bỏ món đang 
 
 Màn hình điều dưỡng chỉ nhận nhãn dạng "Bệnh nhân A" (chữ in hoa A–Z, tối đa 3 chữ). Máy chủ từ chối mọi nhãn khác để không ai lỡ nhập tên thật.
 
+### Máy tính bảng PVP và bảng điều phối của bếp (tuần 4)
+
+Phục vụ phòng (tài khoản `pvp`):
+
+- `/pvp`: tổng quan khoa, mỗi phòng một ô theo bữa (đã đặt, chưa đặt, cần chọn lại), tự làm mới;
+- `/pvp/di-buong`: đi từng phòng, chọn món cho 3 bữa, lưu ý kiêng, suất khách, "sao chép đơn hôm nay", lưu xong tự sang phòng kế tiếp. Bữa đã chốt bị từ chối riêng, các bữa khác vẫn lưu;
+- phiếu bị bếp rút món hoặc đổi chế độ ăn hiện cảnh báo để chọn lại;
+- mất Wi-Fi thì phiếu được giữ trên máy (localStorage) và tự gửi khi có mạng lại; nếu người khác vừa sửa cùng phiếu thì báo để tải lại.
+
+Bếp (tài khoản `bep`), `/bep/dieu-phoi`: đếm ngược giờ chốt, tổng suất theo món và theo chế độ ăn, lưu ý kiêng của từng phòng, phòng chưa đặt, các phiếu đổi sau giờ chốt (kèm lý do). Nút in phiếu tích món dán khay (`?loai=phieu`) và bảng kê suất khách để tính viện phí (`?loai=khach`).
+
+### Thu khay, đánh giá bữa ăn và quản trị (tuần 5)
+
+- **PVP-03** `/pvp/thu-khay`: sau giờ phát (mock: sáng 06:30, trưa 11:00, tối 17:00), PVP bấm Hết, Một nửa hoặc Ít cho từng khay; bỏ thừa thì chọn lý do. Bấm là lưu ngay.
+- **BN-08** `/phong/<mã>/danh-gia`: người bệnh hoặc người nhà chấm 1 đến 5 sao các bữa đã phát của hôm nay và hôm qua, chọn nhận xét nhanh, góp ý tối đa 300 ký tự. Chuỗi số dài (số điện thoại, số hồ sơ) tự bị che thành `***` trước khi lưu.
+- **BEP-05** `/bep/thu-khay`: báo cáo tuần cho bếp trưởng: tỷ lệ ăn hết, bỏ thừa, chưa ghi; món bị bỏ thừa nhiều kèm lý do; điểm sao và nhận xét của người nhà. In được.
+- **AD-01** `/quan-tri/tai-khoan`: thêm tài khoản (mật khẩu tạm hiện một lần), đổi vai trò, mở khóa sau 5 lần sai, đặt lại mật khẩu, khóa tài khoản. Đặt lại mật khẩu hoặc khóa thì mọi máy đang đăng nhập bị đăng xuất.
+- **AD-02** `/quan-tri/phong`: thêm khoa, thêm phòng, chọn phòng để in tờ QR (ghi nhận ngày in), đổi mã QR khi tờ cũ bị lộ (tờ cũ và phiên người nhà đang mở hết hiệu lực ngay).
+- **AD-03** `/quan-tri/cau-hinh`: giờ chốt, số món thường lệ, danh mục chế độ ăn và kiêng khem. Giờ chốt mới được hẹn áp dụng từ ngày phục vụ sớm nhất mà không bữa nào đang mở bị khóa sớm hay mở lại.
+
 ## Lệnh thường dùng
 
 | Lệnh | Việc |
@@ -83,6 +240,41 @@ Màn hình điều dưỡng chỉ nhận nhãn dạng "Bệnh nhân A" (chữ in
 | `npm run db:seed` | Sinh lại dữ liệu mock |
 | `npm run db:seed:phieu` | Thêm phiếu mock hôm nay và ngày mai cho 12 bệnh nhân đầu (chạy sau `db:seed`) |
 | `npm run db:studio` | Xem dữ liệu trong trình duyệt |
+
+## Chạy hẳn trên máy Ubuntu (systemd)
+
+Sau khi đã cài xong theo mục "Cài đặt trên máy local" và chạy thử được, chuyển sang chạy nền để máy khởi động lại vẫn tự lên. Mọi dữ liệu vẫn nằm trên máy này.
+
+```bash
+# 1. Node.js 22 cài cho toàn hệ thống (không dùng nvm trong thư mục home, vì dịch vụ chạy bằng user riêng)
+node -v && which node                    # phải là /usr/bin/node hoặc /usr/local/bin/node
+
+# 2. User riêng cho ứng dụng và thư mục /opt/vmec-meal-order
+sudo useradd --system --create-home --shell /usr/sbin/nologin vmec
+sudo git clone https://github.com/TuNM17421/vmec-meal-order.git /opt/vmec-meal-order
+sudo cp .env /opt/vmec-meal-order/.env   # dùng lại .env đã chạy được
+sudo chown -R vmec:vmec /opt/vmec-meal-order
+sudo chmod 600 /opt/vmec-meal-order/.env
+
+# 3. Build bằng user vmec
+cd /opt/vmec-meal-order
+sudo -u vmec npm ci
+sudo -u vmec npx prisma migrate deploy
+sudo -u vmec npm run build
+
+# 4. Dịch vụ chạy nền và sao lưu hằng ngày
+sudo cp deploy/vmec-meal.service deploy/vmec-meal-backup.service deploy/vmec-meal-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now vmec-meal vmec-meal-backup.timer
+systemctl status vmec-meal --no-pager    # phải là active (running)
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000/dang-nhap   # 200
+```
+
+- **Xem log:** `journalctl -u vmec-meal -f`.
+- **Cập nhật bản mới:** `cd /opt/vmec-meal-order && sudo -u vmec ./deploy/update.sh <nhánh>` rồi `sudo systemctl restart vmec-meal`.
+- **Sao lưu:** mỗi ngày 02:30 vào `/var/backups/vmec-meal/` (database dạng `pg_dump -Fc` và thư mục ảnh món), giữ 14 ngày. Chạy tay: `sudo /opt/vmec-meal-order/deploy/backup.sh`. Nên chép định kỳ ra ổ cứng ngoài được CNTT cho phép, không đẩy lên cloud.
+- **Khôi phục:** `docker exec -i vmec-meal-db pg_restore -U meal -d meal_dev --clean --if-exists < /var/backups/vmec-meal/meal_dev-<ngày>.dump`, rồi `sudo systemctl restart vmec-meal`.
+- **Cho máy tính bảng trong mạng nội bộ vào:** trong `.env` đặt `HOST=0.0.0.0` và `COOKIE_SECURE=false` (vì vào bằng http), chỉ mở cổng 3000 cho dải mạng nội bộ, ví dụ `sudo ufw allow from 10.0.0.0/8 to any port 3000 proto tcp`, rồi khởi động lại dịch vụ. Chỉ làm khi CNTT đồng ý; bản chính nên có HTTPS (named tunnel hoặc reverse proxy) và để `COOKIE_SECURE` mặc định.
 
 ## Mở cho điện thoại thử qua Cloudflare Tunnel
 
@@ -107,9 +299,13 @@ src/server/admissions.ts     nhập viện, cấp lại mã, danh sách phòng
 src/server/auth.ts           đăng nhập, phiên, quyền theo vai trò
 src/server/session.ts        cookie phiên và requireStaff() cho trang và server action
 src/proxy.ts                 chưa đăng nhập thì chuyển sang /dang-nhap
+src/server/rounds.ts         đi buồng của PVP, bảng điều phối và phiếu in của bếp
+src/server/feedback.ts       thu khay, đánh giá của người nhà, báo cáo tuần
+src/server/admin.ts          tài khoản, phòng và mã QR, cấu hình bữa và danh mục
+deploy/                      dịch vụ systemd, sao lưu, cập nhật
 src/server/time.ts           giờ Việt Nam và giờ chốt
 src/app/                     giao diện (Next.js App Router)
 tests/                       bài kiểm thử Vitest
 ```
 
-Kế hoạch các tuần tiếp theo: màn hình thực đơn và điều dưỡng (tuần 2), trang QR của bệnh nhân (tuần 3, đã xong), tablet PVP và bảng điều phối (tuần 4), phản hồi, deploy systemd và kiểm thử trọn luồng (tuần 5).
+Kế hoạch các tuần tiếp theo: màn hình thực đơn và điều dưỡng (tuần 2), trang QR của bệnh nhân (tuần 3, đã xong), tablet PVP và bảng điều phối (tuần 4, đã xong), phản hồi, deploy systemd và kiểm thử trọn luồng (tuần 5, đã xong).

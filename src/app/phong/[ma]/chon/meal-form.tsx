@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Meal } from "@prisma/client";
 import type { PatientContext, PatientDish } from "@/server/patient";
+import { Collapse } from "@/app/_components/collapse";
 import { Icon } from "@/app/_components/icons";
 import { DishPhoto } from "@/app/_components/dish-photo";
 import { saveMealAction, type Draft } from "../actions";
@@ -79,11 +80,16 @@ export function MealForm(props: {
   const toggleTag = (code: string) =>
     setDraft((s) => ({ ...s, tags: s.tags.includes(code) ? s.tags.filter((t) => t !== code) : [...s.tags, code] }));
 
-  const errorBox = error && (
-    <p role="alert" className="alert-danger text-[15px]">
-      <Icon name="warn" />
-      {error}
-    </p>
+  // Giữ chữ lỗi cũ trong lúc khối đang thu lại, để không bị trống rồi mới đóng.
+  const [lastError, setLastError] = useState(error);
+  if (error && error !== lastError) setLastError(error);
+  const errorBox = (
+    <Collapse open={!!error} gap={22}>
+      <p role="alert" className="alert-danger text-[15px]">
+        <Icon name="warn" />
+        {error ?? lastError}
+      </p>
+    </Collapse>
   );
 
   const confirmSheet = (
@@ -242,8 +248,8 @@ export function MealForm(props: {
                   aria-checked={on}
                   aria-disabled={d.unfit}
                   onClick={() => !d.unfit && setDraft((s) => ({ ...s, patientDishId: d.dishId }))}
-                  className={`flex items-center gap-3 rounded-[14px] bg-surface text-left text-base font-medium ${
-                    on ? "border-[3px] border-primary p-[8.5px_14.5px]" : "border-[1.5px] border-line px-4 py-2.5"
+                  className={`flex items-center gap-3 rounded-[14px] border-[1.5px] bg-surface px-4 py-2.5 text-left text-base font-medium transition-[border-color,box-shadow] duration-150 ${
+                    on ? "border-primary shadow-[inset_0_0_0_1.5px_var(--color-primary)]" : "border-line"
                   } ${d.unfit ? "cursor-not-allowed" : ""}`}
                 >
                   <span
@@ -318,12 +324,12 @@ export function MealForm(props: {
               </div>
             );
           })}
-          {guestCount > GUEST_CONFIRM_THRESHOLD && (
+          <Collapse open={guestCount > GUEST_CONFIRM_THRESHOLD} gap={10}>
             <p className="flex items-center gap-1.5 text-sm font-semibold text-danger">
               <Icon name="warn" size={18} />
               Trên 10 suất, kiểm tra lại
             </p>
-          )}
+          </Collapse>
         </section>
         {errorBox}
       </main>
