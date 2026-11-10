@@ -52,7 +52,7 @@ async function Rooms({ searchParams }: Pick<PageProps<"/quan-tri/phong">, "searc
       active="phong"
       aside={
         dept && preview ? (
-          <aside className="flex w-full flex-none flex-col items-center gap-4 bg-soft px-7 py-5 lg:w-[460px]">
+          <aside className="flex w-full flex-none flex-col items-center gap-4 bg-soft px-7 py-5 lg:w-[400px] xl:w-[460px]">
             <span className="meta self-start">Xem trước · khổ A5, mỗi phòng một tờ</span>
             <QrSheet code={preview.code} department={dept.name} floor={dept.floor} svg={preview.svg} />
           </aside>
@@ -83,7 +83,7 @@ async function Rooms({ searchParams }: Pick<PageProps<"/quan-tri/phong">, "searc
         </ActionForm>
       )}
       {departments.length > 0 && (
-        <nav aria-label="Chọn khoa" className="flex max-w-[640px] gap-1 rounded-[14px] bg-soft p-1">
+        <nav aria-label="Chọn khoa" className="flex max-w-[640px] gap-1 overflow-x-auto rounded-[14px] bg-soft p-1">
           {departments.map((d) => (
             <Link
               key={d.id}

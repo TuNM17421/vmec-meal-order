@@ -11,6 +11,7 @@ import { MEAL_LABEL } from "@/server/menu";
 import { shortDay, vnTime, vnToday, addDays } from "@/server/time";
 import { ActionForm, NoticeArea, SubmitButton } from "@/app/_components/action-form";
 import { Icon } from "@/app/_components/icons";
+import { AnimatedCard, AnimatedGroup } from "@/app/_components/motion";
 import { CardSkeleton } from "@/app/_components/states";
 import { RestrictionPill } from "@/app/_components/diet";
 import { copyTodayAction } from "./actions";
@@ -200,9 +201,11 @@ async function Overview({ qrToken, patient, ngay }: { qrToken: string; patient: 
           </ActionForm>
         )}
 
-        {meals.map((m) => (
-          <MealCard key={m.meal} m={m} base={base} date={date} tagLabel={tagLabel} focus={m === firstTodo} />
-        ))}
+        <AnimatedGroup>
+          {meals.map((m) => (
+            <MealCard key={m.meal} m={m} base={base} date={date} tagLabel={tagLabel} focus={m === firstTodo} />
+          ))}
+        </AnimatedGroup>
 
         {!admission.plannedDischargeAt && cancellable > 0 && (
           <Link href={`${base}/huy`} className="meta mx-auto min-h-11 content-center text-[15px] font-semibold text-primary">
@@ -253,8 +256,10 @@ function MealCard({
   else pill = <span className="pill pill-todo">Chưa đặt</span>;
 
   return (
-    <section
-      className={`card flex flex-col gap-2.5 p-4 ${m.locked ? "bg-soft" : ""} ${focus ? "border-2 border-ink" : ""}`}
+    <AnimatedCard
+      as="section"
+      className={`card p-4 ${m.locked ? "bg-soft" : ""} ${focus ? "border-ink shadow-[inset_0_0_0_1px_var(--color-ink)]" : ""}`}
+      innerClassName="flex flex-col gap-2.5"
       aria-label={title}
     >
       <div className="flex items-center justify-between gap-2">
@@ -266,7 +271,7 @@ function MealCard({
       ) : o ? (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`text-base font-semibold ${m.locked ? "text-muted" : ""}`}>{o.patient?.name}</span>
+            <span className={`min-w-0 text-base font-semibold [overflow-wrap:anywhere] ${m.locked ? "text-muted" : ""}`}>{o.patient?.name}</span>
             {o.patient?.tags.map((t) => <RestrictionPill key={t} label={tagLabel.get(t) ?? t} />)}
           </div>
           {o.guests.length > 0 && (
@@ -310,6 +315,6 @@ function MealCard({
           </Link>
         </>
       ) : null}
-    </section>
+    </AnimatedCard>
   );
 }

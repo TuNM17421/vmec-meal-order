@@ -42,6 +42,22 @@ const db = new PrismaClient();
       override: { reason: "Người nhà đến thêm" }, actor: { channel: "NURSE" },
     }).catch(() => undefined); // trưa chưa chốt thì bỏ qua
   }
+  // Chuỗi thử dài: ghi chú 300 ký tự (bữa tối hôm nay của Bệnh nhân B) và suất khách 1.250.000 đ.
+  const longNote = "Người bệnh nuốt khó sau phẫu thuật, xin nấu nhừ, cắt thật nhỏ, không xương, không da, ít dầu mỡ; canh để riêng, không chan vào cơm; giao đúng giờ vì phải uống thuốc ngay sau ăn; nếu hết món đã chọn thì đổi sang cháo trắng, báo điều dưỡng trực trước khi đổi; khay đặt bên trái giường, gần cửa sổ, cảm ơn bếp nhiều.".slice(0, 300);
+  const b = adms[1];
+  const dinner = b && (await db.mealOrder.findFirst({ where: { admissionId: b.id, serviceDate: new Date(`${today}T00:00:00Z`), meal: "TOI" } }));
+  if (dinner) await db.orderLine.updateMany({ where: { orderId: dinner.id, kind: "PATIENT" }, data: { note: longNote } });
+  const big = adms[5];
+  if (big) {
+    const items = await db.menuItem.findMany({ where: { serviceDate: new Date(`${addDays(today, 1)}T00:00:00Z`), meal: "TRUA" }, include: { dish: true } });
+    const d = items.find((i) => i.dish.guestPrice === 50000) ?? items[0];
+    const cur = await db.mealOrder.findFirst({ where: { admissionId: big.id, serviceDate: new Date(`${addDays(today, 1)}T00:00:00Z`), meal: "TRUA" } });
+    if (d) await saveOrder(db, {
+      admissionId: big.id, serviceDate: addDays(today, 1), meal: "TRUA", expectedVersion: cur?.version ?? null,
+      patient: { dishId: d.dishId }, guests: [{ dishId: d.dishId, quantity: Math.round(1_250_000 / d.dish.guestPrice) }],
+      confirmLargeGuestCount: true, actor: { channel: "QR" }, now: early,
+    }).catch((e) => console.warn("Bỏ qua suất khách lớn:", e.message));
+  }
   // Phiếu các ngày đã qua trong tuần (từ thứ Hai) cho 30 bệnh nhân, để báo cáo thu khay tuần có số liệu.
   const past = await db.admission.findMany({ where: { dischargedAt: null }, take: 30, orderBy: { id: "asc" } });
   for (let day = mondayOf(today); day < today; day = addDays(day, 1)) {

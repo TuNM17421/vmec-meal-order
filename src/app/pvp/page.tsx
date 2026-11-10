@@ -152,14 +152,14 @@ async function Overview({ searchParams }: Pick<PageProps<"/pvp">, "searchParams"
                     {m.needsReview && <span className="pill pill-warn h-6 px-2 text-xs">Chọn lại</span>}
                   </span>
                   <span className="flex min-w-0 gap-1.5 text-[15px] font-semibold leading-5">
-                    <span className="w-8 flex-none text-xs leading-5 font-bold text-primary-hover">BN</span>
+                    <span className="w-11 flex-none text-xs leading-5 font-bold text-primary-hover">BN</span>
                     <span className={`line-clamp-2 min-w-0 ${m.patient ? "" : "text-muted"} ${m.patient && !m.patient.onMenu ? "line-through" : ""}`}>
                       {m.patient?.name ?? (slot.locked ? "Không đặt" : "Chưa đặt")}
                     </span>
                   </span>
                   {m.guests.slice(0, 2).map((g) => (
                     <span key={g.dishId} className="flex min-w-0 gap-1.5 text-sm leading-5">
-                      <span className="w-8 flex-none text-xs leading-5 font-bold text-muted">Khách</span>
+                      <span className="w-11 flex-none text-xs leading-5 font-bold text-muted">Khách</span>
                       <span className="min-w-0 flex-1 truncate">{g.name}</span>
                       <b className="num">×{g.quantity}</b>
                     </span>

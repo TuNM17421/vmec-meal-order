@@ -83,7 +83,7 @@ async function Report({ searchParams }: Pick<PageProps<"/bep/thu-khay">, "search
           </div>
         </div>
       </div>
-      <main className="flex flex-1 flex-col gap-5 px-8 pb-8 print:px-0">
+      <main className="flex min-w-0 flex-1 flex-col gap-5 px-4 pb-8 md:px-8 print:px-0">
         <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
           <Kpi label="Khay đã thu" value={`${r.collected.toLocaleString("vi-VN")}/${r.served.toLocaleString("vi-VN")}`} />
           <Kpi label="Ăn hết" value={`${r.pctAll}%`} tone="pri" />
@@ -91,15 +91,15 @@ async function Report({ searchParams }: Pick<PageProps<"/bep/thu-khay">, "search
           <Kpi label="Chưa ghi mức ăn" value={`${r.pctMissing}%`} />
         </div>
 
-        <section className="card px-6 pt-2 pb-3 print:border-ink">
-          <div className="grid grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] gap-4 border-b border-line py-2.5 text-[13px] font-semibold text-muted">
+        <section className="card px-4 pt-2 pb-3 md:px-6 print:border-ink">
+          <div className="hidden gap-4 border-b md:grid md:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] print:grid print:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] border-line py-2.5 text-[13px] font-semibold text-muted">
             <span>Món</span>
             <span>Tỷ lệ bỏ thừa</span>
             <span className="text-right">%</span>
             <span>Lý do hay gặp</span>
           </div>
           {r.dishes.map((d) => (
-            <div key={d.name} className="grid grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] items-center gap-4 border-b border-line py-3.5 last:border-0 break-inside-avoid">
+            <div key={d.name} className="grid grid-cols-[minmax(0,1fr)_56px] items-center gap-x-4 gap-y-2 md:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] print:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] md:gap-4 border-b border-line py-3.5 last:border-0 break-inside-avoid">
               <span className="flex min-w-0 flex-col">
                 <b className="truncate text-[16px]" title={d.name}>
                   {d.name}
@@ -108,14 +108,14 @@ async function Report({ searchParams }: Pick<PageProps<"/bep/thu-khay">, "search
                   {d.waste}/{d.collected} khay
                 </span>
               </span>
-              <div className="h-3.5 overflow-hidden rounded-full bg-soft print:border print:border-ink">
+              <div className="order-3 col-span-2 h-3.5 overflow-hidden rounded-full bg-soft md:order-none md:col-span-1 print:order-none print:col-span-1 print:border print:border-ink">
                 <div className={`h-full rounded-full ${d.pctWaste >= 30 ? "bg-d-dtd" : "bg-primary"}`} style={{ width: `${(d.pctWaste / max) * 100}%` }} />
               </div>
-              <b className="num text-right">{d.pctWaste}%</b>
-              <span className="flex flex-wrap gap-1.5">
+              <b className="num order-2 text-right md:order-none print:order-none">{d.pctWaste}%</b>
+              <span className="order-4 col-span-2 flex min-w-0 flex-wrap gap-1.5 md:order-none md:col-span-1 print:order-none print:col-span-1">
                 {d.reasons.length ? (
                   d.reasons.map((x) => (
-                    <span key={x.label} className="pill pill-lock">
+                    <span key={x.label} className="pill pill-lock max-w-full truncate" title={x.label}>
                       {x.label} · {x.count}
                     </span>
                   ))

@@ -14,6 +14,7 @@ import { AutoRefresh } from "@/app/_components/auto-refresh";
 import { CardSkeleton } from "@/app/_components/states";
 import { DietBadge, dietStyle } from "@/app/_components/diet";
 import { Icon } from "@/app/_components/icons";
+import { AnimatedList } from "@/app/_components/motion";
 
 export const metadata: Metadata = { title: "Bảng điều phối · Bếp" };
 
@@ -58,7 +59,7 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
     <>
       <StaffBar area="kitchen" title="Bảng điều phối" />
       <AutoRefresh seconds={30} />
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line bg-surface px-8 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line bg-surface px-4 py-4 md:px-8">
         <div className="flex flex-wrap items-center gap-5">
           <h1 className="text-[32px] font-bold">
             Bữa {label.toLowerCase()} · {labelDay(date)}
@@ -86,7 +87,7 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
             {b.locked ? `Đã chốt ${vnTime(b.cutoffAt)}` : `Chốt ${vnTime(b.cutoffAt)} · còn ${left}`}
           </span>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <Link href={`/bep/dieu-phoi/in?ngay=${date}&bua=${meal}&loai=khach`} className="btn btn-ghost min-h-14 text-lg no-underline">
             In bảng kê suất khách
           </Link>
@@ -97,7 +98,7 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-5 px-8 pt-5 pb-7">
+      <div className="flex min-w-0 flex-1 flex-col gap-5 px-4 pt-5 pb-7 md:px-8">
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <Kpi label="Phòng đã đặt" value={b.roomsOrdered} of={b.openAdmissions} />
           <Kpi label="Suất bệnh nhân" value={b.totalPatient} tone="text-primary" />
@@ -105,10 +106,11 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
           <Kpi label="Đổi sau giờ chốt" value={b.changed.length} tone={b.changed.length ? "text-d-dtd" : undefined} />
         </div>
 
-        <div className="grid flex-1 gap-5 xl:grid-cols-[1.5fr_1fr_0.8fr]">
+        <div className="grid min-w-0 flex-1 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,0.8fr)]">
           <section className="card flex flex-col gap-3.5 px-6 py-5">
             <h2 className="text-2xl font-bold">Tổng theo món</h2>
-            <table className="num w-full border-collapse">
+            <div className="-mx-2 overflow-x-auto px-2">
+              <table className="num w-full border-collapse">
               <thead>
                 <tr className="text-base text-muted">
                   <th className="border-b-2 border-line px-3.5 py-2.5 text-left font-semibold">Món</th>
@@ -120,7 +122,7 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
               <tbody className="text-2xl">
                 {b.dishes.map((d) => (
                   <tr key={d.name}>
-                    <td className="border-b border-line px-3.5 py-3 text-left">{d.name}</td>
+                    <td className="border-b border-line px-3.5 py-3 text-left [overflow-wrap:anywhere]">{d.name}</td>
                     <td className="border-b border-line px-3.5 py-3 text-right">{d.patient}</td>
                     <td className="border-b border-line px-3.5 py-3 text-right">{d.guest}</td>
                     <td className="border-b border-line px-3.5 py-3 text-right font-bold">{d.patient + d.guest}</td>
@@ -145,6 +147,7 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
                 </tfoot>
               )}
             </table>
+            </div>
             {b.diets.length > 0 && (
               <div className="mt-auto flex flex-col gap-2.5 pt-2">
                 <b className="text-base">Suất bệnh nhân theo chế độ ăn</b>
@@ -189,16 +192,19 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
                 <Icon name="refresh" size={26} />
                 Đổi sau giờ chốt
               </h2>
-              {b.changed.slice(0, 6).map((c, i) => (
-                <div key={i} className="flex items-center gap-3 border-b border-line py-3 last:border-0">
-                  <b className="num w-14 text-[22px]">{c.roomCode}</b>
-                  <span className="min-w-0 flex-1 text-lg">
+              {/* Bảng tự tải lại 30 giây một lần: chỉ dòng mới trượt vào, phần còn lại đứng yên. */}
+              <AnimatedList as="div" className="flex flex-col">
+              {b.changed.slice(0, 6).map((c) => (
+                <div key={`${c.roomCode}-${c.at.getTime()}`} className="flex items-center gap-3 border-b border-line py-3 last:border-0">
+                  <b className="num w-14 shrink-0 text-[22px]">{c.roomCode}</b>
+                  <span className="min-w-0 flex-1 text-lg [overflow-wrap:anywhere]">
                     {c.text}
                     {c.reason && <span className="meta block">Lý do: {c.reason}</span>}
                   </span>
-                  <span className="meta num">{vnTime(c.at)}</span>
+                  <span className="meta num shrink-0">{vnTime(c.at)}</span>
                 </div>
               ))}
+              </AnimatedList>
               {!b.changed.length && <span className="meta pt-2">Chưa có phiếu nào đổi sau giờ chốt</span>}
             </section>
           </div>

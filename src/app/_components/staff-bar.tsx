@@ -46,20 +46,20 @@ export async function StaffBar({ area = "any", title, meta }: { area?: Area; tit
   return (
     <header className="flex h-16 flex-none items-center justify-between gap-4 border-b border-line bg-surface px-5">
       <Link href="/" className="flex min-w-0 items-center gap-3.5 text-ink no-underline">
-        <span className="text-primary">
+        <span className="shrink-0 text-primary">
           <Icon name="logo" size={28} />
         </span>
-        <span className="truncate text-xl font-semibold">{unit}</span>
-        {meta && <span className="meta num whitespace-nowrap">{meta}</span>}
+        <span className="min-w-0 truncate text-xl font-semibold">{unit}</span>
+        {meta && <span className="meta num hidden shrink-0 whitespace-nowrap sm:inline">{meta}</span>}
       </Link>
-      <div className="flex items-center gap-4">
+      <div className="flex shrink-0 items-center gap-4">
         <SyncStatus at={vnTime(new Date())} />
         <details className="relative">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 rounded-xl px-1.5 text-[15px] text-muted [&::-webkit-details-marker]:hidden">
             <span className="flex size-9 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary-hover">
               {initials(staff.displayName)}
             </span>
-            <span className="flex flex-col leading-[18px]">
+            <span className="hidden flex-col leading-[18px] sm:flex">
               <b className="text-sm text-ink">{staff.displayName}</b>
               <span className="meta">{ROLE_LABEL[staff.role]}</span>
             </span>
@@ -73,7 +73,7 @@ export async function StaffBar({ area = "any", title, meta }: { area?: Area; tit
                 href={l.href}
                 className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-[15px] font-medium text-ink no-underline hover:bg-soft"
               >
-                <span className="text-primary">
+                <span className="shrink-0 text-primary">
                   <Icon name={l.icon} size={22} />
                 </span>
                 {l.label}

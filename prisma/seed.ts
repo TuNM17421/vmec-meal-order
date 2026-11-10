@@ -70,6 +70,8 @@ async function main() {
     ["Cơm đậu sốt cà chua", "com", 45000],
     ["Canh rau ngót cơm trắng", "com", 40000],
     ["Súp bí đỏ", "sup", 35000],
+    // Tên dài để thử giao diện không tràn (khoảng 60 ký tự).
+    ["Cháo thịt bằm bí đỏ cà rốt nấu nhừ kiểu truyền thống Hà Nội", "chao", 50000],
   ];
   // Chế độ ăn hợp với từng món (mock, để thử cảnh báo "Không hợp Ăn mềm").
   const ALL = ["BT", "GM", "DTD", "MEM", "LONG"];
@@ -131,7 +133,15 @@ async function main() {
         roomId: rooms[i].id,
         label: `Bệnh nhân ${letterLabel(i)}`,
         dietCode: diets[i % diets.length],
-        restrictions: i % 6 === 0 ? ["KIENG_BO"] : i % 9 === 0 ? ["KIENG_HAI_SAN", "KHONG_CAY"] : [],
+        // Bệnh nhân B có 5 mục kiêng khem để thử giao diện không tràn.
+        restrictions:
+          i === 1
+            ? ["KIENG_BO", "KIENG_HAI_SAN", "AN_NHAT", "KHONG_MO", "KHONG_CAY"]
+            : i % 6 === 0
+              ? ["KIENG_BO"]
+              : i % 9 === 0
+                ? ["KIENG_HAI_SAN", "KHONG_CAY"]
+                : [],
         verifyCode: String(randomInt(0, 10000)).padStart(4, "0"),
       },
     });

@@ -67,7 +67,7 @@ async function Staff({ searchParams }: Pick<PageProps<"/quan-tri/tai-khoan">, "s
   const link = (id: number) => `/quan-tri/tai-khoan?id=${id}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
 
   const aside = adding ? (
-    <aside className="flex w-full flex-none flex-col gap-4 border-l border-line bg-surface px-6 py-5 md:w-[400px]">
+    <aside className="flex w-full flex-none flex-col gap-4 border-t border-line bg-surface px-6 py-5 lg:w-[400px] lg:border-t-0 lg:border-l">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold">Thêm tài khoản</h2>
         <Link href={close} aria-label="Đóng" className="flex size-11 items-center justify-center rounded-xl text-ink">
@@ -91,7 +91,7 @@ async function Staff({ searchParams }: Pick<PageProps<"/quan-tri/tai-khoan">, "s
       </ActionForm>
     </aside>
   ) : sel ? (
-    <aside className="flex w-full flex-none flex-col gap-4 border-l border-line bg-surface px-6 py-5 md:w-[400px]">
+    <aside className="flex w-full flex-none flex-col gap-4 border-t border-line bg-surface px-6 py-5 lg:w-[400px] lg:border-t-0 lg:border-l">
       <div className="flex items-center justify-between">
         <h2 className="num text-xl font-semibold">{sel.username}</h2>
         <Link href={close} aria-label="Đóng" className="flex size-11 items-center justify-center rounded-xl text-ink">

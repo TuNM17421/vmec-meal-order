@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import type { EatenLevel } from "@prisma/client";
 import type { TrayRow } from "@/server/feedback";
 import { Icon } from "@/app/_components/icons";
+import { Collapse } from "@/app/_components/collapse";
+import { AnimatedList } from "@/app/_components/motion";
 import { saveTrayAction } from "../actions";
 
 type Opt = { level: EatenLevel; label: string };
@@ -41,6 +43,8 @@ export function TrayRows({ rows, levels, reasons }: { rows: TrayRow[]; levels: O
           Chưa thu · {rows.filter((r) => !state[r.orderId].level).length}
         </button>
       </div>
+      {/* Lọc "Chưa thu": khay vừa ghi mức ăn trượt ra khỏi danh sách thay vì biến mất đột ngột. */}
+      <AnimatedList as="div" className="flex flex-col gap-2">
       {shown.map((r) => {
         const st = state[r.orderId];
         const waste = st.level === "HALF" || st.level === "LITTLE";
@@ -86,7 +90,7 @@ export function TrayRows({ rows, levels, reasons }: { rows: TrayRow[]; levels: O
                 })}
               </div>
             </div>
-            {waste && (
+            <Collapse open={waste} gap={10}>
               <div className="flex flex-wrap items-center gap-2 md:pl-[76px]">
                 <span className="meta">Lý do:</span>
                 {reasons.map((x) => {
@@ -97,14 +101,14 @@ export function TrayRows({ rows, levels, reasons }: { rows: TrayRow[]; levels: O
                       type="button"
                       aria-pressed={on}
                       className="chip min-h-10"
-                      onClick={() => save(r.orderId, st.level!, on ? st.reasons.filter((c) => c !== x.code) : [...st.reasons, x.code])}
+                      onClick={() => st.level && save(r.orderId, st.level, on ? st.reasons.filter((c) => c !== x.code) : [...st.reasons, x.code])}
                     >
                       {x.label}
                     </button>
                   );
                 })}
               </div>
-            )}
+            </Collapse>
             {st.status === "error" && (
               <p role="alert" className="text-sm text-danger">
                 {st.error}
@@ -113,6 +117,7 @@ export function TrayRows({ rows, levels, reasons }: { rows: TrayRow[]; levels: O
           </div>
         );
       })}
+      </AnimatedList>
       {!shown.length && <p className="meta py-6 text-center">Đã thu hết khay bữa này</p>}
     </section>
   );

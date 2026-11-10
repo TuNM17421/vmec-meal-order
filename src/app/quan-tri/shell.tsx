@@ -17,14 +17,14 @@ export async function AdminShell({ active, children, aside }: { active: string; 
       <div className="print:hidden">
         <StaffBar area="admin" />
       </div>
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <nav aria-label="Quản trị" className="flex flex-none gap-1 border-line bg-surface px-3 py-3 md:w-[240px] md:flex-col md:border-r md:py-5 print:hidden">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row">
+        <nav aria-label="Quản trị" className="flex flex-none gap-1 overflow-x-auto border-b border-line bg-surface px-3 py-3 lg:w-[240px] lg:flex-col lg:border-r lg:border-b-0 lg:py-5 print:hidden">
           {NAV.map((n) => (
             <Link
               key={n.key}
               href={n.href}
               aria-current={n.key === active ? "page" : undefined}
-              className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-[15px] font-medium no-underline ${
+              className={`flex min-h-12 shrink-0 items-center gap-3 rounded-xl px-3 whitespace-nowrap text-[15px] font-medium no-underline ${
                 n.key === active ? "bg-primary-soft text-primary-hover" : "text-ink hover:bg-soft"
               }`}
             >
@@ -33,7 +33,7 @@ export async function AdminShell({ active, children, aside }: { active: string; 
             </Link>
           ))}
         </nav>
-        <main className="flex min-w-0 flex-1 flex-col gap-3.5 px-7 py-5 print:p-0">{children}</main>
+        <main className="flex min-w-0 flex-1 flex-col gap-3.5 px-4 py-5 md:px-7 print:p-0">{children}</main>
         {aside}
       </div>
     </NoticeArea>

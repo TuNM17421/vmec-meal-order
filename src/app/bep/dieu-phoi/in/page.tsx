@@ -108,26 +108,26 @@ async function Print({ searchParams }: Pick<PageProps<"/bep/dieu-phoi/in">, "sea
       ) : (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 print:grid-cols-3 print:gap-0">
           {tickets.map((t) => (
-            <section key={t.orderId} className="flex break-inside-avoid flex-col gap-1.5 rounded-lg border border-line bg-surface p-3 print:rounded-none print:border-dashed print:border-ink">
-              <div className="flex items-baseline justify-between">
+            <section key={t.orderId} className="flex min-w-0 break-inside-avoid flex-col gap-1.5 rounded-lg border border-line bg-surface p-3 print:rounded-none print:border-dashed print:border-ink">
+              <div className="flex items-baseline justify-between gap-2">
                 <b className="num text-2xl">{t.roomCode}</b>
-                <span className="meta">{label} · {date.slice(8, 10)}/{date.slice(5, 7)}</span>
+                <span className="meta text-right">{label} · {date.slice(8, 10)}/{date.slice(5, 7)}</span>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
                 <DietBadge code={t.dietCode} name={t.dietName} />
-                <span className="meta">{t.label}</span>
+                <span className="meta min-w-0 truncate" title={t.label}>{t.label}</span>
               </div>
-              <span className="flex items-start gap-2 text-base font-semibold">
+              <span className="flex items-start gap-2 text-base font-semibold [overflow-wrap:anywhere]">
                 <span aria-hidden className="mt-0.5 size-4 flex-none rounded border-2 border-ink" />
                 {t.patient?.name ?? "Không có suất bệnh nhân"}
               </span>
               {t.patient && (t.patient.tags.length > 0 || t.patient.note) && (
-                <span className="text-sm font-semibold text-danger">
+                <span className="text-sm font-semibold text-danger [overflow-wrap:anywhere]">
                   {[...t.patient.tags, t.patient.note].filter(Boolean).join(" · ")}
                 </span>
               )}
               {t.guests.map((g, i) => (
-                <span key={i} className="flex items-start gap-2 text-sm">
+                <span key={i} className="flex items-start gap-2 text-sm [overflow-wrap:anywhere]">
                   <span aria-hidden className="mt-0.5 size-4 flex-none rounded border-2 border-ink" />
                   Khách: {g.name} × {g.quantity}
                 </span>
