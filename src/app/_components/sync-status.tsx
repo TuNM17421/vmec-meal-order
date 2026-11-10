@@ -20,7 +20,8 @@ export function SyncStatus({ at }: { at: string }) {
   );
   return (
     <span className={`sync ${online ? "" : "off"}`} role="status">
-      {online ? `Đã đồng bộ ${at}` : "Ngoại tuyến · kiểm tra Wi-Fi"}
+      {/* Màn hẹp chỉ để chấm xanh cho tên màn đủ chỗ; mất mạng thì luôn hiện chữ. */}
+      {online ? <span className="sr-only sm:not-sr-only">Đã đồng bộ {at}</span> : "Ngoại tuyến · kiểm tra Wi-Fi"}
     </span>
   );
 }

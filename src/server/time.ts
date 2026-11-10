@@ -3,7 +3,23 @@ import type { Meal } from "@prisma/client";
 // Bệnh viện dùng giờ Việt Nam (UTC+7, không có giờ mùa hè).
 const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
 
-export type CutoffRule = { meal: Meal; dayOffset: number; time: string };
+export type CutoffRule = {
+  meal: Meal;
+  dayOffset: number;
+  time: string;
+  /** Giờ chốt mới quản trị đã đặt, áp dụng cho các ngày phục vụ từ `nextFrom` trở đi. */
+  nextDayOffset?: number | null;
+  nextTime?: string | null;
+  nextFrom?: Date | null;
+};
+
+/** Giờ chốt áp dụng cho một ngày phục vụ (tính cả giờ chốt mới đã hẹn). */
+export function effectiveRule(serviceDate: Date, rule: CutoffRule): { dayOffset: number; time: string } {
+  if (rule.nextFrom && rule.nextTime != null && rule.nextDayOffset != null && serviceDate.getTime() >= rule.nextFrom.getTime()) {
+    return { dayOffset: rule.nextDayOffset, time: rule.nextTime };
+  }
+  return { dayOffset: rule.dayOffset, time: rule.time };
+}
 
 /** Ngày phục vụ dạng "YYYY-MM-DD" -> Date lúc 00:00 UTC (khớp cột @db.Date). */
 export function toServiceDate(iso: string): Date {
@@ -22,10 +38,11 @@ export function vnToday(now: Date = new Date()): string {
 
 /** Thời điểm chốt (UTC) của một bữa trong một ngày phục vụ. */
 export function cutoffInstant(serviceDate: Date, rule: CutoffRule): Date {
-  const [h, m] = rule.time.split(":").map(Number);
+  const r = effectiveRule(serviceDate, rule);
+  const [h, m] = r.time.split(":").map(Number);
   const dayMs = 24 * 60 * 60 * 1000;
   const localMidnightUtc = serviceDate.getTime() - VN_OFFSET_MS;
-  return new Date(localMidnightUtc + rule.dayOffset * dayMs + (h * 60 + m) * 60 * 1000);
+  return new Date(localMidnightUtc + r.dayOffset * dayMs + (h * 60 + m) * 60 * 1000);
 }
 
 export function isPastCutoff(serviceDate: Date, rule: CutoffRule, now: Date): boolean {

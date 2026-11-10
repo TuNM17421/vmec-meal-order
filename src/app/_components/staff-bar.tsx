@@ -13,10 +13,13 @@ const LINKS: { href: string; label: string; area: Area; icon: IconName }[] = [
   { href: "/dieu-duong", label: "Danh sách phòng", area: "nurse", icon: "bed" },
   { href: "/pvp", label: "Tổng quan khoa", area: "pvp", icon: "grid" },
   { href: "/pvp/di-buong", label: "Đi buồng", area: "pvp", icon: "bed" },
+  { href: "/pvp/thu-khay", label: "Thu khay", area: "pvp", icon: "check" },
   { href: "/bep/dieu-phoi", label: "Bảng điều phối", area: "kitchen", icon: "clock" },
   { href: "/bep/thuc-don", label: "Thực đơn tuần", area: "kitchen", icon: "list" },
   { href: "/bep/thuc-don/dang", label: "Đăng thực đơn từ Excel", area: "kitchen", icon: "upload" },
   { href: "/bep/mon", label: "Danh mục món", area: "kitchen", icon: "file" },
+  { href: "/bep/thu-khay", label: "Thu khay và phản hồi", area: "kitchen", icon: "check" },
+  { href: "/quan-tri/tai-khoan", label: "Quản trị", area: "admin", icon: "key" },
 ];
 
 export const ROLE_LABEL = { KITCHEN: "Bếp", PVP: "Phục vụ phòng", NURSE: "Điều dưỡng", ADMIN: "Quản trị" } as const;
@@ -39,24 +42,24 @@ export async function StaffBar({ area = "any", title, meta }: { area?: Area; tit
   await connection();
   const staff = await requireStaff(area);
   const links = LINKS.filter((l) => canAccess(staff.role, l.area));
-  const unit = title ?? (staff.role === "KITCHEN" ? "Bếp trung tâm" : staff.role === "PVP" ? "Phục vụ phòng" : "Suất ăn nội trú");
+  const unit = title ?? (staff.role === "KITCHEN" ? "Bếp trung tâm" : staff.role === "PVP" ? "Phục vụ phòng" : staff.role === "ADMIN" && area === "admin" ? "Quản trị" : "Suất ăn nội trú");
   return (
     <header className="flex h-16 flex-none items-center justify-between gap-4 border-b border-line bg-surface px-5">
       <Link href="/" className="flex min-w-0 items-center gap-3.5 text-ink no-underline">
-        <span className="text-primary">
+        <span className="shrink-0 text-primary">
           <Icon name="logo" size={28} />
         </span>
-        <span className="truncate text-xl font-semibold">{unit}</span>
-        {meta && <span className="meta num whitespace-nowrap">{meta}</span>}
+        <span className="min-w-0 truncate text-xl font-semibold">{unit}</span>
+        {meta && <span className="meta num hidden shrink-0 whitespace-nowrap sm:inline">{meta}</span>}
       </Link>
-      <div className="flex items-center gap-4">
+      <div className="flex shrink-0 items-center gap-4">
         <SyncStatus at={vnTime(new Date())} />
         <details className="relative">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 rounded-xl px-1.5 text-[15px] text-muted [&::-webkit-details-marker]:hidden">
             <span className="flex size-9 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary-hover">
               {initials(staff.displayName)}
             </span>
-            <span className="flex flex-col leading-[18px]">
+            <span className="hidden flex-col leading-[18px] sm:flex">
               <b className="text-sm text-ink">{staff.displayName}</b>
               <span className="meta">{ROLE_LABEL[staff.role]}</span>
             </span>
@@ -70,7 +73,7 @@ export async function StaffBar({ area = "any", title, meta }: { area?: Area; tit
                 href={l.href}
                 className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-[15px] font-medium text-ink no-underline hover:bg-soft"
               >
-                <span className="text-primary">
+                <span className="shrink-0 text-primary">
                   <Icon name={l.icon} size={22} />
                 </span>
                 {l.label}

@@ -4,6 +4,8 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { db } from "@/server/db";
 import { pvpSaveRoom } from "@/server/rounds";
+import { saveTray } from "@/server/feedback";
+import { OrderError } from "@/server/errors";
 import { requireStaff } from "@/server/session";
 
 const input = z.object({
@@ -44,4 +46,26 @@ export async function saveRoomAction(raw: RoomSave): Promise<RoomSaveResult> {
   });
   refresh();
   return { ok: true, ...r };
+}
+
+const trayInput = z.object({
+  orderId: z.number().int().positive(),
+  level: z.enum(["ALL", "HALF", "LITTLE"]),
+  reasons: z.array(z.string().max(20)).max(12),
+});
+
+export type TraySaveResult = { ok: true } | { ok: false; message: string };
+
+/** PVP03: ghi mức ăn của một khay ngay khi bấm. */
+export async function saveTrayAction(raw: z.input<typeof trayInput>): Promise<TraySaveResult> {
+  const staff = await requireStaff("pvp");
+  const parsed = trayInput.safeParse(raw);
+  if (!parsed.success) return { ok: false, message: "Dữ liệu không hợp lệ" };
+  try {
+    await saveTray(db, { ...parsed.data, actorId: staff.id });
+  } catch (e) {
+    if (e instanceof OrderError) return { ok: false, message: e.message };
+    throw e;
+  }
+  return { ok: true };
 }

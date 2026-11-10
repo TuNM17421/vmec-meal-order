@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import type { Meal } from "@prisma/client";
 import type { WardRoom } from "@/server/rounds";
 import { Icon } from "@/app/_components/icons";
+import { Collapse } from "@/app/_components/collapse";
+import { AnimatedCard, AnimatedList } from "@/app/_components/motion";
 import { DishPhoto } from "@/app/_components/dish-photo";
 import { DietBadge, RestrictionPill, dietStyle } from "@/app/_components/diet";
 import { saveRoomAction, type RoomSave, type RoomSaveResult } from "../actions";
@@ -284,6 +286,7 @@ export function Rounds(props: {
             </button>
           ))}
         </div>
+        <AnimatedList as="div" className="flex flex-col gap-2">
         {listed.map((r) => {
           const on = r.roomId === room.roomId;
           const done = isDone(r);
@@ -302,14 +305,16 @@ export function Rounds(props: {
               type="button"
               onClick={() => goto(r)}
               aria-pressed={on}
-              className={`relative flex min-h-[76px] w-full flex-none flex-col gap-1.5 overflow-hidden rounded-[14px] bg-surface py-3 pr-3.5 pl-[18px] text-left ${
-                on ? "border-[3px] border-primary" : "border-[1.5px] border-line"
+              className={`relative flex min-h-[76px] w-full flex-none flex-col gap-1.5 overflow-hidden rounded-[14px] border-[1.5px] bg-surface py-3 pr-3.5 pl-[18px] text-left ${
+                on ? `border-primary shadow-[inset_0_0_0_1.5px_var(--color-primary)]` : "border-line"
               } ${done && !on ? "bg-soft opacity-75" : ""}`}
             >
               <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${dietStyle(r.admission.dietCode).bar}`} />
-              <span className="flex w-full items-baseline justify-between">
-                <b className="num text-[22px]">{r.roomCode}</b>
-                <span className="meta">{r.admission.label}</span>
+              <span className="flex w-full min-w-0 items-baseline justify-between gap-2">
+                <b className="num shrink-0 text-[22px]">{r.roomCode}</b>
+                <span className="meta min-w-0 truncate" title={r.admission.label}>
+                  {r.admission.label}
+                </span>
               </span>
               <span className="flex flex-wrap gap-1.5">
                 <DietBadge code={r.admission.dietCode} name={r.admission.dietName} />
@@ -318,6 +323,7 @@ export function Rounds(props: {
             </button>
           );
         })}
+        </AnimatedList>
         {!listed.length && <p className="note text-[15px]">Không còn phòng nào cần hỏi. Chuyển sang Tất cả để xem lại.</p>}
       </nav>
 
@@ -334,7 +340,7 @@ export function Rounds(props: {
           </span>
         </div>
 
-        {reviewMeals.length > 0 && (
+        <Collapse open={reviewMeals.length > 0} gap={12}>
           <div className="flex items-center gap-3 rounded-[14px] bg-d-dtd-soft px-4 py-3 text-[#7A3A00]">
             <Icon name="refresh" />
             <div className="flex flex-1 flex-col">
@@ -348,14 +354,14 @@ export function Rounds(props: {
               </span>
             </div>
           </div>
-        )}
+        </Collapse>
 
         <div className="grid grid-cols-2 gap-2.5">
-          <button type="button" className="btn btn-ghost justify-start" disabled={!hasToday} onClick={copyToday}>
+          <button type="button" className="btn btn-ghost btn-wrap justify-start" disabled={!hasToday} onClick={copyToday}>
             <Icon name="list" />
             {props.isToday ? "Đang nhập cho hôm nay" : hasToday ? "Sao chép đơn hôm nay" : "Không có đơn hôm nay để chép"}
           </button>
-          <button type="button" className="btn btn-ghost justify-start" onClick={byDiet}>
+          <button type="button" className="btn btn-ghost btn-wrap justify-start" onClick={byDiet}>
             <Icon name="file" />
             Theo chế độ {a.dietName}
           </button>
@@ -406,8 +412,12 @@ export function Rounds(props: {
                     type="button"
                     aria-pressed={on}
                     onClick={() => update(meal, (p) => ({ ...p, dishId: d.dishId }))}
-                    className={`flex min-h-[88px] items-center gap-3 rounded-[14px] p-3 text-left text-[17px] leading-tight font-semibold ${
-                      bad ? (on ? "border-[3px] border-danger bg-[#FFFBFA]" : "border-2 border-danger bg-[#FFFBFA]") : on ? "border-[3px] border-primary bg-surface" : "border-[1.5px] border-line bg-surface"
+                    className={`flex min-h-[88px] min-w-0 items-center gap-3 rounded-[14px] border-[1.5px] p-3 text-left transition-[border-color,box-shadow] duration-150 text-[17px] leading-tight font-semibold ${
+                      bad
+                        ? `border-danger bg-[#FFFBFA] ${on ? "shadow-[inset_0_0_0_2px_var(--color-danger)]" : "shadow-[inset_0_0_0_0.5px_var(--color-danger)]"}`
+                        : on
+                          ? `border-primary bg-surface shadow-[inset_0_0_0_1.5px_var(--color-primary)]`
+                          : "border-line bg-surface"
                     }`}
                   >
                     <DishPhoto src={d.photo} alt={d.name} width={64} />
@@ -447,7 +457,7 @@ export function Rounds(props: {
         )}
       </main>
 
-      <aside className="card flex flex-none flex-col gap-2.5 p-3.5 lg:w-[300px]">
+      <AnimatedCard as="aside" aria-label={`Phiếu phòng ${room.roomCode}`} className="card flex-none p-3.5 lg:w-[300px]" innerClassName="flex h-full flex-col gap-2.5">
         <b className="num text-base">Phiếu {room.roomCode}</b>
         {slots.map((s, i) => {
           const p = draft[s.meal];
@@ -465,8 +475,8 @@ export function Rounds(props: {
               key={s.meal}
               type="button"
               onClick={() => setMeal(s.meal)}
-              className={`flex min-h-[60px] w-full items-center justify-between gap-2 rounded-xl bg-surface px-3 py-2 text-left ${
-                s.meal === meal ? "border-[2.5px] border-primary" : "border-[1.5px] border-line"
+              className={`flex min-h-[60px] w-full items-center justify-between gap-2 rounded-xl border-[1.5px] bg-surface px-3 py-2 text-left ${
+                s.meal === meal ? `border-primary shadow-[inset_0_0_0_1.5px_var(--color-primary)]` : "border-line"
               }`}
             >
               <span className="flex min-w-0 flex-col">
@@ -502,7 +512,9 @@ export function Rounds(props: {
                 </div>
               );
             })}
-            {guestCount > 10 && <span className="text-sm font-semibold text-danger">Trên 10 suất, hỏi lại cho chắc</span>}
+            <Collapse open={guestCount > 10} gap={6}>
+              <span className="text-sm font-semibold text-danger">Trên 10 suất, hỏi lại cho chắc</span>
+            </Collapse>
           </div>
         )}
         <div className="mt-auto flex flex-col gap-2 pt-2">
@@ -535,7 +547,7 @@ export function Rounds(props: {
             {pending ? "Đang lưu…" : needsConfirm ? "Xác nhận số suất khách, lưu" : next ? `Lưu, sang phòng ${next.roomCode}` : "Lưu, xong buổi đi buồng"}
           </button>
         </div>
-      </aside>
+      </AnimatedCard>
     </div>
   );
 }

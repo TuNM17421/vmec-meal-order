@@ -6,9 +6,12 @@ import { db } from "@/server/db";
 import { copyCandidates, patientDay, patientDays, roomGate, type PatientContext, type PatientMeal } from "@/server/patient";
 import { currentPatient } from "@/server/patient-session";
 import { upcomingOrders } from "@/server/orders";
+import { rateableMeals } from "@/server/feedback";
+import { MEAL_LABEL } from "@/server/menu";
 import { shortDay, vnTime, vnToday, addDays } from "@/server/time";
 import { ActionForm, NoticeArea, SubmitButton } from "@/app/_components/action-form";
 import { Icon } from "@/app/_components/icons";
+import { AnimatedCard, AnimatedGroup } from "@/app/_components/motion";
 import { CardSkeleton } from "@/app/_components/states";
 import { RestrictionPill } from "@/app/_components/diet";
 import { copyTodayAction } from "./actions";
@@ -127,6 +130,8 @@ async function Overview({ qrToken, patient, ngay }: { qrToken: string; patient: 
   const firstTodo = meals.find((m) => !m.locked && m.dishes.length && (!m.order || m.order.cancelled || m.order.needsReview));
   // Bữa còn hủy được (chưa chốt) từ hôm nay trở đi, để nhắc người sắp ra viện.
   const cancellable = (await upcomingOrders(db, { admissionId: patient.admissionId })).filter((o) => !o.locked).length;
+  // Bữa vừa phát chưa đánh giá (BN08), mới nhất trước.
+  const toRate = (await rateableMeals(db, { admissionId: patient.admissionId })).find((m) => !m.rating);
 
   return (
     <>
@@ -146,6 +151,16 @@ async function Overview({ qrToken, patient, ngay }: { qrToken: string; patient: 
             <span className="flex flex-1 flex-col">
               <b className="text-base">Sắp ra viện lúc {vnTime(admission.plannedDischargeAt)}?</b>
               <span className="text-sm">Tự hủy bữa chưa chốt. Không hủy vẫn tính phí.</span>
+            </span>
+            <Icon name="right" />
+          </Link>
+        )}
+        {toRate && (
+          <Link href={`${base}/danh-gia?phieu=${toRate.orderId}`} className="card flex min-h-16 items-center gap-3 px-4 py-3 text-ink no-underline">
+            <span aria-hidden className="text-[28px] leading-none text-[#f5a623]">★</span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <b className="text-base">Bữa {MEAL_LABEL[toRate.meal].toLowerCase()} {toRate.date === today ? "nay" : "hôm qua"} thế nào?</b>
+              <span className="meta truncate">{toRate.dish} · chạm để đánh giá</span>
             </span>
             <Icon name="right" />
           </Link>
@@ -186,9 +201,11 @@ async function Overview({ qrToken, patient, ngay }: { qrToken: string; patient: 
           </ActionForm>
         )}
 
-        {meals.map((m) => (
-          <MealCard key={m.meal} m={m} base={base} date={date} tagLabel={tagLabel} focus={m === firstTodo} />
-        ))}
+        <AnimatedGroup>
+          {meals.map((m) => (
+            <MealCard key={m.meal} m={m} base={base} date={date} tagLabel={tagLabel} focus={m === firstTodo} />
+          ))}
+        </AnimatedGroup>
 
         {!admission.plannedDischargeAt && cancellable > 0 && (
           <Link href={`${base}/huy`} className="meta mx-auto min-h-11 content-center text-[15px] font-semibold text-primary">
@@ -239,8 +256,10 @@ function MealCard({
   else pill = <span className="pill pill-todo">Chưa đặt</span>;
 
   return (
-    <section
-      className={`card flex flex-col gap-2.5 p-4 ${m.locked ? "bg-soft" : ""} ${focus ? "border-2 border-ink" : ""}`}
+    <AnimatedCard
+      as="section"
+      className={`card p-4 ${m.locked ? "bg-soft" : ""} ${focus ? "border-ink shadow-[inset_0_0_0_1px_var(--color-ink)]" : ""}`}
+      innerClassName="flex flex-col gap-2.5"
       aria-label={title}
     >
       <div className="flex items-center justify-between gap-2">
@@ -252,7 +271,7 @@ function MealCard({
       ) : o ? (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`text-base font-semibold ${m.locked ? "text-muted" : ""}`}>{o.patient?.name}</span>
+            <span className={`min-w-0 text-base font-semibold [overflow-wrap:anywhere] ${m.locked ? "text-muted" : ""}`}>{o.patient?.name}</span>
             {o.patient?.tags.map((t) => <RestrictionPill key={t} label={tagLabel.get(t) ?? t} />)}
           </div>
           {o.guests.length > 0 && (
@@ -296,6 +315,6 @@ function MealCard({
           </Link>
         </>
       ) : null}
-    </section>
+    </AnimatedCard>
   );
 }

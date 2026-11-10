@@ -10,7 +10,7 @@ export const BEFORE_ALL_CUTOFFS = new Date("2026-11-30T10:00:00Z");
 
 export async function resetDb() {
   await db.$executeRawUnsafe(
-    `TRUNCATE "order_event", "tray_feedback", "order_line", "meal_order", "menu_item", "admission", "room", "department", "dish", "diet_code", "restriction_tag", "meal_cutoff", "staff_session", "staff_user", "patient_session" RESTART IDENTITY CASCADE`,
+    `TRUNCATE "order_event", "tray_feedback", "meal_rating", "order_line", "meal_order", "menu_item", "admission", "room", "department", "dish", "diet_code", "restriction_tag", "meal_cutoff", "staff_session", "staff_user", "patient_session" RESTART IDENTITY CASCADE`,
   );
 }
 
@@ -18,7 +18,7 @@ export async function seedFixture() {
   await resetDb();
   await db.mealCutoff.createMany({
     data: [
-      { meal: "SANG", dayOffset: -1, time: "20:00" },
+      { meal: "SANG", dayOffset: -1, time: "20:00", usualMax: 3 },
       { meal: "TRUA", dayOffset: 0, time: "09:00" },
       { meal: "TOI", dayOffset: 0, time: "14:00" },
     ],

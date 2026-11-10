@@ -1,0 +1,36 @@
+# Ứng dụng đặt suất ăn chạy nền trên máy Ubuntu, tự bật lại khi lỗi hoặc khi khởi động máy.
+# Cài: xem README, mục "Chạy hẳn trên máy Ubuntu". Đường dẫn mặc định /opt/vmec-meal-order, user vmec.
+[Unit]
+Description=VMEC dat suat an (Next.js)
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=simple
+User=vmec
+Group=vmec
+WorkingDirectory=/opt/vmec-meal-order
+EnvironmentFile=/opt/vmec-meal-order/.env
+Environment=NODE_ENV=production
+Environment=NEXT_TELEMETRY_DISABLED=1
+# Mặc định chỉ nghe ở 127.0.0.1. Cho máy tính bảng trong mạng nội bộ vào thì đổi HOST trong .env (xem README).
+ExecStart=/usr/bin/env bash -c 'exec node node_modules/next/dist/bin/next start -H "${HOST:-127.0.0.1}" -p "${PORT:-3000}"'
+Restart=on-failure
+RestartSec=5
+
+# Giới hạn quyền: chỉ ghi được thư mục ảnh món và thư mục cache của Next.js.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=-/opt/vmec-meal-order/storage -/opt/vmec-meal-order/.next/cache
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

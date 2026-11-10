@@ -21,8 +21,9 @@ export const MEALS: { meal: Meal; label: string }[] = [
   { meal: "TOI", label: "Tối" },
 ];
 const MEAL_LABEL: Record<Meal, string> = { SANG: "Sáng", TRUA: "Trưa", TOI: "Tối" };
-/** Số món thường lệ mỗi bữa (theo bếp). Vượt thì cảnh báo. */
+/** Số món thường lệ mặc định mỗi bữa; quản trị đổi được ở AD03 (cột meal_cutoff.usual_max). Vượt thì cảnh báo. */
 export const USUAL_MAX_DISHES: Record<Meal, number> = { SANG: 3, TRUA: 4, TOI: 4 };
+const usualMax = (rules: Map<Meal, MealCutoff>, meal: Meal) => rules.get(meal)?.usualMax ?? USUAL_MAX_DISHES[meal];
 
 async function loadRules(tx: Tx | Db): Promise<Map<Meal, MealCutoff>> {
   return new Map((await tx.mealCutoff.findMany()).map((r) => [r.meal, r]));
@@ -154,7 +155,7 @@ export async function getWeekMenu(db: Db, params: { monday: string; now?: Date }
         meal,
         label,
         locked: isSlotLocked(rules, date, meal, now),
-        usualMax: USUAL_MAX_DISHES[meal],
+        usualMax: usualMax(rules, meal),
         dishes: items
           .filter((i) => i.meal === meal && formatServiceDate(i.serviceDate) === date)
           .map((i) => ({
@@ -449,7 +450,7 @@ export async function planMenuImport(db: Db | Tx, params: { rows: MenuRow[]; now
       meal: w.meal,
       dishes: slotDishes,
       removed: removedItems,
-      overLimit: w.dishIds.length + w.unknown.length > USUAL_MAX_DISHES[w.meal],
+      overLimit: w.dishIds.length + w.unknown.length > usualMax(rules, w.meal),
     });
   }
   return { errors, slots, added, removed, affectedOrders };

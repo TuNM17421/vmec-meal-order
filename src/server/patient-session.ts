@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "./db";
 import { PATIENT_COOKIE, findPatientSession, type PatientContext } from "./patient";
+import { secureCookies } from "./cookie";
 
 /** Cookie chỉ gửi kèm các trang của đúng phòng này. */
 export const patientPath = (qrToken: string) => `/phong/${qrToken}`;
@@ -26,7 +27,7 @@ export async function setPatientCookie(qrToken: string, token: string, expiresAt
   (await cookies()).set(PATIENT_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: secureCookies(),
     path: patientPath(qrToken),
     expires: expiresAt,
   });

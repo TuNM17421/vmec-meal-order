@@ -14,6 +14,7 @@ import {
 import { useRouter } from "next/navigation";
 import type { ActionState } from "@/server/action-result";
 import { Icon } from "./icons";
+import { AnimatedList } from "./motion";
 
 type Action = (state: ActionState, formData: FormData) => Promise<ActionState>;
 
@@ -35,10 +36,12 @@ export function NoticeArea({ children }: { children: ReactNode }) {
   return (
     <NoticeContext value={setNotice}>
       {children}
+      <AnimatedList as="div" className="pointer-events-none fixed inset-x-4 bottom-5 z-30 mx-auto max-w-xl">
       {notice && (
         <div
+          key={notice.message}
           role={notice.ok ? "status" : "alert"}
-          className={`fixed inset-x-4 bottom-5 z-30 mx-auto flex min-h-14 max-w-xl items-center gap-3 rounded-[14px] px-4 py-3 text-[15px] text-white shadow-[0_8px_20px_rgba(28,42,56,.25)] ${
+          className={`pointer-events-auto flex min-h-14 items-center gap-3 rounded-[14px] px-4 py-3 text-[15px] text-white shadow-[0_8px_20px_rgba(28,42,56,.25)] ${
             notice.ok ? "bg-ink" : "bg-[#7A1A14]"
           }`}
         >
@@ -55,6 +58,7 @@ export function NoticeArea({ children }: { children: ReactNode }) {
           </button>
         </div>
       )}
+      </AnimatedList>
     </NoticeContext>
   );
 }
