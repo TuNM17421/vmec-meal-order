@@ -16,34 +16,168 @@ Hệ thống đặt suất ăn cho bệnh nhân nội trú của phòng Bếp. B
 
 Toàn bộ quy tắc nằm trong `src/server/orders.ts`, có bài kiểm thử ở `tests/orders.test.ts`.
 
-## Cài đặt trên Ubuntu
+## Cài đặt trên máy local (Ubuntu + Docker)
 
-Yêu cầu: Node.js 22 trở lên, Docker (để chạy PostgreSQL 16). Mọi dữ liệu nằm trên máy này.
+Các bước dưới đây viết để người hoặc agent chạy lần lượt từ trên xuống. Bước nào cũng có lệnh kiểm tra: chỉ sang bước sau khi kiểm tra đạt. Mọi lệnh chạy từ thư mục gốc của repo (thư mục có `package.json`). Bước nào báo lỗi thì tra bảng "Lỗi thường gặp" ngay bên dưới.
+
+**Giới hạn bắt buộc khi cài (cả người và agent):**
+
+- Mọi dữ liệu chỉ nằm trên máy này. PostgreSQL chỉ mở ở `127.0.0.1`, không mở cổng ra mạng, không dùng database trên cloud.
+- Không mở tunnel, ngrok hay chia sẻ địa chỉ ra ngoài nếu chủ dự án chưa đồng ý.
+- Không commit hoặc gửi file `.env` đi đâu. Khi dán log, che mật khẩu.
+- Không chạy `npm audit fix --force` (nâng phiên bản lớn, dễ hỏng ứng dụng).
+- Chỉ dùng dữ liệu mock từ `npm run db:seed`, không nhập dữ liệu bệnh nhân thật.
+
+### Bước 0. Kiểm tra công cụ
 
 ```bash
-# 1. Mã nguồn
-git clone https://github.com/TuNM17421/vmec-meal-order.git
-cd vmec-meal-order
-cp .env.example .env                                # đổi DOI_MAT_KHAU ở cả 3 chỗ thành cùng một mật khẩu
-npm ci
-npx next telemetry disable                          # không gửi thống kê ra ngoài
-
-# 2. PostgreSQL bằng Docker: chỉ nghe trên 127.0.0.1, tạo sẵn meal_dev và meal_test
-docker compose up -d
-docker compose ps                                   # đợi cột STATUS báo (healthy)
-
-# 3. Cơ sở dữ liệu và dữ liệu mock
-npm run db:migrate
-npm run db:seed
-npm run db:seed:phieu                               # thêm phiếu mẫu cho hôm nay và ngày mai
-
-# 4. Chạy
-npm run dev                                         # mở http://localhost:3000
+node -v                  # cần v22 trở lên
+npm -v
+git --version
+docker --version
+docker compose version   # cần Docker Compose v2 ("docker compose", không phải "docker-compose")
 ```
 
-Dữ liệu PostgreSQL nằm trong Docker volume `vmec-meal-order_pgdata` trên máy này. `docker compose stop` tắt database và giữ dữ liệu; `docker compose down -v` xóa hẳn dữ liệu. Nếu cổng 5432 đã bận (ví dụ máy có sẵn PostgreSQL), đặt `POSTGRES_PORT=5433` trong `.env` và sửa cổng trong 2 URL cho khớp.
+### Bước 1. Quyền dùng Docker
 
-Không dùng Docker thì cài PostgreSQL 16 trực tiếp (`sudo apt install postgresql`), tạo user `meal` và 2 database `meal_dev`, `meal_test`.
+```bash
+docker ps
+```
+
+Nếu báo `permission denied while trying to connect to the docker API at unix:///var/run/docker.sock`, thêm user vào nhóm `docker` (cần sudo, làm một lần):
+
+```bash
+sudo usermod -aG docker $USER
+newgrp docker            # hoặc đăng xuất rồi đăng nhập lại
+docker ps                # phải chạy được, không báo lỗi
+```
+
+Nếu báo `Cannot connect to the Docker daemon`, bật dịch vụ: `sudo systemctl enable --now docker`.
+
+### Bước 2. Lấy mã nguồn
+
+```bash
+git clone https://github.com/TuNM17421/vmec-meal-order.git
+cd vmec-meal-order
+git checkout tuan-4-pvp-dieu-phoi     # nhánh mới nhất cho tới khi các PR được merge
+git pull
+```
+
+### Bước 3. Chọn cổng cho PostgreSQL
+
+```bash
+ss -ltn | grep -E ':5432\b' || echo "5432 trống"
+```
+
+- In ra `5432 trống`: dùng `PG_PORT=5432`.
+- In ra một dòng đang nghe ở 5432 (thường là PostgreSQL cài sẵn bằng apt): dùng `PG_PORT=5433`. Không cần gỡ bản cài sẵn.
+
+### Bước 4. Tạo file `.env`
+
+Chỉ làm khi chưa có `.env`. Đoạn dưới sinh một mật khẩu ngẫu nhiên chỉ gồm chữ và số (ký tự `@ : / # ?` làm hỏng URL kết nối), rồi điền cùng mật khẩu và cổng vào cả 3 chỗ:
+
+```bash
+PG_PORT=5432             # hoặc 5433 theo bước 3
+test -f .env && echo "Đã có .env, không ghi đè" || {
+  PW=$(openssl rand -hex 16)
+  sed -e "s/DOI_MAT_KHAU/$PW/g" -e "s/127.0.0.1:5432/127.0.0.1:$PG_PORT/g" .env.example > .env
+  echo "POSTGRES_PORT=$PG_PORT" >> .env
+}
+grep -E '^(POSTGRES_PORT|DATABASE_URL|TEST_DATABASE_URL)=' .env | sed -E 's/:[^:@]+@/:***@/'
+```
+
+Kiểm tra: 2 URL phải có cùng cổng với `POSTGRES_PORT`.
+
+Nếu đã có `.env` từ lần thử trước và từng gặp lỗi P1000, cài lại sạch: `mv .env .env.bak && docker compose down -v`, rồi chạy lại đoạn trên.
+
+### Bước 5. Chạy PostgreSQL bằng Docker
+
+```bash
+docker compose up -d
+for i in $(seq 1 30); do docker compose ps db | grep -q healthy && break; sleep 2; done
+docker compose ps        # cột STATUS phải có (healthy)
+docker compose exec db psql -U meal -d meal_dev -c "select 1" -c "\l meal_test"
+```
+
+Container tên `vmec-meal-db`, dữ liệu nằm trong volume `vmec-meal-order_pgdata` trên máy này. Lần chạy đầu tự tạo 2 database `meal_dev` (chạy ứng dụng) và `meal_test` (bài kiểm thử, bị xóa mỗi lần chạy test).
+
+### Bước 6. Cài thư viện và dựng bảng
+
+```bash
+npm ci
+npx next telemetry disable          # không gửi thống kê ra ngoài
+npx prisma migrate deploy           # dựng bảng trong meal_dev, không hỏi gì
+```
+
+Kiểm tra: dòng cuối báo `All migrations have been successfully applied` hoặc `No pending migrations to apply`.
+
+(`npm run db:migrate` là `prisma migrate dev`, dành cho lúc sửa schema, có thể hỏi tương tác nên agent không dùng khi cài.)
+
+### Bước 7. Dữ liệu mock
+
+```bash
+npm run db:seed          # xóa sạch rồi sinh lại toàn bộ dữ liệu mock
+npm run db:seed:phieu    # thêm phiếu mẫu cho hôm nay và ngày mai
+```
+
+`npm run db:seed:phieu` chỉ chạy được ngay sau `db:seed`. Chạy lại lần hai sẽ báo `VERSION_CONFLICT` vì phiếu đã có; muốn làm lại thì chạy cả hai lệnh lại từ đầu.
+
+### Bước 8. Chạy bài kiểm thử
+
+```bash
+npm test                 # dùng meal_test, phải báo toàn bộ bài đạt (passed)
+```
+
+### Bước 9. Chạy ứng dụng
+
+Chạy thử khi đang phát triển:
+
+```bash
+npm run dev              # mở http://localhost:3000
+```
+
+Hoặc bản build (nhanh hơn, giống lúc dùng thật):
+
+```bash
+npm run build
+npx next start -H 127.0.0.1 -p 3000
+```
+
+Kiểm tra từ terminal khác: `curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000/dang-nhap` phải in `200`.
+
+Đăng nhập bằng một trong 4 tài khoản thử, mật khẩu chung `doi-mat-khau-ngay` (hoặc giá trị `SEED_STAFF_PASSWORD` trong `.env`):
+
+| Tài khoản | Vai trò | Màn chính |
+|---|---|---|
+| `bep` | Bếp | `/bep/dieu-phoi`, thực đơn |
+| `pvp` | Phục vụ phòng | `/pvp`, `/pvp/di-buong` |
+| `dieuduong` | Điều dưỡng | `/dieu-duong`, cấp mã, in QR |
+| `admin` | Quản trị | mọi khu |
+
+Người nhà không cần tài khoản: đăng nhập `dieuduong`, cấp mã cho một phòng, mở đường dẫn QR `/phong/<mã>` rồi nhập mã 4 số.
+
+### Lỗi thường gặp
+
+| Lỗi | Nguyên nhân | Cách sửa |
+|---|---|---|
+| `permission denied ... /var/run/docker.sock` | User chưa ở nhóm `docker` | Bước 1 |
+| `Bind for 127.0.0.1:5432 failed: port is already allocated` | Cổng 5432 đã có PostgreSQL khác | Đặt `POSTGRES_PORT=5433` và đổi cổng trong 2 URL ở `.env`, rồi `docker compose up -d` |
+| `P1000: Authentication failed ... for meal` | Mật khẩu trong URL khác `POSTGRES_PASSWORD`, hoặc đang kết nối nhầm vào PostgreSQL cài sẵn, hoặc volume đã tạo trước đó với mật khẩu cũ | Kiểm tra lại bước 4. Nếu đúng cả mà vẫn lỗi: `docker compose down -v && docker compose up -d` (xóa database trong Docker, an toàn vì chỉ có dữ liệu mock) |
+| `P1001: Can't reach database server` | Container chưa chạy hoặc sai cổng | `docker compose ps`, `docker compose logs db \| tail -20` |
+| `required variable POSTGRES_PASSWORD is missing` | `.env` thiếu dòng `POSTGRES_PASSWORD` (tạo từ bản `.env.example` cũ) | Thêm dòng đó, trùng mật khẩu trong URL |
+| `Thiếu TEST_DATABASE_URL` khi chạy test | `.env` thiếu dòng này | Thêm theo `.env.example` |
+| `VERSION_CONFLICT` khi `db:seed:phieu` | Đã có phiếu mẫu | Chạy `npm run db:seed` rồi `npm run db:seed:phieu` |
+| `EADDRINUSE :3000` | Đã có server khác ở cổng 3000 | Tắt server cũ, hoặc chạy cổng khác `-p 3001` |
+
+Dừng và xóa:
+
+```bash
+docker compose stop      # tắt database, giữ dữ liệu
+docker compose start     # bật lại
+docker compose down -v   # xóa hẳn container và dữ liệu
+```
+
+Không dùng Docker thì cài PostgreSQL 16 trực tiếp (`sudo apt install postgresql`), tạo user `meal` có mật khẩu và 2 database `meal_dev`, `meal_test` thuộc user đó, rồi làm tiếp từ bước 4.
 
 `npm run db:seed` xóa sạch dữ liệu rồi sinh lại: 3 khoa, 60 phòng, 50 lượt nằm viện, 13 món, 2 tuần thực đơn bắt đầu từ thứ Hai tuần này, 4 tài khoản thử (`bep`, `pvp`, `dieuduong`, `admin`, mật khẩu lấy từ `SEED_STAFF_PASSWORD`). Giờ chốt mock: sáng chốt 20:00 hôm trước, trưa 09:00, tối 14:00.
 
