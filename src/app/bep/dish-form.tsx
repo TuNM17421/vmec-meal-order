@@ -1,0 +1,168 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { ActionForm, SubmitButton } from "@/app/_components/action-form";
+import { Icon } from "@/app/_components/icons";
+import { createDishAction, updateDishAction } from "./actions";
+import { CATEGORIES } from "./categories";
+
+
+export type DishFormValue = {
+  id?: number;
+  name: string;
+  category: string;
+  guestPrice?: number;
+  diets: string[];
+  photoSrc?: string | null;
+};
+
+/**
+ * Form thêm hoặc sửa món (BEP04), dùng cả trong hộp thoại "Thêm món vào danh mục" ở bước kiểm tra file (BEP02).
+ * Ảnh không bắt buộc: chụp từ máy tính bảng hoặc chọn file; máy chủ cắt khung 4:3.
+ */
+export function DishForm({
+  value,
+  diets,
+  back,
+  submitLabel,
+  onSaved,
+  note,
+}: {
+  value: DishFormValue;
+  diets: { code: string; name: string }[];
+  /** Lưu xong quay về trang này. */
+  back?: string;
+  submitLabel?: string;
+  onSaved?: () => void;
+  note?: string;
+}) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [removed, setRemoved] = useState(false);
+  useEffect(() => () => {
+    if (preview) URL.revokeObjectURL(preview);
+  }, [preview]);
+  const shown = preview ?? (removed ? null : (value.photoSrc ?? null));
+  const known = CATEGORIES.some(([c]) => c === value.category);
+
+  function pick(capture: boolean) {
+    const input = fileRef.current;
+    if (!input) return;
+    if (capture) input.setAttribute("capture", "environment");
+    else input.removeAttribute("capture");
+    input.click();
+  }
+
+  return (
+    <ActionForm
+      action={value.id ? updateDishAction : createDishAction}
+      notice="page"
+      onSuccess={onSaved}
+      className="flex flex-1 flex-col gap-3.5"
+    >
+      {value.id && <input type="hidden" name="id" value={value.id} />}
+      {back && <input type="hidden" name="back" value={back} />}
+      {removed && <input type="hidden" name="removePhoto" value="1" />}
+      {note && (
+        <div className="note flex items-center gap-2 text-sm">
+          <Icon name="file" size={20} />
+          {note}
+        </div>
+      )}
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[15px] font-semibold">
+          Ảnh món <span className="meta font-normal">· không bắt buộc</span>
+        </span>
+        <div className="flex items-stretch gap-3">
+          {shown ? (
+            // eslint-disable-next-line @next/next/no-img-element -- xem trước ảnh vừa chọn
+            <img src={shown} alt="Ảnh món" className="h-[120px] w-[160px] flex-none rounded-xl object-cover" />
+          ) : (
+            <span role="img" aria-label="Chưa có ảnh" className="im-no flex h-[120px] w-[160px] flex-none items-center justify-center rounded-xl">
+              <Icon name="camera" size={54} />
+            </span>
+          )}
+          <div className="flex flex-1 flex-col gap-2">
+            <button type="button" onClick={() => pick(true)} className="btn btn-ghost btn-sm min-h-12">
+              Chụp ảnh
+            </button>
+            <button type="button" onClick={() => pick(false)} className="btn btn-ghost btn-sm min-h-12">
+              Chọn từ máy
+            </button>
+            {shown && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (fileRef.current) fileRef.current.value = "";
+                  setPreview(null);
+                  setRemoved(true);
+                }}
+                className="text-left text-sm font-semibold text-danger"
+              >
+                Bỏ ảnh
+              </button>
+            )}
+          </div>
+        </div>
+        <input
+          ref={fileRef}
+          type="file"
+          name="photo"
+          accept="image/*"
+          className="sr-only"
+          tabIndex={-1}
+          onChange={(e) => {
+            const f = e.currentTarget.files?.[0];
+            setPreview(f ? URL.createObjectURL(f) : null);
+            if (f) setRemoved(false);
+          }}
+        />
+        <span className="meta">Khung 4:3, chụp từ trên xuống, nền sáng</span>
+      </div>
+      <label className="flex flex-col gap-1.5 text-[15px] font-semibold">
+        Tên món
+        <input name="name" required minLength={2} maxLength={80} defaultValue={value.name} className="inp font-normal" />
+      </label>
+      <label className="flex flex-col gap-1.5 text-[15px] font-semibold">
+        Nhóm
+        <select name="category" defaultValue={value.category || "com"} className="inp font-normal">
+          {CATEGORIES.map(([c, label]) => (
+            <option key={c} value={c}>
+              {label}
+            </option>
+          ))}
+          {value.category && !known && <option value={value.category}>{value.category}</option>}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1.5 text-[15px] font-semibold">
+        Giá suất khách
+        <span className="relative">
+          <input
+            name="guestPrice"
+            inputMode="numeric"
+            required
+            pattern="[0-9.,\s]+"
+            defaultValue={value.guestPrice != null ? value.guestPrice.toLocaleString("vi-VN") : ""}
+            className="inp num pr-10 font-normal"
+          />
+          <span className="meta absolute top-1/2 right-4 -translate-y-1/2">đ</span>
+        </span>
+      </label>
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="mb-1.5 text-[15px] font-semibold">Hợp chế độ</legend>
+        <div className="flex flex-wrap gap-2">
+          {diets.map((d) => (
+            <label key={d.code} className="chip min-h-11">
+              <input type="checkbox" name="diets" value={d.code} defaultChecked={value.diets.includes(d.code)} className="sr-only" />
+              {d.name.replace(/\s*\(mock\)$/, "")}
+            </label>
+          ))}
+        </div>
+        <span className="meta">Điều dưỡng thấy cảnh báo khi người bệnh chọn món không hợp chế độ</span>
+      </fieldset>
+      <div className="mt-auto pt-2">
+        <SubmitButton className="w-full">{submitLabel ?? (value.id ? "Lưu món" : "Thêm món")}</SubmitButton>
+      </div>
+    </ActionForm>
+  );
+}

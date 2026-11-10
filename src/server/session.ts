@@ -1,0 +1,45 @@
+import "server-only";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { db } from "./db";
+import { canAccess, findSession, type Area, type Staff } from "./auth";
+import { secureCookies } from "./cookie";
+
+export const SESSION_COOKIE = "meal_session";
+
+/** Nhân viên đang đăng nhập, hoặc null. Đọc cookie nên phải nằm trong <Suspense>. */
+export async function currentStaff(): Promise<Staff | null> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+  return findSession(db, { token });
+}
+
+/**
+ * Lớp kiểm tra quyền dùng ở MỌI trang và MỌI server action.
+ * proxy.ts chỉ chuyển hướng sớm khi thiếu cookie, không thay được bước này.
+ */
+export async function requireStaff(area: Area = "any"): Promise<Staff> {
+  const staff = await currentStaff();
+  if (!staff) redirect("/dang-nhap");
+  if (!canAccess(staff.role, area)) redirect("/");
+  return staff;
+}
+
+export async function setSessionCookie(token: string, expiresAt: Date) {
+  (await cookies()).set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    // Qua Cloudflare Tunnel (https) dùng bản production; khi chạy npm run dev trên localhost thì http.
+    secure: secureCookies(),
+    path: "/",
+    expires: expiresAt,
+  });
+}
+
+export async function readSessionToken(): Promise<string | undefined> {
+  return (await cookies()).get(SESSION_COOKIE)?.value;
+}
+
+export async function clearSessionCookie() {
+  (await cookies()).delete(SESSION_COOKIE);
+}

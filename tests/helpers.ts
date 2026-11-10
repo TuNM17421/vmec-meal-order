@@ -1,0 +1,62 @@
+import { PrismaClient, type Meal } from "@prisma/client";
+import { toServiceDate } from "@/server/time";
+
+export const db = new PrismaClient();
+
+export const DAY = "2026-12-01";
+export const NEXT_DAY = "2026-12-02";
+/** 17:00 giờ VN ngày 30/11: mọi bữa ngày 1/12 còn mở. */
+export const BEFORE_ALL_CUTOFFS = new Date("2026-11-30T10:00:00Z");
+
+export async function resetDb() {
+  await db.$executeRawUnsafe(
+    `TRUNCATE "order_event", "tray_feedback", "meal_rating", "order_line", "meal_order", "menu_item", "admission", "room", "department", "dish", "diet_code", "restriction_tag", "meal_cutoff", "staff_session", "staff_user", "patient_session" RESTART IDENTITY CASCADE`,
+  );
+}
+
+export async function seedFixture() {
+  await resetDb();
+  await db.mealCutoff.createMany({
+    data: [
+      { meal: "SANG", dayOffset: -1, time: "20:00", usualMax: 3 },
+      { meal: "TRUA", dayOffset: 0, time: "09:00" },
+      { meal: "TOI", dayOffset: 0, time: "14:00" },
+    ],
+  });
+  await db.dietCode.create({ data: { code: "BT", name: "Bình thường" } });
+  await db.restrictionTag.create({ data: { code: "KIENG_BO", label: "Kiêng bò" } });
+  const [chao, pho, com, banhmi] = await Promise.all(
+    [
+      ["Cháo", "chao"],
+      ["Phở", "pho"],
+      ["Cơm", "com"],
+      ["Bánh mì", "banhmi"],
+    ].map(([name, category]) => db.dish.create({ data: { name, category, guestPrice: 40000 } })),
+  );
+  const menu: { day: string; meal: Meal; dishId: number }[] = [];
+  for (const day of [DAY, NEXT_DAY]) {
+    menu.push({ day, meal: "SANG", dishId: chao.id }, { day, meal: "SANG", dishId: pho.id });
+    menu.push({ day, meal: "TRUA", dishId: com.id }, { day, meal: "TOI", dishId: com.id }, { day, meal: "TOI", dishId: chao.id });
+  }
+  await db.menuItem.createMany({
+    data: menu.map((m) => ({ serviceDate: toServiceDate(m.day), meal: m.meal, dishId: m.dishId })),
+  });
+  const dep = await db.department.create({ data: { name: "Khoa thử", floor: 5 } });
+  const room501 = await db.room.create({ data: { code: "501", departmentId: dep.id, qrToken: "token-501" } });
+  const room502 = await db.room.create({ data: { code: "502", departmentId: dep.id, qrToken: "token-502" } });
+  const a = await db.admission.create({ data: { roomId: room501.id, label: "Bệnh nhân A", dietCode: "BT", verifyCode: "1234" } });
+  const b = await db.admission.create({ data: { roomId: room502.id, label: "Bệnh nhân B", dietCode: "BT", verifyCode: "5678" } });
+  return { dishes: { chao, pho, com, banhmi }, rooms: { room501, room502 }, admissions: { a, b } };
+}
+
+export async function expectCode(p: Promise<unknown>, code: string) {
+  const { expect } = await import("vitest");
+  const { OrderError } = await import("@/server/errors");
+  const err = await p.then(
+    () => null,
+    (e) => e,
+  );
+  expect(err).toBeInstanceOf(OrderError);
+  expect((err as InstanceType<typeof OrderError>).code).toBe(code);
+  return err as InstanceType<typeof OrderError>;
+}

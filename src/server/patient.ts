@@ -1,0 +1,323 @@
+// Trang QR của người bệnh và người nhà (BN01–BN07).
+// Người nhà quét QR dán ở phòng, nhập mã 4 số điều dưỡng đưa, rồi đặt món cho 3 bữa và suất khách.
+// Phiên lưu trong bảng patient_session (cookie chỉ giữ token ngẫu nhiên). Phiên mất hiệu lực khi:
+//  - điều dưỡng cấp mã mới (phiên tạo trước code_issued_at),
+//  - người bệnh ra viện hoặc chuyển phòng (phiên gắn với phòng của mã QR),
+//  - quá PATIENT_SESSION_DAYS ngày.
+
+import { createHash, randomBytes } from "node:crypto";
+import type { Meal, PrismaClient } from "@prisma/client";
+import { OrderError } from "./errors";
+import { MEALS } from "./menu";
+import { cancelUpcomingOrders, saveOrder, verifyRoomAccess, type OrderSnapshot } from "./orders";
+import { addDays, cutoffInstant, formatServiceDate, isPastCutoff, toServiceDate, vnToday } from "./time";
+
+type Db = PrismaClient;
+
+export const PATIENT_SESSION_DAYS = 7;
+/** Số ngày người nhà xem và đặt trước được, tính cả hôm nay. */
+export const PATIENT_DAYS_AHEAD = 4;
+export const PATIENT_COOKIE = "meal_bn";
+
+const hash = (token: string) => createHash("sha256").update(token).digest("hex");
+
+// ---------------------------------------------------------------- Phiên
+
+/** Trạng thái phòng trước khi nhập mã: QR sai, phòng trống, đang khóa do nhập sai. */
+export async function roomGate(db: Db, params: { qrToken: string; now?: Date }) {
+  const now = params.now ?? new Date();
+  const room = await db.room.findUnique({ where: { qrToken: params.qrToken } });
+  if (!room) return { kind: "invalid" as const };
+  const admission = await db.admission.findFirst({ where: { roomId: room.id, dischargedAt: null } });
+  if (!admission) return { kind: "empty" as const, roomCode: room.code };
+  if (admission.lockedUntil && admission.lockedUntil > now) {
+    return { kind: "locked" as const, roomCode: room.code, lockedUntil: admission.lockedUntil };
+  }
+  return { kind: "code" as const, roomCode: room.code };
+}
+
+/** Nhập đúng mã thì mở phiên mới. Sai mã: lỗi WRONG_CODE (còn N lần) hoặc LOCKED. */
+export async function openPatientSession(db: Db, params: { qrToken: string; code: string; now?: Date }) {
+  const now = params.now ?? new Date();
+  if (!/^\d{4}$/.test(params.code)) throw new OrderError("WRONG_CODE", "Mã gồm 4 chữ số", { remaining: null });
+  const access = await verifyRoomAccess(db, params);
+  const token = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(now.getTime() + PATIENT_SESSION_DAYS * 24 * 3600 * 1000);
+  // Dọn phiên cũ đã hết hạn của lượt nằm viện này cho bảng khỏi phình.
+  await db.patientSession.deleteMany({ where: { admissionId: access.admissionId, expiresAt: { lt: now } } });
+  await db.patientSession.create({ data: { tokenHash: hash(token), admissionId: access.admissionId, createdAt: now, expiresAt } });
+  return { token, expiresAt, admissionId: access.admissionId };
+}
+
+export type PatientContext = {
+  admissionId: number;
+  label: string;
+  roomCode: string;
+  dietCode: string;
+  dietName: string;
+  restrictions: string[];
+};
+
+/** Phiên còn hiệu lực cho đúng phòng của mã QR, hoặc null (phải nhập lại mã). */
+export async function findPatientSession(
+  db: Db,
+  params: { qrToken: string; token: string | undefined; now?: Date },
+): Promise<PatientContext | null> {
+  if (!params.token) return null;
+  const now = params.now ?? new Date();
+  const s = await db.patientSession.findUnique({
+    where: { tokenHash: hash(params.token) },
+    include: { admission: { include: { room: true, diet: true } } },
+  });
+  if (!s || s.expiresAt <= now) return null;
+  const a = s.admission;
+  if (a.dischargedAt || a.room.qrToken !== params.qrToken || s.createdAt < a.codeIssuedAt) return null;
+  return {
+    admissionId: a.id,
+    label: a.label,
+    roomCode: a.room.code,
+    dietCode: a.dietCode,
+    dietName: a.diet.name,
+    restrictions: a.restrictions,
+  };
+}
+
+export async function closePatientSession(db: Db, token: string | undefined) {
+  if (token) await db.patientSession.deleteMany({ where: { tokenHash: hash(token) } });
+}
+
+// ---------------------------------------------------------------- Dữ liệu màn hình
+
+export type PatientDish = {
+  dishId: number;
+  name: string;
+  guestPrice: number;
+  photoVersion: number | null;
+  /** Không hợp chế độ ăn của người bệnh: không chọn được cho suất bệnh nhân (vẫn đặt suất khách được). */
+  unfit: boolean;
+};
+
+export type PatientMeal = {
+  meal: Meal;
+  label: string;
+  cutoffAt: Date;
+  locked: boolean;
+  dishes: PatientDish[];
+  order: {
+    orderId: number;
+    version: number;
+    cancelled: boolean;
+    needsReview: boolean;
+    patient: { dishId: number; name: string; tags: string[]; note: string | null } | null;
+    guests: { dishId: number; name: string; quantity: number; price: number }[];
+    guestTotal: number;
+    updatedAt: Date;
+  } | null;
+};
+
+function fitsDiet(diets: string[], dietCode: string) {
+  return diets.length === 0 || diets.includes(dietCode);
+}
+
+/** Ba bữa của một ngày: thực đơn, phiếu (nếu có), giờ chốt. */
+export async function patientDay(
+  db: Db,
+  params: { admissionId: number; dietCode: string; date: string; now?: Date },
+): Promise<PatientMeal[]> {
+  const now = params.now ?? new Date();
+  const serviceDate = toServiceDate(params.date);
+  const [rules, items, orders] = await Promise.all([
+    db.mealCutoff.findMany().then((rs) => new Map(rs.map((r) => [r.meal, r]))),
+    db.menuItem.findMany({ where: { serviceDate }, include: { dish: true }, orderBy: { dish: { name: "asc" } } }),
+    db.mealOrder.findMany({
+      where: { admissionId: params.admissionId, serviceDate },
+      include: { lines: { include: { dish: true } } },
+    }),
+  ]);
+  return MEALS.map(({ meal, label }) => {
+    const rule = rules.get(meal);
+    if (!rule) throw new OrderError("NO_CUTOFF_CONFIG", `Chưa cấu hình giờ chốt cho bữa ${meal}`);
+    const o = orders.find((x) => x.meal === meal);
+    const p = o?.lines.find((l) => l.kind === "PATIENT");
+    const guests = (o?.lines ?? [])
+      .filter((l) => l.kind === "GUEST")
+      .map((l) => ({ dishId: l.dishId, name: l.dish.name, quantity: l.quantity, price: l.dish.guestPrice }));
+    return {
+      meal,
+      label,
+      cutoffAt: cutoffInstant(serviceDate, rule),
+      locked: isPastCutoff(serviceDate, rule, now),
+      dishes: items
+        .filter((i) => i.meal === meal)
+        .map((i) => ({
+          dishId: i.dishId,
+          name: i.dish.name,
+          guestPrice: i.dish.guestPrice,
+          photoVersion: i.dish.photoVersion,
+          unfit: !fitsDiet(i.dish.diets, params.dietCode),
+        })),
+      order: o
+        ? {
+            orderId: o.id,
+            version: o.version,
+            cancelled: o.status === "CANCELLED",
+            needsReview: o.needsReview,
+            patient: p ? { dishId: p.dishId, name: p.dish.name, tags: p.tags, note: p.note } : null,
+            guests,
+            guestTotal: guests.reduce((s, g) => s + g.quantity * g.price, 0),
+            updatedAt: o.updatedAt,
+          }
+        : null,
+    };
+  });
+}
+
+/** Các ngày hiện trên thanh chọn ngày: hôm nay và vài ngày tới, ngày bếp chưa đăng thực đơn thì tắt. */
+export async function patientDays(db: Db, params: { now?: Date } = {}) {
+  const today = vnToday(params.now);
+  const dates = Array.from({ length: PATIENT_DAYS_AHEAD }, (_, i) => addDays(today, i));
+  const counts = await db.menuItem.groupBy({
+    by: ["serviceDate"],
+    where: { serviceDate: { gte: toServiceDate(dates[0]), lte: toServiceDate(dates[dates.length - 1]) } },
+    _count: true,
+  });
+  const has = new Set(counts.map((c) => formatServiceDate(c.serviceDate)));
+  return dates.map((date) => ({ date, hasMenu: has.has(date) }));
+}
+
+// ---------------------------------------------------------------- Đặt, sửa, hủy
+
+const QR = { channel: "QR" as const };
+
+export type PatientOrderInput = {
+  admissionId: number;
+  serviceDate: string;
+  meal: Meal;
+  expectedVersion: number | null;
+  patientDishId: number;
+  tags: string[];
+  note?: string;
+  guests: { dishId: number; quantity: number }[];
+  confirmLargeGuestCount?: boolean;
+  now?: Date;
+};
+
+/**
+ * Người nhà lưu phiếu một bữa. Thêm một kiểm tra so với saveOrder: món suất bệnh nhân phải hợp chế độ ăn
+ * (điều dưỡng và PVP được chọn món khác khi cần, người nhà thì không).
+ */
+export async function patientSaveOrder(db: Db, input: PatientOrderInput): Promise<OrderSnapshot> {
+  const admission = await db.admission.findUnique({ where: { id: input.admissionId } });
+  if (!admission) throw new OrderError("ADMISSION_NOT_FOUND", "Không tìm thấy lượt nằm viện");
+  const dish = await db.dish.findUnique({ where: { id: input.patientDishId } });
+  if (!dish) throw new OrderError("DISH_NOT_ON_MENU", "Món không có trong thực đơn");
+  if (!fitsDiet(dish.diets, admission.dietCode)) {
+    throw new OrderError("DISH_NOT_ON_MENU", `${dish.name} không hợp chế độ ăn của người bệnh, chọn món khác`);
+  }
+  return saveOrder(db, {
+    admissionId: input.admissionId,
+    serviceDate: input.serviceDate,
+    meal: input.meal,
+    expectedVersion: input.expectedVersion,
+    patient: { dishId: input.patientDishId, tags: input.tags, note: input.note || undefined },
+    guests: input.guests.filter((g) => g.quantity > 0).map((g) => ({ dishId: g.dishId, quantity: g.quantity })),
+    confirmLargeGuestCount: input.confirmLargeGuestCount ?? false,
+    actor: QR,
+    now: input.now,
+  });
+}
+
+/**
+ * "Đặt giống hôm nay": các bữa chưa đặt, chưa chốt của ngày `date` lấy lại món suất bệnh nhân (và lưu ý)
+ * của cùng bữa hôm nay, nếu món đó có trong thực đơn ngày `date`. Suất khách không chép.
+ */
+export async function copyFromToday(
+  db: Db,
+  params: { admissionId: number; dietCode: string; date: string; now?: Date },
+): Promise<{ copied: Meal[]; skipped: Meal[] }> {
+  const now = params.now ?? new Date();
+  const today = vnToday(now);
+  if (params.date <= today) return { copied: [], skipped: [] };
+  const [src, dst] = await Promise.all([
+    patientDay(db, { ...params, date: today, now }),
+    patientDay(db, { ...params, now }),
+  ]);
+  const copied: Meal[] = [];
+  const skipped: Meal[] = [];
+  for (const m of dst) {
+    if (m.locked || (m.order && !m.order.cancelled)) continue;
+    const from = src.find((s) => s.meal === m.meal)?.order;
+    const p = from && !from.cancelled ? from.patient : null;
+    if (!p) continue;
+    const ok = m.dishes.find((d) => d.dishId === p.dishId && !d.unfit);
+    if (!ok) {
+      skipped.push(m.meal);
+      continue;
+    }
+    await patientSaveOrder(db, {
+      admissionId: params.admissionId,
+      serviceDate: params.date,
+      meal: m.meal,
+      expectedVersion: m.order?.version ?? null,
+      patientDishId: p.dishId,
+      tags: p.tags,
+      note: p.note ?? undefined,
+      guests: [],
+      now,
+    });
+    copied.push(m.meal);
+  }
+  return { copied, skipped };
+}
+
+/** Bữa nào của hôm nay có thể "đặt giống" cho ngày `date` (để hiện nút và dòng tóm tắt). */
+export function copyCandidates(today: PatientMeal[], target: PatientMeal[]) {
+  return target
+    .filter((m) => !m.locked && (!m.order || m.order.cancelled))
+    .map((m) => {
+      const p = today.find((t) => t.meal === m.meal)?.order;
+      const dish = p && !p.cancelled ? p.patient : null;
+      return dish && m.dishes.some((d) => d.dishId === dish.dishId && !d.unfit) ? { meal: m.meal, label: m.label, dish: dish.name } : null;
+    })
+    .filter((x): x is { meal: Meal; label: string; dish: string } => x !== null);
+}
+
+/** BN06: người bệnh tự hủy các bữa chưa chốt (thường khi sắp ra viện). Bữa đã chốt giữ nguyên, vẫn tính phí. */
+export async function patientCancel(db: Db, params: { admissionId: number; orderIds: number[]; now?: Date }) {
+  if (!params.orderIds.length) throw new OrderError("CANCEL_REASON_REQUIRED", "Chưa chọn bữa nào để hủy");
+  return cancelUpcomingOrders(db, {
+    admissionId: params.admissionId,
+    orderIds: params.orderIds,
+    reason: "Người bệnh tự hủy qua QR",
+    now: params.now,
+    actor: QR,
+  });
+}
+
+/** Hoàn tác hủy: mở lại đúng phiếu đó với các món cũ, nếu bữa còn trước giờ chốt và món còn trong thực đơn. */
+export async function patientUndoCancel(db: Db, params: { admissionId: number; orderId: number; now?: Date }) {
+  const order = await db.mealOrder.findUnique({ where: { id: params.orderId }, include: { lines: true } });
+  if (!order || order.admissionId !== params.admissionId) throw new OrderError("ADMISSION_NOT_FOUND", "Không tìm thấy phiếu");
+  if (order.status !== "CANCELLED") return;
+  const p = order.lines.find((l) => l.kind === "PATIENT");
+  if (!p) throw new OrderError("ADMISSION_NOT_FOUND", "Phiếu không có suất bệnh nhân");
+  await saveOrder(db, {
+    admissionId: order.admissionId,
+    serviceDate: formatServiceDate(order.serviceDate),
+    meal: order.meal,
+    expectedVersion: order.version,
+    patient: { dishId: p.dishId, tags: p.tags, note: p.note ?? undefined },
+    guests: order.lines.filter((l) => l.kind === "GUEST").map((l) => ({ dishId: l.dishId, quantity: l.quantity, tags: l.tags })),
+    confirmLargeGuestCount: true,
+    actor: QR,
+    now: params.now,
+  });
+}
+
+/** Người sửa gần nhất của phiếu (cho màn xung đột BN05): "Phục vụ phòng", "Điều dưỡng"… */
+export async function lastEditor(db: Db, orderId: number) {
+  const e = await db.orderEvent.findFirst({ where: { orderId }, orderBy: { id: "desc" } });
+  if (!e) return null;
+  const who = { QR: "Người nhà", PVP: "Phục vụ phòng", NURSE: "Điều dưỡng", KITCHEN: "Bếp", SYSTEM: "Hệ thống" }[e.channel];
+  return { who, at: e.createdAt };
+}

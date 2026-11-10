@@ -1,0 +1,285 @@
+// Mô hình dữ liệu hệ thống đặt suất ăn (giai đoạn 1).
+// Quy tắc chống trùng nằm ngay trong cơ sở dữ liệu:
+//  - meal_order: duy nhất (admission_id, service_date, meal)
+//  - order_line: đúng một dòng PATIENT mỗi phiếu (index có điều kiện, xem migration)
+//  - admission: mỗi phòng chỉ một lượt nằm viện đang mở (index có điều kiện, xem migration)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Meal {
+  SANG
+  TRUA
+  TOI
+}
+
+enum OrderStatus {
+  OPEN
+  CANCELLED
+}
+
+enum LineKind {
+  PATIENT
+  GUEST
+}
+
+enum Channel {
+  QR
+  PVP
+  NURSE
+  KITCHEN
+  SYSTEM
+}
+
+enum StaffRole {
+  KITCHEN
+  PVP
+  NURSE
+  ADMIN
+}
+
+enum EatenLevel {
+  ALL
+  HALF
+  LITTLE
+}
+
+model Department {
+  id    Int    @id @default(autoincrement())
+  name  String @unique
+  floor Int
+  rooms Room[]
+
+  @@map("department")
+}
+
+model Room {
+  id           Int         @id @default(autoincrement())
+  code         String      @unique
+  departmentId Int         @map("department_id")
+  department   Department  @relation(fields: [departmentId], references: [id])
+  qrToken      String      @unique @map("qr_token")
+  // Lần cuối in tờ QR dán phòng (AD02). Đổi mã QR thì xóa về null để nhắc in lại.
+  qrPrintedAt  DateTime?   @map("qr_printed_at")
+  admissions   Admission[]
+  orders       MealOrder[]
+
+  @@map("room")
+}
+
+model DietCode {
+  code       String      @id
+  name       String
+  admissions Admission[]
+
+  @@map("diet_code")
+}
+
+model RestrictionTag {
+  code  String @id
+  label String
+
+  @@map("restriction_tag")
+}
+
+model Admission {
+  id             Int         @id @default(autoincrement())
+  roomId         Int         @map("room_id")
+  room           Room        @relation(fields: [roomId], references: [id])
+  // Giai đoạn 1 chỉ lưu nhãn mock ("Bệnh nhân A"), không lưu tên, PID hay chẩn đoán.
+  label          String
+  dietCode       String      @map("diet_code")
+  diet           DietCode    @relation(fields: [dietCode], references: [code])
+  // Mã kiêng khem của người bệnh (restriction_tag.code), ví dụ KIENG_BO, KHONG_CAY.
+  restrictions   String[]    @default([])
+  verifyCode     String      @map("verify_code")
+  codeIssuedAt   DateTime    @default(now()) @map("code_issued_at")
+  failedAttempts Int         @default(0) @map("failed_attempts")
+  lockedUntil    DateTime?   @map("locked_until")
+  admittedAt     DateTime    @default(now()) @map("admitted_at")
+  // Giờ ra viện dự kiến điều dưỡng ghi khi người bệnh nhờ hủy bữa; phòng vẫn mở tới khi xác nhận ra viện.
+  plannedDischargeAt DateTime? @map("planned_discharge_at")
+  dischargedAt   DateTime?   @map("discharged_at")
+  orders         MealOrder[]
+  patientSessions PatientSession[]
+
+  @@index([roomId])
+  @@map("admission")
+}
+
+model Dish {
+  id         Int         @id @default(autoincrement())
+  name       String      @unique
+  category   String
+  // Giá suất khách, đơn vị VND.
+  guestPrice Int         @map("guest_price")
+  // Chế độ ăn hợp với món (diet_code.code). Rỗng = chưa khai báo, không cảnh báo.
+  diets      String[]    @default([])
+  // Có ảnh thì lưu số phiên bản (thời điểm tải lên) để đổi URL khi thay ảnh. Ảnh nằm ở thư mục storage/ trên máy.
+  photoVersion Int?      @map("photo_version")
+  menuItems  MenuItem[]
+  lines      OrderLine[]
+
+  @@map("dish")
+}
+
+model MenuItem {
+  id          Int      @id @default(autoincrement())
+  serviceDate DateTime @map("service_date") @db.Date
+  meal        Meal
+  dishId      Int      @map("dish_id")
+  dish        Dish     @relation(fields: [dishId], references: [id])
+
+  @@unique([serviceDate, meal, dishId])
+  @@map("menu_item")
+}
+
+model MealCutoff {
+  meal      Meal   @id
+  // Số ngày lệch so với ngày phục vụ: 0 = cùng ngày, -1 = hôm trước.
+  dayOffset Int    @map("day_offset")
+  // Giờ chốt theo giờ Việt Nam, dạng "HH:MM".
+  time      String
+  // Số món thường lệ của bữa; vượt chỉ cảnh báo, không chặn.
+  usualMax  Int       @default(4) @map("usual_max")
+  // Giờ chốt mới do quản trị đặt (AD03), áp dụng cho các ngày phục vụ từ next_from trở đi.
+  nextDayOffset Int?      @map("next_day_offset")
+  nextTime      String?   @map("next_time")
+  nextFrom      DateTime? @map("next_from") @db.Date
+
+  @@map("meal_cutoff")
+}
+
+model MealOrder {
+  id          Int           @id @default(autoincrement())
+  admissionId Int           @map("admission_id")
+  admission   Admission     @relation(fields: [admissionId], references: [id])
+  // Phòng tại thời điểm đặt, để in phiếu và tra cứu.
+  roomId      Int           @map("room_id")
+  room        Room          @relation(fields: [roomId], references: [id])
+  serviceDate DateTime      @map("service_date") @db.Date
+  meal        Meal
+  status      OrderStatus   @default(OPEN)
+  version     Int           @default(1)
+  needsReview Boolean       @default(false) @map("needs_review")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+  lines       OrderLine[]
+  events      OrderEvent[]
+  feedback    TrayFeedback?
+  rating      MealRating?
+
+  @@unique([admissionId, serviceDate, meal])
+  @@index([serviceDate, meal])
+  @@map("meal_order")
+}
+
+model OrderLine {
+  id       Int       @id @default(autoincrement())
+  orderId  Int       @map("order_id")
+  order    MealOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  kind     LineKind
+  dishId   Int       @map("dish_id")
+  dish     Dish      @relation(fields: [dishId], references: [id])
+  quantity Int
+  tags     String[]  @default([])
+  note     String?
+
+  @@index([orderId])
+  @@map("order_line")
+}
+
+// Lịch sử phiếu: chỉ thêm, không sửa, không xóa.
+model OrderEvent {
+  id        Int       @id @default(autoincrement())
+  orderId   Int       @map("order_id")
+  order     MealOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  action    String
+  channel   Channel
+  actorId   Int?      @map("actor_id")
+  reason    String?
+  before    Json?
+  after     Json?
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([orderId])
+  @@map("order_event")
+}
+
+// Thu khay (PVP-03): PVP ghi mức ăn của suất bệnh nhân khi thu khay. Mỗi phiếu một dòng, ghi lại thì sửa.
+model TrayFeedback {
+  id          Int        @id @default(autoincrement())
+  orderId     Int        @unique @map("order_id")
+  order       MealOrder  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  eatenLevel  EatenLevel @map("eaten_level")
+  // Mã lý do khi bỏ thừa (xem TRAY_REASONS trong src/server/feedback.ts).
+  reasons     String[]   @default([])
+  collectedById Int?     @map("collected_by_id")
+  collectedAt DateTime   @default(now()) @map("collected_at")
+
+  @@map("tray_feedback")
+}
+
+// Người bệnh hoặc người nhà đánh giá bữa ăn qua trang QR. Mỗi phiếu một dòng, gửi lại thì sửa.
+model MealRating {
+  id        Int       @id @default(autoincrement())
+  orderId   Int       @unique @map("order_id")
+  order     MealOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  // 1 (không ngon) đến 5 (rất ngon).
+  stars     Int
+  // Mã nhận xét nhanh (xem RATING_TAGS trong src/server/feedback.ts).
+  tags      String[]  @default([])
+  comment   String?
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@map("meal_rating")
+}
+
+model StaffUser {
+  id           Int       @id @default(autoincrement())
+  username     String    @unique
+  displayName  String    @map("display_name")
+  role         StaffRole
+  passwordHash   String         @map("password_hash")
+  active         Boolean        @default(true)
+  failedAttempts Int            @default(0) @map("failed_attempts")
+  lockedUntil    DateTime?      @map("locked_until")
+  sessions       StaffSession[]
+
+  @@map("staff_user")
+}
+
+// Phiên đăng nhập của nhân viên. Cookie chỉ chứa token ngẫu nhiên; ở đây lưu bản băm SHA-256.
+model StaffSession {
+  id        Int       @id @default(autoincrement())
+  tokenHash String    @unique @map("token_hash")
+  staffId   Int       @map("staff_id")
+  staff     StaffUser @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now()) @map("created_at")
+  expiresAt DateTime  @map("expires_at")
+
+  @@index([staffId])
+  @@map("staff_session")
+}
+
+// Phiên của người bệnh hoặc người nhà sau khi quét QR và nhập đúng mã 4 số.
+// Cookie chỉ chứa token ngẫu nhiên; ở đây lưu bản băm SHA-256. Phiên hết hiệu lực khi
+// điều dưỡng cấp mã mới (created_at trước code_issued_at), khi ra viện, hoặc khi hết hạn.
+model PatientSession {
+  id          Int       @id @default(autoincrement())
+  tokenHash   String    @unique @map("token_hash")
+  admissionId Int       @map("admission_id")
+  admission   Admission @relation(fields: [admissionId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  expiresAt   DateTime  @map("expires_at")
+
+  @@index([admissionId])
+  @@map("patient_session")
+}
