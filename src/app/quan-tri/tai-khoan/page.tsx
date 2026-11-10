@@ -181,7 +181,7 @@ async function Staff({ searchParams }: Pick<PageProps<"/quan-tri/tai-khoan">, "s
   ) : undefined;
 
   return (
-    <AdminShell active="tai-khoan" aside={aside}>
+    <AdminShell aside={aside}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[26px] font-semibold">
           Tài khoản <span className="meta num">· {all.length}</span>

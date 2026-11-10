@@ -1,0 +1,85 @@
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { changeOwnPassword, createSession, findSession, authenticate } from "@/server/auth";
+import { createStaff } from "@/server/admin";
+import { saveTray } from "@/server/feedback";
+import { activeNav } from "@/server/nav-model";
+import { navBadges, navGroups } from "@/server/nav";
+import { saveOrder } from "@/server/orders";
+import { BEFORE_ALL_CUTOFFS, DAY, db, expectCode, seedFixture } from "./helpers";
+
+type Fx = Awaited<ReturnType<typeof seedFixture>>;
+let fx: Fx;
+/** 12:00 giờ VN ngày 1/12: đã phát sáng và trưa. */
+const noon = new Date("2026-12-01T05:00:00Z");
+
+beforeEach(async () => {
+  fx = await seedFixture();
+});
+afterAll(async () => {
+  await db.$disconnect();
+});
+
+describe("thanh điều hướng trái (NV-04)", () => {
+  it("chỉ hiện nhóm mà vai trò được dùng, trang chủ đứng đầu", () => {
+    const keys = (role: Parameters<typeof navGroups>[0]) => navGroups(role).map((g) => [g.label, g.items.map((i) => i.key)]);
+    expect(keys("NURSE")).toEqual([
+      [null, ["home"]],
+      ["Khoa", ["rooms"]],
+    ]);
+    expect(keys("KITCHEN").map((g) => g[0])).toEqual([null, "Bếp"]);
+    expect(keys("PVP")).toEqual([
+      [null, ["home"]],
+      ["Khoa", ["ward", "rounds", "trays"]],
+    ]);
+    expect(keys("ADMIN").map((g) => g[0])).toEqual([null, "Khoa", "Bếp", "Quản trị"]);
+  });
+
+  it("mục đang mở là mục khớp đường dẫn dài nhất", () => {
+    const g = navGroups("ADMIN");
+    expect(activeNav(g, "/")).toBe("home");
+    expect(activeNav(g, "/bep/thuc-don")).toBe("menu");
+    expect(activeNav(g, "/bep/thuc-don/dang")).toBe("publish");
+    expect(activeNav(g, "/bep/dieu-phoi/in")).toBe("board");
+    expect(activeNav(g, "/pvp")).toBe("ward");
+    expect(activeNav(g, "/pvp/thu-khay")).toBe("trays");
+    expect(activeNav(g, "/bep/thu-khay")).toBe("feedback");
+    expect(activeNav(g, "/doi-mat-khau")).toBeNull();
+  });
+
+  it("đếm phòng chưa có phiếu bữa sắp chốt và khay chưa thu, số 0 thì không hiện", async () => {
+    const { a, b } = fx.admissions;
+    // 17:00 ngày 30/11: bữa sắp chốt là sáng 1/12, cả 2 phòng chưa đặt.
+    expect(await navBadges(db, { role: "PVP", now: BEFORE_ALL_CUTOFFS })).toEqual({ rounds: 2 });
+    const order = (admissionId: number, meal: "SANG" | "TRUA") =>
+      saveOrder(db, { admissionId, serviceDate: DAY, meal, expectedVersion: null, patient: { dishId: meal === "SANG" ? fx.dishes.chao.id : fx.dishes.com.id }, actor: { channel: "QR" }, now: BEFORE_ALL_CUTOFFS });
+    await order(a.id, "SANG");
+    await order(a.id, "TRUA");
+    await order(b.id, "TRUA");
+    expect((await navBadges(db, { role: "PVP", now: BEFORE_ALL_CUTOFFS })).rounds).toBe(1);
+
+    // Trưa 1/12: 2 khay bữa trưa chưa thu. Điều dưỡng không thấy số của PVP.
+    const atNoon = await navBadges(db, { role: "PVP", now: noon });
+    expect(atNoon.trays).toBe(2);
+    expect(await navBadges(db, { role: "NURSE", now: noon })).toEqual({});
+    const trua = await db.mealOrder.findMany({ where: { meal: "TRUA" } });
+    for (const o of trua) await saveTray(db, { orderId: o.id, level: "ALL", now: noon });
+    expect((await navBadges(db, { role: "PVP", now: noon })).trays).toBeUndefined();
+  });
+});
+
+describe("tự đổi mật khẩu", () => {
+  it("phải đúng mật khẩu cũ, đổi xong đăng xuất máy khác nhưng giữ máy đang dùng", async () => {
+    const { staff, password } = await createStaff(db, { username: "dd09", displayName: "ĐD 09", role: "NURSE" });
+    const here = await createSession(db, { staffId: staff.id });
+    const other = await createSession(db, { staffId: staff.id });
+    await expectCode(changeOwnPassword(db, { staffId: staff.id, current: "sai-mat-khau", next: "mat-khau-moi-1" }), "WRONG_PASSWORD");
+    await expectCode(changeOwnPassword(db, { staffId: staff.id, current: password, next: "ngan" }), "PASSWORD_INVALID");
+    await expectCode(changeOwnPassword(db, { staffId: staff.id, current: password, next: password }), "PASSWORD_INVALID");
+
+    await changeOwnPassword(db, { staffId: staff.id, current: password, next: "mat-khau-moi-1", keepToken: here.token });
+    expect(await findSession(db, { token: here.token })).toBeTruthy();
+    expect(await findSession(db, { token: other.token })).toBeNull();
+    await expectCode(authenticate(db, { username: "dd09", password }), "LOGIN_FAILED");
+    await expect(authenticate(db, { username: "dd09", password: "mat-khau-moi-1" })).resolves.toMatchObject({ role: "NURSE" });
+  });
+});

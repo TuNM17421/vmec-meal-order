@@ -104,6 +104,52 @@ const PATHS = {
       <path d="M4 21a8 8 0 0 1 16 0" />
     </>
   ),
+  // Thanh điều hướng (NV-04): mỗi mục một icon riêng.
+  home: <path d="M4 11l8-7 8 7M6 9.5V20h4.5v-5h3v5H18V9.5" />,
+  chart: <path d="M4 20h16M7 16v-5M12 16V6M17 16v-8" />,
+  rounds: (
+    <>
+      <rect x="5" y="4" width="14" height="17" rx="2" />
+      <path d="M9 4V3h6v1M9 11l2 2 4-4M9 17h6" />
+    </>
+  ),
+  tray: <path d="M3 15h18M5 15a7 7 0 0 1 14 0M12 8V6M2 19h20" />,
+  calendar: (
+    <>
+      <rect x="4" y="5" width="16" height="15" rx="2" />
+      <path d="M4 10h16M9 3v4M15 3v4M8 14h2M14 14h2M8 17h2" />
+    </>
+  ),
+  dish: (
+    <>
+      <circle cx="12" cy="13" r="7" />
+      <circle cx="12" cy="13" r="3.5" />
+      <path d="M3 4v5M5 4v5M3 9h2M4 9v11M20 4c-1.5 1-2 3-2 5h2v11" />
+    </>
+  ),
+  chat: <path d="M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM9 9.5l1.5 1.5L9 12.5M12 13h3" />,
+  qr: (
+    <>
+      <rect x="4" y="4" width="6" height="6" rx="1" />
+      <rect x="14" y="4" width="6" height="6" rx="1" />
+      <rect x="4" y="14" width="6" height="6" rx="1" />
+      <path d="M14 14h2v2M20 14v.01M14 20h.01M17 17h3v3h-3z" />
+    </>
+  ),
+  sliders: (
+    <>
+      <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+      <circle cx="15" cy="7" r="2" />
+      <circle cx="9" cy="17" r="2" />
+    </>
+  ),
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  panel: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16M15 10l-2 2 2 2" />
+    </>
+  ),
   wifiOff: <path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5v.5" />,
 } as const;
 

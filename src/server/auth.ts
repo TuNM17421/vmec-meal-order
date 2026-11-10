@@ -83,6 +83,28 @@ export async function deleteSession(db: Db, params: { token: string }) {
   await db.staffSession.deleteMany({ where: { tokenHash: hashToken(params.token) } });
 }
 
+export const PASSWORD_MIN = 8;
+
+/**
+ * Nhân viên tự đổi mật khẩu (menu avatar). Phải nhập đúng mật khẩu đang dùng.
+ * Đổi xong thì đăng xuất mọi máy khác, giữ phiên đang dùng để không phải đăng nhập lại.
+ */
+export async function changeOwnPassword(
+  db: Db,
+  params: { staffId: number; current: string; next: string; keepToken?: string },
+) {
+  const user = await db.staffUser.findUnique({ where: { id: params.staffId } });
+  if (!user || !user.active) throw new OrderError("STAFF_NOT_FOUND", "Không tìm thấy tài khoản");
+  if (!verifyPassword(params.current, user.passwordHash)) throw new OrderError("WRONG_PASSWORD", "Mật khẩu đang dùng chưa đúng");
+  if (params.next.length < PASSWORD_MIN) throw new OrderError("PASSWORD_INVALID", `Mật khẩu mới cần ít nhất ${PASSWORD_MIN} ký tự`);
+  if (params.next === params.current) throw new OrderError("PASSWORD_INVALID", "Mật khẩu mới phải khác mật khẩu đang dùng");
+  const keep = params.keepToken ? hashToken(params.keepToken) : undefined;
+  await db.$transaction([
+    db.staffUser.update({ where: { id: user.id }, data: { passwordHash: hashPassword(params.next), failedAttempts: 0, lockedUntil: null } }),
+    db.staffSession.deleteMany({ where: { staffId: user.id, ...(keep ? { tokenHash: { not: keep } } : {}) } }),
+  ]);
+}
+
 /** Vai trò được vào từng khu. ADMIN vào được tất cả. */
 export const AREA_ROLES = {
   kitchen: ["KITCHEN", "ADMIN"],

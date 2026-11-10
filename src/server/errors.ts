@@ -37,7 +37,9 @@ export type OrderErrorCode =
   | "ROOM_EXISTS"
   | "DEPARTMENT_NOT_FOUND"
   | "CONFIG_INVALID"
-  | "CODE_TAKEN";
+  | "CODE_TAKEN"
+  | "WRONG_PASSWORD"
+  | "PASSWORD_INVALID";
 
 export class OrderError extends Error {
   constructor(

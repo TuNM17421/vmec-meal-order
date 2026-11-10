@@ -49,7 +49,6 @@ async function Rooms({ searchParams }: Pick<PageProps<"/quan-tri/phong">, "searc
 
   return (
     <AdminShell
-      active="phong"
       aside={
         dept && preview ? (
           <aside className="flex w-full flex-none flex-col items-center gap-4 bg-soft px-7 py-5 lg:w-[400px] xl:w-[460px]">
