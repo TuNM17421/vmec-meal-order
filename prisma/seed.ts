@@ -22,13 +22,13 @@ function letterLabel(i: number): string {
 
 async function main() {
   await db.$executeRawUnsafe(
-    `TRUNCATE "order_event", "tray_feedback", "order_line", "meal_order", "menu_item", "admission", "room", "department", "dish", "diet_code", "restriction_tag", "meal_cutoff", "staff_session", "staff_user" RESTART IDENTITY CASCADE`,
+    `TRUNCATE "order_event", "tray_feedback", "meal_rating", "order_line", "meal_order", "menu_item", "admission", "room", "department", "dish", "diet_code", "restriction_tag", "meal_cutoff", "staff_session", "staff_user" RESTART IDENTITY CASCADE`,
   );
 
   await db.mealCutoff.createMany({
     data: [
       // Giờ chốt tạm thời, bếp sẽ xác nhận lại.
-      { meal: "SANG", dayOffset: -1, time: "20:00" },
+      { meal: "SANG", dayOffset: -1, time: "20:00", usualMax: 3 },
       { meal: "TRUA", dayOffset: 0, time: "09:00" },
       { meal: "TOI", dayOffset: 0, time: "14:00" },
     ],

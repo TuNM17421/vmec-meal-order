@@ -65,6 +65,8 @@ model Room {
   departmentId Int         @map("department_id")
   department   Department  @relation(fields: [departmentId], references: [id])
   qrToken      String      @unique @map("qr_token")
+  // Lần cuối in tờ QR dán phòng (AD02). Đổi mã QR thì xóa về null để nhắc in lại.
+  qrPrintedAt  DateTime?   @map("qr_printed_at")
   admissions   Admission[]
   orders       MealOrder[]
 
@@ -144,6 +146,12 @@ model MealCutoff {
   dayOffset Int    @map("day_offset")
   // Giờ chốt theo giờ Việt Nam, dạng "HH:MM".
   time      String
+  // Số món thường lệ của bữa; vượt chỉ cảnh báo, không chặn.
+  usualMax  Int       @default(4) @map("usual_max")
+  // Giờ chốt mới do quản trị đặt (AD03), áp dụng cho các ngày phục vụ từ next_from trở đi.
+  nextDayOffset Int?      @map("next_day_offset")
+  nextTime      String?   @map("next_time")
+  nextFrom      DateTime? @map("next_from") @db.Date
 
   @@map("meal_cutoff")
 }
@@ -165,6 +173,7 @@ model MealOrder {
   lines       OrderLine[]
   events      OrderEvent[]
   feedback    TrayFeedback?
+  rating      MealRating?
 
   @@unique([admissionId, serviceDate, meal])
   @@index([serviceDate, meal])
@@ -203,17 +212,34 @@ model OrderEvent {
   @@map("order_event")
 }
 
+// Thu khay (PVP-03): PVP ghi mức ăn của suất bệnh nhân khi thu khay. Mỗi phiếu một dòng, ghi lại thì sửa.
 model TrayFeedback {
-  id         Int         @id @default(autoincrement())
-  orderId    Int         @unique @map("order_id")
-  order      MealOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  eatenLevel EatenLevel? @map("eaten_level")
-  reason     String?
-  rating     Int?
-  comment    String?
-  createdAt  DateTime    @default(now()) @map("created_at")
+  id          Int        @id @default(autoincrement())
+  orderId     Int        @unique @map("order_id")
+  order       MealOrder  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  eatenLevel  EatenLevel @map("eaten_level")
+  // Mã lý do khi bỏ thừa (xem TRAY_REASONS trong src/server/feedback.ts).
+  reasons     String[]   @default([])
+  collectedById Int?     @map("collected_by_id")
+  collectedAt DateTime   @default(now()) @map("collected_at")
 
   @@map("tray_feedback")
+}
+
+// Người bệnh hoặc người nhà đánh giá bữa ăn qua trang QR. Mỗi phiếu một dòng, gửi lại thì sửa.
+model MealRating {
+  id        Int       @id @default(autoincrement())
+  orderId   Int       @unique @map("order_id")
+  order     MealOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  // 1 (không ngon) đến 5 (rất ngon).
+  stars     Int
+  // Mã nhận xét nhanh (xem RATING_TAGS trong src/server/feedback.ts).
+  tags      String[]  @default([])
+  comment   String?
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@map("meal_rating")
 }
 
 model StaffUser {

@@ -153,6 +153,24 @@ body {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
+  /* Chọn sao (BN08): DOM xếp 5→1, hiển thị đảo lại; sao được chọn và các sao thấp hơn tô màu. */
+  .stars label {
+    color: var(--color-line);
+  }
+  .stars label:has(input:checked),
+  .stars label:has(input:checked) ~ label,
+  .stars:hover label:hover,
+  .stars:hover label:hover ~ label {
+    color: #f5a623;
+  }
+  .stars:hover label:has(~ label:hover) {
+    color: var(--color-line);
+  }
+  .stars label:has(input:focus-visible) {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
   .chip-danger:has(input:checked) {
     border-color: var(--color-danger);
     background: var(--color-danger-soft);

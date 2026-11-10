@@ -13,10 +13,13 @@ const LINKS: { href: string; label: string; area: Area; icon: IconName }[] = [
   { href: "/dieu-duong", label: "Danh sách phòng", area: "nurse", icon: "bed" },
   { href: "/pvp", label: "Tổng quan khoa", area: "pvp", icon: "grid" },
   { href: "/pvp/di-buong", label: "Đi buồng", area: "pvp", icon: "bed" },
+  { href: "/pvp/thu-khay", label: "Thu khay", area: "pvp", icon: "check" },
   { href: "/bep/dieu-phoi", label: "Bảng điều phối", area: "kitchen", icon: "clock" },
   { href: "/bep/thuc-don", label: "Thực đơn tuần", area: "kitchen", icon: "list" },
   { href: "/bep/thuc-don/dang", label: "Đăng thực đơn từ Excel", area: "kitchen", icon: "upload" },
   { href: "/bep/mon", label: "Danh mục món", area: "kitchen", icon: "file" },
+  { href: "/bep/thu-khay", label: "Thu khay và phản hồi", area: "kitchen", icon: "check" },
+  { href: "/quan-tri/tai-khoan", label: "Quản trị", area: "admin", icon: "key" },
 ];
 
 export const ROLE_LABEL = { KITCHEN: "Bếp", PVP: "Phục vụ phòng", NURSE: "Điều dưỡng", ADMIN: "Quản trị" } as const;
@@ -39,7 +42,7 @@ export async function StaffBar({ area = "any", title, meta }: { area?: Area; tit
   await connection();
   const staff = await requireStaff(area);
   const links = LINKS.filter((l) => canAccess(staff.role, l.area));
-  const unit = title ?? (staff.role === "KITCHEN" ? "Bếp trung tâm" : staff.role === "PVP" ? "Phục vụ phòng" : "Suất ăn nội trú");
+  const unit = title ?? (staff.role === "KITCHEN" ? "Bếp trung tâm" : staff.role === "PVP" ? "Phục vụ phòng" : staff.role === "ADMIN" && area === "admin" ? "Quản trị" : "Suất ăn nội trú");
   return (
     <header className="flex h-16 flex-none items-center justify-between gap-4 border-b border-line bg-surface px-5">
       <Link href="/" className="flex min-w-0 items-center gap-3.5 text-ink no-underline">

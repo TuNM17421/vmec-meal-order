@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "./db";
 import { canAccess, findSession, type Area, type Staff } from "./auth";
+import { secureCookies } from "./cookie";
 
 export const SESSION_COOKIE = "meal_session";
 
@@ -29,7 +30,7 @@ export async function setSessionCookie(token: string, expiresAt: Date) {
     httpOnly: true,
     sameSite: "lax",
     // Qua Cloudflare Tunnel (https) dùng bản production; khi chạy npm run dev trên localhost thì http.
-    secure: process.env.NODE_ENV === "production",
+    secure: secureCookies(),
     path: "/",
     expires: expiresAt,
   });

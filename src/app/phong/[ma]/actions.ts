@@ -16,6 +16,7 @@ import {
 } from "@/server/patient";
 import { patientPath, requirePatient, setPatientCookie } from "@/server/patient-session";
 import { MEAL_LABEL } from "@/server/menu";
+import { rateMeal } from "@/server/feedback";
 import { vnTime } from "@/server/time";
 
 const token = z.string().min(8).max(64).regex(/^[A-Za-z0-9_-]+$/);
@@ -157,5 +158,21 @@ export async function undoCancelAction(qrToken: string, _: ActionState, formData
   return runAction(async () => {
     await patientUndoCancel(db, { admissionId: p.admissionId, orderId: id.parse(formData.get("orderId")) });
     return "Đã đặt lại bữa này";
+  });
+}
+
+/** Người bệnh hoặc người nhà đánh giá một bữa đã phát. Gửi lại thì sửa đánh giá cũ. */
+export async function rateMealAction(qrToken: string, _: ActionState, formData: FormData): Promise<ActionState> {
+  const t = token.parse(qrToken);
+  const p = await requirePatient(t);
+  return runAction(async () => {
+    await rateMeal(db, {
+      admissionId: p.admissionId,
+      orderId: id.parse(formData.get("orderId")),
+      stars: Number(formData.get("stars") ?? 0),
+      tags: formData.getAll("tag").map(String),
+      comment: String(formData.get("comment") ?? ""),
+    });
+    return { message: "Cảm ơn bạn, bếp đã nhận đánh giá", href: `${patientPath(t)}/danh-gia?xong=1` };
   });
 }

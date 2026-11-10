@@ -219,6 +219,15 @@ Phục vụ phòng (tài khoản `pvp`):
 
 Bếp (tài khoản `bep`), `/bep/dieu-phoi`: đếm ngược giờ chốt, tổng suất theo món và theo chế độ ăn, lưu ý kiêng của từng phòng, phòng chưa đặt, các phiếu đổi sau giờ chốt (kèm lý do). Nút in phiếu tích món dán khay (`?loai=phieu`) và bảng kê suất khách để tính viện phí (`?loai=khach`).
 
+### Thu khay, đánh giá bữa ăn và quản trị (tuần 5)
+
+- **PVP-03** `/pvp/thu-khay`: sau giờ phát (mock: sáng 06:30, trưa 11:00, tối 17:00), PVP bấm Hết, Một nửa hoặc Ít cho từng khay; bỏ thừa thì chọn lý do. Bấm là lưu ngay.
+- **BN-08** `/phong/<mã>/danh-gia`: người bệnh hoặc người nhà chấm 1 đến 5 sao các bữa đã phát của hôm nay và hôm qua, chọn nhận xét nhanh, góp ý tối đa 300 ký tự. Chuỗi số dài (số điện thoại, số hồ sơ) tự bị che thành `***` trước khi lưu.
+- **BEP-05** `/bep/thu-khay`: báo cáo tuần cho bếp trưởng: tỷ lệ ăn hết, bỏ thừa, chưa ghi; món bị bỏ thừa nhiều kèm lý do; điểm sao và nhận xét của người nhà. In được.
+- **AD-01** `/quan-tri/tai-khoan`: thêm tài khoản (mật khẩu tạm hiện một lần), đổi vai trò, mở khóa sau 5 lần sai, đặt lại mật khẩu, khóa tài khoản. Đặt lại mật khẩu hoặc khóa thì mọi máy đang đăng nhập bị đăng xuất.
+- **AD-02** `/quan-tri/phong`: thêm khoa, thêm phòng, chọn phòng để in tờ QR (ghi nhận ngày in), đổi mã QR khi tờ cũ bị lộ (tờ cũ và phiên người nhà đang mở hết hiệu lực ngay).
+- **AD-03** `/quan-tri/cau-hinh`: giờ chốt, số món thường lệ, danh mục chế độ ăn và kiêng khem. Giờ chốt mới được hẹn áp dụng từ ngày phục vụ sớm nhất mà không bữa nào đang mở bị khóa sớm hay mở lại.
+
 ## Lệnh thường dùng
 
 | Lệnh | Việc |
@@ -231,6 +240,41 @@ Bếp (tài khoản `bep`), `/bep/dieu-phoi`: đếm ngược giờ chốt, tổ
 | `npm run db:seed` | Sinh lại dữ liệu mock |
 | `npm run db:seed:phieu` | Thêm phiếu mock hôm nay và ngày mai cho 12 bệnh nhân đầu (chạy sau `db:seed`) |
 | `npm run db:studio` | Xem dữ liệu trong trình duyệt |
+
+## Chạy hẳn trên máy Ubuntu (systemd)
+
+Sau khi đã cài xong theo mục "Cài đặt trên máy local" và chạy thử được, chuyển sang chạy nền để máy khởi động lại vẫn tự lên. Mọi dữ liệu vẫn nằm trên máy này.
+
+```bash
+# 1. Node.js 22 cài cho toàn hệ thống (không dùng nvm trong thư mục home, vì dịch vụ chạy bằng user riêng)
+node -v && which node                    # phải là /usr/bin/node hoặc /usr/local/bin/node
+
+# 2. User riêng cho ứng dụng và thư mục /opt/vmec-meal-order
+sudo useradd --system --create-home --shell /usr/sbin/nologin vmec
+sudo git clone https://github.com/TuNM17421/vmec-meal-order.git /opt/vmec-meal-order
+sudo cp .env /opt/vmec-meal-order/.env   # dùng lại .env đã chạy được
+sudo chown -R vmec:vmec /opt/vmec-meal-order
+sudo chmod 600 /opt/vmec-meal-order/.env
+
+# 3. Build bằng user vmec
+cd /opt/vmec-meal-order
+sudo -u vmec npm ci
+sudo -u vmec npx prisma migrate deploy
+sudo -u vmec npm run build
+
+# 4. Dịch vụ chạy nền và sao lưu hằng ngày
+sudo cp deploy/vmec-meal.service deploy/vmec-meal-backup.service deploy/vmec-meal-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now vmec-meal vmec-meal-backup.timer
+systemctl status vmec-meal --no-pager    # phải là active (running)
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000/dang-nhap   # 200
+```
+
+- **Xem log:** `journalctl -u vmec-meal -f`.
+- **Cập nhật bản mới:** `cd /opt/vmec-meal-order && sudo -u vmec ./deploy/update.sh <nhánh>` rồi `sudo systemctl restart vmec-meal`.
+- **Sao lưu:** mỗi ngày 02:30 vào `/var/backups/vmec-meal/` (database dạng `pg_dump -Fc` và thư mục ảnh món), giữ 14 ngày. Chạy tay: `sudo /opt/vmec-meal-order/deploy/backup.sh`. Nên chép định kỳ ra ổ cứng ngoài được CNTT cho phép, không đẩy lên cloud.
+- **Khôi phục:** `docker exec -i vmec-meal-db pg_restore -U meal -d meal_dev --clean --if-exists < /var/backups/vmec-meal/meal_dev-<ngày>.dump`, rồi `sudo systemctl restart vmec-meal`.
+- **Cho máy tính bảng trong mạng nội bộ vào:** trong `.env` đặt `HOST=0.0.0.0` và `COOKIE_SECURE=false` (vì vào bằng http), chỉ mở cổng 3000 cho dải mạng nội bộ, ví dụ `sudo ufw allow from 10.0.0.0/8 to any port 3000 proto tcp`, rồi khởi động lại dịch vụ. Chỉ làm khi CNTT đồng ý; bản chính nên có HTTPS (named tunnel hoặc reverse proxy) và để `COOKIE_SECURE` mặc định.
 
 ## Mở cho điện thoại thử qua Cloudflare Tunnel
 
@@ -256,9 +300,12 @@ src/server/auth.ts           đăng nhập, phiên, quyền theo vai trò
 src/server/session.ts        cookie phiên và requireStaff() cho trang và server action
 src/proxy.ts                 chưa đăng nhập thì chuyển sang /dang-nhap
 src/server/rounds.ts         đi buồng của PVP, bảng điều phối và phiếu in của bếp
+src/server/feedback.ts       thu khay, đánh giá của người nhà, báo cáo tuần
+src/server/admin.ts          tài khoản, phòng và mã QR, cấu hình bữa và danh mục
+deploy/                      dịch vụ systemd, sao lưu, cập nhật
 src/server/time.ts           giờ Việt Nam và giờ chốt
 src/app/                     giao diện (Next.js App Router)
 tests/                       bài kiểm thử Vitest
 ```
 
-Kế hoạch các tuần tiếp theo: màn hình thực đơn và điều dưỡng (tuần 2), trang QR của bệnh nhân (tuần 3, đã xong), tablet PVP và bảng điều phối (tuần 4, đã xong), phản hồi, deploy systemd và kiểm thử trọn luồng (tuần 5).
+Kế hoạch các tuần tiếp theo: màn hình thực đơn và điều dưỡng (tuần 2), trang QR của bệnh nhân (tuần 3, đã xong), tablet PVP và bảng điều phối (tuần 4, đã xong), phản hồi, deploy systemd và kiểm thử trọn luồng (tuần 5, đã xong).

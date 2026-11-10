@@ -6,6 +6,8 @@ import { db } from "@/server/db";
 import { copyCandidates, patientDay, patientDays, roomGate, type PatientContext, type PatientMeal } from "@/server/patient";
 import { currentPatient } from "@/server/patient-session";
 import { upcomingOrders } from "@/server/orders";
+import { rateableMeals } from "@/server/feedback";
+import { MEAL_LABEL } from "@/server/menu";
 import { shortDay, vnTime, vnToday, addDays } from "@/server/time";
 import { ActionForm, NoticeArea, SubmitButton } from "@/app/_components/action-form";
 import { Icon } from "@/app/_components/icons";
@@ -127,6 +129,8 @@ async function Overview({ qrToken, patient, ngay }: { qrToken: string; patient: 
   const firstTodo = meals.find((m) => !m.locked && m.dishes.length && (!m.order || m.order.cancelled || m.order.needsReview));
   // Bữa còn hủy được (chưa chốt) từ hôm nay trở đi, để nhắc người sắp ra viện.
   const cancellable = (await upcomingOrders(db, { admissionId: patient.admissionId })).filter((o) => !o.locked).length;
+  // Bữa vừa phát chưa đánh giá (BN08), mới nhất trước.
+  const toRate = (await rateableMeals(db, { admissionId: patient.admissionId })).find((m) => !m.rating);
 
   return (
     <>
@@ -146,6 +150,16 @@ async function Overview({ qrToken, patient, ngay }: { qrToken: string; patient: 
             <span className="flex flex-1 flex-col">
               <b className="text-base">Sắp ra viện lúc {vnTime(admission.plannedDischargeAt)}?</b>
               <span className="text-sm">Tự hủy bữa chưa chốt. Không hủy vẫn tính phí.</span>
+            </span>
+            <Icon name="right" />
+          </Link>
+        )}
+        {toRate && (
+          <Link href={`${base}/danh-gia?phieu=${toRate.orderId}`} className="card flex min-h-16 items-center gap-3 px-4 py-3 text-ink no-underline">
+            <span aria-hidden className="text-[28px] leading-none text-[#f5a623]">★</span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <b className="text-base">Bữa {MEAL_LABEL[toRate.meal].toLowerCase()} {toRate.date === today ? "nay" : "hôm qua"} thế nào?</b>
+              <span className="meta truncate">{toRate.dish} · chạm để đánh giá</span>
             </span>
             <Icon name="right" />
           </Link>

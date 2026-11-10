@@ -1,0 +1,80 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { ActionForm, SubmitButton } from "@/app/_components/action-form";
+import { Icon } from "@/app/_components/icons";
+import { rotateQrAction } from "../actions";
+
+type Room = { id: number; code: string; occupied: boolean; printedAt: string | null };
+
+const dm = (iso: string) => {
+  // Giờ Việt Nam: cộng 7 tiếng rồi lấy ngày.
+  const d = new Date(new Date(iso).getTime() + 7 * 3600_000).toISOString();
+  return `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+};
+
+/** Danh sách phòng có ô chọn để in tờ QR. Mặc định chọn sẵn các phòng chưa in. */
+export function RoomPicker({ rooms }: { rooms: Room[] }) {
+  const [picked, setPicked] = useState<Set<number>>(() => new Set(rooms.filter((r) => !r.printedAt).map((r) => r.id)));
+  const toggle = (id: number) =>
+    setPicked((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  const all = picked.size === rooms.length;
+  const ids = rooms.filter((r) => picked.has(r.id)).map((r) => r.id);
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <button type="button" className="chip min-h-11" aria-pressed={all} onClick={() => setPicked(all ? new Set() : new Set(rooms.map((r) => r.id)))}>
+          {all ? "Bỏ chọn tất cả" : "Chọn tất cả"}
+        </button>
+        <span className="meta">
+          Đã chọn <b className="num text-ink">{ids.length}</b>/{rooms.length} phòng
+        </span>
+        {ids.length > 0 ? (
+          <Link href={`/quan-tri/phong/in?ids=${ids.join(",")}`} className="btn btn-pri ml-auto min-h-12 no-underline">
+            <Icon name="print" size={22} />
+            In {ids.length} phòng · {ids.length} tờ
+          </Link>
+        ) : (
+          <span className="btn btn-pri ml-auto min-h-12" aria-disabled="true">
+            <Icon name="print" size={22} />
+            Chọn phòng để in
+          </span>
+        )}
+      </div>
+      <div className="card px-4 py-1">
+        {rooms.map((r) => (
+          <div key={r.id} className="grid min-h-16 grid-cols-[44px_80px_minmax(0,1fr)_auto_auto] items-center gap-3 border-b border-line last:border-0">
+            <label className="flex size-11 cursor-pointer items-center justify-center">
+              <input type="checkbox" checked={picked.has(r.id)} onChange={() => toggle(r.id)} aria-label={`Chọn phòng ${r.code}`} className="size-[22px] accent-primary" />
+            </label>
+            <b className="num text-xl">{r.code}</b>
+            <span className="meta">{r.occupied ? "Có bệnh nhân" : "Trống"}</span>
+            <span className={`text-sm ${r.printedAt ? "text-muted" : "font-semibold text-d-dtd"}`}>{r.printedAt ? `In ${dm(r.printedAt)}` : "Chưa in"}</span>
+            <ActionForm
+              action={rotateQrAction}
+              notice="page"
+              confirm={{
+                title: `Đổi mã QR phòng ${r.code}?`,
+                body: <p className="text-[15px]">Dùng khi tờ QR bị mất hoặc bị chụp lan ra ngoài. Tờ đang dán hết dùng được ngay, người nhà đang mở trang phải quét tờ mới và nhập lại mã 4 số.</p>,
+                confirmLabel: "Đổi mã QR",
+                note: "Nhớ in và dán tờ mới ngay sau khi đổi.",
+              }}
+            >
+              <input type="hidden" name="roomId" value={r.id} />
+              <SubmitButton variant="secondary" className="btn-sm" pendingText="Đang đổi…">
+                Đổi mã
+              </SubmitButton>
+            </ActionForm>
+          </div>
+        ))}
+        {!rooms.length && <p className="meta py-6 text-center">Khoa chưa có phòng nào</p>}
+      </div>
+    </div>
+  );
+}

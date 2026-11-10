@@ -8,6 +8,7 @@ import { qrSvg, roomUrl } from "@/server/qr";
 import { Icon } from "@/app/_components/icons";
 import { CardSkeleton } from "@/app/_components/states";
 import { PrintButton } from "../print-button";
+import { QrSheet } from "@/app/_components/qr-sheet";
 
 export const metadata: Metadata = { title: "In mã QR dán phòng" };
 
@@ -61,30 +62,7 @@ async function Sheets({ searchParams }: Pick<PageProps<"/dieu-duong/in-qr">, "se
       </div>
       <div className="flex flex-wrap gap-6 print:block print:gap-0">
         {sheets.map((r) => (
-          <section
-            key={r.id}
-            className="flex h-[510px] w-[360px] flex-col items-center gap-3.5 rounded-md bg-surface p-7 text-center shadow-[0_6px_20px_rgba(28,42,56,.18)] print:h-[210mm] print:w-[148mm] print:break-after-page print:justify-center print:gap-6 print:rounded-none print:shadow-none"
-          >
-            <span className="flex items-center gap-2 font-bold text-primary print:text-2xl">
-              <Icon name="logo" />
-              Suất ăn tại phòng
-            </span>
-            <span className="num text-[56px] leading-[60px] font-bold print:text-[96px] print:leading-none">{r.code}</span>
-            <span className="meta print:text-xl">
-              {r.department.name.replace(" (mock)", "")} · Tầng {r.department.floor}
-            </span>
-            <span
-              role="img"
-              aria-label={`Mã QR phòng ${r.code}`}
-              className="block size-[190px] print:size-[95mm] [&>svg]:size-full"
-              dangerouslySetInnerHTML={{ __html: r.svg }}
-            />
-            <span className="text-base font-semibold print:text-2xl">Quét để đặt suất ăn</span>
-            <span className="flex items-center gap-1.5 text-sm text-muted print:text-lg">
-              <Icon name="wifiOff" size={18} />
-              Dùng Wi-Fi bệnh viện · hỏi điều dưỡng mã 4 số
-            </span>
-          </section>
+          <QrSheet key={r.id} code={r.code} department={r.department.name} floor={r.department.floor} svg={r.svg} />
         ))}
       </div>
     </div>

@@ -2,7 +2,8 @@
 // Chạy sau npm run db:seed: npm run db:seed:phieu
 import { PrismaClient, type Meal } from "@prisma/client";
 import { saveOrder } from "../src/server/orders";
-import { addDays, vnToday } from "../src/server/time";
+import { addDays, mondayOf, vnToday } from "../src/server/time";
+import { isServed } from "../src/server/feedback";
 const db = new PrismaClient();
 (async () => {
   const today = vnToday();
@@ -41,6 +42,51 @@ const db = new PrismaClient();
       override: { reason: "Người nhà đến thêm" }, actor: { channel: "NURSE" },
     }).catch(() => undefined); // trưa chưa chốt thì bỏ qua
   }
-  console.log("Đã sinh phiếu mock cho", adms.length, "bệnh nhân");
+  // Phiếu các ngày đã qua trong tuần (từ thứ Hai) cho 30 bệnh nhân, để báo cáo thu khay tuần có số liệu.
+  const past = await db.admission.findMany({ where: { dischargedAt: null }, take: 30, orderBy: { id: "asc" } });
+  for (let day = mondayOf(today); day < today; day = addDays(day, 1)) {
+    const at = new Date(`${addDays(day, -1)}T05:00:00Z`);
+    for (const [i, a] of past.entries()) {
+      for (const [k, meal] of (["SANG", "TRUA", "TOI"] as Meal[]).entries()) {
+        const items = await db.menuItem.findMany({ where: { serviceDate: new Date(`${day}T00:00:00Z`), meal }, orderBy: { dishId: "asc" } });
+        if (!items.length || (i + k) % 7 === 6) continue;
+        await saveOrder(db, {
+          admissionId: a.id, serviceDate: day, meal, expectedVersion: null,
+          patient: { dishId: items[(i * 3 + k) % items.length].dishId }, actor: { channel: "QR" }, now: at,
+        }).catch(() => undefined); // đã có phiếu (chạy lại) thì bỏ qua
+      }
+    }
+  }
+  // Thu khay và đánh giá mock cho các bữa đã phát: món cá kho, cháo hay bị bỏ thừa hơn.
+  const served = (await db.mealOrder.findMany({
+    where: { status: "OPEN", serviceDate: { gte: new Date(`${mondayOf(today)}T00:00:00Z`), lte: new Date(`${today}T00:00:00Z`) } },
+    include: { lines: { where: { kind: "PATIENT" }, include: { dish: true } } },
+  })).filter((o) => o.lines.length && isServed(o.serviceDate.toISOString().slice(0, 10), o.meal, new Date()));
+  const reasonsFor: Record<string, string[]> = { "Cơm cá kho": ["XUONG", "KHAU_VI"], "Cháo thịt bằm": ["NHAT"], "Cháo cá": ["NHAT", "XUONG"], "Cơm đậu sốt cà chua": ["IT_THIT"] };
+  const comments = ["Cháo hơi nhạt, xin thêm muối riêng", "Cơm mềm, vừa ăn", "Cá nhiều xương, người già khó ăn", "Giao đúng giờ, còn nóng", "Phở ngon", "Canh hơi nguội"];
+  let c = 0;
+  for (const o of served) {
+    const r = (o.id * 37) % 100;
+    if (r < 12) continue; // chưa ghi mức ăn
+    const dish = o.lines[0].dish.name;
+    const bad = reasonsFor[dish];
+    const level = bad && r < 55 ? (r < 35 ? "HALF" : "LITTLE") : r < 20 ? "HALF" : "ALL";
+    await db.trayFeedback.upsert({
+      where: { orderId: o.id },
+      create: { orderId: o.id, eatenLevel: level, reasons: level === "ALL" ? [] : (bad ?? ["MET"]).slice(0, 1 + (r % 2)) },
+      update: {},
+    });
+    if (r % 3 === 0) {
+      const stars = level === "ALL" ? 4 + (r % 2) : 2 + (r % 2);
+      await db.mealRating.upsert({
+        where: { orderId: o.id },
+        create: { orderId: o.id, stars, tags: stars >= 4 ? ["NGON"] : bad?.includes("NHAT") ? ["NHAT"] : ["NGUOI"], comment: r % 6 === 0 ? comments[c++ % comments.length] : null },
+        update: {},
+      });
+    }
+  }
+  // Một nửa số phòng đã in tờ QR (để thử AD02).
+  await db.room.updateMany({ where: { id: { lte: 30 } }, data: { qrPrintedAt: new Date(`${mondayOf(today)}T02:00:00Z`) } });
+  console.log("Đã sinh phiếu mock cho", adms.length, "bệnh nhân,", served.length, "khay đã phát");
   await db.$disconnect();
 })();

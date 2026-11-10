@@ -1,0 +1,10 @@
+# Sao lưu database và ảnh món ra thư mục trên chính máy này (không đẩy lên cloud).
+[Unit]
+Description=VMEC dat suat an: sao luu hang ngay
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/vmec-meal-order
+ExecStart=/opt/vmec-meal-order/deploy/backup.sh
