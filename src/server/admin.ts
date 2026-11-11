@@ -5,7 +5,7 @@ import { randomBytes, randomInt } from "node:crypto";
 import type { Meal, PrismaClient, StaffRole } from "@prisma/client";
 import { z } from "zod";
 import { OrderError } from "./errors";
-import { MEAL_SERVE_TIME } from "./feedback";
+import { MEAL_SERVE_END, MEAL_SERVE_TIME } from "./feedback";
 import { MEALS, USUAL_MAX_DISHES } from "./menu";
 import { hashPassword } from "./password";
 import { addDays, cutoffInstant, formatServiceDate, toServiceDate, vnInstant, vnToday } from "./time";
@@ -222,7 +222,7 @@ export async function getMealConfig(db: Db, params: { now?: Date } = {}): Promis
       dayOffset: r?.dayOffset ?? 0,
       time: r?.time ?? "",
       usualMax: r?.usualMax ?? USUAL_MAX_DISHES[meal],
-      serveTime: MEAL_SERVE_TIME[meal],
+      serveTime: `${MEAL_SERVE_TIME[meal]}–${MEAL_SERVE_END[meal]}`,
       next:
         r?.nextFrom && r.nextTime != null && r.nextDayOffset != null
           ? { dayOffset: r.nextDayOffset, time: r.nextTime, from: formatServiceDate(r.nextFrom) }
