@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ActionForm, SubmitButton } from "@/app/_components/action-form";
+import { TIER_LABEL } from "@/app/_components/dept";
 import { Icon } from "@/app/_components/icons";
 import { rotateQrAction } from "../actions";
 
-type Room = { id: number; code: string; occupied: boolean; printedAt: string | null };
+type Room = { id: number; code: string; tier: "THUONG" | "VVIP" | "TONG_THONG"; occupied: boolean; printedAt: string | null };
 
 const dm = (iso: string) => {
   // Giờ Việt Nam: cộng 7 tiếng rồi lấy ngày.
@@ -49,12 +50,15 @@ export function RoomPicker({ rooms }: { rooms: Room[] }) {
       </div>
       <div className="card px-4 py-1">
         {rooms.map((r) => (
-          <div key={r.id} className="grid min-h-16 grid-cols-[44px_56px_minmax(0,1fr)_auto_auto] items-center gap-3 border-b border-line last:border-0">
+          <div key={r.id} className="grid min-h-16 grid-cols-[44px_auto_minmax(0,1fr)_auto_auto] items-center gap-3 border-b border-line last:border-0">
             <label className="flex size-11 cursor-pointer items-center justify-center">
               <input type="checkbox" checked={picked.has(r.id)} onChange={() => toggle(r.id)} aria-label={`Chọn phòng ${r.code}`} className="size-[22px] accent-primary" />
             </label>
             <b className="num text-xl">{r.code}</b>
-            <span className="meta truncate">{r.occupied ? "Có bệnh nhân" : "Trống"}</span>
+            <span className="meta truncate">
+              {r.tier !== "THUONG" && <b className="text-ink">{TIER_LABEL[r.tier]} · </b>}
+              {r.occupied ? "Có bệnh nhân" : "Trống"}
+            </span>
             <span className={`text-sm whitespace-nowrap ${r.printedAt ? "text-muted" : "font-semibold text-d-dtd"}`}>{r.printedAt ? `In ${dm(r.printedAt)}` : "Chưa in"}</span>
             <ActionForm
               action={rotateQrAction}

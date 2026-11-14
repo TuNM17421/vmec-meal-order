@@ -14,6 +14,7 @@ import { Icon } from "@/app/_components/icons";
 import { AdminShell } from "../shell";
 import { addDepartmentAction, addRoomAction } from "../actions";
 import { RoomPicker } from "./picker";
+import { deptShort } from "@/app/_components/dept";
 
 export const metadata: Metadata = { title: "Khoa, phòng, mã QR · Quản trị" };
 
@@ -92,7 +93,7 @@ async function Rooms({ searchParams }: Pick<PageProps<"/quan-tri/phong">, "searc
                 d.id === dept?.id ? "bg-surface text-ink shadow-[0_1px_3px_rgba(28,42,56,.2)]" : "text-muted"
               }`}
             >
-              {d.name.replace("Khoa ", "").replace(" (mock)", "")} · <span className="num">{d._count.rooms}</span>
+              {deptShort(d.name)} · <span className="num">{d._count.rooms}</span>
             </Link>
           ))}
         </nav>
@@ -101,7 +102,7 @@ async function Rooms({ searchParams }: Pick<PageProps<"/quan-tri/phong">, "searc
         <>
           <ActionForm action={addRoomAction} className="flex flex-wrap items-center gap-2.5">
             <input type="hidden" name="departmentId" value={dept.id} />
-            <input name="code" required minLength={2} maxLength={10} placeholder="Số phòng, vd. 521" aria-label="Số phòng mới" className="inp min-h-12 w-52" />
+            <input name="code" required minLength={2} maxLength={12} placeholder="Số phòng, vd. PH3B.16" aria-label="Số phòng mới" className="inp min-h-12 w-52" />
             <SubmitButton variant="secondary" pendingText="Đang thêm…">
               <Icon name="plus" size={20} />
               Thêm phòng
@@ -109,7 +110,7 @@ async function Rooms({ searchParams }: Pick<PageProps<"/quan-tri/phong">, "searc
           </ActionForm>
           <RoomPicker
             key={dept.id}
-            rooms={rooms.map((r) => ({ id: r.id, code: r.code, occupied: r.occupied, printedAt: r.qrPrintedAt ? `${r.qrPrintedAt.toISOString()}` : null }))}
+            rooms={rooms.map((r) => ({ id: r.id, code: r.code, tier: r.tier, occupied: r.occupied, printedAt: r.qrPrintedAt ? `${r.qrPrintedAt.toISOString()}` : null }))}
           />
         </>
       ) : (

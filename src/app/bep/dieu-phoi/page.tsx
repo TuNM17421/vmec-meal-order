@@ -172,7 +172,7 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
               </div>
               {b.notes.slice(0, 8).map((n) => (
                 <div key={n.roomCode} className="flex flex-wrap items-center gap-2.5 border-b border-line py-3 last:border-0">
-                  <b className="num w-14 text-[22px]">{n.roomCode}</b>
+                  <b className="num min-w-14 text-[22px]">{n.roomCode}</b>
                   <span className="min-w-0 flex-1 text-lg">
                     {n.dish}
                     {n.note && <span className="meta block">{n.note}</span>}
@@ -196,7 +196,7 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
               <AnimatedList as="div" className="flex flex-col">
               {b.changed.slice(0, 6).map((c) => (
                 <div key={`${c.roomCode}-${c.at.getTime()}`} className="flex items-center gap-3 border-b border-line py-3 last:border-0">
-                  <b className="num w-14 shrink-0 text-[22px]">{c.roomCode}</b>
+                  <b className="num min-w-14 shrink-0 text-[22px]">{c.roomCode}</b>
                   <span className="min-w-0 flex-1 text-lg [overflow-wrap:anywhere]">
                     {c.text}
                     {c.reason && <span className="meta block">Lý do: {c.reason}</span>}
@@ -216,8 +216,8 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
             </div>
             <div className="grid grid-cols-2 gap-x-4">
               {b.unordered.slice(0, 24).map((u) => (
-                <div key={u.roomCode} className="flex items-baseline justify-between border-b border-line py-2.5">
-                  <b className="num text-2xl">{u.roomCode}</b>
+                <div key={u.roomCode} className="flex flex-wrap items-baseline justify-between gap-x-2 border-b border-line py-2.5">
+                  <b className="num text-xl">{u.roomCode}</b>
                   <span className="text-base text-muted">{u.department}</span>
                 </div>
               ))}

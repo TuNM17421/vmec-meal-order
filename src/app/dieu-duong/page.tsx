@@ -22,6 +22,7 @@ import {
   TransferScreen,
   type Ctx,
 } from "./screens";
+import { deptShort, deptTitle } from "@/app/_components/dept";
 
 export const metadata: Metadata = { title: "Điều dưỡng · Suất ăn nội trú" };
 
@@ -61,7 +62,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
   const staff = await requireStaff("nurse");
   const sp = await searchParams;
   const man = one(sp.man);
-  const departments = await db.department.findMany({ orderBy: { floor: "asc" } });
+  const departments = await db.department.findMany({ orderBy: { id: "asc" } });
   const dept = departments.find((d) => String(d.id) === one(sp.khoa)) ?? departments[0];
   if (!dept) return <p className="p-6">Chưa có khoa nào.</p>;
 
@@ -86,7 +87,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
     .filter((d) => d.n > 0);
   const base = `/dieu-duong?khoa=${dept.id}`;
   const tagLabel = new Map(tags.map((t) => [t.code, t.label]));
-  const unit = `${dept.name.replace(" (mock)", "")} · Tầng ${dept.floor}`;
+  const unit = deptTitle(dept);
 
   const ctx: Ctx | null = selected
     ? { room: selected, base, roomBase: `${base}&phong=${selected.roomId}`, diets, tags, tagLabel, departments, deptId: dept.id, staffId: staff.id, sp: { phieu: one(sp.phieu), den: one(sp.den), lan: one(sp.lan) }, usedLabels: rooms.flatMap((r) => [...(r.admission ? [r.admission.label] : []), ...r.discharged.map((d) => d.label)]) }
@@ -115,7 +116,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
     <>
       <StaffBar area="nurse" title={unit} meta={`${occupied.length} BN · ${rooms.length - occupied.length} trống`} />
       <div className="flex min-h-0 flex-1 flex-col gap-4 px-5 py-4 md:flex-row">
-        <nav aria-label="Danh sách phòng" className="flex flex-none flex-col gap-1.5 md:max-h-[calc(100vh-96px)] md:w-[400px] md:overflow-y-auto md:pr-1">
+        <nav aria-label="Danh sách phòng" className="flex flex-none flex-col gap-1.5 md:max-h-[calc(100vh-96px)] md:w-[280px] lg:w-[340px] xl:w-[400px] md:overflow-y-auto md:pr-1">
           {departments.length > 1 && (
             <div className="flex flex-wrap gap-1.5 pb-1.5" aria-label="Khoa">
               {departments.map((d) => (
@@ -125,7 +126,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
                   aria-current={d.id === dept.id ? "page" : undefined}
                   className={`chip min-h-10 px-3.5 text-sm no-underline ${d.id === dept.id ? "on" : ""}`}
                 >
-                  {d.name.replace("Khoa ", "").replace(" (mock)", "")}
+                  {deptShort(d.name)}
                 </Link>
               ))}
             </div>
@@ -158,12 +159,12 @@ async function Ward({ searchParams }: { searchParams: SP }) {
                 key={r.roomId}
                 href={href}
                 aria-current={on ? "true" : undefined}
-                className={`relative grid min-h-16 grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-2.5 overflow-hidden rounded-xl border-[1.5px] py-2 pr-3 pl-[18px] text-[15px] text-ink no-underline ${
+                className={`relative grid min-h-16 grid-cols-[minmax(64px,auto)_minmax(0,1fr)_auto] items-center gap-2.5 overflow-hidden rounded-xl border-[1.5px] py-2 pr-3 pl-[18px] text-[15px] text-ink no-underline ${
                   a || gone ? "bg-surface" : "border-dashed bg-soft text-muted"
                 } ${on ? "border-primary shadow-[inset_0_0_0_1.5px_var(--color-primary)]" : "border-line"}`}
               >
                 {stripe && <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${stripe}`} />}
-                <span className="num text-xl font-semibold text-ink">{r.roomCode}</span>
+                <span className="num text-lg font-semibold text-ink">{r.roomCode}</span>
                 {a ? (
                   <span className="flex min-w-0 flex-col items-start gap-1 [&>*]:max-w-full [&>*]:overflow-hidden">
                     <span className="meta max-w-full truncate" title={a.label}>

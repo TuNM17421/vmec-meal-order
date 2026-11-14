@@ -59,11 +59,19 @@ model Department {
   @@map("department")
 }
 
+// Hạng phòng theo bảng phòng của viện: Thường, VVIP, Tổng thống (biệt thự).
+enum RoomTier {
+  THUONG
+  VVIP
+  TONG_THONG
+}
+
 model Room {
   id           Int         @id @default(autoincrement())
   code         String      @unique
   departmentId Int         @map("department_id")
   department   Department  @relation(fields: [departmentId], references: [id])
+  tier         RoomTier    @default(THUONG)
   qrToken      String      @unique @map("qr_token")
   // Lần cuối in tờ QR dán phòng (AD02). Đổi mã QR thì xóa về null để nhắc in lại.
   qrPrintedAt  DateTime?   @map("qr_printed_at")

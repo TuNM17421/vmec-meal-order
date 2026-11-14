@@ -1,4 +1,4 @@
-// Phiếu MOCK cho 12 bệnh nhân đầu: hôm nay và ngày mai, một số có suất khách, vài bữa bỏ trống.
+// Phiếu MOCK cho các bệnh nhân đang nằm viện (tối đa 12): hôm nay và ngày mai, một số có suất khách, vài bữa bỏ trống.
 // Chạy sau npm run db:seed: npm run db:seed:phieu
 import { PrismaClient, type Meal } from "@prisma/client";
 import { saveOrder } from "../src/server/orders";
@@ -26,7 +26,7 @@ const db = new PrismaClient();
     }
   }
   // Vài tình huống để thử màn điều dưỡng: phiếu cần xem lại, mã bị khóa, sắp ra viện, đã ra viện còn phiếu.
-  const [rv, khoa, sap, roi] = [adms[1], adms[2], adms[3], adms[9]];
+  const [rv, khoa, sap, roi] = [adms[1], adms[2], adms[3], adms[7]];
   if (rv) await db.mealOrder.updateMany({ where: { admissionId: rv.id, serviceDate: new Date(`${addDays(today, 1)}T00:00:00Z`) }, data: { needsReview: true } });
   if (khoa) await db.admission.update({ where: { id: khoa.id }, data: { failedAttempts: 5, lockedUntil: new Date(Date.now() + 10 * 60_000) } });
   if (sap) await db.admission.update({ where: { id: sap.id }, data: { plannedDischargeAt: new Date(Date.now() + 2 * 3600_000) } });

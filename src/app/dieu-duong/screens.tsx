@@ -24,6 +24,7 @@ import {
   unlockCodeAction,
   updateDietAction,
 } from "./actions";
+import { TIER_LABEL, deptShort } from "@/app/_components/dept";
 
 type Room = Awaited<ReturnType<typeof wardRooms>>[number];
 type Diet = { code: string; name: string };
@@ -49,13 +50,13 @@ const MEALS: Meal[] = ["SANG", "TRUA", "TOI"];
 function Header({ title, meta, back, backLabel = "Hủy bỏ", right }: { title: ReactNode; meta?: ReactNode; back?: string; backLabel?: string; right?: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-3">
-      <div className="flex flex-col gap-1">
+      <div className="flex min-w-0 flex-col gap-1">
         <h1 className="num text-[26px] leading-8 font-semibold">{title}</h1>
         {meta && <span className="meta num">{meta}</span>}
       </div>
       {right}
       {back && (
-        <Link href={back} className="btn btn-ghost min-h-12 no-underline">
+        <Link href={back} className="btn btn-ghost min-h-12 shrink-0 no-underline">
           {backLabel}
         </Link>
       )}
@@ -176,7 +177,10 @@ export async function DetailScreen({ ctx }: { ctx: Ctx }) {
     <>
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-1.5">
-          <h1 className="num text-[26px] leading-8 font-semibold">Phòng {ctx.room.roomCode}</h1>
+          <h1 className="num flex flex-wrap items-center gap-2 text-[26px] leading-8 font-semibold">
+            Phòng {ctx.room.roomCode}
+            {ctx.room.tier !== "THUONG" && <span className="pill pill-lock text-[13px]">{TIER_LABEL[ctx.room.tier]}</span>}
+          </h1>
           <span className="meta num">
             {a.label} · vào viện {dm(a.admittedAt)}
             {a.plannedDischargeAt && <> · ra viện dự kiến {vnTime(a.plannedDischargeAt)}</>}
@@ -572,7 +576,7 @@ export async function TransferScreen({ ctx }: { ctx: Ctx }) {
                 d.id === den.id ? "bg-surface text-ink shadow-[0_1px_3px_rgba(28,42,56,.2)]" : "text-muted"
               }`}
             >
-              {d.name.replace("Khoa ", "").replace(" (mock)", "")} · {byDept.get(d.id)?.length ?? 0} trống
+              {deptShort(d.name)} · {byDept.get(d.id)?.length ?? 0} trống
             </Link>
           ))}
         </div>

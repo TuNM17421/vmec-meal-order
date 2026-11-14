@@ -124,7 +124,7 @@ export async function setStaffActive(db: Db, params: { id: number; active: boole
 // ---------------------------------------------------------------- khoa, phòng (AD02)
 
 export async function listDepartments(db: Db) {
-  return db.department.findMany({ orderBy: { floor: "asc" }, include: { _count: { select: { rooms: true } } } });
+  return db.department.findMany({ orderBy: { id: "asc" }, include: { _count: { select: { rooms: true } } } });
 }
 
 export async function listRooms(db: Db, params: { departmentId: number }) {
@@ -133,7 +133,7 @@ export async function listRooms(db: Db, params: { departmentId: number }) {
     orderBy: { code: "asc" },
     include: { admissions: { where: { dischargedAt: null }, select: { id: true } } },
   });
-  return rooms.map((r) => ({ id: r.id, code: r.code, occupied: r.admissions.length > 0, qrPrintedAt: r.qrPrintedAt }));
+  return rooms.map((r) => ({ id: r.id, code: r.code, tier: r.tier, occupied: r.admissions.length > 0, qrPrintedAt: r.qrPrintedAt }));
 }
 
 const roomSchema = z.object({
@@ -141,7 +141,7 @@ const roomSchema = z.object({
     .string()
     .trim()
     .toUpperCase()
-    .regex(/^[A-Z0-9-]{2,10}$/, "Số phòng 2 đến 10 ký tự: chữ, số, gạch ngang"),
+    .regex(/^[A-Z0-9.-]{2,12}$/, "Số phòng 2 đến 12 ký tự: chữ, số, dấu chấm, gạch ngang (vd. PH3B.12B)"),
   departmentId: z.number().int().positive(),
 });
 

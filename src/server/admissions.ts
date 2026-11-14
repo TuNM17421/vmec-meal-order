@@ -163,6 +163,7 @@ export async function wardRooms(db: Db, params: { departmentId?: number; now?: D
     return {
       roomId: r.id,
       roomCode: r.code,
+      tier: r.tier,
       department: r.department.name,
       admission: a
         ? {

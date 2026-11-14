@@ -12,6 +12,7 @@ import { StaffBar, StaffBarSkeleton } from "@/app/_components/staff-bar";
 import { CardSkeleton, EmptyState } from "@/app/_components/states";
 import { Icon } from "@/app/_components/icons";
 import { TrayRows } from "./tray";
+import { deptShort } from "@/app/_components/dept";
 
 export const metadata: Metadata = { title: "Thu khay · Phục vụ phòng" };
 
@@ -40,7 +41,7 @@ async function Tray({ searchParams }: Pick<PageProps<"/pvp/thu-khay">, "searchPa
   await requireStaff("pvp");
   const sp = await searchParams;
   const now = new Date();
-  const departments = await db.department.findMany({ orderBy: { floor: "asc" } });
+  const departments = await db.department.findMany({ orderBy: { id: "asc" } });
   const dept = departments.find((d) => String(d.id) === one(sp.khoa)) ?? departments[0];
   if (!dept) return <p className="p-6">Chưa có khoa nào.</p>;
   const today = vnToday(now);
@@ -55,13 +56,13 @@ async function Tray({ searchParams }: Pick<PageProps<"/pvp/thu-khay">, "searchPa
 
   return (
     <>
-      <StaffBar area="pvp" title={`Thu khay · ${dept.name.replace(" (mock)", "")}`} meta={`${date.slice(8, 10)}/${date.slice(5, 7)}`} />
+      <StaffBar area="pvp" title={`Thu khay · ${dept.name}`} meta={`${date.slice(8, 10)}/${date.slice(5, 7)}`} />
       <main className="mx-auto flex w-full max-w-[1100px] flex-1 flex-col gap-3.5 px-5 py-4">
         <div className="flex flex-wrap items-center gap-2">
           {departments.length > 1 &&
             departments.map((d) => (
               <Link key={d.id} href={`/pvp/thu-khay?khoa=${d.id}&ngay=${date}&bua=${meal}`} className={`chip min-h-10 no-underline ${d.id === dept.id ? "on" : ""}`}>
-                {d.name.replace("Khoa ", "").replace(" (mock)", "")}
+                {deptShort(d.name)}
               </Link>
             ))}
           <span className="mx-1 h-6 border-l border-line" />

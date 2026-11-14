@@ -109,8 +109,8 @@ async function Print({ searchParams }: Pick<PageProps<"/bep/dieu-phoi/in">, "sea
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 print:grid-cols-3 print:gap-0">
           {tickets.map((t) => (
             <section key={t.orderId} className="flex min-w-0 break-inside-avoid flex-col gap-1.5 rounded-lg border border-line bg-surface p-3 print:rounded-none print:border-dashed print:border-ink">
-              <div className="flex items-baseline justify-between gap-2">
-                <b className="num text-2xl">{t.roomCode}</b>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                <b className="num text-xl">{t.roomCode}</b>
                 <span className="meta text-right">{label} · {date.slice(8, 10)}/{date.slice(5, 7)}</span>
               </div>
               <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
