@@ -11,6 +11,7 @@ import { StaffBar, StaffBarSkeleton } from "@/app/_components/staff-bar";
 import { StaffFrame } from "@/app/_components/side-nav";
 import { Icon, type IconName } from "@/app/_components/icons";
 import { CardSkeleton } from "@/app/_components/states";
+import { deptShort, deptTitle } from "@/app/_components/dept";
 
 /** NV02: trang chủ sau đăng nhập. Số liệu hôm nay, lối vào từng màn, việc cần xử lý. */
 export default function Home({ searchParams }: PageProps<"/">) {
@@ -92,7 +93,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
 }
 
 async function NurseHome({ khoa }: { khoa?: string }) {
-  const departments = await db.department.findMany({ orderBy: { floor: "asc" } });
+  const departments = await db.department.findMany({ orderBy: { id: "asc" } });
   const dept = departments.find((d) => String(d.id) === khoa) ?? departments[0];
   if (!dept) return null;
   const d = await wardDashboard(db, { departmentId: dept.id });
@@ -105,12 +106,12 @@ async function NurseHome({ khoa }: { khoa?: string }) {
     <section className="flex flex-col gap-5" aria-label="Điều dưỡng">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="mr-2 text-xl font-semibold">
-          {dept.name.replace(" (mock)", "")} · Tầng {dept.floor}
+          {deptTitle(dept)}
         </h2>
         {departments.length > 1 &&
           departments.map((x) => (
             <Link key={x.id} href={`/?khoa=${x.id}`} className={`chip min-h-10 no-underline ${x.id === dept.id ? "on" : ""}`}>
-              {x.name.replace("Khoa ", "").replace(" (mock)", "")}
+              {deptShort(x.name)}
             </Link>
           ))}
       </div>
@@ -147,7 +148,7 @@ async function NurseHome({ khoa }: { khoa?: string }) {
               <li key={i} className="border-b border-line last:border-0">
                 <Link
                   href={`${base}&phong=${t.roomId}${t.pill === "Hủy muộn" ? "&man=huy" : t.pill === "Khóa mã" ? "&man=ma" : ""}`}
-                  className="grid min-h-14 grid-cols-[64px_1fr_auto] items-center gap-3 text-ink no-underline hover:bg-soft"
+                  className="grid min-h-14 grid-cols-[minmax(64px,auto)_minmax(0,1fr)_auto] items-center gap-3 text-ink no-underline hover:bg-soft"
                 >
                   <b className="num text-lg">{t.roomCode}</b>
                   <span className="text-[15px]">{t.text}</span>
@@ -191,7 +192,7 @@ async function KitchenHome() {
 }
 
 async function PvpHome({ khoa }: { khoa?: string }) {
-  const departments = await db.department.findMany({ orderBy: { floor: "asc" } });
+  const departments = await db.department.findMany({ orderBy: { id: "asc" } });
   const dept = departments.find((d) => String(d.id) === khoa) ?? departments[0];
   if (!dept) return null;
   const d = await wardDashboard(db, { departmentId: dept.id });
@@ -200,12 +201,12 @@ async function PvpHome({ khoa }: { khoa?: string }) {
     <section className="flex flex-col gap-5" aria-label="Phục vụ phòng">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="mr-2 text-xl font-semibold">
-          {dept.name.replace(" (mock)", "")} · Tầng {dept.floor}
+          {deptTitle(dept)}
         </h2>
         {departments.length > 1 &&
           departments.map((x) => (
             <Link key={x.id} href={`/?khoa=${x.id}`} className={`chip min-h-10 no-underline ${x.id === dept.id ? "on" : ""}`}>
-              {x.name.replace("Khoa ", "").replace(" (mock)", "")}
+              {deptShort(x.name)}
             </Link>
           ))}
       </div>

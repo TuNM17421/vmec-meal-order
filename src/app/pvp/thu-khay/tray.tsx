@@ -53,8 +53,8 @@ export function TrayRows({ rows, levels, reasons }: { rows: TrayRow[]; levels: O
             key={r.orderId}
             className={`flex flex-col gap-2.5 rounded-[14px] border-[1.5px] bg-surface px-4 py-3 ${st.status === "error" ? "border-danger" : st.level ? "border-line" : "border-dashed border-muted"}`}
           >
-            <div className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-3 md:grid-cols-[64px_minmax(0,1fr)_420px]">
-              <b className="num text-2xl">{r.roomCode}</b>
+            <div className="grid grid-cols-[minmax(64px,auto)_minmax(0,1fr)] items-center gap-3 md:grid-cols-[minmax(64px,auto)_minmax(0,1fr)_420px]">
+              <b className="num text-xl">{r.roomCode}</b>
               <span className="flex min-w-0 flex-col">
                 <span className="truncate text-[16px] font-semibold" title={r.dish}>
                   {r.dish}
@@ -91,7 +91,7 @@ export function TrayRows({ rows, levels, reasons }: { rows: TrayRow[]; levels: O
               </div>
             </div>
             <Collapse open={waste} gap={10}>
-              <div className="flex flex-wrap items-center gap-2 md:pl-[76px]">
+              <div className="flex flex-wrap items-center gap-2 md:pl-0">
                 <span className="meta">Lý do:</span>
                 {reasons.map((x) => {
                   const on = st.reasons.includes(x.code);

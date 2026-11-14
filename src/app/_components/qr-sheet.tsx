@@ -1,4 +1,5 @@
 import { Icon } from "./icons";
+import { deptTitle } from "@/app/_components/dept";
 
 /** Tờ QR dán phòng, khổ A5 (AD02). Mã QR chỉ chứa đường dẫn tới phòng; vẫn phải nhập mã 4 số nên dán công khai được. */
 export function QrSheet({ code, department, floor, svg }: { code: string; department: string; floor: number; svg: string }) {
@@ -10,7 +11,7 @@ export function QrSheet({ code, department, floor, svg }: { code: string; depart
       </span>
       <span className="num text-[56px] leading-[60px] font-bold print:text-[96px] print:leading-none">{code}</span>
       <span className="meta print:text-xl">
-        {department.replace(" (mock)", "")} · Tầng {floor}
+        {deptTitle({ name: department, floor })}
       </span>
       <span
         role="img"

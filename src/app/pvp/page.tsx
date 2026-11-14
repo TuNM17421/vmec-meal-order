@@ -13,6 +13,7 @@ import { CardSkeleton } from "@/app/_components/states";
 import { pickDate } from "./date";
 import { DietBadge, dietStyle } from "@/app/_components/diet";
 import { Icon } from "@/app/_components/icons";
+import { deptShort, deptTitle } from "@/app/_components/dept";
 
 export const metadata: Metadata = { title: "Tổng quan khoa · Phục vụ phòng" };
 
@@ -40,7 +41,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/pvp">, "searchParams"
   await connection();
   await requireStaff("pvp");
   const sp = await searchParams;
-  const departments = await db.department.findMany({ orderBy: { floor: "asc" } });
+  const departments = await db.department.findMany({ orderBy: { id: "asc" } });
   const dept = departments.find((d) => String(d.id) === one(sp.khoa)) ?? departments[0];
   if (!dept) return <p className="p-6">Chưa có khoa nào.</p>;
   const today = vnToday();
@@ -81,7 +82,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/pvp">, "searchParams"
 
   return (
     <>
-      <StaffBar area="pvp" title={`${dept.name.replace(" (mock)", "")} · Tầng ${dept.floor}`} meta={dm} />
+      <StaffBar area="pvp" title={deptTitle(dept)} meta={dm} />
       <AutoRefresh />
       <div className="flex min-h-0 flex-1 flex-col gap-4 px-5 py-3.5 lg:flex-row">
         <main className="flex min-w-0 flex-1 flex-col gap-3">
@@ -89,7 +90,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/pvp">, "searchParams"
             {departments.length > 1 &&
               departments.map((d) => (
                 <Link key={d.id} href={`/pvp?khoa=${d.id}&ngay=${date}&bua=${meal}`} className={`chip min-h-10 no-underline ${d.id === dept.id ? "on" : ""}`}>
-                  {d.name.replace("Khoa ", "").replace(" (mock)", "")}
+                  {deptShort(d.name)}
                 </Link>
               ))}
             <span className="mx-1 h-6 border-l border-line" />
@@ -131,7 +132,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/pvp">, "searchParams"
               if (!a) {
                 return (
                   <div key={r.roomId} className="flex h-[150px] flex-col gap-1 rounded-[14px] border-[1.5px] border-dashed border-line bg-soft p-2.5 pl-4 text-muted">
-                    <b className="num text-xl text-ink">{r.roomCode}</b>
+                    <b className="num truncate text-lg text-ink">{r.roomCode}</b>
                     <span className="text-sm">Phòng trống</span>
                   </div>
                 );
@@ -147,8 +148,8 @@ async function Overview({ searchParams }: Pick<PageProps<"/pvp">, "searchParams"
                   className={`relative flex h-[150px] min-w-0 flex-col gap-1 overflow-hidden rounded-[14px] bg-surface p-2.5 pl-4 text-sm text-ink no-underline hover:border-primary ${cls}`}
                 >
                   <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${dietStyle(a.dietCode).bar}`} />
-                  <span className="flex items-baseline justify-between">
-                    <b className="num text-xl">{r.roomCode}</b>
+                  <span className="flex min-w-0 items-baseline justify-between gap-1">
+                    <b className="num min-w-0 truncate text-lg">{r.roomCode}</b>
                     {m.needsReview && <span className="pill pill-warn h-6 px-2 text-xs">Chọn lại</span>}
                   </span>
                   <span className="flex min-w-0 gap-1.5 text-[15px] font-semibold leading-5">

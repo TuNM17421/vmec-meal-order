@@ -103,34 +103,58 @@ async function main() {
   }
   await db.menuItem.createMany({ data: menu, skipDuplicates: true });
 
-  const departments = await Promise.all(
-    [
-      { name: "Khoa Nội (mock)", floor: 5 },
-      { name: "Khoa Ngoại (mock)", floor: 6 },
-      { name: "Khoa Sản (mock)", floor: 7 },
-    ].map((d) => db.department.create({ data: d })),
-  );
+  // Khoa và phòng theo bảng phòng của viện (14/11/2026): 7 khu, 104 phòng.
+  // Không có phòng số 13 ở nhiều tầng, thay bằng 12B.
+  type Tier = "THUONG" | "VVIP" | "TONG_THONG";
+  const range = (prefix: string, from: number, to: number, skip13 = false) =>
+    Array.from({ length: to - from + 1 }, (_, k) => from + k).map((n) => (skip13 && n === 13 ? `${prefix}12B` : `${prefix}${String(n).padStart(2, "0")}`));
+  const WARDS: { name: string; floor: number; rooms: [string[], Tier][]; patients: boolean }[] = [
+    { name: "Nội trú nội", floor: 3, patients: true, rooms: [[range("PH3B.", 1, 2), "VVIP"], [range("PH3B.", 3, 15), "THUONG"]] },
+    { name: "Nội trú ngoại", floor: 4, patients: true, rooms: [[[...range("PH4B.", 1, 12), "PH4B.12B", ...range("PH4B.", 14, 16)], "THUONG"]] },
+    {
+      name: "Nội trú sản",
+      floor: 5,
+      patients: false,
+      rooms: [
+        [range("PH5B.", 1, 5), "VVIP"],
+        [[...range("PH5B.", 6, 12), "PH5B.12B"], "THUONG"],
+        [range("PH5C.", 1, 7), "VVIP"],
+        [range("PH5C.", 8, 17), "THUONG"],
+      ],
+    },
+    {
+      name: "Nội trú nhi",
+      floor: 4,
+      patients: false,
+      rooms: [
+        [["PH4C.02", "PH4C.04", "PH4C.06", "PH4C.07"], "VVIP"],
+        [["PH4C.01", "PH4C.03", "PH4C.05", ...range("PH4C.", 8, 18, true)], "THUONG"],
+      ],
+    },
+    { name: "Nội trú biệt thự", floor: 0, patients: false, rooms: [[range("PHV.", 1, 18, true), "TONG_THONG"]] },
+    { name: "Phòng sinh", floor: 3, patients: false, rooms: [[["PH3C.05", "PH3C.06"], "THUONG"]] },
+    { name: "Cấp cứu lưu", floor: 1, patients: false, rooms: [[range("PH1B.", 1, 5), "THUONG"]] },
+  ];
 
-  const rooms = [];
-  for (const dep of departments) {
-    for (let i = 1; i <= 20; i++) {
-      rooms.push(
-        await db.room.create({
-          data: {
-            code: `${dep.floor}${String(i).padStart(2, "0")}`,
-            departmentId: dep.id,
-            qrToken: randomBytes(24).toString("base64url"),
-          },
-        }),
-      );
+  const occupied = [];
+  let roomCount = 0;
+  for (const w of WARDS) {
+    const dep = await db.department.create({ data: { name: w.name, floor: w.floor } });
+    const list = w.rooms.flatMap(([codes, tier]) => codes.map((code) => ({ code, tier }))).sort((x, y) => x.code.localeCompare(y.code, "en", { numeric: true }));
+    for (const r of list) {
+      const room = await db.room.create({ data: { code: r.code, tier: r.tier, departmentId: dep.id, qrToken: randomBytes(24).toString("base64url") } });
+      roomCount++;
+      if (w.patients) occupied.push(room);
     }
   }
 
-  const diets = ["BT", "BT", "BT", "GM", "DTD", "MEM", "LONG"];
-  for (let i = 0; i < 50; i++) {
+  // Bệnh nhân mock: 4 người ở Nội trú nội và 4 ở Nội trú ngoại (mỗi phòng 1 người), các phòng khác để trống.
+  const diets = ["BT", "BT", "GM", "DTD", "MEM", "LONG", "BT", "GM"];
+  const toFill = occupied.filter((r, i, all) => all.slice(0, i).filter((x) => x.departmentId === r.departmentId).length < 4);
+  for (const [i, room] of toFill.entries()) {
     await db.admission.create({
       data: {
-        roomId: rooms[i].id,
+        roomId: room.id,
         label: `Bệnh nhân ${letterLabel(i)}`,
         dietCode: diets[i % diets.length],
         // Bệnh nhân B có 5 mục kiêng khem để thử giao diện không tràn.
@@ -139,7 +163,7 @@ async function main() {
             ? ["KIENG_BO", "KIENG_HAI_SAN", "AN_NHAT", "KHONG_MO", "KHONG_CAY"]
             : i % 6 === 0
               ? ["KIENG_BO"]
-              : i % 9 === 0
+              : i % 5 === 0
                 ? ["KIENG_HAI_SAN", "KHONG_CAY"]
                 : [],
         verifyCode: String(randomInt(0, 10000)).padStart(4, "0"),
@@ -159,7 +183,7 @@ async function main() {
   }
 
   console.log(
-    `Đã sinh mock: ${departments.length} khoa, ${rooms.length} phòng, 50 lượt nằm viện, ${dishes.length} món, ${menu.length} dòng thực đơn từ ${start.toISOString().slice(0, 10)}, ${staff.length} tài khoản.`,
+    `Đã sinh mock: ${WARDS.length} khoa, ${roomCount} phòng, ${toFill.length} lượt nằm viện, ${dishes.length} món, ${menu.length} dòng thực đơn từ ${start.toISOString().slice(0, 10)}, ${staff.length} tài khoản.`,
   );
 }
 

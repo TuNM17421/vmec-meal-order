@@ -166,7 +166,7 @@ async function Report({ searchParams }: Pick<PageProps<"/bep/thu-khay">, "search
             {r.ratings.comments.length ? (
               <ul className="flex flex-col">
                 {r.ratings.comments.map((c, i) => (
-                  <li key={i} className="grid grid-cols-[64px_minmax(0,1fr)] gap-3 border-b border-line py-3 last:border-0 break-inside-avoid">
+                  <li key={i} className="grid grid-cols-[minmax(64px,auto)_minmax(0,1fr)] gap-3 border-b border-line py-3 last:border-0 break-inside-avoid">
                     <b className="num text-lg">{c.roomCode}</b>
                     <span className="flex min-w-0 flex-col gap-0.5">
                       <span className="text-[15px]">{c.comment}</span>
