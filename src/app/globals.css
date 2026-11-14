@@ -5,6 +5,14 @@
  * navwide: áp khi thanh mở rộng 248px: luôn trong ngăn kéo điện thoại (.snav-wide),
  * và từ 1280px trở lên khi người dùng chưa bấm Thu gọn (.snav[data-open]).
  */
+/* Ẩn thanh cuộn nhưng vẫn cuộn được (thanh điều hướng trái): cuộn bằng chuột, chạm hoặc phím. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @custom-variant navwide {
   &:where(.snav-wide, .snav-wide *) {
     @slot;
