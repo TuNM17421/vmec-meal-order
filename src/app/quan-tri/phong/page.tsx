@@ -102,7 +102,7 @@ async function Rooms({ searchParams }: Pick<PageProps<"/quan-tri/phong">, "searc
         <>
           <ActionForm action={addRoomAction} className="flex flex-wrap items-center gap-2.5">
             <input type="hidden" name="departmentId" value={dept.id} />
-            <input name="code" required minLength={2} maxLength={10} placeholder="Số phòng, vd. PH3B.16" aria-label="Số phòng mới" className="inp min-h-12 w-52" />
+            <input name="code" required minLength={2} maxLength={12} placeholder="Số phòng, vd. PH3B.16" aria-label="Số phòng mới" className="inp min-h-12 w-52" />
             <SubmitButton variant="secondary" pendingText="Đang thêm…">
               <Icon name="plus" size={20} />
               Thêm phòng
