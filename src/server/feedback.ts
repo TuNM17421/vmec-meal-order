@@ -11,7 +11,9 @@ import { addDays, formatServiceDate, toServiceDate, vnInstant, vnToday } from ".
 type Db = PrismaClient;
 
 /** Giờ phát cơm tới phòng (mock, bếp xác nhận lại). Trước giờ này chưa thu khay, chưa đánh giá. */
-export const MEAL_SERVE_TIME: Record<Meal, string> = { SANG: "06:30", TRUA: "11:00", TOI: "17:00" };
+// Khung giờ phát theo bếp (xác nhận 11/11/2026). Mở thu khay và đánh giá từ giờ bắt đầu phát.
+export const MEAL_SERVE_TIME: Record<Meal, string> = { SANG: "07:00", TRUA: "11:00", TOI: "18:00" };
+export const MEAL_SERVE_END: Record<Meal, string> = { SANG: "08:00", TRUA: "12:00", TOI: "19:00" };
 
 export const EATEN_LEVELS: { level: EatenLevel; label: string }[] = [
   { level: "ALL", label: "Hết" },

@@ -221,7 +221,7 @@ Bếp (tài khoản `bep`), `/bep/dieu-phoi`: đếm ngược giờ chốt, tổ
 
 ### Thu khay, đánh giá bữa ăn và quản trị (tuần 5)
 
-- **PVP-03** `/pvp/thu-khay`: sau giờ phát (mock: sáng 06:30, trưa 11:00, tối 17:00), PVP bấm Hết, Một nửa hoặc Ít cho từng khay; bỏ thừa thì chọn lý do. Bấm là lưu ngay.
+- **PVP-03** `/pvp/thu-khay`: từ giờ bắt đầu phát (sáng 07:00–08:00, trưa 11:00–12:00, tối 18:00–19:00), PVP bấm Hết, Một nửa hoặc Ít cho từng khay; bỏ thừa thì chọn lý do. Bấm là lưu ngay.
 - **BN-08** `/phong/<mã>/danh-gia`: người bệnh hoặc người nhà chấm 1 đến 5 sao các bữa đã phát của hôm nay và hôm qua, chọn nhận xét nhanh, góp ý tối đa 300 ký tự. Chuỗi số dài (số điện thoại, số hồ sơ) tự bị che thành `***` trước khi lưu.
 - **BEP-05** `/bep/thu-khay`: báo cáo tuần cho bếp trưởng: tỷ lệ ăn hết, bỏ thừa, chưa ghi; món bị bỏ thừa nhiều kèm lý do; điểm sao và nhận xét của người nhà. In được.
 - **AD-01** `/quan-tri/tai-khoan`: thêm tài khoản (mật khẩu tạm hiện một lần), đổi vai trò, mở khóa sau 5 lần sai, đặt lại mật khẩu, khóa tài khoản. Đặt lại mật khẩu hoặc khóa thì mọi máy đang đăng nhập bị đăng xuất.
