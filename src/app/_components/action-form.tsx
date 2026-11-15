@@ -71,6 +71,8 @@ export type Confirm = {
   danger?: boolean;
   /** Dòng nhắc dưới cùng; mặc định "Không hoàn tác được. Bếp nhận ngay." */
   note?: string;
+  /** Tấm trượt từ đáy màn (trang người bệnh trên điện thoại), nút xếp dọc, nút chính trên. */
+  sheet?: boolean;
 };
 
 /** Hộp hỏi lại trước thao tác không hoàn tác được (ST01). */
@@ -83,6 +85,38 @@ function ConfirmDialog({
   dialogRef: RefObject<HTMLDialogElement | null>;
   onConfirm: () => void;
 }) {
+  const ok = (cls: string) => (
+    <button
+      type="button"
+      className={`btn ${confirm.danger === false ? "btn-pri" : "btn-danger"} ${cls}`}
+      onClick={() => {
+        dialogRef.current?.close();
+        onConfirm();
+      }}
+    >
+      {confirm.confirmLabel}
+    </button>
+  );
+  if (confirm.sheet) {
+    return (
+      <dialog
+        ref={dialogRef}
+        aria-label={confirm.title}
+        className="mx-auto mt-auto mb-0 w-full max-w-[480px] rounded-t-[20px] bg-surface p-5 pb-6 text-ink backdrop:bg-[rgba(28,42,56,.45)]"
+      >
+        <div className="flex flex-col gap-3.5">
+          <span aria-hidden className="h-[5px] w-11 self-center rounded bg-line" />
+          <h2 className="text-xl font-semibold">{confirm.title}</h2>
+          {confirm.body}
+          <span className="meta">{confirm.note ?? "Không hoàn tác được. Bếp nhận ngay."}</span>
+          {ok("min-h-14 w-full")}
+          <button type="button" className="btn btn-ghost w-full" onClick={() => dialogRef.current?.close()}>
+            {confirm.cancelLabel ?? "Giữ lại"}
+          </button>
+        </div>
+      </dialog>
+    );
+  }
   return (
     <dialog
       ref={dialogRef}

@@ -1,8 +1,14 @@
 import { Icon } from "./icons";
 
-/** Ảnh món khung 4:3; chưa có ảnh thì viền đứt và biểu tượng máy ảnh (bếp vẫn đăng được). */
-export function DishPhoto({ src, alt, width, className }: { src: string | null; alt: string; width: number; className?: string }) {
+/**
+ * Ảnh món khung 4:3. Chưa có ảnh: phía nhân viên hiện viền đứt và biểu tượng máy ảnh (nhắc bếp đăng ảnh),
+ * phía người bệnh (plain) chỉ là khung xám tĩnh.
+ */
+export function DishPhoto({ src, alt, width, className, plain }: { src: string | null; alt: string; width: number; className?: string; plain?: boolean }) {
   const h = Math.round((width * 3) / 4);
+  if (!src && plain) {
+    return <span aria-hidden className={`flex-none rounded-lg bg-soft ${className ?? ""}`} style={{ width, height: h }} />;
+  }
   if (!src) {
     return (
       <span

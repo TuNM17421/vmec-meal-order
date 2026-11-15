@@ -6,10 +6,11 @@ import { db } from "@/server/db";
 import { copyCandidates, patientDay, patientDays, roomGate, type PatientContext, type PatientMeal } from "@/server/patient";
 import { currentPatient } from "@/server/patient-session";
 import { upcomingOrders } from "@/server/orders";
-import { rateableMeals } from "@/server/feedback";
+import { isServed, rateableMeals } from "@/server/feedback";
 import { MEAL_LABEL } from "@/server/menu";
 import { shortDay, vnTime, vnToday, addDays } from "@/server/time";
 import { ActionForm, NoticeArea, SubmitButton } from "@/app/_components/action-form";
+import type { ActionState } from "@/server/action-result";
 import { Icon } from "@/app/_components/icons";
 import { AnimatedCard, AnimatedGroup } from "@/app/_components/motion";
 import { CardSkeleton } from "@/app/_components/states";
@@ -112,7 +113,8 @@ async function Room({ params, searchParams }: Pick<PageProps<"/phong/[ma]">, "pa
 }
 
 async function Overview({ qrToken, patient, ngay }: { qrToken: string; patient: PatientContext; ngay?: string }) {
-  const today = vnToday();
+  const now = new Date();
+  const today = vnToday(now);
   const base = `/phong/${qrToken}`;
   const [days, tags, admission] = await Promise.all([
     patientDays(db),
@@ -145,11 +147,14 @@ async function Overview({ qrToken, patient, ngay }: { qrToken: string; patient: 
         }
       />
       <main className="flex flex-1 flex-col gap-3.5 px-5 pt-3.5 pb-4">
+        <p className="text-base">
+          Đặt suất ăn cho <b>{patient.label}</b>
+        </p>
         {admission.plannedDischargeAt && cancellable > 0 && (
           <Link href={`${base}/huy`} className="alert-danger items-center no-underline">
             <Icon name="warn" />
             <span className="flex flex-1 flex-col">
-              <b className="text-base">Sắp ra viện lúc {vnTime(admission.plannedDischargeAt)}?</b>
+              <b className="text-base">Sắp ra viện lúc {cutoffLabel(admission.plannedDischargeAt, now)}?</b>
               <span className="text-sm">Tự hủy bữa chưa chốt. Không hủy vẫn tính phí.</span>
             </span>
             <Icon name="right" />
@@ -190,20 +195,19 @@ async function Overview({ qrToken, patient, ngay }: { qrToken: string; patient: 
           })}
         </nav>
 
-        {copy.length > 0 && (
-          <ActionForm action={copyTodayAction.bind(null, qrToken)} notice="page" className="flex flex-col gap-1.5">
-            <input type="hidden" name="date" value={date} />
-            <SubmitButton pendingText="Đang đặt…" className="min-h-[60px] w-full">
-              <Icon name="refresh" />
-              Đặt {copy.map((c) => c.label.toLowerCase()).join(" và ")} giống hôm nay
-            </SubmitButton>
-            <p className="meta truncate text-center">{copy.map((c) => c.dish).join(" · ")}</p>
-          </ActionForm>
-        )}
-
         <AnimatedGroup>
           {meals.map((m) => (
-            <MealCard key={m.meal} m={m} base={base} date={date} tagLabel={tagLabel} focus={m === firstTodo} />
+            <MealCard
+              key={m.meal}
+              m={m}
+              base={base}
+              date={date}
+              tagLabel={tagLabel}
+              focus={m === firstTodo}
+              served={isServed(date, m.meal, now)}
+              copy={copy.find((c) => c.meal === m.meal)?.dish}
+              copyAction={copyTodayAction.bind(null, qrToken)}
+            />
           ))}
         </AnimatedGroup>
 
@@ -214,7 +218,7 @@ async function Overview({ qrToken, patient, ngay }: { qrToken: string; patient: 
         )}
       </main>
       <footer className="flex flex-none justify-center bg-surface px-5 py-3 shadow-[0_-2px_8px_rgba(28,42,56,.06)]">
-        <p className="meta">Suất bệnh nhân đã gồm trong viện phí · suất khách tính thêm</p>
+        <p className="meta text-center">Suất bệnh nhân đã gồm trong viện phí · suất khách tính thêm</p>
       </footer>
     </>
   );
@@ -226,22 +230,36 @@ function MealCard({
   date,
   tagLabel,
   focus,
+  served,
+  copy,
+  copyAction,
 }: {
   m: PatientMeal;
   base: string;
   date: string;
   tagLabel: Map<string, string>;
   focus: boolean;
+  served: boolean;
+  /** Món người bệnh đã đặt bữa này hôm nay, nếu đặt giống được. */
+  copy?: string;
+  copyAction: (s: ActionState, f: FormData) => Promise<ActionState>;
 }) {
   const href = `${base}/chon?ngay=${date}&bua=${m.meal}`;
   const o = m.order && !m.order.cancelled ? m.order : null;
   const title = `Bữa ${m.label.toLowerCase()}`;
   let pill: React.ReactNode;
-  if (m.locked) {
+  if (m.locked && served && o) {
+    pill = (
+      <span className="pill pill-lock gap-1">
+        <Icon name="check" size={16} />
+        Đã phát
+      </span>
+    );
+  } else if (m.locked) {
     pill = (
       <span className="pill pill-lock gap-1">
         <Icon name="lock" size={16} />
-        Đã chốt {vnTime(m.cutoffAt)}
+        Đã chốt {cutoffLabel(m.cutoffAt)}
       </span>
     );
   } else if (o?.needsReview) pill = <span className="pill pill-warn">Cần chọn lại</span>;
@@ -288,8 +306,9 @@ function MealCard({
       ) : null}
 
       {m.locked ? (
-        o && (
-          <details className="more">
+        o &&
+        !served && (
+          <details className="more -mb-2">
             <summary>Cần đổi sau giờ chốt?</summary>
             <div className="body">Báo điều dưỡng khoa. Điều dưỡng sửa giúp và ghi lý do cho bếp.</div>
           </details>
@@ -313,6 +332,16 @@ function MealCard({
           <Link href={href} className={`btn ${focus ? "btn-pri" : "btn-ghost"} w-full`}>
             {m.order?.cancelled ? "Đặt lại" : "Đặt"} {title.toLowerCase()}
           </Link>
+          {copy && (
+            <ActionForm action={copyAction} notice="page">
+              <input type="hidden" name="date" value={date} />
+              <input type="hidden" name="meal" value={m.meal} />
+              <SubmitButton variant="secondary" pendingText="Đang đặt…" className="min-h-12 w-full">
+                <Icon name="refresh" size={20} />
+                <span className="min-w-0 truncate">Giống hôm nay: {copy}</span>
+              </SubmitButton>
+            </ActionForm>
+          )}
         </>
       ) : null}
     </AnimatedCard>

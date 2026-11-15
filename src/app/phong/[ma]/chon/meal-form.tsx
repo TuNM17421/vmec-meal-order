@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Meal } from "@prisma/client";
 import type { PatientContext, PatientDish } from "@/server/patient";
@@ -43,6 +43,14 @@ export function MealForm(props: {
   const guestLines = dishes.map((d) => ({ dish: d, qty: draft.guests[d.dishId] ?? 0 })).filter((g) => g.qty > 0);
   const guestCount = guestLines.reduce((s, g) => s + g.qty, 0);
   const guestTotal = guestLines.reduce((s, g) => s + g.qty * g.dish.guestPrice, 0);
+  // Cả bữa không món nào có ảnh thì ẩn cột ảnh.
+  const anyPhoto = dishes.some((d) => d.photo);
+  // Chip đang bật lúc mở màn lên trước; giữ thứ tự cố định trong lúc bấm để chip không nhảy chỗ.
+  const [tagOrder] = useState(() => [...tags].sort((a, b) => Number(props.initial.tags.includes(b.code)) - Number(props.initial.tags.includes(a.code))));
+  const errorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [error]);
   const mealLower = props.header.title.split(" · ")[0].toLowerCase();
 
   const save = (d: Draft, confirm = false) => {
@@ -84,7 +92,7 @@ export function MealForm(props: {
   const [lastError, setLastError] = useState(error);
   if (error && error !== lastError) setLastError(error);
   const errorBox = (
-    <Collapse open={!!error} gap={22}>
+    <Collapse open={!!error} gap={10}>
       <p role="alert" className="alert-danger text-[15px]">
         <Icon name="warn" />
         {error ?? lastError}
@@ -132,7 +140,10 @@ export function MealForm(props: {
     <footer className="sticky bottom-0 flex flex-none flex-col gap-2 bg-surface px-5 py-4 shadow-[0_-2px_8px_rgba(28,42,56,.06)]">
       <div className="flex items-baseline justify-between">
         <span className="text-sm text-muted">1 suất bệnh nhân{guestCount ? ` + ${guestCount} suất khách` : ""}</span>
-        <span className="num text-lg font-semibold">{vnd(guestTotal)}</span>
+        <span className="num text-base">
+          <span className="text-sm text-muted">Suất khách: </span>
+          <b className="text-lg font-semibold">{vnd(guestTotal)}</b>
+        </span>
       </div>
       <button type="button" className="btn btn-pri min-h-[60px] w-full" disabled={pending} onClick={onClick}>
         {pending ? "Đang lưu…" : label}
@@ -230,12 +241,15 @@ export function MealForm(props: {
           </p>
         )}
         <section className="flex flex-col gap-2.5" aria-labelledby="bn-h">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
             <h2 id="bn-h" className="text-lg font-semibold">Suất bệnh nhân</h2>
-            <span className="num flex items-center gap-1.5 text-sm text-muted">
+            <span className="num flex items-center gap-1.5 text-sm whitespace-nowrap text-muted">
               <Icon name="clock" size={18} />
               Sửa đến {props.cutoff}
             </span>
+          </div>
+          <div ref={errorRef} className="scroll-mt-20">
+            {errorBox}
           </div>
           <div role="radiogroup" aria-labelledby="bn-h" className="flex flex-col gap-2.5">
             {dishes.map((d) => {
@@ -247,7 +261,11 @@ export function MealForm(props: {
                   role="radio"
                   aria-checked={on}
                   aria-disabled={d.unfit}
-                  onClick={() => !d.unfit && setDraft((s) => ({ ...s, patientDishId: d.dishId }))}
+                  onClick={() => {
+                    if (d.unfit) return;
+                    setDraft((s) => ({ ...s, patientDishId: d.dishId }));
+                    setError(null);
+                  }}
                   className={`flex items-center gap-3 rounded-[14px] border-[1.5px] bg-surface px-4 py-2.5 text-left text-base font-medium transition-[border-color,box-shadow] duration-150 ${
                     on ? "border-primary shadow-[inset_0_0_0_1.5px_var(--color-primary)]" : "border-line"
                   } ${d.unfit ? "cursor-not-allowed" : ""}`}
@@ -256,7 +274,7 @@ export function MealForm(props: {
                     aria-hidden
                     className={`size-[22px] flex-none rounded-full ${on ? "border-[7px] border-primary" : d.unfit ? "border-2 border-danger" : "border-2 border-muted"}`}
                   />
-                  <DishPhoto src={d.photo} alt={d.name} width={64} />
+                  {anyPhoto && <DishPhoto src={d.photo} alt={d.name} width={64} plain />}
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
                     <span className={`line-clamp-2 ${d.unfit ? "text-muted" : ""}`}>{d.name}</span>
                     {d.unfit && (
@@ -275,7 +293,7 @@ export function MealForm(props: {
         <section className="flex flex-col gap-2.5">
           <h3 className="text-base font-semibold">Lưu ý cho bếp</h3>
           <div className="flex flex-wrap gap-2">
-            {tags.map((t) => (
+            {tagOrder.map((t) => (
               <button key={t.code} type="button" aria-pressed={draft.tags.includes(t.code)} onClick={() => toggleTag(t.code)} className="chip">
                 {t.label}
               </button>
@@ -307,7 +325,7 @@ export function MealForm(props: {
             return (
               <div key={d.dishId} className="flex items-center justify-between gap-2 py-1">
                 <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-base">{d.name}</span>
+                  <span className="line-clamp-2 text-base">{d.name}</span>
                   <span className="meta num">{vnd(d.guestPrice)}</span>
                 </div>
                 <div className="flex flex-none items-center rounded-xl border-[1.5px] border-line">
@@ -331,7 +349,6 @@ export function MealForm(props: {
             </p>
           </Collapse>
         </section>
-        {errorBox}
       </main>
       {footer(`Lưu phiếu ${mealLower}`, () => {
         if (!draft.patientDishId) return setError("Chưa chọn món cho người bệnh");

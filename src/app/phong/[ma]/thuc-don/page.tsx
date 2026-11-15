@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Icon } from "@/app/_components/icons";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { db } from "@/server/db";
@@ -66,40 +67,60 @@ async function Menu({ params, searchParams }: Pick<PageProps<"/phong/[ma]/thuc-d
         {shown.map((d, i) => {
           const hasMenu = d.meals.some((m) => m.dishes.length);
           const canOrder = i < PATIENT_DAYS_AHEAD && d.meals.some((m) => !m.locked && m.dishes.length);
+          const closed = hasMenu && !canOrder && i < PATIENT_DAYS_AHEAD;
+          const title = <h2 className="text-base font-bold">{d.date === today ? `Hôm nay ${dm(d.date)}` : labelDay(d.date)}</h2>;
+          const meals =
+            hasMenu &&
+            d.meals.map((m) => {
+              const list = guest ? m.dishes : m.dishes.filter((x) => !x.unfit);
+              return (
+                <div key={m.meal} className="grid grid-cols-[52px_minmax(0,1fr)] gap-2 border-t border-line py-2.5">
+                  <span className="text-sm text-muted">{m.label}</span>
+                  {list.length ? (
+                    <ul className="flex flex-col gap-1 text-sm">
+                      {list.map((x) => (
+                        <li key={x.dishId} className="flex items-baseline justify-between gap-3">
+                          <span className="min-w-0 [overflow-wrap:anywhere]">{x.name}</span>
+                          {guest && <span className="num flex-none text-muted">{vnd(x.guestPrice)}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <span className="text-sm text-muted">{m.dishes.length ? "Không có món hợp chế độ ăn, hỏi điều dưỡng" : "Chưa có món"}</span>
+                  )}
+                </div>
+              );
+            });
+          // Ngày đã chốt hết: thu gọn mặc định, chạm để xem lại món.
+          if (closed) {
+            return (
+              <details key={d.date} className="card bg-soft px-4 py-1.5 [&[open]_.chev]:rotate-180">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-1 [&::-webkit-details-marker]:hidden">
+                  {title}
+                  <span className="flex items-center gap-1.5">
+                    <span className="pill pill-lock">Đã chốt</span>
+                    <Icon name="down" size={20} className="chev text-muted transition-transform" />
+                  </span>
+                </summary>
+                {meals}
+              </details>
+            );
+          }
           return (
             <section key={d.date} className={`card flex flex-col px-4 pt-1.5 pb-2 ${hasMenu ? "" : "border-dashed bg-soft"}`}>
-              <div className="flex items-center justify-between py-2.5">
-                <h2 className="text-base font-bold">{d.date === today ? `Hôm nay ${dm(d.date)}` : labelDay(d.date)}</h2>
+              <div className="flex items-center justify-between gap-2 py-2">
+                {title}
                 {!hasMenu ? (
                   <span className="pill pill-lock">Bếp chưa đăng</span>
                 ) : canOrder ? (
-                  <Link href={`${base}?ngay=${d.date}`} className="pill bg-ok-soft text-ok no-underline">
-                    Mở đặt
+                  <Link href={`${base}?ngay=${d.date}`} className="btn btn-pri min-h-11 px-5 text-[15px]">
+                    Đặt
                   </Link>
-                ) : i < PATIENT_DAYS_AHEAD ? (
-                  <span className="pill pill-lock">Đã chốt</span>
                 ) : (
                   <span className="pill pill-lock">Chưa mở đặt</span>
                 )}
               </div>
-              {hasMenu &&
-                d.meals.map((m) => {
-                  const list = guest ? m.dishes : m.dishes.filter((x) => !x.unfit);
-                  return (
-                    <div key={m.meal} className="grid grid-cols-[52px_minmax(0,1fr)] gap-2 border-t border-line py-2.5">
-                      <span className="text-sm text-muted">{m.label}</span>
-                      <span className="text-sm">
-                        {list.length
-                          ? guest
-                            ? list.map((x) => `${x.name} ${vnd(x.guestPrice)}`).join(" · ")
-                            : list.map((x) => x.name).join(" · ")
-                          : m.dishes.length
-                            ? "Không có món hợp chế độ ăn, hỏi điều dưỡng"
-                            : "Chưa có món"}
-                      </span>
-                    </div>
-                  );
-                })}
+              {meals}
             </section>
           );
         })}

@@ -46,7 +46,8 @@ async function Rate({ params, searchParams }: Pick<PageProps<"/phong/[ma]/danh-g
       <>
         <PatientHeader title="Đánh giá bữa ăn" patient={patient} back={base} backIcon="close" />
         <StatusScreen
-          icon="bed"
+          icon="check"
+          tone="ok"
           title="Cảm ơn bạn"
           footer={
             <>
@@ -85,7 +86,11 @@ async function Rate({ params, searchParams }: Pick<PageProps<"/phong/[ma]/danh-g
       <PatientHeader title="Đánh giá bữa ăn" patient={patient} back={base} />
       <main className="flex flex-1 flex-col gap-4 px-5 pt-3.5 pb-4">
         {meals.length > 1 && (
-          <nav aria-label="Chọn bữa" className="flex gap-2 overflow-x-auto pb-1">
+          // Dải bữa cuộn ngang: mờ dần ở mép phải để thấy còn bữa phía sau.
+          <nav
+            aria-label="Chọn bữa"
+            className="-mr-5 flex gap-2 overflow-x-auto pr-10 pb-1 [mask-image:linear-gradient(to_right,#000_calc(100%-48px),transparent)]"
+          >
             {meals.map((m) => (
               <Link
                 key={m.orderId}

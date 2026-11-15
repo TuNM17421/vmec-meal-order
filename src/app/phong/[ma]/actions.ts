@@ -132,7 +132,9 @@ export async function copyTodayAction(qrToken: string, _: ActionState, formData:
   const p = await requirePatient(t);
   return runAction(async () => {
     const date = iso.parse(formData.get("date"));
-    const { copied, skipped } = await copyFromToday(db, { admissionId: p.admissionId, dietCode: p.dietCode, date });
+    // Nút trong thẻ bữa gửi kèm bữa đó; không gửi thì chép mọi bữa còn trống.
+    const meal = z.enum(["SANG", "TRUA", "TOI"]).optional().parse(formData.get("meal") ?? undefined);
+    const { copied, skipped } = await copyFromToday(db, { admissionId: p.admissionId, dietCode: p.dietCode, date, meals: meal ? [meal] : undefined });
     if (!copied.length) throw new OrderError("DISH_NOT_ON_MENU", "Không có bữa nào đặt giống được, chọn món từng bữa nhé");
     const names = copied.map((m) => MEAL_LABEL[m].toLowerCase()).join(" và ");
     const miss = skipped.length ? `. Bữa ${skipped.map((m) => MEAL_LABEL[m].toLowerCase()).join(", ")} không có món đó, chọn riêng nhé` : "";
