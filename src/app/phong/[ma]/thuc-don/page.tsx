@@ -38,6 +38,12 @@ async function Menu({ params, searchParams }: Pick<PageProps<"/phong/[ma]/thuc-d
   const shown = days.slice(0, lastWithMenu + 1);
   const rest = days.slice(lastWithMenu + 1);
   const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+  // Món thường trực giống nhau mọi ngày: nêu một lần ở cuối thay vì lặp từng bữa.
+  const standingBy = new Map<string, Set<string>>();
+  for (const d of shown)
+    for (const m of d.meals)
+      for (const x of guest ? m.guestDishes : m.dishes)
+        if (x.standing && (guest || !x.unfit)) standingBy.set(m.label, (standingBy.get(m.label) ?? new Set()).add(x.name));
 
   return (
     <>
@@ -72,16 +78,20 @@ async function Menu({ params, searchParams }: Pick<PageProps<"/phong/[ma]/thuc-d
           const meals =
             hasMenu &&
             d.meals.map((m) => {
-              const list = guest ? m.dishes : m.dishes.filter((x) => !x.unfit);
+              const list = (guest ? m.guestDishes : m.dishes.filter((x) => !x.unfit)).filter((x) => !x.standing);
+              // Mâm cơm hiện các thành phần, mỗi thành phần một dòng.
+              const lines = list.flatMap((x) => (x.kind === "MAM" ? x.components : [x.name]));
               return (
                 <div key={m.meal} className="grid grid-cols-[52px_minmax(0,1fr)] gap-2 border-t border-line py-2.5">
-                  <span className="text-sm text-muted">{m.label}</span>
-                  {list.length ? (
+                  <span className="flex flex-col text-sm text-muted">
+                    {m.label}
+                    {guest && <span className="num text-xs">{vnd(m.guestPrice)}</span>}
+                  </span>
+                  {lines.length ? (
                     <ul className="flex flex-col gap-1 text-sm">
-                      {list.map((x) => (
-                        <li key={x.dishId} className="flex items-baseline justify-between gap-3">
-                          <span className="min-w-0 [overflow-wrap:anywhere]">{x.name}</span>
-                          {guest && <span className="num flex-none text-muted">{vnd(x.guestPrice)}</span>}
+                      {lines.map((x) => (
+                        <li key={x} className="min-w-0 [overflow-wrap:anywhere]">
+                          {x}
                         </li>
                       ))}
                     </ul>
@@ -124,6 +134,17 @@ async function Menu({ params, searchParams }: Pick<PageProps<"/phong/[ma]/thuc-d
             </section>
           );
         })}
+        {standingBy.size > 0 && (
+          <section className="card flex flex-col gap-1.5 px-4 py-3 text-sm">
+            <h2 className="text-base font-bold">Món luôn có</h2>
+            {[...standingBy].map(([label, names]) => (
+              <p key={label}>
+                <span className="text-muted">{label === "Sáng" ? "Sáng" : `${label}, gọi thay mâm`}: </span>
+                {[...names].join(", ")}
+              </p>
+            ))}
+          </section>
+        )}
         {rest.length > 0 && (
           <div className="card flex items-center justify-between border-dashed bg-soft px-4 py-3.5">
             <span className="text-base font-bold text-muted">

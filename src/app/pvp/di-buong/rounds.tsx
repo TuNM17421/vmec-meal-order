@@ -17,10 +17,16 @@ type Slot = {
   label: string;
   locked: boolean;
   cutoff: string;
-  dishes: { dishId: number; name: string; guestPrice: number; diets: string[]; photo: string | null }[];
+  dishes: SlotDish[];
+  /** Suất khách theo thực đơn Chung, giá theo bữa. */
+  guestDishes: SlotDish[];
+  guestPrice: number;
+  /** Lựa chọn trong mâm (chỉ trưa, tối). */
+  choices: { code: string; label: string; instead: string }[];
 };
+type SlotDish = { dishId: number; name: string; kind: "MAM" | "MON"; components: string[]; standing: boolean; diets: string[]; photo: string | null };
 type Room = Omit<WardRoom, "admission"> & { admission: NonNullable<WardRoom["admission"]>; todo: { missing: number; review: number } };
-type Pick = { dishId: number; tags: string[]; guests: Record<number, number> };
+type Pick = { dishId: number; tags: string[]; choices: string[]; guests: Record<number, number> };
 type Draft = Record<Meal, Pick>;
 
 const QUEUE_KEY = "pvp-queue-v1";
@@ -79,6 +85,7 @@ function fromServer(room: Room): Draft {
       {
         dishId: m.patient && m.patient.onMenu ? m.patient.dishId : 0,
         tags: m.patient?.tags ?? room.admission.restrictions,
+        choices: m.patient?.choices ?? [],
         guests: Object.fromEntries(m.guests.map((g) => [g.dishId, g.quantity])),
       },
     ]),
@@ -88,6 +95,7 @@ function fromServer(room: Room): Draft {
 const same = (a: Pick, b: Pick) =>
   a.dishId === b.dishId &&
   [...a.tags].sort().join() === [...b.tags].sort().join() &&
+  [...a.choices].sort().join() === [...b.choices].sort().join() &&
   JSON.stringify(Object.entries(a.guests).filter(([, q]) => q > 0).sort()) === JSON.stringify(Object.entries(b.guests).filter(([, q]) => q > 0).sort());
 
 export function Rounds(props: {
@@ -191,6 +199,7 @@ export function Rounds(props: {
         version: m.version,
         patientDishId: p.dishId,
         tags: p.tags,
+        choices: s.dishes.find((d) => d.dishId === p.dishId)?.kind === "MAM" ? p.choices : [],
         guests: Object.entries(p.guests).map(([dishId, quantity]) => ({ dishId: Number(dishId), quantity })),
       })),
     };
@@ -412,7 +421,7 @@ export function Rounds(props: {
                     type="button"
                     aria-pressed={on}
                     onClick={() => update(meal, (p) => ({ ...p, dishId: d.dishId }))}
-                    className={`flex min-h-[88px] min-w-0 items-center gap-3 rounded-[14px] border-[1.5px] p-3 text-left transition-[border-color,box-shadow] duration-150 text-[17px] leading-tight font-semibold ${
+                    className={`${d.kind === "MAM" ? "col-span-2" : ""} flex min-h-[88px] min-w-0 items-center gap-3 rounded-[14px] border-[1.5px] p-3 text-left transition-[border-color,box-shadow] duration-150 text-[17px] leading-tight font-semibold ${
                       bad
                         ? `border-danger bg-[#FFFBFA] ${on ? "shadow-[inset_0_0_0_2px_var(--color-danger)]" : "shadow-[inset_0_0_0_0.5px_var(--color-danger)]"}`
                         : on
@@ -423,6 +432,8 @@ export function Rounds(props: {
                     <DishPhoto src={d.photo} alt={d.name} width={64} />
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="line-clamp-2">{d.name}</span>
+                      {d.kind === "MAM" && <span className="text-[15px] font-normal text-muted">{d.components.join(" · ")}</span>}
+                      {d.standing && slot.choices.length > 0 && <span className="text-sm font-normal text-muted">Gọi thay mâm</span>}
                       {bad && (
                         <span className="flex items-center gap-1 text-sm font-medium text-danger">
                           <Icon name="warn" size={16} />
@@ -439,6 +450,22 @@ export function Rounds(props: {
                 );
               })}
             </div>
+            {slot.dishes.find((d) => d.dishId === cur.dishId)?.kind === "MAM" && slot.choices.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="meta mr-1">Đổi trong mâm</span>
+                {slot.choices.map((c) => (
+                  <button
+                    key={c.code}
+                    type="button"
+                    aria-pressed={cur.choices.includes(c.code)}
+                    onClick={() => update(meal, (p) => ({ ...p, choices: p.choices.includes(c.code) ? p.choices.filter((x) => x !== c.code) : [...p.choices, c.code] }))}
+                    className="chip min-h-11 px-3.5 text-sm"
+                  >
+                    {c.label} thay {c.instead.toLowerCase()}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="flex flex-wrap items-center gap-2">
               <span className="meta mr-1">Lưu ý cho bếp</span>
               {tags.map((t) => (
@@ -491,8 +518,10 @@ export function Rounds(props: {
         })}
         {!slot.locked && slot.dishes.length > 0 && (
           <div className="flex flex-col gap-1.5 border-t border-line pt-2">
-            <b className="text-sm">Khách · {slot.label.toLowerCase()}</b>
-            {slot.dishes.map((d) => {
+            <b className="text-sm">
+              Khách · {slot.label.toLowerCase()} <span className="meta num font-normal">{slot.guestPrice.toLocaleString("vi-VN")} đ/suất</span>
+            </b>
+            {slot.guestDishes.map((d) => {
               const q = cur.guests[d.dishId] ?? 0;
               const set = (n: number) => update(meal, (p) => ({ ...p, guests: { ...p.guests, [d.dishId]: Math.max(0, Math.min(50, n)) } }));
               return (

@@ -56,6 +56,7 @@ const saveInput = z.object({
   version: z.number().int().positive().nullable(),
   patientDishId: z.number().int().positive({ message: "Chưa chọn món cho người bệnh" }),
   tags: z.array(z.string().max(40)).max(20),
+  choices: z.array(z.string().max(20)).max(5).optional(),
   note: z.string().trim().max(140).optional(),
   guests: z.array(z.object({ dishId: z.number().int().positive(), quantity: z.number().int().min(0).max(50) })).max(20),
   confirm: z.boolean().optional(),
@@ -63,7 +64,15 @@ const saveInput = z.object({
 
 export type SaveInput = z.input<typeof saveInput>;
 
-export type Draft = { version: number | null; patientDishId: number; tags: string[]; note: string; guests: Record<number, number> };
+export type Draft = {
+  version: number | null;
+  patientDishId: number;
+  tags: string[];
+  /** Lựa chọn trong mâm (gạo lứt, sữa chua). */
+  choices: string[];
+  note: string;
+  guests: Record<number, number>;
+};
 
 export type SaveResult =
   | { kind: "saved"; href: string }
@@ -90,6 +99,7 @@ export async function saveMealAction(qrToken: string, raw: SaveInput): Promise<S
       expectedVersion: input.version,
       patientDishId: input.patientDishId,
       tags: input.tags,
+      choices: input.choices,
       note: input.note,
       guests: input.guests,
       confirmLargeGuestCount: input.confirm,
@@ -110,6 +120,7 @@ export async function saveMealAction(qrToken: string, raw: SaveInput): Promise<S
           version: o.version,
           patientDishId: o.patient.dishId,
           tags: o.patient.tags,
+          choices: o.patient.choices,
           note: o.patient.note ?? "",
           guests: Object.fromEntries(o.guests.map((g) => [g.dishId, g.quantity])),
         },

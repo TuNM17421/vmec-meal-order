@@ -16,27 +16,34 @@ export async function resetDb() {
 
 export async function seedFixture() {
   await resetDb();
+  // Giá suất khách theo bữa; 40.000 đ cho dễ tính.
   await db.mealCutoff.createMany({
     data: [
-      { meal: "SANG", dayOffset: -1, time: "20:00", usualMax: 3 },
-      { meal: "TRUA", dayOffset: 0, time: "09:00" },
-      { meal: "TOI", dayOffset: 0, time: "14:00" },
+      { meal: "SANG", dayOffset: -1, time: "20:00", usualMax: 3, guestPrice: 40000 },
+      { meal: "TRUA", dayOffset: 0, time: "09:00", guestPrice: 40000 },
+      { meal: "TOI", dayOffset: 0, time: "14:00", guestPrice: 40000 },
     ],
   });
   await db.dietCode.create({ data: { code: "BT", name: "Bình thường" } });
   await db.restrictionTag.create({ data: { code: "KIENG_BO", label: "Kiêng bò" } });
-  const [chao, pho, com, banhmi] = await Promise.all(
-    [
-      ["Cháo", "chao"],
-      ["Phở", "pho"],
-      ["Cơm", "com"],
-      ["Bánh mì", "banhmi"],
-    ].map(([name, category]) => db.dish.create({ data: { name, category, guestPrice: 40000 } })),
+  // Sáng: cháo, phở trong thực đơn ngày. Trưa, tối: "Cơm" là mâm cơm của thực đơn Chung (thành phần: thịt kho, canh rau);
+  // cháo là món gọi thay mâm buổi tối. Lựa chọn vì vậy giống bản cũ: trưa chỉ có Cơm, tối có Cơm và Cháo.
+  const com = await db.dish.create({ data: { name: "Cơm", category: "Mâm cơm", mamTrack: "CHUNG" } });
+  const [chao, pho, banhmi, thit, canh] = await Promise.all(
+    (
+      [
+        ["Cháo", "chao", ["TOI"]],
+        ["Phở", "pho", []],
+        ["Bánh mì", "banhmi", []],
+        ["Thịt kho", "man", []],
+        ["Canh rau", "canh", []],
+      ] as const
+    ).map(([name, category, standingMeals]) => db.dish.create({ data: { name, category, standingMeals: [...standingMeals] } })),
   );
   const menu: { day: string; meal: Meal; dishId: number }[] = [];
   for (const day of [DAY, NEXT_DAY]) {
     menu.push({ day, meal: "SANG", dishId: chao.id }, { day, meal: "SANG", dishId: pho.id });
-    menu.push({ day, meal: "TRUA", dishId: com.id }, { day, meal: "TOI", dishId: com.id }, { day, meal: "TOI", dishId: chao.id });
+    for (const meal of ["TRUA", "TOI"] as const) menu.push({ day, meal, dishId: thit.id }, { day, meal, dishId: canh.id });
   }
   await db.menuItem.createMany({
     data: menu.map((m) => ({ serviceDate: toServiceDate(m.day), meal: m.meal, dishId: m.dishId })),
@@ -46,7 +53,7 @@ export async function seedFixture() {
   const room502 = await db.room.create({ data: { code: "502", departmentId: dep.id, qrToken: "token-502" } });
   const a = await db.admission.create({ data: { roomId: room501.id, label: "Bệnh nhân A", dietCode: "BT", verifyCode: "1234" } });
   const b = await db.admission.create({ data: { roomId: room502.id, label: "Bệnh nhân B", dietCode: "BT", verifyCode: "5678" } });
-  return { dishes: { chao, pho, com, banhmi }, rooms: { room501, room502 }, admissions: { a, b } };
+  return { dishes: { chao, pho, com, banhmi, thit, canh }, rooms: { room501, room502 }, admissions: { a, b } };
 }
 
 export async function expectCode(p: Promise<unknown>, code: string) {

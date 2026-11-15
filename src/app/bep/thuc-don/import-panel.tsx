@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { startTransition, useActionState, useRef, useState } from "react";
-import type { Meal } from "@prisma/client";
+import type { Meal, MenuTrack } from "@prisma/client";
 import { Icon } from "@/app/_components/icons";
 import { importMenuAction, type ImportState } from "../actions";
 import { DishForm } from "../dish-form";
@@ -12,7 +12,11 @@ const MEALS: { meal: Meal; label: string }[] = [
   { meal: "TRUA", label: "Trưa" },
   { meal: "TOI", label: "Tối" },
 ];
-const USUAL: Record<Meal, number> = { SANG: 3, TRUA: 4, TOI: 4 };
+const USUAL: Record<Meal, number> = { SANG: 3, TRUA: 6, TOI: 6 };
+const TRACKS: { track: MenuTrack; label: string }[] = [
+  { track: "CHUNG", label: "Thực đơn chung" },
+  { track: "O_CU", label: "Thực đơn ở cữ" },
+];
 const WEEKDAY = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const wd = (iso: string) => WEEKDAY[new Date(`${iso}T00:00:00Z`).getUTCDay()];
@@ -61,6 +65,7 @@ export function ImportPanel({
   const [reset, setReset] = useState(0);
   const [shownFor, setShownFor] = useState(-1);
   const [tab, setTab] = useState<Meal | null>(null);
+  const [trackTab, setTrackTab] = useState<MenuTrack | null>(null);
   const [newDish, setNewDish] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
 
@@ -81,9 +86,11 @@ export function ImportPanel({
 
   const days = plan ? [...new Set(plan.slots.map((s) => s.serviceDate))].sort() : [];
   const week = days.length ? { from: days[0], to: days[days.length - 1] } : defaultWeek;
-  const errorsBy = (meal: Meal) => plan?.slots.filter((s) => s.meal === meal).reduce((n, s) => n + s.dishes.filter((d) => d.unknown).length, 0) ?? 0;
-  const firstBad = MEALS.find((m) => errorsBy(m.meal) > 0)?.meal;
-  const current = tab ?? firstBad ?? "SANG";
+  const tracks = TRACKS.filter((t) => plan?.slots.some((s) => s.track === t.track));
+  const curTrack = trackTab ?? tracks[0]?.track ?? "CHUNG";
+  const trackSlots = plan?.slots.filter((s) => s.track === curTrack) ?? [];
+  const newBy = (meal: Meal) => trackSlots.filter((s) => s.meal === meal).reduce((n, s) => n + s.dishes.filter((d) => d.unknown).length, 0);
+  const current = tab ?? "SANG";
   const allDishes = plan?.slots.flatMap((s) => s.dishes) ?? [];
   const unknown = [...new Map(plan?.slots.flatMap((s) => s.dishes.filter((d) => d.unknown).map((d) => [d.name.toLowerCase(), { name: d.name, where: `${wd(s.serviceDate)} ${dm(s.serviceDate)} ${MEALS.find((m) => m.meal === s.meal)!.label.toLowerCase()}` }] as const)) ?? []).values()];
   const noPhoto = new Set(allDishes.filter((d) => !d.unknown && !d.hasPhoto).map((d) => d.dishId)).size;
@@ -188,8 +195,9 @@ export function ImportPanel({
             <details className="more card px-[18px] py-1">
               <summary>File mẫu gồm gì?</summary>
               <div className="body">
-                Ba cột Ngày, Bữa, Món, mỗi dòng một món (file mẫu có sẵn danh sách món để chọn). Cũng nhận kiểu mỗi hàng một ngày với
-                cột Sáng, Trưa, Tối, các món trong ô cách nhau bằng dấu chấm phẩy. Ảnh đặt tên trùng tên món; món đã có ảnh thì không cần gửi lại.
+                Nhận thẳng file thực đơn của viện: dòng Ngày ghi các ngày theo cột, cột đầu ghi bữa. Mỗi trang tính là một loại thực đơn;
+                trang có chữ &quot;ở cữ&quot; là thực đơn ở cữ. Cũng nhận file mẫu ba cột Ngày, Bữa, Món. Món chưa có trong danh mục được thêm
+                khi đăng. Ảnh đặt tên trùng tên món; món đã có ảnh thì không cần gửi lại.
               </div>
             </details>
           </aside>
@@ -205,10 +213,19 @@ export function ImportPanel({
               </span>
               <span className="meta">Mỗi hàng một món, đọc dọc để so các ngày</span>
             </div>
+            {tracks.length > 1 && (
+              <div role="tablist" aria-label="Loại thực đơn" className="flex gap-2">
+                {tracks.map((t) => (
+                  <button key={t.track} role="tab" type="button" aria-selected={t.track === curTrack} onClick={() => setTrackTab(t.track)} className={`chip ${t.track === curTrack ? "on" : ""}`}>
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            )}
             <div role="tablist" className="grid grid-cols-3 gap-1 rounded-[14px] bg-soft p-1">
               {MEALS.map((m) => {
-                const n = errorsBy(m.meal);
-                const perDay = Math.max(0, ...plan.slots.filter((s) => s.meal === m.meal).map((s) => s.dishes.length));
+                const n = newBy(m.meal);
+                const perDay = Math.max(0, ...trackSlots.filter((s) => s.meal === m.meal).map((s) => s.dishes.length));
                 const on = m.meal === current;
                 return (
                   <button
@@ -222,7 +239,7 @@ export function ImportPanel({
                     <b className="text-lg">{m.label}</b>
                     <span className="meta num">{perDay ? `${perDay} món/ngày` : "không đổi"}</span>
                     {n ? (
-                      <span className="ml-auto flex h-[26px] items-center rounded-full bg-danger px-2.5 text-[13px] font-bold text-white">{n} lỗi</span>
+                      <span className="ml-auto flex h-[26px] items-center rounded-full bg-ink px-2.5 text-[13px] font-bold text-white">{n} mới</span>
                     ) : (
                       <span className="ml-auto flex size-[26px] items-center justify-center rounded-full bg-primary text-sm font-bold text-white">✓</span>
                     )}
@@ -230,9 +247,9 @@ export function ImportPanel({
                 );
               })}
             </div>
-            <Matrix days={days} slots={plan.slots.filter((s) => s.meal === current)} meal={current} />
+            <Matrix days={days} slots={trackSlots.filter((s) => s.meal === current)} meal={current} />
             <div className="flex flex-wrap items-center gap-[18px] pt-0.5">
-              <Legend cls="shadow-[inset_0_0_0_2px_var(--color-danger)] bg-danger-soft">Lỗi cần sửa</Legend>
+              <Legend cls="shadow-[inset_0_0_0_2px_var(--color-primary)] bg-primary-soft">Món mới, thêm vào danh mục khi đăng</Legend>
               <Legend cls="shadow-[inset_0_0_0_2px_var(--color-ink)] bg-soft">Đổi so với bản đã đăng</Legend>
               <Legend cls="im-no">Chưa có ảnh · vẫn đăng được</Legend>
             </div>
@@ -241,7 +258,8 @@ export function ImportPanel({
           <aside className="flex w-full flex-none flex-col gap-3.5 lg:w-[340px]">
             <div className="card flex flex-col gap-3 p-[18px]">
               <span className="text-[17px] font-semibold">Kết quả kiểm tra</span>
-              <Stat label="Món hợp lệ" value={allDishes.length - unknown.length} cls="text-primary" />
+              <Stat label="Món có trong danh mục" value={allDishes.filter((d) => !d.unknown).length} cls="text-primary" />
+              <Stat label="Món mới thêm vào danh mục" value={plan.newDishes} cls="text-ink" />
               <Stat label="Lỗi cần sửa" value={shown?.rows?.length ?? 0} cls="text-danger" />
               <Stat label="Bữa đổi ảnh hưởng phòng" value={affectedSlots} cls="text-ink" />
               <Stat label="Món chưa có ảnh" value={noPhoto} cls="text-muted" />
@@ -252,24 +270,33 @@ export function ImportPanel({
                 {shown.photos.unmatched.length > 0 && `; ${shown.photos.unmatched.length} ảnh không khớp tên món nào: ${shown.photos.unmatched.slice(0, 3).join(", ")}`}
               </p>
             )}
-            {unknown.slice(0, 3).map((u) => (
-              <div key={u.name} className="alert-danger flex-col gap-2.5">
-                <p className="text-[15px]">
-                  <b>{u.name}</b> chưa có trong danh mục <span className="num opacity-80">· {u.where}</span>
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNewDish(u.name);
-                    dialogRef.current?.showModal();
-                  }}
-                  className="btn btn-ghost btn-sm bg-surface"
-                >
-                  Thêm món vào danh mục
-                </button>
-              </div>
+            {shown?.skipped?.map((x) => (
+              <p key={x} className="note text-sm">
+                {x}
+              </p>
             ))}
-            {unknown.length > 3 && <p className="meta">và {unknown.length - 3} món khác chưa có trong danh mục</p>}
+            {unknown.length > 0 && (
+              <details className="more card px-4 py-1">
+                <summary>{unknown.length} món mới sẽ vào danh mục</summary>
+                <div className="body flex flex-col gap-2">
+                  <span className="meta">Nhóm món đoán theo tên, chưa gắn chế độ ăn. Muốn chọn trước thì bấm tên món; sửa sau ở Danh mục món cũng được.</span>
+                  {unknown.map((u) => (
+                    <button
+                      key={u.name}
+                      type="button"
+                      onClick={() => {
+                        setNewDish(u.name);
+                        dialogRef.current?.showModal();
+                      }}
+                      className="flex flex-col items-start rounded-lg px-2 py-1.5 text-left hover:bg-soft"
+                    >
+                      <b className="text-[15px]">{u.name}</b>
+                      <span className="meta num">{u.where}</span>
+                    </button>
+                  ))}
+                </div>
+              </details>
+            )}
             {otherErrors.length > 0 && (
               <div role="alert" className="alert-danger flex-col gap-1">
                 {otherErrors.slice(0, 5).map((r, i) => (
@@ -323,7 +350,7 @@ export function ImportPanel({
           </span>
           <h2 className="text-[26px] font-semibold">Đã đăng · bệnh nhân đặt được ngay</h2>
           <div className="grid grid-cols-3 gap-3.5">
-            <BigStat label="Món mới" value={`+${published.added}`} cls="text-primary" />
+            <BigStat label={published.newDishes ? `Món thêm vào thực đơn · ${published.newDishes} món mới vào danh mục` : "Món thêm vào thực đơn"} value={`+${published.added}`} cls="text-primary" />
             <BigStat label="Món bỏ" value={`−${published.removed}`} />
             <BigStat label="Phiếu phải chọn lại" value={String(published.flagged)} cls="text-d-dtd" warn={published.flagged > 0} />
           </div>
@@ -379,7 +406,7 @@ export function ImportPanel({
             key={newDish}
             diets={diets}
             value={{ name: newDish, category: "com", diets: ["BT"] }}
-            note="Từ lỗi file thực đơn"
+            note="Món mới trong file thực đơn"
             submitLabel="Lưu và kiểm tra lại file"
             onSaved={() => {
               dialogRef.current?.close();
@@ -455,7 +482,7 @@ function Matrix({ days, slots, meal }: { days: string[]; slots: Slot[]; meal: Me
                 }
                 if (!d) return <td key={day} className="h-24 rounded-xl border border-dashed border-line p-2.5" />;
                 const cls = d.unknown
-                  ? "bg-danger-soft shadow-[inset_0_0_0_2px_var(--color-danger)]"
+                  ? "bg-primary-soft shadow-[inset_0_0_0_2px_var(--color-primary)]"
                   : d.isNew
                     ? "bg-soft shadow-[inset_0_0_0_2px_var(--color-ink)]"
                     : "border border-line bg-surface";
@@ -469,7 +496,7 @@ function Matrix({ days, slots, meal }: { days: string[]; slots: Slot[]; meal: Me
                         {d.name}
                       </span>
                     </span>
-                    {d.unknown && <span className="mt-1.5 inline-flex max-w-full items-center rounded-xl bg-surface px-2 py-0.5 text-xs leading-4 font-semibold text-danger">Chưa có trong danh mục</span>}
+                    {d.unknown && <span className="mt-1.5 inline-flex max-w-full items-center rounded-xl bg-surface px-2 py-0.5 text-xs leading-4 font-semibold text-primary">Món mới</span>}
                     {firstNew && (
                       <span
                         className="mt-1.5 inline-flex h-[22px] max-w-full items-center truncate rounded-full bg-surface px-2 text-xs font-semibold"

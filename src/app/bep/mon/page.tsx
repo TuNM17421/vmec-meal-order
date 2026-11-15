@@ -36,14 +36,15 @@ export default function DishesPage({ searchParams }: PageProps<"/bep/mon">) {
   );
 }
 
-const price = (n: number) => `${n.toLocaleString("vi-VN")} đ`;
+const MEAL_SHORT: Record<string, string> = { SANG: "Sáng", TRUA: "Trưa", TOI: "Tối" };
 
 async function Dishes({ searchParams }: { searchParams: SP }) {
   await connection();
   await requireStaff("kitchen");
   const sp = await searchParams;
   const [dishes, diets] = await Promise.all([
-    db.dish.findMany({ orderBy: { name: "asc" } }),
+    // Mâm cơm là dòng hệ thống, không sửa ở danh mục.
+    db.dish.findMany({ where: { mamTrack: null }, orderBy: { name: "asc" } }),
     db.dietCode.findMany({ orderBy: { code: "asc" } }),
   ]);
   const groups = CATEGORIES.map(([code, label]) => ({ code, label, n: dishes.filter((d) => d.category === code).length })).filter(
@@ -121,7 +122,7 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
                 <tr className="border-b border-line text-left text-[13px] font-semibold text-muted">
                   <th className="w-[92px] px-3 py-2.5">Ảnh</th>
                   <th className="px-3 py-2.5">Tên món</th>
-                  <th className="px-3 py-2.5">Giá suất khách</th>
+                  <th className="px-3 py-2.5">Luôn có</th>
                   <th className="px-3 py-2.5">Hợp chế độ</th>
                   <th />
                 </tr>
@@ -133,7 +134,7 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
                       <DishPhoto src={photoUrl(d, 160)} alt={d.name} width={64} />
                     </td>
                     <td className="min-w-40 px-3 py-2.5 text-[15px] font-semibold">{d.name}</td>
-                    <td className="px-3 py-2.5 text-[15px]">{price(d.guestPrice)}</td>
+                    <td className="px-3 py-2.5 text-[15px]">{d.standingMeals.length ? d.standingMeals.map((m) => MEAL_SHORT[m]).join(", ") : <span className="meta">Theo thực đơn ngày</span>}</td>
                     <td className="px-3 py-2.5">
                       <span className="flex flex-wrap gap-1">
                         {d.diets.length ? (
@@ -174,11 +175,11 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
             key={sua}
             diets={diets}
             back={back}
-            note={one(sp.tu) === "dang" ? "Từ lỗi file thực đơn" : undefined}
+            note={one(sp.tu) === "dang" ? "Món mới trong file thực đơn" : undefined}
             submitLabel={one(sp.tu) === "dang" ? "Lưu và quay lại file" : undefined}
             value={
               editing
-                ? { id: editing.id, name: editing.name, category: editing.category, guestPrice: editing.guestPrice, diets: editing.diets, photoSrc: photoUrl(editing, 640) }
+                ? { id: editing.id, name: editing.name, category: editing.category, standingMeals: editing.standingMeals, diets: editing.diets, photoSrc: photoUrl(editing, 640) }
                 : { name: one(sp.ten)?.slice(0, 80) ?? "", category: nhom ?? "com", diets: diets.map((x) => x.code).filter((c) => c === "BT") }
             }
           />

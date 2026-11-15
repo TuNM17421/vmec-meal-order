@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { db } from "@/server/db";
-import { getWeekMenu, type WeekMenu } from "@/server/menu";
+import type { MenuTrack } from "@prisma/client";
+import { MEAL_LABEL, getWeekMenu, type WeekMenu } from "@/server/menu";
 import { requireStaff } from "@/server/session";
 import { addDays, mondayOf, shortDay, vnToday } from "@/server/time";
 import { StaffBar, StaffBarSkeleton } from "@/app/_components/staff-bar";
@@ -36,13 +37,16 @@ const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 async function Week({ searchParams }: { searchParams: PageProps<"/bep/thuc-don">["searchParams"] }) {
   await connection();
   await requireStaff("kitchen");
-  const { tuan } = await searchParams;
+  const { tuan, loai } = await searchParams;
+  const track: MenuTrack = loai === "o-cu" ? "O_CU" : "CHUNG";
+  const q = track === "O_CU" ? "&loai=o-cu" : "";
   const raw = typeof tuan === "string" && /^\d{4}-\d{2}-\d{2}$/.test(tuan) ? tuan : vnToday();
   const monday = mondayOf(raw);
   const thisMonday = mondayOf(vnToday());
-  const [menu, dishes] = await Promise.all([
-    getWeekMenu(db, { monday }),
-    db.dish.findMany({ orderBy: [{ category: "asc" }, { name: "asc" }] }),
+  const [menu, dishes, standing] = await Promise.all([
+    getWeekMenu(db, { monday, track }),
+    db.dish.findMany({ where: { mamTrack: null }, orderBy: [{ category: "asc" }, { name: "asc" }] }),
+    db.dish.findMany({ where: { standingMeals: { isEmpty: false } }, orderBy: { name: "asc" } }),
   ]);
   const when = monday === thisMonday ? "Tuần này" : monday > thisMonday ? "Tuần tới" : "Tuần đã qua";
 
@@ -51,25 +55,43 @@ async function Week({ searchParams }: { searchParams: PageProps<"/bep/thuc-don">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-8 py-4">
         <div className="flex flex-col gap-0.5">
           <h1 className="text-[26px] font-semibold">Thực đơn tuần</h1>
-          <span className="meta">{when} · thường lệ sáng 3, trưa 4, tối 4 món · sửa xong lưu ngay</span>
+          <span className="meta">{when} · sáng chọn 1 món, trưa và tối là thành phần của mâm cơm · sửa xong lưu ngay</span>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <Link href={`/bep/thuc-don?tuan=${addDays(monday, -7)}`} aria-label="Tuần trước" className="btn btn-ghost min-h-12 w-12 px-0">
+          <nav aria-label="Loại thực đơn" className="flex gap-1 rounded-xl bg-soft p-1">
+            {(
+              [
+                ["CHUNG", "Chung", ""],
+                ["O_CU", "Ở cữ", "&loai=o-cu"],
+              ] as const
+            ).map(([t, label, qs]) => (
+              <Link
+                key={t}
+                href={`/bep/thuc-don?tuan=${monday}${qs}`}
+                aria-current={t === track ? "page" : undefined}
+                className={`flex min-h-10 items-center rounded-lg px-3.5 text-[15px] font-semibold no-underline ${t === track ? "bg-surface text-ink shadow-[0_1px_3px_rgba(28,42,56,.2)]" : "text-muted"}`}
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+          <Link href={`/bep/thuc-don?tuan=${addDays(monday, -7)}${q}`} aria-label="Tuần trước" className="btn btn-ghost min-h-12 w-12 px-0">
             <Icon name="left" />
           </Link>
           <span className="num min-w-[140px] text-center text-[17px] font-semibold">
             {dm(monday)} đến {dm(addDays(monday, 6))}
           </span>
-          <Link href={`/bep/thuc-don?tuan=${addDays(monday, 7)}`} aria-label="Tuần sau" className="btn btn-ghost min-h-12 w-12 px-0">
+          <Link href={`/bep/thuc-don?tuan=${addDays(monday, 7)}${q}`} aria-label="Tuần sau" className="btn btn-ghost min-h-12 w-12 px-0">
             <Icon name="right" />
           </Link>
           {monday !== thisMonday && (
-            <Link href="/bep/thuc-don" className="btn btn-ghost btn-sm min-h-12 no-underline">
+            <Link href={`/bep/thuc-don?tuan=${thisMonday}${q}`} className="btn btn-ghost btn-sm min-h-12 no-underline">
               Tuần này
             </Link>
           )}
           <ActionForm action={copyPreviousWeekAction} notice="page">
             <input type="hidden" name="monday" value={monday} />
+            <input type="hidden" name="track" value={track} />
             <SubmitButton variant="secondary" pendingText="Đang chép…" className="btn-sm min-h-12">
               Chép tuần trước
             </SubmitButton>
@@ -83,6 +105,16 @@ async function Week({ searchParams }: { searchParams: PageProps<"/bep/thuc-don">
       <div className="overflow-x-auto px-[26px] pt-3 pb-5">
         <Grid menu={menu} dishes={dishes} />
         <p className="meta px-2 pt-1.5">Bữa đã chốt không sửa được · bỏ món đã có người chọn thì phiếu đó được đánh dấu để chọn lại</p>
+        {standing.length > 0 && (
+          <p className="px-2 pt-3 text-[15px]">
+            <b>Món luôn có</b> <span className="meta">(sửa ở Danh mục món):</span>{" "}
+            {(["SANG", "TRUA", "TOI"] as const)
+              .map((m) => [MEAL_LABEL[m], standing.filter((d) => d.standingMeals.includes(m)).map((d) => d.name)] as const)
+              .filter(([, names]) => names.length)
+              .map(([label, names]) => `${label}: ${names.join(", ")}`)
+              .join(" · ")}
+          </p>
+        )}
       </div>
     </div>
   );
@@ -118,6 +150,9 @@ function Grid({ menu, dishes }: { menu: WeekMenu; dishes: Dish[] }) {
                     over && !slot.locked ? "shadow-[inset_0_0_0_2px_var(--color-d-dtd)]" : ""
                   }`}
                 >
+                  {slot.tray && (slot.dishes.length > 0 || slot.trayOrders > 0) && (
+                    <span className="meta mb-1 block text-xs">Mâm cơm{slot.trayOrders ? ` · ${slot.trayOrders} phiếu` : ""}</span>
+                  )}
                   <div className="flex flex-wrap items-center">
                     {slot.dishes.map((d) =>
                       slot.locked ? (
@@ -142,6 +177,7 @@ function Grid({ menu, dishes }: { menu: WeekMenu; dishes: Dish[] }) {
                         >
                           <input type="hidden" name="serviceDate" value={day.date} />
                           <input type="hidden" name="meal" value={slot.meal} />
+                          <input type="hidden" name="track" value={menu.track} />
                           <input type="hidden" name="dishId" value={d.dishId} />
                           {d.name}
                           {d.orders > 0 && <span className="num text-muted">· {d.orders}</span>}
@@ -151,7 +187,7 @@ function Grid({ menu, dishes }: { menu: WeekMenu; dishes: Dish[] }) {
                         </ActionForm>
                       ),
                     )}
-                    {!slot.locked && <AddDish date={day.date} meal={slot.meal} dishes={dishes.filter((x) => !slot.dishes.some((d) => d.dishId === x.id))} />}
+                    {!slot.locked && <AddDish date={day.date} meal={slot.meal} track={menu.track} dishes={dishes.filter((x) => !slot.dishes.some((d) => d.dishId === x.id))} />}
                   </div>
                   {slot.locked && (
                     <span className="mt-1 inline-flex items-center gap-1 text-[13px]">
@@ -176,7 +212,7 @@ function Grid({ menu, dishes }: { menu: WeekMenu; dishes: Dish[] }) {
 }
 
 
-function AddDish({ date, meal, dishes }: { date: string; meal: string; dishes: Dish[] }) {
+function AddDish({ date, meal, track, dishes }: { date: string; meal: string; track: MenuTrack; dishes: Dish[] }) {
   if (!dishes.length) return null;
   return (
     <details className="relative mr-1 mb-1">
@@ -190,6 +226,7 @@ function AddDish({ date, meal, dishes }: { date: string; meal: string; dishes: D
       >
         <input type="hidden" name="serviceDate" value={date} />
         <input type="hidden" name="meal" value={meal} />
+        <input type="hidden" name="track" value={track} />
         {dishes.map((d) => (
           <button
             key={d.id}

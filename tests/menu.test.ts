@@ -70,8 +70,10 @@ describe("thực đơn tuần", () => {
   it("thêm món hai lần không tạo trùng; bữa đã chốt thì khóa", async () => {
     await addMenuItem(db, { serviceDate: DAY, meal: "TRUA", dishId: fx.dishes.banhmi.id, now });
     await addMenuItem(db, { serviceDate: DAY, meal: "TRUA", dishId: fx.dishes.banhmi.id, now });
-    expect(await slot(DAY, "TRUA")).toEqual(["Bánh mì", "Cơm"]);
-    await expectCode(addMenuItem(db, { serviceDate: MONDAY, meal: "TOI", dishId: fx.dishes.com.id, now }), "MENU_LOCKED");
+    expect(await slot(DAY, "TRUA")).toEqual(["Bánh mì", "Canh rau", "Thịt kho"]);
+    await expectCode(addMenuItem(db, { serviceDate: MONDAY, meal: "TOI", dishId: fx.dishes.thit.id, now }), "MENU_LOCKED");
+    // Mâm cơm là lựa chọn của bữa, không phải một món để thêm vào mâm.
+    await expectCode(addMenuItem(db, { serviceDate: DAY, meal: "TOI", dishId: fx.dishes.com.id, now }), "DISH_NOT_FOUND");
   });
 
   it("bỏ món đang có phiếu chọn: vẫn bỏ, phiếu được đánh dấu chọn lại và ghi lịch sử", async () => {
@@ -95,9 +97,9 @@ describe("thực đơn tuần", () => {
   it("chép tuần trước sang đúng thứ, không trùng, bỏ qua bữa đã chốt", async () => {
     const next = "2026-12-07";
     const r1 = await copyWeek(db, { fromMonday: MONDAY, toMonday: next, now });
-    expect(r1).toEqual({ added: 10, skippedLocked: 0 });
+    expect(r1).toEqual({ added: 12, skippedLocked: 0 });
     expect(await slot("2026-12-08", "SANG")).toEqual(["Cháo", "Phở"]);
-    expect(await slot("2026-12-09", "TOI")).toEqual(["Cháo", "Cơm"]);
+    expect(await slot("2026-12-09", "TOI")).toEqual(["Canh rau", "Thịt kho"]);
     const r2 = await copyWeek(db, { fromMonday: MONDAY, toMonday: next, now });
     expect(r2.added).toBe(0);
 
@@ -110,8 +112,8 @@ describe("thực đơn tuần", () => {
   });
 
   it("tạo món trùng tên (khác hoa thường, khoảng trắng) bị từ chối", async () => {
-    await expectCode(createDish(db, { name: "  phở ", category: "pho", guestPrice: 1 }), "DISH_EXISTS");
-    const d = await createDish(db, { name: "Bún bò", category: "bun", guestPrice: 45000 });
+    await expectCode(createDish(db, { name: "  phở ", category: "pho" }), "DISH_EXISTS");
+    const d = await createDish(db, { name: "Bún bò", category: "bun" });
     expect(d.name).toBe("Bún bò");
   });
 });
@@ -157,22 +159,28 @@ describe("nhập thực đơn từ Excel", () => {
     expect(rows.every((r) => r.serviceDate === NEXT_DAY)).toBe(true);
   });
 
-  it("món chưa có trong danh mục vẫn nằm trên lưới xem trước (đánh dấu lỗi) để bếp thấy ở ô nào", async () => {
+  it("món chưa có trong danh mục được đánh dấu món mới ở đúng ô, đăng thì thêm vào danh mục", async () => {
     const { rows } = await parseMenuWorkbook(
       await xlsx([
         ["Ngày", "Bữa", "Món"],
-        ["02/12/2026", "Trưa", "Cơm"],
+        ["02/12/2026", "Trưa", "Thịt kho"],
         ["02/12/2026", "Trưa", "Bún chả"],
+        ["02/12/2026", "Tối", "bún chả "],
       ]),
     );
     const plan = await planMenuImport(db, { rows, now });
-    expect(plan.errors).toHaveLength(1);
+    expect(plan.errors).toEqual([]);
+    expect(plan.newDishes).toBe(1);
     const trua = plan.slots.find((s) => s.meal === "TRUA")!;
     expect(trua.dishes.map((d) => [d.name, !!d.unknown])).toEqual([
-      ["Cơm", false],
+      ["Thịt kho", false],
       ["Bún chả", true],
     ]);
-    await expectCode(importMenu(db, { rows, now }), "IMPORT_INVALID");
+    const r = await importMenu(db, { rows, now });
+    expect(r.newDishes).toBe(1);
+    expect(await db.dish.findUniqueOrThrow({ where: { name: "Bún chả" } })).toMatchObject({ category: "bun", diets: [] });
+    expect(await slot(NEXT_DAY, "TRUA")).toEqual(["Bún chả", "Thịt kho"]);
+    expect(await slot(NEXT_DAY, "TOI")).toEqual(["Bún chả"]);
   });
 
   it("bữa có trong file được thay đúng bằng danh sách trong file, bữa khác giữ nguyên", async () => {
@@ -184,9 +192,9 @@ describe("nhập thực đơn từ Excel", () => {
       ]),
     );
     const r = await importMenu(db, { rows, now });
-    expect(r).toEqual({ slots: 1, added: 1, removed: 1, flagged: 0 });
+    expect(r).toEqual({ slots: 1, added: 1, removed: 1, flagged: 0, newDishes: 0 });
     expect(await slot(DAY, "SANG")).toEqual(["Bánh mì", "Phở"]);
-    expect(await slot(DAY, "TOI")).toEqual(["Cháo", "Cơm"]);
+    expect(await slot(DAY, "TOI")).toEqual(["Canh rau", "Thịt kho"]);
   });
 
   it("một dòng lỗi thì không áp dụng dòng nào", async () => {
@@ -194,14 +202,15 @@ describe("nhập thực đơn từ Excel", () => {
       await xlsx([
         ["Ngày", "Bữa", "Món"],
         ["01/12/2026", "Trưa", "Bánh mì"],
-        ["02/12/2026", "Trưa", "Món chưa có"],
-        ["30/11/2026", "Tối", "Cơm"],
+        ["02/12/2026", "Trưa", "Cơm"],
+        ["30/11/2026", "Tối", "Thịt kho"],
       ]),
     );
+    // Dòng 3 ghi cả mâm cơm thay vì món trong mâm; dòng 4 đổi bữa đã chốt.
     const err = await expectCode(importMenu(db, { rows, now }), "IMPORT_INVALID");
     const errors = (err.details as { errors: { row: number }[] }).errors;
     expect(errors.map((e) => e.row)).toEqual([3, 4]);
-    expect(await slot(DAY, "TRUA")).toEqual(["Cơm"]);
+    expect(await slot(DAY, "TRUA")).toEqual(["Canh rau", "Thịt kho"]);
   });
 
   it("xem trước cho biết món mới, món bị bỏ, số phiếu phải chọn lại, bữa quá số món; chưa ghi gì", async () => {
@@ -219,9 +228,8 @@ describe("nhập thực đơn từ Excel", () => {
         ["Ngày", "Bữa", "Món"],
         ["01/12/2026", "Sáng", "Phở"],
         ["01/12/2026", "Sáng", "Bánh mì"],
-        ["01/12/2026", "Sáng", "Cơm"],
+        ["01/12/2026", "Sáng", "Thịt kho"],
         ["01/12/2026", "Sáng", "Cháo "],
-        ["01/12/2026", "Trưa", "Cơm"],
       ]),
     );
     const plan = await planMenuImport(db, { rows: rows.filter((r) => r.dishName !== "Cháo"), now });
@@ -237,7 +245,7 @@ describe("nhập thực đơn từ Excel", () => {
 
     const r = await importMenu(db, { rows: rows.filter((r) => r.dishName !== "Cháo"), now });
     expect(r.flagged).toBe(1);
-    expect(await slot(DAY, "SANG")).toEqual(["Bánh mì", "Cơm", "Phở"]);
+    expect(await slot(DAY, "SANG")).toEqual(["Bánh mì", "Phở", "Thịt kho"]);
     expect((await db.mealOrder.findUniqueOrThrow({ where: { id: o.orderId } })).needsReview).toBe(true);
   });
 

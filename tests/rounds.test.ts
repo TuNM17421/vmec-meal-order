@@ -23,12 +23,16 @@ describe("đi buồng (PVP)", () => {
     const dep = fx.rooms.room501.departmentId;
     await saveOrder(db, { admissionId: fx.admissions.a.id, serviceDate: DAY, meal: "SANG", expectedVersion: null, patient: { dishId: fx.dishes.pho.id }, actor: { channel: "QR" }, now });
     await saveOrder(db, { admissionId: fx.admissions.a.id, serviceDate: DAY, meal: "TOI", expectedVersion: null, patient: { dishId: fx.dishes.chao.id }, guests: [{ dishId: fx.dishes.com.id, quantity: 2 }], actor: { channel: "QR" }, now });
-    // Bếp rút món cháo khỏi bữa tối: phiếu tối của A cần chọn lại.
-    await removeMenuItem(db, { serviceDate: DAY, meal: "TOI", dishId: fx.dishes.chao.id, now });
+    // Bếp rút món phở khỏi bữa sáng: phiếu sáng của A cần chọn lại.
+    await removeMenuItem(db, { serviceDate: DAY, meal: "SANG", dishId: fx.dishes.pho.id, now });
     const w = await wardMeals(db, { departmentId: dep, date: DAY, now });
-    expect(w.slots.map((s) => [s.meal, s.dishes.length, s.locked])).toEqual([["SANG", 2, false], ["TRUA", 1, false], ["TOI", 1, false]]);
+    // Trưa: mâm cơm; tối: mâm cơm và cháo gọi thay mâm.
+    expect(w.slots.map((s) => [s.meal, s.dishes.length, s.locked])).toEqual([["SANG", 1, false], ["TRUA", 1, false], ["TOI", 2, false]]);
+    expect(w.slots[2].dishes[0]).toMatchObject({ name: "Cơm", kind: "MAM", components: ["Thịt kho", "Canh rau"] });
+    expect(w.slots[2].guestPrice).toBe(40000);
     const a = w.rooms.find((r) => r.roomCode === "501")!;
-    expect(a.admission!.meals[2]).toMatchObject({ needsReview: true, patient: { name: "Cháo", onMenu: false }, guests: [{ name: "Cơm", quantity: 2 }] });
+    expect(a.admission!.meals[0]).toMatchObject({ needsReview: true, patient: { name: "Phở", onMenu: false } });
+    expect(a.admission!.meals[2]).toMatchObject({ needsReview: false, patient: { name: "Cháo", onMenu: true }, guests: [{ name: "Cơm", quantity: 2 }] });
     expect(roomTodo(a, w.slots)).toEqual({ missing: 1, review: 1 });
     const b = w.rooms.find((r) => r.roomCode === "502")!;
     expect(roomTodo(b, w.slots)).toEqual({ missing: 3, review: 0 });

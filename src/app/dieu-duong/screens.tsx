@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import type { Meal } from "@prisma/client";
 import { db } from "@/server/db";
 import { wardRooms } from "@/server/admissions";
+import { admissionTrack, mealOptions } from "@/server/options";
 import { upcomingOrders, type UpcomingOrder } from "@/server/orders";
 import { addDays, shortDay, toServiceDate, vnDayMonth, vnTime, vnToday } from "@/server/time";
 import { ActionForm, SubmitButton } from "@/app/_components/action-form";
@@ -384,11 +385,8 @@ export async function EditOrderScreen({ ctx }: { ctx: Ctx }) {
       </>
     );
   }
-  const menu = await db.menuItem.findMany({
-    where: { serviceDate: toServiceDate(o.serviceDate), meal: o.meal },
-    include: { dish: true },
-    orderBy: { dish: { name: "asc" } },
-  });
+  const track = await admissionTrack(db, a.id);
+  const menu = (await mealOptions(db, { date: o.serviceDate, track, meals: [o.meal] })).get(o.meal) ?? [];
   const day = o.serviceDate === vnToday() ? `${o.serviceDate.slice(8, 10)}/${o.serviceDate.slice(5, 7)}` : shortDay(o.serviceDate);
   return (
     <ActionForm action={editOrderAction} notice="page" className="flex flex-1 flex-col gap-4">
@@ -424,13 +422,17 @@ export async function EditOrderScreen({ ctx }: { ctx: Ctx }) {
       <Sec title="Đổi suất bệnh nhân sang" required>
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           {menu.map((m) => {
-            const bad = m.dish.diets.length > 0 && !m.dish.diets.includes(a.dietCode);
+            const bad = m.diets.length > 0 && !m.diets.includes(a.dietCode);
             return (
-              <label key={m.dishId} className="opt">
+              <label key={m.dishId} className={`opt ${m.kind === "MAM" ? "sm:col-span-3" : ""}`}>
                 <input type="radio" name="dishId" value={m.dishId} defaultChecked={m.dishId === o.patientDishId} required className="sr-only" />
                 <span className="radio" aria-hidden />
                 <span className="flex min-w-0 flex-col">
-                  <span className="line-clamp-2">{m.dish.name}</span>
+                  <span className="line-clamp-2">
+                    {m.name}
+                    {m.standing && <span className="meta font-normal"> · gọi thay mâm</span>}
+                  </span>
+                  {m.kind === "MAM" && <span className="meta">{m.components.join(" · ")}</span>}
                   {bad && <span className="text-[13px] font-semibold text-d-dtd">Không hợp {dietShortName(a.dietName)}</span>}
                 </span>
               </label>

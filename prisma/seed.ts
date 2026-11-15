@@ -2,7 +2,10 @@
 // Chạy: npm run db:seed (xóa sạch dữ liệu cũ rồi sinh lại).
 
 import { randomBytes, randomInt } from "node:crypto";
-import { PrismaClient, type Meal } from "@prisma/client";
+import { PrismaClient, type Meal, type MenuTrack } from "@prisma/client";
+import { guessCategory } from "../src/app/bep/categories";
+import { normalizeDishName } from "../src/server/menu";
+import { SEED_WEEK } from "./seed-menu";
 import { hashPassword } from "../src/server/password";
 import { mondayOf, toServiceDate, vnToday } from "../src/server/time";
 
@@ -28,9 +31,10 @@ async function main() {
   await db.mealCutoff.createMany({
     data: [
       // Giờ chốt bếp xác nhận 11/11/2026: sáng trước 20:00 hôm trước, trưa 08:00, tối 14:00.
-      { meal: "SANG", dayOffset: -1, time: "20:00", usualMax: 3 },
-      { meal: "TRUA", dayOffset: 0, time: "08:00" },
-      { meal: "TOI", dayOffset: 0, time: "14:00" },
+      // Giá suất khách theo bữa (11/2026): sáng 60.000 đ, trưa và tối 120.000 đ một suất.
+      { meal: "SANG", dayOffset: -1, time: "20:00", usualMax: 3, guestPrice: 60000 },
+      { meal: "TRUA", dayOffset: 0, time: "08:00", usualMax: 6, guestPrice: 120000 },
+      { meal: "TOI", dayOffset: 0, time: "14:00", usualMax: 6, guestPrice: 120000 },
     ],
   });
 
@@ -56,24 +60,7 @@ async function main() {
     ],
   });
 
-  const dishNames: [string, string, number][] = [
-    ["Cháo thịt bằm", "chao", 35000],
-    ["Cháo cá", "chao", 40000],
-    ["Phở bò", "pho", 50000],
-    ["Phở gà", "pho", 45000],
-    ["Bún cá", "bun", 45000],
-    ["Bánh mì trứng", "banhmi", 30000],
-    ["Ngũ cốc", "ngucoc", 25000],
-    ["Cơm gà luộc", "com", 55000],
-    ["Cơm cá kho", "com", 55000],
-    ["Cơm thịt rang", "com", 50000],
-    ["Cơm đậu sốt cà chua", "com", 45000],
-    ["Canh rau ngót cơm trắng", "com", 40000],
-    ["Súp bí đỏ", "sup", 35000],
-    // Tên dài để thử giao diện không tràn (khoảng 60 ký tự).
-    ["Cháo thịt bằm bí đỏ cà rốt nấu nhừ kiểu truyền thống Hà Nội", "chao", 50000],
-  ];
-  // Chế độ ăn hợp với từng món (mock, để thử cảnh báo "Không hợp Ăn mềm").
+  // Chế độ ăn hợp với từng nhóm món (mock, để thử cảnh báo "Không hợp Ăn mềm"). Mâm cơm không gắn chế độ: hợp mọi chế độ.
   const ALL = ["BT", "GM", "DTD", "MEM", "LONG"];
   const dietsFor: Record<string, string[]> = {
     chao: ALL,
@@ -83,24 +70,58 @@ async function main() {
     banhmi: ["BT", "DTD"],
     ngucoc: ["BT", "GM", "MEM"],
     com: ["BT", "GM", "DTD"],
+    khac: ["BT", "GM", "DTD"],
   };
+  // Mâm cơm của từng loại thực đơn: món trưa, tối của ngày là thành phần của mâm.
   await db.dish.createMany({
-    data: dishNames.map(([name, category, guestPrice]) => ({ name, category, guestPrice, diets: dietsFor[category] ?? [] })),
+    data: [
+      { name: "Mâm cơm", category: "Mâm cơm", mamTrack: "CHUNG" },
+      { name: "Mâm cơm ở cữ", category: "Mâm cơm", mamTrack: "O_CU" },
+    ],
   });
-  const dishes = await db.dish.findMany({ orderBy: { id: "asc" } });
-  const byCat = (c: string[]) => dishes.filter((d) => c.includes(d.category));
+  // Món thường trực: sáng luôn có cháo thịt lợn và ngũ cốc; trưa, tối gọi thay mâm, không tính thêm phí.
+  const STANDING: [string, string, Meal[]][] = [
+    ["Cháo thịt lợn", "chao", ["SANG", "TRUA", "TOI"]],
+    ["Ngũ cốc", "ngucoc", ["SANG"]],
+    ["Gà ác hầm hạt sen thuốc bắc kèm cơm", "com", ["TRUA", "TOI"]],
+    ["Mỳ Ý hải sản", "bun", ["TRUA", "TOI"]],
+    ["Mỳ Ý bò bằm", "bun", ["TRUA", "TOI"]],
+    ["Cháo gà", "chao", ["TRUA", "TOI"]],
+    ["Cháo bò", "chao", ["TRUA", "TOI"]],
+    ["Cháo tôm", "chao", ["TRUA", "TOI"]],
+    ["Cháo chim", "chao", ["TRUA", "TOI"]],
+    ["Cơm rang", "com", ["TRUA", "TOI"]],
+    // Tên dài để thử giao diện không tràn (khoảng 60 ký tự).
+    ["Cháo thịt bằm bí đỏ cà rốt nấu nhừ kiểu truyền thống Hà Nội", "chao", ["SANG"]],
+  ];
+  await db.dish.createMany({
+    data: STANDING.map(([name, category, standingMeals]) => ({ name, category, standingMeals, diets: dietsFor[category] ?? [] })),
+  });
+  // Món trong thực đơn ngày, lấy từ file thực đơn của viện.
+  const known = new Map((await db.dish.findMany()).map((d) => [normalizeDishName(d.name), d.id]));
+  const dishId = async (name: string, meal: Meal) => {
+    const key = normalizeDishName(name);
+    let id = known.get(key);
+    if (!id) {
+      const category = guessCategory(name, meal !== "SANG");
+      id = (await db.dish.create({ data: { name, category, diets: dietsFor[category] ?? [] } })).id;
+      known.set(key, id);
+    }
+    return id;
+  };
 
-  // 2 tuần thực đơn, bắt đầu từ thứ Hai tuần này.
+  // 2 tuần thực đơn, bắt đầu từ thứ Hai tuần này, lặp lại tuần mẫu.
   const start = toServiceDate(mondayOf(vnToday()));
-  const menu: { serviceDate: Date; meal: Meal; dishId: number }[] = [];
+  const menu: { serviceDate: Date; meal: Meal; track: MenuTrack; dishId: number }[] = [];
   for (let day = 0; day < 14; day++) {
     const serviceDate = new Date(start.getTime() + day * 864e5);
-    const rotate = <T,>(list: T[], k: number) => list.map((_, i) => list[(i + day + k) % list.length]);
-    // Theo bếp: sáng khoảng 3 món, trưa và tối không quá 4 món, đổi theo ngày.
-    for (const d of rotate(byCat(["chao", "pho", "bun", "banhmi", "ngucoc"]), 0).slice(0, 3)) menu.push({ serviceDate, meal: "SANG", dishId: d.id });
-    for (const d of rotate(byCat(["com", "sup", "chao"]), 1).slice(0, 4)) menu.push({ serviceDate, meal: "TRUA", dishId: d.id });
-    for (const d of rotate(byCat(["com", "sup", "chao"]), 3).slice(0, 4)) menu.push({ serviceDate, meal: "TOI", dishId: d.id });
+    for (const [track, meals] of Object.entries(SEED_WEEK) as [MenuTrack, Record<Meal, readonly (readonly string[])[]>][]) {
+      for (const [meal, week] of Object.entries(meals) as [Meal, readonly (readonly string[])[]][]) {
+        for (const name of week[day % 7]) menu.push({ serviceDate, meal, track, dishId: await dishId(name, meal) });
+      }
+    }
   }
+  const dishes = await db.dish.findMany();
   await db.menuItem.createMany({ data: menu, skipDuplicates: true });
 
   // Khoa và phòng theo bảng phòng của viện (14/11/2026): 7 khu, 104 phòng.
@@ -114,7 +135,7 @@ async function main() {
     {
       name: "Nội trú sản",
       floor: 5,
-      patients: false,
+      patients: true,
       rooms: [
         [range("PH5B.", 1, 5), "VVIP"],
         [[...range("PH5B.", 6, 12), "PH5B.12B"], "THUONG"],
@@ -139,7 +160,9 @@ async function main() {
   const occupied = [];
   let roomCount = 0;
   for (const w of WARDS) {
-    const dep = await db.department.create({ data: { name: w.name, floor: w.floor } });
+    // Thực đơn ở cữ An Nhiên cho Nội trú sản và Phòng sinh.
+    const menuTrack: MenuTrack = ["Nội trú sản", "Phòng sinh"].includes(w.name) ? "O_CU" : "CHUNG";
+    const dep = await db.department.create({ data: { name: w.name, floor: w.floor, menuTrack } });
     const list = w.rooms.flatMap(([codes, tier]) => codes.map((code) => ({ code, tier }))).sort((x, y) => x.code.localeCompare(y.code, "en", { numeric: true }));
     for (const r of list) {
       const room = await db.room.create({ data: { code: r.code, tier: r.tier, departmentId: dep.id, qrToken: randomBytes(24).toString("base64url") } });
@@ -148,7 +171,7 @@ async function main() {
     }
   }
 
-  // Bệnh nhân mock: 4 người ở Nội trú nội và 4 ở Nội trú ngoại (mỗi phòng 1 người), các phòng khác để trống.
+  // Bệnh nhân mock: 4 người mỗi khoa ở Nội trú nội, Nội trú ngoại, Nội trú sản (mỗi phòng 1 người), các phòng khác để trống.
   const diets = ["BT", "BT", "GM", "DTD", "MEM", "LONG", "BT", "GM"];
   const toFill = occupied.filter((r, i, all) => all.slice(0, i).filter((x) => x.departmentId === r.departmentId).length < 4);
   for (const [i, room] of toFill.entries()) {

@@ -4,7 +4,17 @@ import { PrismaClient, type Meal } from "@prisma/client";
 import { saveOrder } from "../src/server/orders";
 import { addDays, mondayOf, vnToday } from "../src/server/time";
 import { isServed } from "../src/server/feedback";
+import { admissionTrack, mealOptions } from "../src/server/options";
 const db = new PrismaClient();
+/** Suất khách luôn theo thực đơn Chung. */
+async function guestOptions(date: string, meal: Meal) {
+  return (await mealOptions(db, { date, track: "CHUNG", meals: [meal] })).get(meal) ?? [];
+}
+/** Lựa chọn suất bệnh nhân của một bữa theo thực đơn của khoa (mâm cơm trước, món thường trực sau). */
+async function options(admissionId: number, date: string, meal: Meal) {
+  const track = await admissionTrack(db, admissionId);
+  return (await mealOptions(db, { date, track, meals: [meal] })).get(meal) ?? [];
+}
 (async () => {
   const today = vnToday();
   const early = new Date(`${addDays(today, -1)}T05:00:00Z`); // 12:00 hôm qua: mọi bữa hôm nay và ngày mai còn mở, chạy lúc nào trong ngày cũng được
@@ -14,11 +24,14 @@ const db = new PrismaClient();
     for (const day of [today, addDays(today, 1)]) {
       for (const meal of ["SANG", "TRUA", "TOI"] as Meal[]) {
         if ((i + n) % 5 === 4) { n++; continue; }
-        const items = await db.menuItem.findMany({ where: { serviceDate: new Date(`${day}T00:00:00Z`), meal } });
-        const dish = items[(i + n) % items.length];
+        const items = await options(a.id, day, meal);
+        if (!items.length) { n++; continue; }
+        // Trưa, tối phần lớn chọn mâm (vài người gọi món thay mâm, vài người đổi gạo lứt, sữa chua).
+        const dish = meal === "SANG" || (i + n) % 4 ? items[meal === "SANG" ? (i + n) % items.length : 0] : items[1 + ((i + n) % (items.length - 1))];
+        const choices = dish.kind === "MAM" ? [["GAO_LUT"], ["SUA_CHUA"], [], ["GAO_LUT", "SUA_CHUA"], []][(i + n) % 5] : [];
         await saveOrder(db, {
           admissionId: a.id, serviceDate: day, meal, expectedVersion: null,
-          patient: { dishId: dish.dishId }, guests: i % 4 === 0 ? [{ dishId: dish.dishId, quantity: 2 }] : [],
+          patient: { dishId: dish.dishId, choices }, guests: i % 4 === 0 ? [{ dishId: (await guestOptions(day, meal))[0].dishId, quantity: 2 }] : [],
           actor: { channel: "QR" }, now: early,
         });
         n++;
@@ -49,12 +62,11 @@ const db = new PrismaClient();
   if (dinner) await db.orderLine.updateMany({ where: { orderId: dinner.id, kind: "PATIENT" }, data: { note: longNote } });
   const big = adms[5];
   if (big) {
-    const items = await db.menuItem.findMany({ where: { serviceDate: new Date(`${addDays(today, 1)}T00:00:00Z`), meal: "TRUA" }, include: { dish: true } });
-    const d = items.find((i) => i.dish.guestPrice === 50000) ?? items[0];
+    const d = (await guestOptions(addDays(today, 1), "TRUA"))[0];
     const cur = await db.mealOrder.findFirst({ where: { admissionId: big.id, serviceDate: new Date(`${addDays(today, 1)}T00:00:00Z`), meal: "TRUA" } });
     if (d) await saveOrder(db, {
       admissionId: big.id, serviceDate: addDays(today, 1), meal: "TRUA", expectedVersion: cur?.version ?? null,
-      patient: { dishId: d.dishId }, guests: [{ dishId: d.dishId, quantity: Math.round(1_250_000 / d.dish.guestPrice) }],
+      patient: { dishId: d.dishId }, guests: [{ dishId: d.dishId, quantity: 11 }],
       confirmLargeGuestCount: true, actor: { channel: "QR" }, now: early,
     }).catch((e) => console.warn("Bỏ qua suất khách lớn:", e.message));
   }
@@ -64,7 +76,7 @@ const db = new PrismaClient();
     const at = new Date(`${addDays(day, -1)}T05:00:00Z`);
     for (const [i, a] of past.entries()) {
       for (const [k, meal] of (["SANG", "TRUA", "TOI"] as Meal[]).entries()) {
-        const items = await db.menuItem.findMany({ where: { serviceDate: new Date(`${day}T00:00:00Z`), meal }, orderBy: { dishId: "asc" } });
+        const items = await options(a.id, day, meal);
         if (!items.length || (i + k) % 7 === 6) continue;
         await saveOrder(db, {
           admissionId: a.id, serviceDate: day, meal, expectedVersion: null,
@@ -78,7 +90,7 @@ const db = new PrismaClient();
     where: { status: "OPEN", serviceDate: { gte: new Date(`${mondayOf(today)}T00:00:00Z`), lte: new Date(`${today}T00:00:00Z`) } },
     include: { lines: { where: { kind: "PATIENT" }, include: { dish: true } } },
   })).filter((o) => o.lines.length && isServed(o.serviceDate.toISOString().slice(0, 10), o.meal, new Date()));
-  const reasonsFor: Record<string, string[]> = { "Cơm cá kho": ["XUONG", "KHAU_VI"], "Cháo thịt bằm": ["NHAT"], "Cháo cá": ["NHAT", "XUONG"], "Cơm đậu sốt cà chua": ["IT_THIT"] };
+  const reasonsFor: Record<string, string[]> = { "Mâm cơm": ["KHAU_VI"], "Cháo sườn": ["NHAT"], "Cháo thịt lợn": ["NHAT"], "Phở bò": ["IT_THIT"] };
   const comments = ["Cháo hơi nhạt, xin thêm muối riêng", "Cơm mềm, vừa ăn", "Cá nhiều xương, người già khó ăn", "Giao đúng giờ, còn nóng", "Phở ngon", "Canh hơi nguội"];
   let c = 0;
   for (const o of served) {

@@ -9,6 +9,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { Meal, PrismaClient } from "@prisma/client";
 import { OrderError } from "./errors";
 import { MEALS } from "./menu";
+import { admissionTrack, guestPrices, mealOptions, type MealOption } from "./options";
 import { cancelUpcomingOrders, saveOrder, verifyRoomAccess, type OrderSnapshot } from "./orders";
 import { addDays, cutoffInstant, formatServiceDate, isPastCutoff, toServiceDate, vnToday } from "./time";
 
@@ -91,7 +92,11 @@ export async function closePatientSession(db: Db, token: string | undefined) {
 export type PatientDish = {
   dishId: number;
   name: string;
-  guestPrice: number;
+  /** MAM: cả mâm cơm (components = các thành phần); MON: một món. */
+  kind: "MAM" | "MON";
+  components: string[];
+  /** Món gọi thay mâm hoặc món mặc định buổi sáng. */
+  standing: boolean;
   photoVersion: number | null;
   /** Không hợp chế độ ăn của người bệnh: không chọn được cho suất bệnh nhân (vẫn đặt suất khách được). */
   unfit: boolean;
@@ -102,13 +107,18 @@ export type PatientMeal = {
   label: string;
   cutoffAt: Date;
   locked: boolean;
+  /** Lựa chọn cho suất bệnh nhân, theo thực đơn của khoa. */
   dishes: PatientDish[];
+  /** Lựa chọn cho suất khách: luôn theo thực đơn Chung. */
+  guestDishes: PatientDish[];
+  /** Giá một suất khách của bữa. */
+  guestPrice: number;
   order: {
     orderId: number;
     version: number;
     cancelled: boolean;
     needsReview: boolean;
-    patient: { dishId: number; name: string; tags: string[]; note: string | null } | null;
+    patient: { dishId: number; name: string; tags: string[]; choices: string[]; note: string | null } | null;
     guests: { dishId: number; name: string; quantity: number; price: number }[];
     guestTotal: number;
     updatedAt: Date;
@@ -126,43 +136,50 @@ export async function patientDay(
 ): Promise<PatientMeal[]> {
   const now = params.now ?? new Date();
   const serviceDate = toServiceDate(params.date);
-  const [rules, items, orders] = await Promise.all([
+  const track = await admissionTrack(db, params.admissionId);
+  const [rules, options, guestOptions, prices, orders] = await Promise.all([
     db.mealCutoff.findMany().then((rs) => new Map(rs.map((r) => [r.meal, r]))),
-    db.menuItem.findMany({ where: { serviceDate }, include: { dish: true }, orderBy: { dish: { name: "asc" } } }),
+    mealOptions(db, { date: params.date, track }),
+    track === "CHUNG" ? null : mealOptions(db, { date: params.date, track: "CHUNG" }),
+    guestPrices(db),
     db.mealOrder.findMany({
       where: { admissionId: params.admissionId, serviceDate },
       include: { lines: { include: { dish: true } } },
     }),
   ]);
+  const toDish = (o: MealOption, unfit: boolean): PatientDish => ({
+    dishId: o.dishId,
+    name: o.name,
+    kind: o.kind,
+    components: o.components,
+    standing: o.standing,
+    photoVersion: o.photoVersion,
+    unfit,
+  });
   return MEALS.map(({ meal, label }) => {
     const rule = rules.get(meal);
     if (!rule) throw new OrderError("NO_CUTOFF_CONFIG", `Chưa cấu hình giờ chốt cho bữa ${meal}`);
     const o = orders.find((x) => x.meal === meal);
     const p = o?.lines.find((l) => l.kind === "PATIENT");
+    const price = prices[meal];
     const guests = (o?.lines ?? [])
       .filter((l) => l.kind === "GUEST")
-      .map((l) => ({ dishId: l.dishId, name: l.dish.name, quantity: l.quantity, price: l.dish.guestPrice }));
+      .map((l) => ({ dishId: l.dishId, name: l.dish.name, quantity: l.quantity, price }));
     return {
       meal,
       label,
       cutoffAt: cutoffInstant(serviceDate, rule),
       locked: isPastCutoff(serviceDate, rule, now),
-      dishes: items
-        .filter((i) => i.meal === meal)
-        .map((i) => ({
-          dishId: i.dishId,
-          name: i.dish.name,
-          guestPrice: i.dish.guestPrice,
-          photoVersion: i.dish.photoVersion,
-          unfit: !fitsDiet(i.dish.diets, params.dietCode),
-        })),
+      dishes: (options.get(meal) ?? []).map((x) => toDish(x, !fitsDiet(x.diets, params.dietCode))),
+      guestDishes: ((guestOptions ?? options).get(meal) ?? []).map((x) => toDish(x, false)),
+      guestPrice: price,
       order: o
         ? {
             orderId: o.id,
             version: o.version,
             cancelled: o.status === "CANCELLED",
             needsReview: o.needsReview,
-            patient: p ? { dishId: p.dishId, name: p.dish.name, tags: p.tags, note: p.note } : null,
+            patient: p ? { dishId: p.dishId, name: p.dish.name, tags: p.tags, choices: p.choices, note: p.note } : null,
             guests,
             guestTotal: guests.reduce((s, g) => s + g.quantity * g.price, 0),
             updatedAt: o.updatedAt,
@@ -196,6 +213,8 @@ export type PatientOrderInput = {
   expectedVersion: number | null;
   patientDishId: number;
   tags: string[];
+  /** Lựa chọn trong mâm (gạo lứt, sữa chua). */
+  choices?: string[];
   note?: string;
   guests: { dishId: number; quantity: number }[];
   confirmLargeGuestCount?: boolean;
@@ -219,7 +238,7 @@ export async function patientSaveOrder(db: Db, input: PatientOrderInput): Promis
     serviceDate: input.serviceDate,
     meal: input.meal,
     expectedVersion: input.expectedVersion,
-    patient: { dishId: input.patientDishId, tags: input.tags, note: input.note || undefined },
+    patient: { dishId: input.patientDishId, tags: input.tags, choices: input.choices ?? [], note: input.note || undefined },
     guests: input.guests.filter((g) => g.quantity > 0).map((g) => ({ dishId: g.dishId, quantity: g.quantity })),
     confirmLargeGuestCount: input.confirmLargeGuestCount ?? false,
     actor: QR,
@@ -262,6 +281,7 @@ export async function copyFromToday(
       expectedVersion: m.order?.version ?? null,
       patientDishId: p.dishId,
       tags: p.tags,
+      choices: p.choices,
       note: p.note ?? undefined,
       guests: [],
       now,
@@ -307,7 +327,7 @@ export async function patientUndoCancel(db: Db, params: { admissionId: number; o
     serviceDate: formatServiceDate(order.serviceDate),
     meal: order.meal,
     expectedVersion: order.version,
-    patient: { dishId: p.dishId, tags: p.tags, note: p.note ?? undefined },
+    patient: { dishId: p.dishId, tags: p.tags, choices: p.choices, note: p.note ?? undefined },
     guests: order.lines.filter((l) => l.kind === "GUEST").map((l) => ({ dishId: l.dishId, quantity: l.quantity, tags: l.tags })),
     confirmLargeGuestCount: true,
     actor: QR,

@@ -27,11 +27,16 @@ export function MealForm(props: {
   cutoff: string;
   dietName: string;
   dishes: Dish[];
+  /** Món đặt được cho suất khách (thực đơn Chung) và giá một suất của bữa. */
+  guestDishes: Dish[];
+  guestPrice: number;
+  /** Lựa chọn trong mâm, chỉ có ở bữa trưa, tối. */
+  trayChoices: { code: string; label: string; instead: string }[];
   tags: { code: string; label: string }[];
   needsReview: boolean;
   initial: Draft;
 }) {
-  const { dishes, tags } = props;
+  const { dishes, guestDishes, guestPrice, tags } = props;
   const router = useRouter();
   const [draft, setDraft] = useState<Draft>(props.initial);
   const [error, setError] = useState<string | null>(null);
@@ -40,11 +45,16 @@ export function MealForm(props: {
   const [pending, start] = useTransition();
   const sheet = useRef<HTMLDialogElement>(null);
 
-  const guestLines = dishes.map((d) => ({ dish: d, qty: draft.guests[d.dishId] ?? 0 })).filter((g) => g.qty > 0);
+  const guestLines = guestDishes.map((d) => ({ dish: d, qty: draft.guests[d.dishId] ?? 0 })).filter((g) => g.qty > 0);
   const guestCount = guestLines.reduce((s, g) => s + g.qty, 0);
-  const guestTotal = guestLines.reduce((s, g) => s + g.qty * g.dish.guestPrice, 0);
+  const guestTotal = guestCount * guestPrice;
   // Cả bữa không món nào có ảnh thì ẩn cột ảnh.
   const anyPhoto = dishes.some((d) => d.photo);
+  const tray = dishes.find((d) => d.kind === "MAM");
+  // Trưa, tối: món thường trực là món gọi thay mâm, gom vào một mục thu gọn.
+  const instead = tray ? dishes.filter((d) => d.kind !== "MAM") : [];
+  const listed = tray ? [tray] : dishes;
+  const pickedInstead = instead.some((d) => d.dishId === props.initial.patientDishId);
   // Chip đang bật lúc mở màn lên trước; giữ thứ tự cố định trong lúc bấm để chip không nhảy chỗ.
   const [tagOrder] = useState(() => [...tags].sort((a, b) => Number(props.initial.tags.includes(b.code)) - Number(props.initial.tags.includes(a.code))));
   const errorRef = useRef<HTMLDivElement>(null);
@@ -62,6 +72,7 @@ export function MealForm(props: {
         version: d.version,
         patientDishId: d.patientDishId,
         tags: d.tags,
+        choices: tray && d.patientDishId === tray.dishId ? d.choices : [],
         note: d.note,
         guests: Object.entries(d.guests).map(([dishId, quantity]) => ({ dishId: Number(dishId), quantity })),
         confirm,
@@ -85,6 +96,8 @@ export function MealForm(props: {
 
   const setGuest = (dishId: number, delta: number) =>
     setDraft((s) => ({ ...s, guests: { ...s.guests, [dishId]: Math.max(0, Math.min(50, (s.guests[dishId] ?? 0) + delta)) } }));
+  const toggleChoice = (code: string) =>
+    setDraft((s) => ({ ...s, choices: s.choices.includes(code) ? s.choices.filter((t) => t !== code) : [...s.choices, code] }));
   const toggleTag = (code: string) =>
     setDraft((s) => ({ ...s, tags: s.tags.includes(code) ? s.tags.filter((t) => t !== code) : [...s.tags, code] }));
 
@@ -154,7 +167,7 @@ export function MealForm(props: {
   if (conflict) {
     const { latest, mine } = conflict;
     const name = (id: number) => dishes.find((d) => d.dishId === id)?.name ?? "Món khác";
-    const ids = [...new Set([...Object.keys(latest.guests), ...Object.keys(mine.guests)].map(Number))].filter((id) => dishes.some((d) => d.dishId === id));
+    const ids = [...new Set([...Object.keys(latest.guests), ...Object.keys(mine.guests)].map(Number))].filter((id) => guestDishes.some((d) => d.dishId === id));
     const diffs = (latest.patientDishId !== mine.patientDishId ? 1 : 0) + ids.filter((id) => (latest.guests[id] ?? 0) !== (mine.guests[id] ?? 0)).length;
     const theirs = conflict.who === "Phục vụ phòng" ? "Bản của PVP" : `Bản của ${conflict.who.toLowerCase()}`;
     const choice = (a: { label: string; value: string; on: boolean; pick: () => void }, b: { label: string; value: string; on: boolean; pick: () => void }) => (
@@ -205,7 +218,7 @@ export function MealForm(props: {
               {ids.map((id) => {
                 const a = latest.guests[id] ?? 0;
                 const b = mine.guests[id] ?? 0;
-                const d = dishes.find((x) => x.dishId === id)!;
+                const d = guestDishes.find((x) => x.dishId === id)!;
                 if (a === b) return <Same key={id} text={`${d.name} × ${a}`} />;
                 const set = (q: number) => () => setDraft((s) => ({ ...s, guests: { ...s.guests, [id]: q } }));
                 const cur = draft.guests[id] ?? 0;
@@ -213,7 +226,7 @@ export function MealForm(props: {
                   <div key={id} className="flex flex-col gap-2.5 rounded-[14px] border-2 border-ink bg-surface p-3">
                     <div className="flex items-baseline justify-between">
                       <span className="text-base font-semibold">{d.name}</span>
-                      <span className="meta num">{vnd(d.guestPrice)}</span>
+                      <span className="meta num">{vnd(guestPrice)}</span>
                     </div>
                     {choice(
                       { label: theirs, value: String(a), on: cur === a, pick: set(a) },
@@ -230,6 +243,77 @@ export function MealForm(props: {
       </>
     );
   }
+
+  // Suất khách bữa trưa, tối: mâm cơm trước, món gọi thay mâm thu gọn.
+  const guestTray = guestDishes.some((d) => d.kind === "MAM");
+  const guestMain = guestTray ? guestDishes.filter((d) => d.kind === "MAM") : guestDishes;
+  const guestInstead = guestTray ? guestDishes.filter((d) => d.kind !== "MAM") : [];
+  const guestRow = (d: Dish) => {
+    const q = draft.guests[d.dishId] ?? 0;
+    return (
+      <div key={d.dishId} className="flex items-center justify-between gap-2 py-1">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="line-clamp-2 text-base">{d.name}</span>
+          {d.kind === "MAM" && <span className="meta line-clamp-2">{d.components.join(", ")}</span>}
+        </div>
+        <div className="flex flex-none items-center rounded-xl border-[1.5px] border-line">
+          <button type="button" onClick={() => setGuest(d.dishId, -1)} disabled={!q} aria-label={`Bớt một suất ${d.name}`} className="size-12 text-2xl text-ink disabled:text-line">
+            −
+          </button>
+          <span className="num w-8 text-center text-lg font-semibold" aria-live="polite">
+            {q}
+          </span>
+          <button type="button" onClick={() => setGuest(d.dishId, 1)} aria-label={`Thêm một suất ${d.name}`} className="size-12 text-2xl text-primary">
+            +
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  const radio = (d: Dish) => {
+    const on = draft.patientDishId === d.dishId;
+    return (
+      <button
+        key={d.dishId}
+        type="button"
+        role="radio"
+        aria-checked={on}
+        aria-disabled={d.unfit}
+        onClick={() => {
+          if (d.unfit) return;
+          setDraft((s) => ({ ...s, patientDishId: d.dishId }));
+          setError(null);
+        }}
+        className={`flex items-center gap-3 rounded-[14px] border-[1.5px] bg-surface px-4 py-2.5 text-left text-base font-medium transition-[border-color,box-shadow] duration-150 ${
+          on ? "border-primary shadow-[inset_0_0_0_1.5px_var(--color-primary)]" : "border-line"
+        } ${d.unfit ? "cursor-not-allowed" : ""}`}
+      >
+        <span
+          aria-hidden
+          className={`size-[22px] flex-none rounded-full ${on ? "border-[7px] border-primary" : d.unfit ? "border-2 border-danger" : "border-2 border-muted"}`}
+        />
+        {anyPhoto && <DishPhoto src={d.photo} alt={d.name} width={64} plain />}
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className={`line-clamp-2 ${d.unfit ? "text-muted" : ""}`}>{d.name}</span>
+          {d.kind === "MAM" && (
+            <span className="flex flex-col text-[15px] font-normal text-muted">
+              {d.components.map((c) => (
+                <span key={c}>{c}</span>
+              ))}
+            </span>
+          )}
+          {d.standing && !tray && <span className="text-sm font-normal text-muted">Món luôn có</span>}
+          {d.unfit && (
+            <span className="flex items-center gap-1 text-sm font-semibold text-danger">
+              <Icon name="warn" size={16} />
+              Không hợp {props.dietName}
+            </span>
+          )}
+        </span>
+      </button>
+    );
+  };
 
   return (
     <>
@@ -252,41 +336,25 @@ export function MealForm(props: {
             {errorBox}
           </div>
           <div role="radiogroup" aria-labelledby="bn-h" className="flex flex-col gap-2.5">
-            {dishes.map((d) => {
-              const on = draft.patientDishId === d.dishId;
-              return (
-                <button
-                  key={d.dishId}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  aria-disabled={d.unfit}
-                  onClick={() => {
-                    if (d.unfit) return;
-                    setDraft((s) => ({ ...s, patientDishId: d.dishId }));
-                    setError(null);
-                  }}
-                  className={`flex items-center gap-3 rounded-[14px] border-[1.5px] bg-surface px-4 py-2.5 text-left text-base font-medium transition-[border-color,box-shadow] duration-150 ${
-                    on ? "border-primary shadow-[inset_0_0_0_1.5px_var(--color-primary)]" : "border-line"
-                  } ${d.unfit ? "cursor-not-allowed" : ""}`}
-                >
-                  <span
-                    aria-hidden
-                    className={`size-[22px] flex-none rounded-full ${on ? "border-[7px] border-primary" : d.unfit ? "border-2 border-danger" : "border-2 border-muted"}`}
-                  />
-                  {anyPhoto && <DishPhoto src={d.photo} alt={d.name} width={64} plain />}
-                  <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className={`line-clamp-2 ${d.unfit ? "text-muted" : ""}`}>{d.name}</span>
-                    {d.unfit && (
-                      <span className="flex items-center gap-1 text-sm font-semibold text-danger">
-                        <Icon name="warn" size={16} />
-                        Không hợp {props.dietName}
-                      </span>
-                    )}
-                  </span>
-                </button>
-              );
-            })}
+            {listed.map((d) => radio(d))}
+            {tray && draft.patientDishId === tray.dishId && props.trayChoices.length > 0 && (
+              <div className="flex flex-col gap-2 rounded-[14px] bg-soft px-4 py-3">
+                <span className="text-sm text-muted">Đổi trong mâm (không chọn thì bếp làm như thường)</span>
+                <div className="flex flex-wrap gap-2">
+                  {props.trayChoices.map((c) => (
+                    <button key={c.code} type="button" aria-pressed={draft.choices.includes(c.code)} onClick={() => toggleChoice(c.code)} className="chip">
+                      {c.label} thay {c.instead.toLowerCase()}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {instead.length > 0 && (
+              <details className="more" open={pickedInstead}>
+                <summary>Gọi món khác thay mâm ({instead.length})</summary>
+                <div className="body flex flex-col gap-2.5">{instead.map((d) => radio(d))}</div>
+              </details>
+            )}
           </div>
         </section>
 
@@ -320,28 +388,14 @@ export function MealForm(props: {
             <h2 id="khach-h" className="text-lg font-semibold">Suất khách</h2>
             <span className="pill pill-lock">Có phí</span>
           </div>
-          {dishes.map((d) => {
-            const q = draft.guests[d.dishId] ?? 0;
-            return (
-              <div key={d.dishId} className="flex items-center justify-between gap-2 py-1">
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="line-clamp-2 text-base">{d.name}</span>
-                  <span className="meta num">{vnd(d.guestPrice)}</span>
-                </div>
-                <div className="flex flex-none items-center rounded-xl border-[1.5px] border-line">
-                  <button type="button" onClick={() => setGuest(d.dishId, -1)} disabled={!q} aria-label={`Bớt một suất ${d.name}`} className="size-12 text-2xl text-ink disabled:text-line">
-                    −
-                  </button>
-                  <span className="num w-8 text-center text-lg font-semibold" aria-live="polite">
-                    {q}
-                  </span>
-                  <button type="button" onClick={() => setGuest(d.dishId, 1)} aria-label={`Thêm một suất ${d.name}`} className="size-12 text-2xl text-primary">
-                    +
-                  </button>
-                </div>
-              </div>
-            );
-          })}
+          <span className="meta num">{vnd(guestPrice)} một suất, chọn món nào cũng vậy</span>
+          {guestMain.map(guestRow)}
+          {guestInstead.length > 0 && (
+            <details className="more" open={guestInstead.some((d) => (props.initial.guests[d.dishId] ?? 0) > 0)}>
+              <summary>Món gọi thay mâm ({guestInstead.length})</summary>
+              <div className="body flex flex-col">{guestInstead.map(guestRow)}</div>
+            </details>
+          )}
           <Collapse open={guestCount > GUEST_CONFIRM_THRESHOLD} gap={10}>
             <p className="flex items-center gap-1.5 text-sm font-semibold text-danger">
               <Icon name="warn" size={18} />

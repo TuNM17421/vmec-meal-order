@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { db } from "@/server/db";
 import { roomTodo, wardMeals } from "@/server/rounds";
 import { photoUrl } from "@/server/photos";
+import { TRAY_CHOICES, isTrayMeal } from "@/server/options";
 import { requireStaff } from "@/server/session";
 import { vnToday } from "@/server/time";
 import { StaffBar, StaffBarSkeleton } from "@/app/_components/staff-bar";
@@ -73,6 +74,9 @@ async function Body({ searchParams }: Pick<PageProps<"/pvp/di-buong">, "searchPa
           locked: s.locked,
           cutoff: s.cutoffAt.toISOString(),
           dishes: s.dishes.map((d) => ({ ...d, photo: photoUrl({ id: d.dishId, photoVersion: d.photoVersion }, 160) })),
+          guestDishes: s.guestDishes.map((d) => ({ ...d, photo: null })),
+          guestPrice: s.guestPrice,
+          choices: isTrayMeal(s.meal) ? TRAY_CHOICES.map((c) => ({ ...c })) : [],
         }))}
         rooms={rooms}
         tags={tags.map((t) => ({ code: t.code, label: t.label }))}

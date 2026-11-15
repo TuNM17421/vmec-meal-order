@@ -19,6 +19,12 @@ enum Meal {
   TOI
 }
 
+// Loại thực đơn: Chung (bệnh nhân và người nhà) và Ở cữ (gói An Nhiên của Nội trú sản, Phòng sinh).
+enum MenuTrack {
+  CHUNG
+  O_CU
+}
+
 enum OrderStatus {
   OPEN
   CANCELLED
@@ -54,6 +60,8 @@ model Department {
   id    Int    @id @default(autoincrement())
   name  String @unique
   floor Int
+  // Người bệnh của khoa ăn thực đơn này; người nhà luôn ăn thực đơn Chung.
+  menuTrack MenuTrack @default(CHUNG) @map("menu_track")
   rooms Room[]
 
   @@map("department")
@@ -125,8 +133,12 @@ model Dish {
   id         Int         @id @default(autoincrement())
   name       String      @unique
   category   String
-  // Giá suất khách, đơn vị VND.
-  guestPrice Int         @map("guest_price")
+  // Không còn dùng: suất khách tính giá theo bữa (meal_cutoff.guest_price). Giữ cột cho dữ liệu cũ.
+  guestPrice Int         @default(0) @map("guest_price")
+  // Món "Mâm cơm" của một loại thực đơn: lựa chọn gộp các thành phần mâm trưa, tối của ngày đó. Món thường để trống.
+  mamTrack   MenuTrack?  @unique @map("mam_track")
+  // Món luôn có ở các bữa này, không cần thêm vào thực đơn từng ngày (món gọi thay mâm, cháo, ngũ cốc buổi sáng).
+  standingMeals Meal[]   @default([]) @map("standing_meals")
   // Chế độ ăn hợp với món (diet_code.code). Rỗng = chưa khai báo, không cảnh báo.
   diets      String[]    @default([])
   // Có ảnh thì lưu số phiên bản (thời điểm tải lên) để đổi URL khi thay ảnh. Ảnh nằm ở thư mục storage/ trên máy.
@@ -141,10 +153,12 @@ model MenuItem {
   id          Int      @id @default(autoincrement())
   serviceDate DateTime @map("service_date") @db.Date
   meal        Meal
+  // Sáng: các món để chọn 1. Trưa, tối: các thành phần của mâm cơm.
+  track       MenuTrack @default(CHUNG)
   dishId      Int      @map("dish_id")
   dish        Dish     @relation(fields: [dishId], references: [id])
 
-  @@unique([serviceDate, meal, dishId])
+  @@unique([serviceDate, meal, track, dishId])
   @@map("menu_item")
 }
 
@@ -156,6 +170,8 @@ model MealCutoff {
   time      String
   // Số món thường lệ của bữa; vượt chỉ cảnh báo, không chặn.
   usualMax  Int       @default(4) @map("usual_max")
+  // Giá một suất khách của bữa, đơn vị VND (sáng 60.000, trưa và tối 120.000).
+  guestPrice Int      @default(0) @map("guest_price")
   // Giờ chốt mới do quản trị đặt (AD03), áp dụng cho các ngày phục vụ từ next_from trở đi.
   nextDayOffset Int?      @map("next_day_offset")
   nextTime      String?   @map("next_time")
@@ -197,6 +213,8 @@ model OrderLine {
   dish     Dish      @relation(fields: [dishId], references: [id])
   quantity Int
   tags     String[]  @default([])
+  // Lựa chọn trong mâm cơm (xem TRAY_CHOICES trong src/server/options.ts), ví dụ GAO_LUT, SUA_CHUA.
+  choices  String[]  @default([])
   note     String?
 
   @@index([orderId])
