@@ -2,7 +2,7 @@
 // Ra viện và đổi chế độ ăn dùng quy tắc trong orders.ts (ra viện không tự hủy phiếu; đổi chế độ ăn đánh dấu phiếu cần xem lại).
 
 import { randomInt } from "node:crypto";
-import { Prisma, type PrismaClient } from "@prisma/client";
+import { Prisma, type Gender, type PrismaClient } from "@prisma/client";
 import { OrderError } from "./errors";
 import { toServiceDate, vnToday } from "./time";
 
@@ -18,38 +18,118 @@ export function newVerifyCode(): string {
   return String(randomInt(0, 10000)).padStart(4, "0");
 }
 
-export async function admitPatient(
-  db: Db,
-  params: { roomId: number; label: string; dietCode: string; restrictions?: string[]; now?: Date },
-): Promise<{ admissionId: number; verifyCode: string }> {
-  const label = params.label.normalize("NFC").trim().replace(/\s+/g, " ");
+/**
+ * PID nhập tay hoặc quét mã vạch (máy quét gõ như bàn phím): 4–20 chữ in hoa hoặc số.
+ * Đây là dữ liệu thật của người bệnh, chỉ nằm trong DB trên máy chạy hệ thống.
+ */
+export const PID_RE = /^[A-Z0-9]{4,20}$/;
+export const GENDER_LABEL: Record<Gender, string> = { NAM: "Nam", NU: "Nữ" };
+
+export type PatientInfo = { label: string; pid: string; gender: Gender; birthDate: string };
+
+/** Chuẩn hóa và kiểm tra nhãn, PID, giới tính, ngày sinh (YYYY-MM-DD). */
+export function checkPatientInfo(input: { label: string; pid: string; gender: string; birthDate: string }, today = vnToday()): PatientInfo {
+  const label = input.label.normalize("NFC").trim().replace(/\s+/g, " ");
   if (!MOCK_LABEL_RE.test(label)) {
     throw new OrderError(
       "INVALID_LABEL",
       'Giai đoạn thử chỉ nhập nhãn dạng "Bệnh nhân A" (chữ in hoa A–Z). Không nhập tên thật.',
     );
   }
-  const [room, diet] = await Promise.all([
+  const pid = input.pid.replace(/\s+/g, "").toUpperCase();
+  if (!PID_RE.test(pid)) throw new OrderError("INVALID_PID", "PID gồm 4–20 chữ hoặc số, không dấu cách");
+  if (input.gender !== "NAM" && input.gender !== "NU") throw new OrderError("INVALID_PATIENT", "Chưa chọn giới tính");
+  const d = input.birthDate.trim();
+  const t = /^\d{4}-\d{2}-\d{2}$/.test(d) ? toServiceDate(d) : null;
+  const valid = !!t && !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d;
+  const minDate = `${Number(today.slice(0, 4)) - 120}${today.slice(4)}`;
+  if (!valid || d > today || d < minDate) throw new OrderError("INVALID_PATIENT", "Ngày sinh không hợp lệ");
+  return { label, pid, gender: input.gender, birthDate: d };
+}
+
+export async function admitPatient(
+  db: Db,
+  params: { roomId: number; label: string; pid: string; gender: string; birthDate: string; dietCode: string; restrictions?: string[]; now?: Date },
+): Promise<{ admissionId: number; verifyCode: string }> {
+  const info = checkPatientInfo(params);
+  const [room, diet, sameFile] = await Promise.all([
     db.room.findUnique({ where: { id: params.roomId } }),
     db.dietCode.findUnique({ where: { code: params.dietCode } }),
+    openByPid(db, info.pid),
   ]);
   if (!room) throw new OrderError("ROOM_NOT_FOUND", "Không tìm thấy phòng");
   if (!diet) throw new OrderError("DIET_NOT_FOUND", "Không có chế độ ăn này");
+  if (sameFile) throw pidBusy(info.pid, sameFile.room.code);
   const restrictions = await checkRestrictions(db, params.restrictions ?? []);
 
   const verifyCode = newVerifyCode();
   try {
     const admission = await db.admission.create({
-      data: { roomId: room.id, label, dietCode: diet.code, restrictions, verifyCode, admittedAt: params.now ?? new Date() },
+      data: {
+        roomId: room.id,
+        label: info.label,
+        pid: info.pid,
+        gender: info.gender,
+        birthDate: toServiceDate(info.birthDate),
+        dietCode: diet.code,
+        restrictions,
+        verifyCode,
+        admittedAt: params.now ?? new Date(),
+      },
     });
     return { admissionId: admission.id, verifyCode };
   } catch (e) {
-    // Index có điều kiện admission_one_open_per_room: mỗi phòng một lượt nằm viện đang mở.
+    // Index có điều kiện: mỗi phòng một lượt nằm viện đang mở (admission_one_open_per_room), mỗi PID một lượt (admission_one_open_per_pid).
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+      const other = await openByPid(db, info.pid);
+      if (other) throw pidBusy(info.pid, other.room.code);
       throw new OrderError("ROOM_OCCUPIED", `Phòng ${room.code} đang có bệnh nhân. Cho ra viện trước khi nhận người mới.`);
     }
     throw e;
   }
+}
+
+function openByPid(db: Db, pid: string) {
+  return db.admission.findFirst({ where: { pid, dischargedAt: null }, include: { room: true } });
+}
+
+function pidBusy(pid: string, roomCode: string) {
+  return new OrderError("PATIENT_ADMITTED", `${pid} đang nằm phòng ${roomCode}. Chuyển phòng thay vì nhận mới.`);
+}
+
+export type PatientHit = PatientInfo & { roomCode: string | null };
+
+/**
+ * Tìm người bệnh đã từng nằm viện theo PID hoặc nhãn, để điền sẵn khi nhận lại.
+ * Chưa có API HIS nên chỉ tìm trong dữ liệu của hệ thống này. Mỗi PID trả lượt gần nhất.
+ */
+export async function searchPatients(db: Db, query: string, limit = 8): Promise<PatientHit[]> {
+  const q = query.normalize("NFC").trim().replace(/\s+/g, " ");
+  if (q.length < 2) return [];
+  const rows = await db.admission.findMany({
+    where: {
+      pid: { not: null },
+      OR: [{ pid: { startsWith: q.toUpperCase() } }, { label: { contains: q, mode: "insensitive" } }],
+    },
+    include: { room: true },
+    orderBy: { admittedAt: "desc" },
+    distinct: ["pid"],
+    take: limit,
+  });
+  return rows.map((a) => ({
+    label: a.label,
+    pid: a.pid!,
+    gender: a.gender!,
+    birthDate: a.birthDate ? a.birthDate.toISOString().slice(0, 10) : "",
+    roomCode: a.dischargedAt ? null : a.room.code,
+  }));
+}
+
+/** Tuổi tròn năm theo ngày Việt Nam. */
+export function ageOn(birthDate: Date, today = vnToday()): number {
+  const b = birthDate.toISOString().slice(0, 10);
+  const years = Number(today.slice(0, 4)) - Number(b.slice(0, 4));
+  return today.slice(5) < b.slice(5) ? years - 1 : years;
 }
 
 async function checkRestrictions(db: Db, codes: string[]): Promise<string[]> {
@@ -169,6 +249,9 @@ export async function wardRooms(db: Db, params: { departmentId?: number; now?: D
         ? {
             id: a.id,
             label: a.label,
+            pid: a.pid,
+            gender: a.gender,
+            birthDate: a.birthDate,
             dietCode: a.dietCode,
             dietName: a.diet.name,
             verifyCode: a.verifyCode,

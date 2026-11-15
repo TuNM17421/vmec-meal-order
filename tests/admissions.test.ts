@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { admitPatient, resetVerifyCode, setPlannedDischarge, setRestrictions, transferRoom, unlockVerifyCode, wardRooms } from "@/server/admissions";
+import { admitPatient, ageOn, checkPatientInfo, resetVerifyCode, searchPatients, setPlannedDischarge, setRestrictions, transferRoom, unlockVerifyCode, wardRooms } from "@/server/admissions";
 import { cancelUpcomingOrders, changeDiet, dischargeAdmission, saveOrder, upcomingOrders, verifyRoomAccess } from "@/server/orders";
-import { BEFORE_ALL_CUTOFFS, DAY, NEXT_DAY, db, expectCode, seedFixture } from "./helpers";
+import { BEFORE_ALL_CUTOFFS, DAY, NEXT_DAY, P, db, expectCode, seedFixture } from "./helpers";
 
 type Fx = Awaited<ReturnType<typeof seedFixture>>;
 let fx: Fx;
@@ -18,25 +18,55 @@ describe("nhập viện", () => {
   it("chỉ nhận nhãn mock, chặn tên thật", async () => {
     await db.admission.update({ where: { id: fx.admissions.a.id }, data: { dischargedAt: new Date() } });
     for (const label of ["Nguyễn Văn A", "Bệnh nhân a", "Bệnh nhân A1", "Bệnh nhân ABCD", "BN A"]) {
-      await expectCode(admitPatient(db, { roomId: fx.rooms.room501.id, label, dietCode: "BT" }), "INVALID_LABEL");
+      await expectCode(admitPatient(db, { roomId: fx.rooms.room501.id, label, ...P(), dietCode: "BT" }), "INVALID_LABEL");
     }
-    const r = await admitPatient(db, { roomId: fx.rooms.room501.id, label: "  Bệnh nhân   C ", dietCode: "BT" });
+    const r = await admitPatient(db, { roomId: fx.rooms.room501.id, label: "  Bệnh nhân   C ", ...P(), dietCode: "BT" });
     expect(r.verifyCode).toMatch(/^\d{4}$/);
     const a = await db.admission.findUniqueOrThrow({ where: { id: r.admissionId } });
     expect(a.label).toBe("Bệnh nhân C");
+    expect(a.pid).toBe("TEST0001");
+    expect(a.gender).toBe("NAM");
+    expect(a.birthDate?.toISOString().slice(0, 10)).toBe("1980-05-20");
+  });
+
+  it("PID 4–20 chữ hoặc số; giới tính, ngày sinh phải hợp lệ", () => {
+    const base = { label: "Bệnh nhân C", pid: " ab 0012 ", gender: "NU", birthDate: "1990-02-28" };
+    expect(checkPatientInfo(base, "2026-11-15").pid).toBe("AB0012");
+    expect(checkPatientInfo({ ...base, pid: "2400123456" }, "2026-11-15").pid).toBe("2400123456");
+    const bad = (x: Partial<typeof base>) => () => checkPatientInfo({ ...base, ...x }, "2026-11-15");
+    for (const pid of ["A12", "A".repeat(21), "PID-0012", ""]) expect(bad({ pid })).toThrow(/PID/);
+    expect(bad({ gender: "" })).toThrow(/giới tính/);
+    for (const birthDate of ["1990-02-30", "2026-11-16", "1900-01-01", "28/02/1990", ""]) expect(bad({ birthDate })).toThrow(/Ngày sinh/);
+    expect(ageOn(new Date("1990-11-16T00:00:00Z"), "2026-11-15")).toBe(35);
+    expect(ageOn(new Date("1990-11-15T00:00:00Z"), "2026-11-15")).toBe(36);
+  });
+
+  it("một PID chỉ nằm một phòng; ra viện rồi tìm lại được để điền sẵn", async () => {
+    await db.admission.update({ where: { id: fx.admissions.a.id }, data: { dischargedAt: new Date() } });
+    const r = await admitPatient(db, { roomId: fx.rooms.room501.id, label: "Bệnh nhân C", ...P(7), dietCode: "BT" });
+    await db.admission.update({ where: { id: fx.admissions.b.id }, data: { dischargedAt: new Date() } });
+    await expectCode(admitPatient(db, { roomId: fx.rooms.room502.id, label: "Bệnh nhân D", ...P(7), dietCode: "BT" }), "PATIENT_ADMITTED");
+
+    expect(await searchPatients(db, "TEST0007")).toEqual([{ label: "Bệnh nhân C", pid: "TEST0007", gender: "NAM", birthDate: "1980-05-20", roomCode: "501" }]);
+    expect((await searchPatients(db, "nhân c")).map((h) => h.pid)).toEqual(["TEST0007"]);
+    expect(await searchPatients(db, "T")).toEqual([]);
+
+    await db.admission.update({ where: { id: r.admissionId }, data: { dischargedAt: new Date() } });
+    expect((await searchPatients(db, "test00"))[0].roomCode).toBeNull();
+    await admitPatient(db, { roomId: fx.rooms.room502.id, label: "Bệnh nhân C", ...P(7), dietCode: "BT" });
   });
 
   it("phòng đang có bệnh nhân thì không nhận thêm; ra viện rồi mới nhận được", async () => {
-    await expectCode(admitPatient(db, { roomId: fx.rooms.room501.id, label: "Bệnh nhân C", dietCode: "BT" }), "ROOM_OCCUPIED");
+    await expectCode(admitPatient(db, { roomId: fx.rooms.room501.id, label: "Bệnh nhân C", ...P(), dietCode: "BT" }), "ROOM_OCCUPIED");
     await dischargeAdmission(db, { admissionId: fx.admissions.a.id, actor: nurse, at: BEFORE_ALL_CUTOFFS });
-    await admitPatient(db, { roomId: fx.rooms.room501.id, label: "Bệnh nhân C", dietCode: "BT" });
+    await admitPatient(db, { roomId: fx.rooms.room501.id, label: "Bệnh nhân C", ...P(), dietCode: "BT" });
     const rooms = await wardRooms(db, {});
     expect(rooms.find((r) => r.roomCode === "501")?.admission?.label).toBe("Bệnh nhân C");
   });
 
   it("chế độ ăn không có thì báo lỗi", async () => {
     await db.admission.update({ where: { id: fx.admissions.a.id }, data: { dischargedAt: new Date() } });
-    await expectCode(admitPatient(db, { roomId: fx.rooms.room501.id, label: "Bệnh nhân C", dietCode: "XYZ" }), "DIET_NOT_FOUND");
+    await expectCode(admitPatient(db, { roomId: fx.rooms.room501.id, label: "Bệnh nhân C", ...P(), dietCode: "XYZ" }), "DIET_NOT_FOUND");
   });
 });
 

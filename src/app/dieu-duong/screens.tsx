@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Meal } from "@prisma/client";
 import { db } from "@/server/db";
-import { wardRooms } from "@/server/admissions";
+import { GENDER_LABEL, ageOn, wardRooms } from "@/server/admissions";
 import { upcomingOrders, type UpcomingOrder } from "@/server/orders";
 import { addDays, shortDay, toServiceDate, vnDayMonth, vnTime, vnToday } from "@/server/time";
 import { ActionForm, SubmitButton } from "@/app/_components/action-form";
@@ -13,6 +13,7 @@ import { Icon, type IconName } from "@/app/_components/icons";
 import { EmptyState } from "@/app/_components/states";
 import { qrSvg, roomUrl } from "@/server/qr";
 import { PrintButton } from "./print-button";
+import { PatientFields } from "./patient-fields";
 import {
   admitAction,
   cancelUpcomingAction,
@@ -182,7 +183,7 @@ export async function DetailScreen({ ctx }: { ctx: Ctx }) {
             {ctx.room.tier !== "THUONG" && <span className="pill pill-lock text-[13px]">{TIER_LABEL[ctx.room.tier]}</span>}
           </h1>
           <span className="meta num">
-            {a.label} · vào viện {dm(a.admittedAt)}
+            {patientLine(a)} · vào viện {dm(a.admittedAt)}
             {a.plannedDischargeAt && <> · ra viện dự kiến {vnTime(a.plannedDischargeAt)}</>}
           </span>
         </div>
@@ -299,18 +300,12 @@ export function AdmitScreen({ ctx }: { ctx: Ctx }) {
     <ActionForm action={admitAction} notice="page" className="flex flex-1 flex-col gap-4">
       <Header title={`Nhận bệnh nhân · Phòng ${ctx.room.roomCode}`} meta="Phòng đang trống" back={ctx.base} />
       <input type="hidden" name="roomId" value={ctx.room.roomId} />
-      <label className="flex max-w-[360px] flex-col gap-1.5 text-[15px] font-semibold">
-        Nhãn bệnh nhân
-        <input
-          name="label"
-          defaultValue={suggestion}
-          required
-          pattern="Bệnh nhân [A-Z]{1,3}"
-          title='Dạng "Bệnh nhân A"'
-          className="inp num font-normal"
-        />
-        <span className="meta font-normal">Giai đoạn thử chỉ nhập nhãn &quot;Bệnh nhân A&quot;, không nhập tên hay mã thật</span>
-      </label>
+      {/* Khoa và phòng lấy theo phòng đang chọn, không sửa ở đây. Mỗi phòng một người nên không có ô giường. */}
+      <div className="grid max-w-[720px] gap-4 sm:grid-cols-2">
+        <ReadOnly label="Khoa" value={ctx.room.department} />
+        <ReadOnly label="Phòng · giường" value={`${ctx.room.roomCode} · G1${ctx.room.tier !== "THUONG" ? ` · ${TIER_LABEL[ctx.room.tier]}` : ""}`} />
+      </div>
+      <PatientFields suggestedLabel={suggestion} today={vnToday()} />
       <Sec title="Chế độ ăn" required>
         <DietChips diets={ctx.diets} value="BT" />
       </Sec>
@@ -323,6 +318,26 @@ export function AdmitScreen({ ctx }: { ctx: Ctx }) {
       </div>
     </ActionForm>
   );
+}
+
+function ReadOnly({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-col gap-1.5 text-[15px] font-semibold">
+      <span>{label}</span>
+      <span className="inp num flex items-center justify-between gap-2 bg-ground font-normal text-muted" aria-readonly="true">
+        <span className="truncate">{value}</span>
+        <Icon name="lock" size={18} className="shrink-0" />
+      </span>
+    </div>
+  );
+}
+
+/** "Bệnh nhân A · 2400123456 · Nữ, 34 tuổi". Lượt cũ chưa có PID thì chỉ hiện nhãn. */
+function patientLine(a: { label: string; pid: string | null; gender: "NAM" | "NU" | null; birthDate: Date | null }) {
+  const bits = [a.label];
+  if (a.pid) bits.push(a.pid);
+  if (a.gender || a.birthDate) bits.push([a.gender && GENDER_LABEL[a.gender], a.birthDate && `${ageOn(a.birthDate)} tuổi`].filter(Boolean).join(", "));
+  return bits.join(" · ");
 }
 
 // ------------------------------------------------------------------ DD04 đổi chế độ ăn
