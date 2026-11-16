@@ -68,6 +68,11 @@ model Department {
 }
 
 // Hạng phòng theo bảng phòng của viện: Thường, VVIP, Tổng thống (biệt thự).
+enum Gender {
+  NAM
+  NU
+}
+
 enum RoomTier {
   THUONG
   VVIP
@@ -110,6 +115,11 @@ model Admission {
   room           Room        @relation(fields: [roomId], references: [id])
   // Giai đoạn 1 chỉ lưu nhãn mock ("Bệnh nhân A"), không lưu tên, PID hay chẩn đoán.
   label          String
+  // Mã người bệnh (PID), giới tính, ngày sinh: điều dưỡng nhập tay vì chưa có API HIS.
+  // Là dữ liệu thật (người dùng duyệt 15/11), chỉ nằm trong DB local. Seed dùng PID giả TEST0001…; lượt cũ trước khi có cột này để trống.
+  pid            String?
+  gender         Gender?
+  birthDate      DateTime?   @map("birth_date") @db.Date
   dietCode       String      @map("diet_code")
   diet           DietCode    @relation(fields: [dietCode], references: [code])
   // Mã kiêng khem của người bệnh (restriction_tag.code), ví dụ KIENG_BO, KHONG_CAY.
@@ -126,6 +136,7 @@ model Admission {
   patientSessions PatientSession[]
 
   @@index([roomId])
+  @@index([pid])
   @@map("admission")
 }
 

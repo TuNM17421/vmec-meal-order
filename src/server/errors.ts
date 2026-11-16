@@ -21,6 +21,9 @@ export type OrderErrorCode =
   | "IMPORT_INVALID"
   // Nhập viện, ra viện
   | "INVALID_LABEL"
+  | "INVALID_PID"
+  | "INVALID_PATIENT"
+  | "PATIENT_ADMITTED"
   | "ROOM_OCCUPIED"
   | "DIET_NOT_FOUND"
   // Đăng nhập

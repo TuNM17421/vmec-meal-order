@@ -2,7 +2,7 @@
 
 Hệ thống đặt suất ăn cho bệnh nhân nội trú của phòng Bếp. Bệnh nhân hoặc người nhà quét QR tại phòng để đặt món cho 3 bữa và đặt thêm suất khách. Nhân viên phục vụ phòng (PVP) lên tận những phòng chưa đặt để hỏi. Bếp nấu theo bảng tổng hợp.
 
-> **Giai đoạn 1 chỉ dùng dữ liệu mock** ("Bệnh nhân A", "Bệnh nhân B"…). Không nhập tên, PID, ngày sinh hay chẩn đoán thật vào hệ thống này cho tới khi CNTT duyệt.
+> **Dữ liệu người bệnh chỉ nằm trong Postgres trên máy chạy hệ thống.** Tên vẫn dùng nhãn mock ("Bệnh nhân A", "Bệnh nhân B"…), không nhập họ tên hay chẩn đoán. PID, giới tính, ngày sinh điều dưỡng nhập theo hồ sơ (từ 15/11), nên không đẩy bản sao DB, file dump hay ảnh chụp có PID thật lên Git, Drive hay nơi công khai.
 
 ## Quy tắc cốt lõi
 
@@ -207,6 +207,8 @@ Phiên của người nhà lưu ở bảng `patient_session` (cookie chỉ giữ
 Quy tắc thực đơn: bữa đã qua giờ chốt thì khóa; bỏ món đang có phiếu chọn thì các phiếu đó được đánh dấu để chọn lại; thường lệ sáng 3, trưa 4, tối 4 món (vượt chỉ cảnh báo); file Excel có một dòng lỗi thì không áp dụng dòng nào. Bữa nào có trong file được thay bằng đúng danh sách trong file, bữa không có trong file giữ nguyên.
 
 Màn hình điều dưỡng chỉ nhận nhãn dạng "Bệnh nhân A" (chữ in hoa A–Z, tối đa 3 chữ). Máy chủ từ chối mọi nhãn khác để không ai lỡ nhập tên thật.
+
+Nhận bệnh nhân (theo HMMS): khoa và phòng lấy theo phòng đang chọn, không sửa được; mỗi phòng một người nên giường cố định G1. Ô "Bệnh nhân" tìm theo PID hoặc nhãn trong các lượt nằm viện trước để điền sẵn PID, giới tính, ngày sinh; máy quét mã vạch dạng bàn phím quét thẳng vào ô này rồi Enter. Người mới thì nhập tay. Một PID chỉ có một lượt nằm viện đang mở. Chưa có API HIS nên chưa tìm được người chưa từng nằm ở đây.
 
 ### Máy tính bảng PVP và bảng điều phối của bếp (tuần 4)
 

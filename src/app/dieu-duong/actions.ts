@@ -6,6 +6,8 @@ import { runAction, type ActionState } from "@/server/action-result";
 import { requireStaff } from "@/server/session";
 import {
   admitPatient,
+  searchPatients,
+  type PatientHit,
   resetVerifyCode,
   setPlannedDischarge,
   setRestrictions,
@@ -36,7 +38,14 @@ export async function admitAction(_: ActionState, formData: FormData): Promise<A
   await requireStaff("nurse");
   return runAction(async () => {
     const input = z
-      .object({ roomId: id, label: z.string().max(40), dietCode: z.string({ message: "Chưa chọn chế độ ăn" }).min(1, "Chưa chọn chế độ ăn") })
+      .object({
+        roomId: id,
+        label: z.string().max(40),
+        pid: z.string({ message: "Chưa nhập PID" }).max(20),
+        gender: z.string({ message: "Chưa chọn giới tính" }),
+        birthDate: z.string({ message: "Chưa nhập ngày sinh" }).max(10),
+        dietCode: z.string({ message: "Chưa chọn chế độ ăn" }).min(1, "Chưa chọn chế độ ăn"),
+      })
       .parse(Object.fromEntries(formData));
     const { verifyCode } = await admitPatient(db, { ...input, restrictions: formData.getAll("restrictions").map(String) });
     const room = await db.room.findUniqueOrThrow({ where: { id: input.roomId } });
@@ -45,6 +54,12 @@ export async function admitAction(_: ActionState, formData: FormData): Promise<A
       href: await roomHref(room.id, "ma"),
     };
   });
+}
+
+/** Ô tìm bệnh nhân: tìm theo PID hoặc nhãn trong các lượt nằm viện trước. */
+export async function searchPatientsAction(query: string): Promise<PatientHit[]> {
+  await requireStaff("nurse");
+  return searchPatients(db, String(query).slice(0, 40));
 }
 
 /** DD04: đổi chế độ ăn và kiêng khem cùng lúc. Phiếu chưa chốt được đánh dấu để chọn lại. */
