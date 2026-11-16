@@ -280,7 +280,7 @@ curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000/dang-nhap   # 200
 
 ## Chạy trên VPS (chỉ dữ liệu mock)
 
-Dùng khi cần một địa chỉ HTTPS cố định, luôn bật, để demo và chạy thử quy trình. **VPS chỉ được chứa dữ liệu mock**: tên dạng "Bệnh nhân A", PID, ngày sinh, giới tính đều là giá trị giả, ô chữ tự do (lưu ý kiêng, lý do, góp ý) không có tên hay số điện thoại. Không mang lên VPS bảng đối chiếu giữa giá trị thật và giá trị mock, không khôi phục bản sao lưu của máy trong viện lên VPS. Dữ liệu thật vẫn chỉ nằm trên máy trong viện cho tới khi CNTT duyệt.
+Dùng khi cần một địa chỉ HTTPS cố định, luôn bật, để demo và chạy thử quy trình. Hướng dẫn từng bước có lệnh kiểm tra cho agent hoặc người chạy từ laptop qua SSH: [`deploy/DEPLOY_VPS.md`](deploy/DEPLOY_VPS.md). **VPS chỉ được chứa dữ liệu mock**: tên dạng "Bệnh nhân A", PID, ngày sinh, giới tính đều là giá trị giả, ô chữ tự do (lưu ý kiêng, lý do, góp ý) không có tên hay số điện thoại. Không mang lên VPS bảng đối chiếu giữa giá trị thật và giá trị mock, không khôi phục bản sao lưu của máy trong viện lên VPS. Dữ liệu thật vẫn chỉ nằm trên máy trong viện cho tới khi CNTT duyệt.
 
 Cần: VPS Ubuntu 24.04 (tối thiểu 2 vCPU, 2 GB RAM, 30 GB SSD, script tự thêm 2 GB swap khi RAM dưới 3 GB; nên chọn nhà cung cấp đặt máy ở Việt Nam), một tên miền có bản ghi A trỏ về IP của VPS, và SSH key.
 
