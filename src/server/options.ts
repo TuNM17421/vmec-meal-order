@@ -7,7 +7,7 @@
 
 import type { Meal, MenuTrack, Prisma, PrismaClient } from "@prisma/client";
 import { toServiceDate } from "./time";
-import { mergeTraits } from "./traits";
+import { maybeTraits, mergeTraits } from "./traits";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
@@ -42,6 +42,8 @@ export type MealOption = {
   /** Thẻ thành phần (mâm cơm: gộp các món trong mâm) và bếp đã gắn thẻ chưa. */
   traits: string[];
   tagged: boolean;
+  /** Thẻ AI gợi ý cho phần bếp chưa gắn thẻ: chỉ cảnh báo mức "có thể". */
+  maybe: string[];
 };
 
 type DishRow = {
@@ -53,6 +55,8 @@ type DishRow = {
   mamTrack: MenuTrack | null;
   traits: string[];
   traitsSet: boolean;
+  traitsSuggested: string[];
+  traitsSuggestedAt: Date | null;
 };
 
 /**
@@ -89,7 +93,7 @@ export async function mealOptions(db: Db, params: { date: string; track: MenuTra
               standing: false,
               diets: [],
               photoVersion: mam.photoVersion,
-              ...mergeTraits(day.map((i) => ({ traits: i.dish.traits, tagged: i.dish.traitsSet }))),
+              ...mergeTraits(day.map((i) => ({ traits: i.dish.traits, tagged: i.dish.traitsSet, maybe: maybeTraits(i.dish) }))),
             },
           ]
         : [];
@@ -102,7 +106,7 @@ export async function mealOptions(db: Db, params: { date: string; track: MenuTra
 }
 
 function option(d: DishRow, kind: "MAM" | "MON", standing: boolean): MealOption {
-  return { dishId: d.id, name: d.name, kind, components: [], standing, diets: d.diets, photoVersion: d.photoVersion, traits: d.traits, tagged: d.traitsSet };
+  return { dishId: d.id, name: d.name, kind, components: [], standing, diets: d.diets, photoVersion: d.photoVersion, traits: d.traits, tagged: d.traitsSet, maybe: maybeTraits(d) };
 }
 
 /** Loại thực đơn của người bệnh: theo khoa của phòng đang nằm. */

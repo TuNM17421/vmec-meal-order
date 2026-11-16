@@ -87,12 +87,12 @@ describe("bảng điều phối của bếp", () => {
       { name: "Cơm", patient: 1, guest: 1, parts: [{ name: "Thịt kho", count: 2 }, { name: "Canh rau", count: 2 }] },
     ]);
     expect(b.diets).toEqual([{ code: "BT", name: "Bình thường", count: 1 }]);
-    expect(b.notes).toEqual([{ roomCode: "501", dish: "Cơm", tags: ["Kiêng bò"], note: "Cắt nhỏ" }]);
+    expect(b.notes).toEqual([{ roomCode: "501", dish: "Cơm", tags: ["Kiêng bò"], note: "Cắt nhỏ", clash: [], maybe: [] }]);
 
     // Kiêng khem ghi trên hồ sơ người bệnh cũng lên bảng, gộp với thẻ của phiếu và không lặp.
     await db.admission.update({ where: { id: fx.admissions.a.id }, data: { restrictions: ["AN_NHAT", "KIENG_BO"] } });
     b = await kitchenBoard(db, { date: DAY, meal: "TRUA", now });
-    expect(b.notes).toEqual([{ roomCode: "501", dish: "Cơm", tags: ["Ăn nhạt", "Kiêng bò"], note: "Cắt nhỏ" }]);
+    expect(b.notes).toEqual([{ roomCode: "501", dish: "Cơm", tags: ["Ăn nhạt", "Kiêng bò"], note: "Cắt nhỏ", clash: [], maybe: [] }]);
     expect(b.unordered).toEqual([{ roomCode: "502", department: "thử" }]);
     expect(b.changed).toEqual([]);
 

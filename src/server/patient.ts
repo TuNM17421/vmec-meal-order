@@ -101,6 +101,8 @@ export type PatientDish = {
   /** Thẻ thành phần bếp gắn (mâm cơm: gộp các món trong mâm); tagged = đã gắn thẻ. */
   traits: string[];
   tagged: boolean;
+  /** Thẻ AI gợi ý, bếp chưa xác nhận: chỉ cảnh báo mức "có thể". */
+  maybe: string[];
   /** Không hợp chế độ ăn của người bệnh: không chọn được cho suất bệnh nhân (vẫn đặt suất khách được). */
   unfit: boolean;
 };
@@ -159,6 +161,7 @@ export async function patientDay(
     photoVersion: o.photoVersion,
     traits: o.traits,
     tagged: o.tagged,
+    maybe: o.maybe,
     unfit,
   });
   return MEALS.map(({ meal, label }) => {

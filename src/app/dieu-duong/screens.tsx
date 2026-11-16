@@ -8,7 +8,7 @@ import { GENDER_LABEL, ageOn, pidVerifyCode, wardRooms } from "@/server/admissio
 import { admissionTrack, mealOptions } from "@/server/options";
 import { upcomingOrders, type UpcomingOrder } from "@/server/orders";
 import { patientDay } from "@/server/patient";
-import { traitConflicts } from "@/server/traits";
+import { maybeConflicts, traitConflicts } from "@/server/traits";
 import { addDays, shortDay, toServiceDate, vnDayMonth, vnTime, vnToday } from "@/server/time";
 import { ActionForm, SubmitButton } from "@/app/_components/action-form";
 import { DietBadge, RestrictionPill, dietStyle } from "@/app/_components/diet";
@@ -418,6 +418,7 @@ async function dishChoices(a: NonNullable<Room["admission"]>, date: string, meal
     components: m.components,
     standing: m.standing,
     warn: [...(m.diets.length > 0 && !m.diets.includes(a.dietCode) ? [`Không hợp ${a.dietName}`] : []), ...traitConflicts(m, a.restrictions)],
+    soft: maybeConflicts(m, a.restrictions),
   }));
 }
 

@@ -7,7 +7,7 @@
 //  - Số món mỗi bữa thường là sáng 3, trưa 6, tối 6 (thành phần mâm): vượt thì chỉ cảnh báo, không chặn.
 //  - Nhập Excel là tất cả hoặc không gì cả: một dòng lỗi thì không áp dụng dòng nào.
 
-import { TRAIT_CODES } from "./traits";
+import { TRAIT_CODES, maybeConflicts, maybeTraits, traitConflicts } from "./traits";
 import ExcelJS from "exceljs";
 import JSZip from "jszip";
 import { Prisma, type Meal, type MealCutoff, type MenuTrack, type PrismaClient } from "@prisma/client";
@@ -544,6 +544,11 @@ export type ImportPlan = {
   newDishList: { name: string; meal: Meal }[];
   /** Số phiếu sẽ phải chọn lại vì món của họ bị rút (hoặc mâm hết thành phần). */
   affectedOrders: number;
+  /**
+   * Món mới đưa vào bữa trùng kiêng khem của người bệnh đang nằm (cùng loại thực đơn), vd. 3 người kiêng bò.
+   * maybe = chỉ theo thẻ AI gợi ý, bếp chưa xác nhận. Món chưa có trong danh mục chưa có thẻ nên không xét.
+   */
+  clashes: { serviceDate: string; meal: Meal; track: MenuTrack; dish: string; restriction: string; patients: number; maybe: boolean }[];
 };
 
 /** Tính trước file sẽ đổi gì (không ghi gì vào cơ sở dữ liệu). */
@@ -629,7 +634,42 @@ export async function planMenuImport(db: Db | Tx, params: { rows: MenuRow[]; now
       overLimit: total > usualMax(rules, w.meal),
     });
   }
-  return { errors, slots, added, removed, newDishes: newNames.size, newDishList: [...newNames.values()], affectedOrders };
+  return { errors, slots, added, removed, newDishes: newNames.size, newDishList: [...newNames.values()], affectedOrders, clashes: await importClashes(db, slots, dishes) };
+}
+
+async function importClashes(
+  db: Db | Tx,
+  slots: ImportPlan["slots"],
+  dishes: { id: number; name: string; traits: string[]; traitsSet: boolean; traitsSuggested: string[]; traitsSuggestedAt: Date | null }[],
+): Promise<ImportPlan["clashes"]> {
+  const [admissions, tags] = await Promise.all([
+    db.admission.findMany({
+      where: { dischargedAt: null, restrictions: { isEmpty: false } },
+      select: { restrictions: true, room: { select: { department: { select: { menuTrack: true } } } } },
+    }),
+    db.restrictionTag.findMany(),
+  ]);
+  if (!admissions.length) return [];
+  const label = new Map(tags.map((t) => [t.code, t.label]));
+  const byId = new Map(dishes.map((d) => [d.id, d]));
+  const out: ImportPlan["clashes"] = [];
+  for (const s of slots) {
+    const here = admissions.filter((a) => a.room.department.menuTrack === s.track);
+    for (const sd of s.dishes) {
+      const d = sd.isNew && !sd.unknown ? byId.get(sd.dishId) : undefined;
+      if (!d) continue;
+      const t = { traits: d.traits, tagged: d.traitsSet, maybe: maybeTraits(d) };
+      const codes = [...new Set(here.flatMap((a) => a.restrictions))];
+      for (const code of codes) {
+        const sure = traitConflicts(t, [code]).length > 0;
+        const maybe = !sure && maybeConflicts(t, [code]).length > 0;
+        if (!sure && !maybe) continue;
+        const patients = here.filter((a) => a.restrictions.includes(code)).length;
+        out.push({ serviceDate: s.serviceDate, meal: s.meal, track: s.track, dish: d.name, restriction: label.get(code) ?? code, patients, maybe });
+      }
+    }
+  }
+  return out;
 }
 
 export type ImportResult = { slots: number; added: number; removed: number; flagged: number; newDishes: number; created: { name: string; id: number }[] };

@@ -8,6 +8,7 @@ import { OrderError } from "./errors";
 import { MEALS } from "./menu";
 import { saveOrder, type Actor } from "./orders";
 import { cutoffInstant, formatServiceDate, isPastCutoff, toServiceDate } from "./time";
+import { maybeConflicts, maybeTraits, traitConflicts } from "./traits";
 
 type Db = PrismaClient;
 
@@ -219,7 +220,7 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
   const rule = await db.mealCutoff.findUnique({ where: { meal: params.meal } });
   if (!rule) throw new OrderError("NO_CUTOFF_CONFIG", `Chưa cấu hình giờ chốt cho bữa ${params.meal}`);
   const cutoffAt = cutoffInstant(serviceDate, rule);
-  const [admissions, orders, tags, diets, dishes] = await Promise.all([
+  const [admissions, orders, tags, diets, dishes, menuItems] = await Promise.all([
     db.admission.findMany({ where: { dischargedAt: null }, include: { room: { include: { department: true } } } }),
     db.mealOrder.findMany({
       where: { serviceDate, meal: params.meal, status: "OPEN" },
@@ -237,8 +238,23 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
     db.restrictionTag.findMany(),
     db.dietCode.findMany({ orderBy: { code: "asc" } }),
     db.dish.findMany({ select: { id: true, name: true } }),
+    db.menuItem.findMany({ where: { serviceDate, meal: params.meal }, include: { dish: true }, orderBy: { id: "asc" } }),
   ]);
   const tagLabel = new Map(tags.map((t) => [t.code, t.label]));
+  // Món của phiếu trùng kiêng (theo thẻ bếp gắn) hoặc có thể trùng (theo gợi ý AI chưa duyệt). Mâm: xét từng thành phần.
+  const clashOf = (dish: { mamTrack: MenuTrack | null; name: string; traits: string[]; traitsSet: boolean; traitsSuggested: string[]; traitsSuggestedAt: Date | null }, restricted: string[]) => {
+    const parts = dish.mamTrack ? menuItems.filter((i) => i.track === dish.mamTrack).map((i) => i.dish) : [dish];
+    const sure: string[] = [];
+    const maybe: string[] = [];
+    for (const d of parts) {
+      const t = { traits: d.traits, tagged: d.traitsSet, maybe: maybeTraits(d) };
+      const prefix = dish.mamTrack ? `${d.name}: ` : "";
+      const low = (r: string) => (prefix ? `${prefix}${r.charAt(0).toLowerCase()}${r.slice(1)}` : r);
+      for (const r of traitConflicts(t, restricted)) sure.push(low(r));
+      for (const r of maybeConflicts(t, restricted)) maybe.push(low(r));
+    }
+    return { sure, maybe };
+  };
   const dishName = new Map(dishes.map((d) => [d.id, d.name]));
 
   const byDish = new Map<number, { name: string; patient: number; guest: number }>();
@@ -246,7 +262,8 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
   const byChoice = new Map<string, number>();
   const byDiet = new Map<string, number>();
   // Kiêng khem: luôn lấy kiêng khem điều dưỡng khai cho người bệnh, cộng nhãn và ghi chú riêng của phiếu.
-  const notes: { roomCode: string; dish: string; tags: string[]; note: string | null }[] = [];
+  // clash: món trùng kiêng chắc chắn (đỏ, bếp đổi món trong suất); maybe: AI gợi ý, bếp chưa xác nhận thẻ.
+  const notes: { roomCode: string; dish: string; tags: string[]; note: string | null; clash: string[]; maybe: string[] }[] = [];
   // Mâm cơm: số người bệnh đổi trong mâm theo từng mâm (chung, ở cữ).
   const trayChoices = new Map<number, Map<string, number>>();
   const changed: { roomCode: string; text: string; at: Date; reason: string | null }[] = [];
@@ -267,7 +284,10 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
       }
       byDiet.set(o.admission.dietCode, (byDiet.get(o.admission.dietCode) ?? 0) + 1);
       const restricted = [...new Set([...o.admission.restrictions, ...p.tags])];
-      if (restricted.length || p.note) notes.push({ roomCode: o.room.code, dish: p.dish.name, tags: restricted.map((t) => tagLabel.get(t) ?? t), note: p.note });
+      if (restricted.length || p.note) {
+        const c = clashOf(p.dish, restricted);
+        notes.push({ roomCode: o.room.code, dish: p.dish.name, tags: restricted.map((t) => tagLabel.get(t) ?? t), note: p.note, clash: c.sure, maybe: c.maybe });
+      }
     }
     for (const e of o.events) {
       changed.push({
@@ -312,7 +332,8 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
     dishes: dishRows,
     choices: TRAY_CHOICES.map((c) => ({ code: c.code, label: c.label, instead: c.instead, count: byChoice.get(c.code) ?? 0 })).filter((c) => c.count > 0),
     diets: diets.map((d) => ({ code: d.code, name: d.name, count: byDiet.get(d.code) ?? 0 })).filter((d) => d.count > 0),
-    notes: notes.sort((a, b) => a.roomCode.localeCompare(b.roomCode)),
+    // Phiếu trùng kiêng lên đầu để bếp đổi món trong suất trước.
+    notes: notes.sort((a, b) => Number(b.clash.length > 0) - Number(a.clash.length > 0) || Number(b.maybe.length > 0) - Number(a.maybe.length > 0) || a.roomCode.localeCompare(b.roomCode)),
     changed: changed.sort((a, b) => b.at.getTime() - a.at.getTime()),
     unordered,
   };

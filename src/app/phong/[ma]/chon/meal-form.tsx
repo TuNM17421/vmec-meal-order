@@ -7,7 +7,7 @@ import type { PatientContext, PatientDish } from "@/server/patient";
 import { Collapse } from "@/app/_components/collapse";
 import { Icon } from "@/app/_components/icons";
 import { DishPhoto } from "@/app/_components/dish-photo";
-import { traitConflicts } from "@/server/traits";
+import { maybeConflicts, safeAlternatives, traitConflicts } from "@/server/traits";
 import { saveMealAction, type Draft } from "../actions";
 import { PatientHeader, vnd } from "../ui";
 
@@ -276,6 +276,7 @@ export function MealForm(props: {
     const on = draft.patientDishId === d.dishId;
     // Món trùng mục kiêng đang bật: vẫn chọn được, chỉ báo rõ lý do.
     const reasons = d.unfit ? [] : traitConflicts(d, draft.tags);
+    const soft = d.unfit ? [] : maybeConflicts(d, draft.tags);
     return (
       <button
         key={d.dishId}
@@ -323,10 +324,23 @@ export function MealForm(props: {
               {reasons.join(" · ")}
             </span>
           )}
+          {soft.length > 0 && (
+            <span className="flex items-start gap-1 text-sm font-semibold text-d-dtd">
+              <Icon name="warn" size={16} className="mt-0.5 flex-none" />
+              <span>
+                {soft.join(" · ")} <span className="font-normal">(AI gợi ý)</span>
+              </span>
+            </span>
+          )}
         </span>
       </button>
     );
   };
+
+  // Món đang chọn trùng kiêng (chắc hoặc có thể): gợi ý món thay hợp kiêng khem và chế độ ăn, lọc theo thẻ bếp đã gắn.
+  const picked = dishes.find((d) => d.dishId === draft.patientDishId);
+  const clashes = picked && !picked.unfit && (traitConflicts(picked, draft.tags).length > 0 || maybeConflicts(picked, draft.tags).length > 0);
+  const alternatives = clashes ? safeAlternatives(dishes.filter((d) => !d.unfit), draft.tags, { except: picked.dishId }) : [];
 
   return (
     <>
@@ -357,6 +371,18 @@ export function MealForm(props: {
                   {props.trayChoices.map((c) => (
                     <button key={c.code} type="button" aria-pressed={draft.choices.includes(c.code)} onClick={() => toggleChoice(c.code)} className="chip">
                       {c.label} thay {c.instead.toLowerCase()}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {alternatives.length > 0 && (
+              <div className="flex flex-col gap-2 rounded-[14px] border border-primary/30 bg-primary-soft/40 px-4 py-3">
+                <span className="text-sm font-semibold">Món hợp kiêng khem có thể chọn thay</span>
+                <div className="flex flex-wrap gap-2">
+                  {alternatives.map((d) => (
+                    <button key={d.dishId} type="button" onClick={() => setDraft((s) => ({ ...s, patientDishId: d.dishId }))} className="chip">
+                      {d.name}
                     </button>
                   ))}
                 </div>

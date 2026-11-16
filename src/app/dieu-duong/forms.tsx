@@ -43,7 +43,7 @@ export function SubmitWhenChanged({ children, className }: { children: ReactNode
   );
 }
 
-export type DishChoice = { dishId: number; name: string; kind: "MAM" | "MON"; components: string[]; standing: boolean; warn: string[] };
+export type DishChoice = { dishId: number; name: string; kind: "MAM" | "MON"; components: string[]; standing: boolean; warn: string[]; /** Cảnh báo mức "có thể" theo gợi ý AI, bếp chưa xác nhận. */ soft?: string[] };
 
 const REASONS = ["Đổi chỉ định", "BN không ăn được", "Nhầm món", "Khác"];
 
@@ -85,6 +85,7 @@ export function OrderForm(props: {
                 </span>
                 {m.kind === "MAM" && <span className="meta">{m.components.join(" · ")}</span>}
                 {m.warn.length > 0 && <span className="text-[13px] font-semibold text-danger">{m.warn.join(" · ")}</span>}
+                {!!m.soft?.length && <span className="text-[13px] font-semibold text-d-dtd">{m.soft.join(" · ")} (AI gợi ý)</span>}
               </span>
             </label>
           ))}

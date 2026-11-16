@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createDish, updateDish } from "@/server/menu";
 import { mealOptions } from "@/server/options";
-import { mergeTraits, traitConflicts } from "@/server/traits";
+import { maybeConflicts, mergeTraits, safeAlternatives, traitConflicts } from "@/server/traits";
 import { DAY, db, seedFixture } from "./helpers";
 
 beforeEach(async () => {
@@ -29,8 +29,8 @@ describe("thẻ thành phần của món", () => {
   });
 
   it("mâm cơm gộp thẻ các món; chay chỉ khi mọi món chay; chưa gắn đủ thì mâm là chưa gắn thẻ", () => {
-    expect(mergeTraits([{ traits: ["CHAY"], tagged: true }, { traits: ["BO"], tagged: true }])).toEqual({ traits: ["BO"], tagged: true });
-    expect(mergeTraits([{ traits: ["CHAY", "CAY"], tagged: true }, { traits: ["CHAY"], tagged: true }])).toEqual({ traits: ["CAY", "CHAY"], tagged: true });
+    expect(mergeTraits([{ traits: ["CHAY"], tagged: true }, { traits: ["BO"], tagged: true }])).toEqual({ traits: ["BO"], tagged: true, maybe: [] });
+    expect(mergeTraits([{ traits: ["CHAY", "CAY"], tagged: true }, { traits: ["CHAY"], tagged: true }])).toEqual({ traits: ["CAY", "CHAY"], tagged: true, maybe: [] });
     expect(mergeTraits([{ traits: ["HAI_SAN"], tagged: true }, { traits: [], tagged: false }]).tagged).toBe(false);
   });
 
@@ -49,5 +49,29 @@ describe("thẻ thành phần của món", () => {
     await db.dish.updateMany({ where: { name: "Canh rau" }, data: { traits: ["CHAY"], traitsSet: true } });
     const again = (await mealOptions(db, { date: DAY, track: "CHUNG" })).get("TRUA")!;
     expect(again[0]).toMatchObject({ kind: "MAM", traits: ["LON", "MAN"], tagged: true });
+  });
+});
+
+describe("cảnh báo mức có thể theo gợi ý AI", () => {
+  it("món chưa gắn thẻ có gợi ý bò: cảnh báo nhẹ, không thành cảnh báo chắc", () => {
+    const d = { traits: [], tagged: false, maybe: ["BO", "MAN"] };
+    expect(maybeConflicts(d, ["KIENG_BO", "AN_NHAT", "CHAY"])).toEqual(["Có thể có thịt bò, bếp chưa xác nhận", "Có thể mặn, bếp chưa xác nhận"]);
+  });
+  it("mâm: chỉ lấy gợi ý của món chưa gắn thẻ; mục đã cảnh báo chắc thì không nhắc lại", () => {
+    const m = mergeTraits([
+      { traits: ["BO"], tagged: true, maybe: ["HAI_SAN"] },
+      { traits: [], tagged: false, maybe: ["BO", "CAY"] },
+    ]);
+    expect(m.maybe).toEqual(["BO", "CAY"]);
+    expect(maybeConflicts(m, ["KIENG_BO", "KHONG_CAY"])).toEqual(["Có thể cay, bếp chưa xác nhận"]);
+  });
+  it("món thay: chỉ món đã gắn thẻ, không trùng kiêng, hợp chế độ", () => {
+    const list = [
+      { dishId: 1, traits: ["BO"], tagged: true, diets: [] },
+      { dishId: 2, traits: ["GA"], tagged: true, diets: ["GM"] },
+      { dishId: 3, traits: [], tagged: false, diets: [] },
+      { dishId: 4, traits: ["GA"], tagged: true, diets: [] },
+    ];
+    expect(safeAlternatives(list, ["KIENG_BO"], { dietCode: "BT" }).map((d) => d.dishId)).toEqual([4]);
   });
 });

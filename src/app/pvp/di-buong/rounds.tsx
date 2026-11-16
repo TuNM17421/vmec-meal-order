@@ -9,7 +9,7 @@ import { Collapse } from "@/app/_components/collapse";
 import { AnimatedCard, AnimatedList } from "@/app/_components/motion";
 import { DishPhoto } from "@/app/_components/dish-photo";
 import { DietBadge, dietStyle } from "@/app/_components/diet";
-import { traitConflicts } from "@/server/traits";
+import { maybeConflicts, safeAlternatives, traitConflicts } from "@/server/traits";
 import { saveRoomAction, type RoomSave, type RoomSaveResult } from "../actions";
 
 type Slot = {
@@ -24,7 +24,7 @@ type Slot = {
   /** Lựa chọn trong mâm (chỉ trưa, tối). */
   choices: { code: string; label: string; instead: string }[];
 };
-type SlotDish = { dishId: number; name: string; kind: "MAM" | "MON"; components: string[]; standing: boolean; diets: string[]; traits: string[]; tagged: boolean; photo: string | null };
+type SlotDish = { dishId: number; name: string; kind: "MAM" | "MON"; components: string[]; standing: boolean; diets: string[]; traits: string[]; tagged: boolean; maybe: string[]; photo: string | null };
 type Room = Omit<WardRoom, "admission"> & { admission: NonNullable<WardRoom["admission"]>; todo: { missing: number; review: number } };
 type Pick = { dishId: number; tags: string[]; choices: string[]; guests: Record<number, number> };
 type Draft = Record<Meal, Pick>;
@@ -305,6 +305,12 @@ export function Rounds(props: {
   // Món chưa gắn thẻ thì không cảnh báo được theo món: chỉ những món này mới cần đọc lại kiêng khem trước khi lưu.
   const untagged = toSave.flatMap(({ s, p }) => s.dishes.filter((d) => d.dishId === p.dishId && !d.tagged).map((d) => d.name));
 
+  // Món đang chọn trùng kiêng (chắc hoặc có thể): gợi ý món thay đã gắn thẻ, hợp kiêng và chế độ ăn.
+  const pickedDish = slot.dishes.find((d) => d.dishId === cur.dishId);
+  const alternatives =
+    pickedDish && !unfit(pickedDish) && (clash(pickedDish).length > 0 || maybeConflicts(pickedDish, shownTags).length > 0)
+      ? safeAlternatives(slot.dishes, shownTags, { dietCode: a.dietCode, except: pickedDish.dishId })
+      : [];
   const tray = slot.dishes.filter((d) => d.kind === "MAM");
   const instead = tray.length ? slot.dishes.filter((d) => d.kind !== "MAM") : [];
   const plain = tray.length ? [] : slot.dishes;
@@ -328,6 +334,7 @@ export function Rounds(props: {
     const on = cur.dishId === d.dishId;
     const reasons = clash(d);
     const bad = unfit(d) || reasons.length > 0;
+    const soft = unfit(d) ? [] : maybeConflicts(d, shownTags);
     return (
       <div
         key={d.dishId}
@@ -356,6 +363,12 @@ export function Rounds(props: {
               <span className="flex items-center gap-1 text-sm font-medium text-danger">
                 <Icon name="warn" size={16} />
                 {[...(unfit(d) ? [`Không hợp ${a.dietName}`] : []), ...reasons].join(" · ")}
+              </span>
+            )}
+            {soft.length > 0 && (
+              <span className="flex items-start gap-1 text-sm font-medium text-d-dtd">
+                <Icon name="warn" size={16} className="mt-0.5 flex-none" />
+                <span>{soft.join(" · ")} (AI gợi ý)</span>
               </span>
             )}
           </span>
@@ -618,6 +631,16 @@ export function Rounds(props: {
               {tray.map((d) => dishCard(d, true))}
               {plain.map((d) => dishCard(d))}
             </div>
+            {alternatives.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 rounded-[14px] border border-primary/30 bg-primary-soft/40 px-3 py-2.5">
+                <span className="text-sm font-semibold">Món hợp kiêng khem:</span>
+                {alternatives.map((d) => (
+                  <button key={d.dishId} type="button" onClick={() => update(meal, (p) => ({ ...p, dishId: d.dishId }))} className="chip min-h-11 text-sm">
+                    {d.name}
+                  </button>
+                ))}
+              </div>
+            )}
             {instead.length > 0 && (
               <section className="flex flex-col gap-2" aria-label="Món gọi thay mâm">
                 <h3 className="text-base font-semibold">

@@ -274,6 +274,22 @@ export function ImportPanel({
               <Stat label="Bữa đổi ảnh hưởng phòng" value={affectedSlots} cls="text-ink" />
               <Stat label="Món chưa có ảnh" value={noPhoto} cls="text-muted" />
             </div>
+            {plan.clashes.length > 0 && (
+              <div className="card flex flex-col gap-2 border-2 border-danger p-[18px]">
+                <span className="flex items-center gap-2 text-[17px] font-semibold text-danger">
+                  <Icon name="warn" size={20} />
+                  Trùng kiêng khem của bệnh nhân đang nằm
+                </span>
+                {plan.clashes.slice(0, 8).map((c) => (
+                  <span key={`${c.serviceDate}${c.meal}${c.track}${c.dish}${c.restriction}`} className={`text-[15px] ${c.maybe ? "text-d-dtd" : ""}`}>
+                    <b className="num">{c.patients}</b> bệnh nhân {c.restriction.toLowerCase()} sẽ gặp <b>{c.dish}</b> ở bữa {MEALS.find((m) => m.meal === c.meal)!.label.toLowerCase()} {dm(c.serviceDate)}
+                    {c.maybe && " (có thể, theo AI gợi ý)"}
+                  </span>
+                ))}
+                {plan.clashes.length > 8 && <span className="meta">Còn {plan.clashes.length - 8} dòng nữa</span>}
+                <span className="meta">Vẫn đăng được; người nhà, PVP và điều dưỡng sẽ thấy cảnh báo khi chọn món.</span>
+              </div>
+            )}
             {shown?.photos && (
               <p className="note text-sm">
                 Đã gắn {shown.photos.saved.length} ảnh

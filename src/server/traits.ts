@@ -30,8 +30,11 @@ const RULES: Record<string, { hit: (t: string[]) => boolean; reason: string; nee
   CHAY: { hit: (t) => !t.includes("CHAY"), reason: "Không phải món chay", needsAll: true },
 };
 
-/** Thẻ của một lựa chọn: tagged = bếp đã gắn thẻ cho món (với mâm cơm: mọi món trong mâm đều đã gắn). */
-export type DishTraits = { traits: string[]; tagged: boolean };
+/**
+ * Thẻ của một lựa chọn: tagged = bếp đã gắn thẻ cho món (với mâm cơm: mọi món trong mâm đều đã gắn).
+ * maybe = thẻ AI gợi ý cho phần chưa được bếp gắn thẻ: chỉ để cảnh báo mức "có thể", không bao giờ để kết luận món an toàn.
+ */
+export type DishTraits = { traits: string[]; tagged: boolean; maybe?: string[] };
 
 /**
  * Lý do món trùng với các mục kiêng đang bật. Món chưa gắn thẻ thì không có thẻ nên không cảnh báo;
@@ -45,9 +48,59 @@ export function traitConflicts(dish: DishTraits, restrictions: string[]): string
 }
 
 /** Gộp thẻ các món trong mâm: món trong mâm có thẻ nào thì mâm có thẻ đó; Chay được chỉ khi mọi món đều chay. */
-export function mergeTraits(items: DishTraits[]): DishTraits {
-  if (!items.length) return { traits: [], tagged: false };
+export function mergeTraits(items: DishTraits[]): DishTraits & { maybe: string[] } {
+  if (!items.length) return { traits: [], tagged: false, maybe: [] };
   const all = new Set(items.flatMap((i) => i.traits.filter((t) => t !== "CHAY")));
   if (items.every((i) => i.traits.includes("CHAY"))) all.add("CHAY");
-  return { traits: TRAIT_CODES.filter((c) => all.has(c)), tagged: items.every((i) => i.tagged) };
+  const maybe = new Set(items.flatMap((i) => (i.tagged ? [] : (i.maybe ?? []))));
+  return { traits: TRAIT_CODES.filter((c) => all.has(c)), tagged: items.every((i) => i.tagged), maybe: TRAIT_CODES.filter((c) => maybe.has(c)) };
+}
+
+/** Thẻ AI gợi ý của một món (dòng dish) khi bếp chưa gắn thẻ. */
+export function maybeTraits(d: { traitsSet: boolean; traitsSuggested?: string[]; traitsSuggestedAt?: Date | null }): string[] {
+  return !d.traitsSet && d.traitsSuggestedAt ? (d.traitsSuggested ?? []) : [];
+}
+
+const MAYBE_TEXT: Record<string, string> = {
+  KIENG_HAI_SAN: "Có thể có hải sản",
+  KIENG_BO: "Có thể có thịt bò",
+  KHONG_CAY: "Có thể cay",
+  KHONG_MO: "Có thể nhiều mỡ",
+  AN_NHAT: "Có thể mặn",
+  HALAL: "Có thể có thịt lợn",
+};
+
+/**
+ * Cảnh báo mức nhẹ theo thẻ AI gợi ý mà bếp chưa xác nhận, vd. "Có thể có thịt bò, bếp chưa xác nhận".
+ * Không chặn; mục đã có cảnh báo chắc chắn (traitConflicts) thì không nhắc lại. Không dùng cho "Ăn chay".
+ */
+export function maybeConflicts(dish: DishTraits, restrictions: string[]): string[] {
+  if (!dish.maybe?.length) return [];
+  const sure = new Set(traitConflicts(dish, restrictions));
+  return restrictions.flatMap((r) => {
+    const rule = RULES[r];
+    if (!rule || rule.needsAll || !MAYBE_TEXT[r] || sure.has(rule.reason) || !rule.hit(dish.maybe!)) return [];
+    return [`${MAYBE_TEXT[r]}, bếp chưa xác nhận`];
+  });
+}
+
+/**
+ * Món thay cho người bệnh: món đã được bếp gắn thẻ, không trùng mục kiêng nào (kể cả mức "có thể") và hợp chế độ ăn.
+ * Chỉ lọc theo thẻ, không gọi AI.
+ */
+export function safeAlternatives<T extends DishTraits & { dishId: number; diets?: string[] }>(
+  dishes: T[],
+  restrictions: string[],
+  opts: { dietCode?: string; except?: number; limit?: number } = {},
+): T[] {
+  return dishes
+    .filter(
+      (d) =>
+        d.dishId !== opts.except &&
+        d.tagged &&
+        !traitConflicts(d, restrictions).length &&
+        !maybeConflicts(d, restrictions).length &&
+        (!opts.dietCode || !d.diets?.length || d.diets.includes(opts.dietCode)),
+    )
+    .slice(0, opts.limit ?? 3);
 }

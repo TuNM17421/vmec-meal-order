@@ -212,6 +212,18 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
                       {n.dish}
                       {n.note && <span className="meta block">{n.note}</span>}
                     </span>
+                    {n.clash.length > 0 && (
+                      <span className="flex items-start gap-1.5 text-base font-bold text-danger">
+                        <Icon name="warn" size={20} className="mt-0.5 flex-none" />
+                        <span>Trùng kiêng: {n.clash.join(" · ")}. Đổi món trong suất.</span>
+                      </span>
+                    )}
+                    {n.maybe.length > 0 && (
+                      <span className="flex items-start gap-1.5 text-[15px] font-semibold text-d-dtd">
+                        <Icon name="warn" size={18} className="mt-0.5 flex-none" />
+                        <span>{n.maybe.join(" · ")} (AI gợi ý)</span>
+                      </span>
+                    )}
                     {n.tags.length > 0 && (
                       <span className="flex flex-wrap gap-1.5">
                         {n.tags.map((t) => (
