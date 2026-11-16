@@ -22,7 +22,7 @@ Các bước dưới đây viết để người hoặc agent chạy lần lư�
 
 **Giới hạn bắt buộc khi cài (cả người và agent):**
 
-- Mọi dữ liệu chỉ nằm trên máy này. PostgreSQL chỉ mở ở `127.0.0.1`, không mở cổng ra mạng, không dùng database trên cloud.
+- Mọi dữ liệu chỉ nằm trên máy này. PostgreSQL chỉ mở ở `127.0.0.1`, không mở cổng ra mạng, không dùng database trên cloud. Ngoại lệ duy nhất là VPS riêng chỉ chứa dữ liệu mock (mục "Chạy trên VPS").
 - Không mở tunnel, ngrok hay chia sẻ địa chỉ ra ngoài nếu chủ dự án chưa đồng ý.
 - Không commit hoặc gửi file `.env` đi đâu. Khi dán log, che mật khẩu.
 - Không chạy `npm audit fix --force` (nâng phiên bản lớn, dễ hỏng ứng dụng).
@@ -277,6 +277,52 @@ curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000/dang-nhap   # 200
 - **Sao lưu:** mỗi ngày 02:30 vào `/var/backups/vmec-meal/` (database dạng `pg_dump -Fc` và thư mục ảnh món), giữ 14 ngày. Chạy tay: `sudo /opt/vmec-meal-order/deploy/backup.sh`. Nên chép định kỳ ra ổ cứng ngoài được CNTT cho phép, không đẩy lên cloud.
 - **Khôi phục:** `docker exec -i vmec-meal-db pg_restore -U meal -d meal_dev --clean --if-exists < /var/backups/vmec-meal/meal_dev-<ngày>.dump`, rồi `sudo systemctl restart vmec-meal`.
 - **Cho máy tính bảng trong mạng nội bộ vào:** trong `.env` đặt `HOST=0.0.0.0` và `COOKIE_SECURE=false` (vì vào bằng http), chỉ mở cổng 3000 cho dải mạng nội bộ, ví dụ `sudo ufw allow from 10.0.0.0/8 to any port 3000 proto tcp`, rồi khởi động lại dịch vụ. Chỉ làm khi CNTT đồng ý; bản chính nên có HTTPS (named tunnel hoặc reverse proxy) và để `COOKIE_SECURE` mặc định.
+
+## Chạy trên VPS (chỉ dữ liệu mock)
+
+Dùng khi cần một địa chỉ HTTPS cố định, luôn bật, để demo và chạy thử quy trình. **VPS chỉ được chứa dữ liệu mock**: tên dạng "Bệnh nhân A", PID, ngày sinh, giới tính đều là giá trị giả, ô chữ tự do (lưu ý kiêng, lý do, góp ý) không có tên hay số điện thoại. Không mang lên VPS bảng đối chiếu giữa giá trị thật và giá trị mock, không khôi phục bản sao lưu của máy trong viện lên VPS. Dữ liệu thật vẫn chỉ nằm trên máy trong viện cho tới khi CNTT duyệt.
+
+Cần: VPS Ubuntu 24.04 (khoảng 2 vCPU, 4 GB RAM, 40 GB SSD; nên chọn nhà cung cấp đặt máy ở Việt Nam), một tên miền có bản ghi A trỏ về IP của VPS, và SSH key.
+
+```bash
+# 1. Trên máy của bạn: chép SSH key lên VPS, thử đăng nhập bằng key
+ssh-copy-id <user>@<ip-vps> && ssh <user>@<ip-vps>
+
+# 2. Trên VPS: tường lửa (chỉ mở 22, 80, 443), tắt đăng nhập SSH bằng mật khẩu, tự cập nhật bản vá,
+#    cài Docker, Node.js 22, Caddy và tạo user vmec
+git clone https://github.com/TuNM17421/vmec-meal-order.git /tmp/vmec && sudo bash /tmp/vmec/deploy/vps-setup.sh
+
+# 3. Mã nguồn và .env (tạo .env mới theo "Bước 4" ở trên, KHÔNG chép .env của máy trong viện)
+sudo git clone https://github.com/TuNM17421/vmec-meal-order.git /opt/vmec-meal-order
+cd /opt/vmec-meal-order
+#    ... tạo .env theo Bước 4, rồi thêm:
+#    PUBLIC_BASE_URL="https://<tên-miền>"     để QR in ra trỏ đúng địa chỉ
+#    SEED_STAFF_PASSWORD=<mật khẩu dài, ngẫu nhiên>  vì trang mở ra Internet
+sudo chown -R vmec:vmec /opt/vmec-meal-order && sudo chmod 600 .env
+
+# 4. PostgreSQL, thư viện, bảng, dữ liệu mock, build
+sudo docker compose up -d
+sudo -u vmec npm ci
+sudo -u vmec npx prisma migrate deploy
+sudo -u vmec npm run db:seed && sudo -u vmec npm run db:seed:phieu
+sudo -u vmec npm run build
+
+# 5. Dịch vụ chạy nền, sao lưu hằng ngày, HTTPS
+sudo cp deploy/vmec-meal.service deploy/vmec-meal-backup.service deploy/vmec-meal-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now vmec-meal vmec-meal-backup.timer
+sudo sed "s/suatan.example.vn/<tên-miền>/" deploy/Caddyfile | sudo tee /etc/caddy/Caddyfile >/dev/null
+sudo systemctl reload caddy
+
+# Kiểm tra
+curl -s -o /dev/null -w "%{http_code}\n" https://<tên-miền>/dang-nhap   # 200
+sudo ufw status                                                          # chỉ 22, 80, 443
+```
+
+- Giữ `HOST=127.0.0.1` trong `.env`: chỉ Caddy nói chuyện với ứng dụng, cổng 3000 và 5432 không mở ra ngoài. Để `COOKIE_SECURE` mặc định vì đã có HTTPS.
+- Đổi mật khẩu 4 tài khoản thử ngay sau khi seed, hoặc đặt `SEED_STAFF_PASSWORD` dài trước khi seed.
+- Cập nhật bản mới và xem log: giống mục "Chạy hẳn trên máy Ubuntu" ở trên.
+- Seed lại thực đơn tuần mới bằng `npm run db:seed` sẽ xóa hết dữ liệu mock cũ, không ảnh hưởng gì khác.
 
 ## Mở cho điện thoại thử qua Cloudflare Tunnel
 
