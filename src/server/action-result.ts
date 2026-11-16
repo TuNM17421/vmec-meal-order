@@ -10,9 +10,11 @@ export type ActionState = {
   rows?: { row: number; message: string }[];
   /** Thành công thì chuyển sang trang này (ví dụ quay về chi tiết phòng). */
   href?: string;
+  /** Dữ liệu form để hoàn tác (thông báo có nút "Hoàn tác" gọi action hoàn tác của NoticeArea). */
+  undo?: Record<string, string>;
 } | null;
 
-export type ActionOutcome = string | { message: string; href?: string };
+export type ActionOutcome = string | { message: string; href?: string; undo?: Record<string, string> };
 
 /** Chạy một thao tác, đổi lỗi nghiệp vụ thành thông báo tiếng Việt, rồi làm mới trang. */
 export async function runAction(fn: () => Promise<ActionOutcome>): Promise<ActionState> {

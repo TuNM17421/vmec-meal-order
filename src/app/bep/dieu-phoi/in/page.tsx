@@ -45,8 +45,9 @@ async function Print({ searchParams }: Pick<PageProps<"/bep/dieu-phoi/in">, "sea
   const total = withGuests.reduce((s, t) => s + t.guestTotal, 0);
 
   return (
-    <div className="flex flex-col gap-4 p-6 print:p-0">
-      <style>{"@page { size: A4 portrait; margin: 10mm }"}</style>
+    <div data-print-page className="flex flex-col gap-4 p-6 print:p-0">
+      {/* Bản xem trên màn hình cũng ẩn thanh điều hướng trái để phiếu đủ cột như khi in. */}
+      <style>{"@page { size: A4 portrait; margin: 10mm } body:has([data-print-page]) [data-side-nav] { display: none }"}</style>
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         <Link href={`/bep/dieu-phoi?ngay=${date}&bua=${meal}`} className="btn btn-ghost btn-sm">
           <Icon name="left" size={20} />
@@ -106,13 +107,20 @@ async function Print({ searchParams }: Pick<PageProps<"/bep/dieu-phoi/in">, "sea
           </tfoot>
         </table>
       ) : (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 print:grid-cols-3 print:gap-0">
-          {tickets.map((t) => (
+        <div className="flex flex-col gap-4 print:gap-2">
+          {groupByDept(tickets).map(([dept, list]) => (
+          <section key={dept} className="flex flex-col gap-2 break-inside-avoid-page">
+          <h2 className="text-lg font-bold print:text-base">
+            {dept} · {list.length} phiếu
+          </h2>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 print:grid-cols-3 print:gap-0">
+          {list.map((t) => (
             <section key={t.orderId} className="flex min-w-0 break-inside-avoid flex-col gap-1.5 rounded-lg border border-line bg-surface p-3 print:rounded-none print:border-dashed print:border-ink">
               <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                 <b className="num text-xl">{t.roomCode}</b>
                 <span className="meta text-right">{label} · {date.slice(8, 10)}/{date.slice(5, 7)}</span>
               </div>
+              <span className="meta -mt-1 truncate">{t.department}</span>
               <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
                 <DietBadge code={t.dietCode} name={t.dietName} />
                 <span className="meta min-w-0 truncate" title={t.label}>{t.label}</span>
@@ -121,11 +129,19 @@ async function Print({ searchParams }: Pick<PageProps<"/bep/dieu-phoi/in">, "sea
                 <span aria-hidden className="mt-0.5 size-4 flex-none rounded border-2 border-ink" />
                 {t.patient?.name ?? "Không có suất bệnh nhân"}
               </span>
-              {t.patient && (t.patient.tags.length > 0 || t.patient.note) && (
-                <span className="text-sm font-semibold text-danger [overflow-wrap:anywhere]">
-                  {[...t.patient.tags, t.patient.note].filter(Boolean).join(" · ")}
+              {t.patient?.choices.map((c) => (
+                <span key={c} className="flex items-start gap-2 pl-6 text-sm [overflow-wrap:anywhere]">
+                  <span aria-hidden className="mt-0.5 size-4 flex-none rounded border-2 border-ink" />
+                  {c}
+                </span>
+              ))}
+              {t.patient && t.patient.restrictions.length > 0 && (
+                // In đen trắng vẫn nổi: chữ đậm có "KIÊNG:" đứng trước, không dựa vào màu.
+                <span className="text-sm font-extrabold text-danger uppercase [overflow-wrap:anywhere] print:text-ink">
+                  KIÊNG: {t.patient.restrictions.map((r) => r.replace(/^Kiêng\s+/i, "")).join(", ")}
                 </span>
               )}
+              {t.patient?.note && <span className="text-sm [overflow-wrap:anywhere]">Ghi chú: {t.patient.note}</span>}
               {t.guests.map((g, i) => (
                 <span key={i} className="flex items-start gap-2 text-sm [overflow-wrap:anywhere]">
                   <span aria-hidden className="mt-0.5 size-4 flex-none rounded border-2 border-ink" />
@@ -134,9 +150,19 @@ async function Print({ searchParams }: Pick<PageProps<"/bep/dieu-phoi/in">, "sea
               ))}
             </section>
           ))}
+          </div>
+          </section>
+          ))}
           {!tickets.length && <p className="meta">Chưa có phiếu nào cho bữa này.</p>}
         </div>
       )}
     </div>
   );
+}
+
+/** Gom phiếu theo khoa (đã xếp theo tầng, khoa, phòng) để chia xe đẩy. */
+function groupByDept<T extends { department: string }>(list: T[]): [string, T[]][] {
+  const out = new Map<string, T[]>();
+  for (const t of list) out.set(t.department, [...(out.get(t.department) ?? []), t]);
+  return [...out.entries()];
 }

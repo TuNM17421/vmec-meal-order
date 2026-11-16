@@ -69,3 +69,11 @@ export function activeNav(groups: NavGroup[], pathname: string): NavKey | null {
 }
 
 export type NavBadges = Partial<Record<NavKey, number>>;
+
+/** Số trên mục nghĩa là gì: hiện khi rê chuột và cho trình đọc màn hình. */
+export const NAV_BADGE_HINT: Partial<Record<NavKey, string>> = {
+  rooms: "việc cần xử lý của khoa",
+  rounds: "phòng chưa đặt bữa sắp tới",
+  trays: "khay chưa thu của bữa vừa phát",
+  board: "phiếu đổi sau giờ chốt hôm nay",
+};

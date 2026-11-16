@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { NAV_COOKIE, activeNav, type NavBadges, type NavGroup, type NavItem, type NavKey } from "@/server/nav-model";
+import { NAV_COOKIE, activeNav, type NavBadges, type NavGroup, type NavItem, type NavKey, NAV_BADGE_HINT } from "@/server/nav-model";
 import { Icon, type IconName } from "./icons";
 import { setDrawer, useDrawer } from "./nav-drawer";
 
@@ -40,7 +40,8 @@ function Item({ item, on, badge }: { item: NavItem; on: boolean; badge?: number 
         <span className="hidden min-w-0 truncate navwide:inline">{item.label}</span>
         {badge ? (
           <span
-            aria-label={`${badge} việc cần xử lý`}
+            aria-label={`${badge} ${NAV_BADGE_HINT[item.key] ?? "việc cần xử lý"}`}
+            title={`${badge} ${NAV_BADGE_HINT[item.key] ?? "việc cần xử lý"}`}
             className="num absolute top-1 right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-d-dtd px-1.5 text-[12px] leading-none font-bold text-white navwide:static navwide:ml-auto"
           >
             {badge > 99 ? "99+" : badge}

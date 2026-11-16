@@ -2,7 +2,7 @@
 // Ra viện và đổi chế độ ăn dùng quy tắc trong orders.ts (ra viện không tự hủy phiếu; đổi chế độ ăn đánh dấu phiếu cần xem lại).
 
 import { randomInt } from "node:crypto";
-import { Prisma, type Gender, type PrismaClient } from "@prisma/client";
+import { Prisma, type Gender, type Meal, type PrismaClient } from "@prisma/client";
 import { OrderError } from "./errors";
 import { toServiceDate, vnToday } from "./time";
 
@@ -219,7 +219,11 @@ export async function setPlannedDischarge(db: Db, params: { admissionId: number;
  * Danh sách phòng theo khoa, kèm lượt nằm viện đang mở (nếu có) và lượt đã ra viện
  * nhưng còn phiếu từ hôm nay trở đi (để điều dưỡng hủy khi người bệnh nhắc).
  */
-export async function wardRooms(db: Db, params: { departmentId?: number; now?: Date }) {
+/**
+ * Phòng của khoa cho màn Điều dưỡng. Có `next` (bữa sắp chốt) thì đánh dấu người bệnh chưa có phiếu bữa đó:
+ * bếp không nấu suất mặc định, nên điều dưỡng cần thấy để đi hỏi.
+ */
+export async function wardRooms(db: Db, params: { departmentId?: number; now?: Date; next?: { serviceDate: string; meal: Meal; label: string } | null }) {
   const now = params.now ?? new Date();
   const fromToday = { status: "OPEN" as const, serviceDate: { gte: toServiceDate(vnToday(now)) } };
   const rooms = await db.room.findMany({
@@ -238,6 +242,17 @@ export async function wardRooms(db: Db, params: { departmentId?: number; now?: D
     },
     orderBy: { code: "asc" },
   });
+  const next = params.next;
+  const ordered = next
+    ? new Set(
+        (
+          await db.mealOrder.findMany({
+            where: { status: "OPEN", serviceDate: toServiceDate(next.serviceDate), meal: next.meal, admission: { dischargedAt: null, room: params.departmentId ? { departmentId: params.departmentId } : undefined } },
+            select: { admissionId: true },
+          })
+        ).map((o) => o.admissionId),
+      )
+    : null;
   return rooms.map((r) => {
     const a = r.admissions.find((x) => !x.dischargedAt);
     return {
@@ -263,6 +278,8 @@ export async function wardRooms(db: Db, params: { departmentId?: number; now?: D
             restrictions: a.restrictions,
             upcomingOrders: a._count.orders,
             needsReview: a.orders.length,
+            /** Nhãn bữa sắp chốt mà người bệnh chưa có phiếu, ví dụ "tối 16/11"; null là đã đặt hoặc không xét. */
+            unorderedNext: ordered && next && !ordered.has(a.id) ? next.label.toLowerCase() : null,
           }
         : null,
       discharged: r.admissions

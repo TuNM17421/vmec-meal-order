@@ -473,16 +473,18 @@ export function Rounds(props: {
             const on = r.roomId === room.roomId;
             const done = isDone(r);
             const lm = localMissing(r);
+            // Bếp không nấu suất mặc định: phòng còn bữa chưa đặt được tô cam để đi hỏi trước.
+            const unordered = !queuedRooms.has(r.roomCode) && (lm !== undefined ? lm > 0 : r.todo.missing > 0);
             const pill = queuedRooms.has(r.roomCode) ? (
               <span className="pill bg-ok-soft text-ok">Chờ gửi</span>
             ) : lm === 0 ? (
               <span className="pill bg-ok-soft text-ok">Đã lưu</span>
             ) : lm !== undefined ? (
-              <span className="pill pill-todo">Thiếu {lm}</span>
+              <span className="pill pill-warn">Chưa đặt {lm} bữa</span>
             ) : r.todo.review ? (
               <span className="pill pill-warn">Chọn lại</span>
             ) : r.todo.missing ? (
-              <span className="pill pill-todo">Thiếu {r.todo.missing}</span>
+              <span className="pill pill-warn">Chưa đặt {r.todo.missing} bữa</span>
             ) : (
               <span className="pill pill-lock">Đủ</span>
             );
@@ -493,8 +495,8 @@ export function Rounds(props: {
                 onClick={() => goto(r)}
                 aria-pressed={on}
                 className={`relative flex min-h-[76px] w-full flex-none flex-col gap-1.5 overflow-hidden rounded-[14px] border-[1.5px] bg-surface py-3 pr-3.5 pl-[18px] text-left ${
-                  on ? "border-primary shadow-[inset_0_0_0_1.5px_var(--color-primary)]" : "border-line"
-                } ${done && !on ? "bg-soft opacity-75" : ""}`}
+                  on ? "border-primary shadow-[inset_0_0_0_1.5px_var(--color-primary)]" : unordered ? "border-dashed border-d-dtd" : "border-line"
+                } ${done && !on ? "bg-soft opacity-75" : unordered ? "bg-warn-soft" : ""}`}
               >
                 <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${dietStyle(r.admission.dietCode).bar}`} />
                 <span className="flex w-full min-w-0 items-baseline justify-between gap-2">

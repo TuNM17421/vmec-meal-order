@@ -22,9 +22,12 @@ async function StaffNav() {
 export function StaffFrame({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-0 flex-1">
-      <Suspense fallback={<SideNavSkeleton />}>
-        <StaffNav />
-      </Suspense>
+      {/* data-side-nav: trang in ẩn thanh trái cả ở bản xem trên màn hình. */}
+      <div data-side-nav className="contents">
+        <Suspense fallback={<SideNavSkeleton />}>
+          <StaffNav />
+        </Suspense>
+      </div>
       <div className="flex min-w-0 flex-1 flex-col">{children}</div>
     </div>
   );

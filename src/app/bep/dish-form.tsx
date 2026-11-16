@@ -47,6 +47,14 @@ export function DishForm({
     if (preview) URL.revokeObjectURL(preview);
   }, [preview]);
   const shown = preview ?? (removed ? null : (value.photoSrc ?? null));
+  const [nameError, setNameError] = useState<string | null>(null);
+  const validate = (data: FormData) => {
+    const name = String(data.get("name") ?? "").trim();
+    const err = !name ? "Chưa nhập tên món" : name.length < 2 ? "Tên món cần ít nhất 2 chữ" : null;
+    setNameError(err);
+    if (err) document.getElementById("dish-name")?.focus();
+    return !err;
+  };
   const known = CATEGORIES.some(([c]) => c === value.category);
 
   function pick(capture: boolean) {
@@ -62,6 +70,7 @@ export function DishForm({
       action={value.id ? updateDishAction : createDishAction}
       notice="page"
       onSuccess={onSaved}
+      validate={validate}
       className="flex flex-1 flex-col gap-3.5"
     >
       {value.id && <input type="hidden" name="id" value={value.id} />}
@@ -125,7 +134,22 @@ export function DishForm({
       </div>
       <label className="flex flex-col gap-1.5 text-[15px] font-semibold">
         Tên món
-        <input name="name" required minLength={2} maxLength={80} defaultValue={value.name} className="inp font-normal" />
+        <input
+          id="dish-name"
+          name="name"
+          maxLength={80}
+          defaultValue={value.name}
+          onChange={() => nameError && setNameError(null)}
+          aria-invalid={!!nameError}
+          aria-describedby={nameError ? "dish-name-err" : undefined}
+          className={`inp font-normal ${nameError ? "border-danger!" : ""}`}
+        />
+        {nameError && (
+          <span id="dish-name-err" className="flex items-center gap-1.5 text-sm text-danger">
+            <Icon name="warn" size={16} />
+            {nameError}
+          </span>
+        )}
       </label>
       <label className="flex flex-col gap-1.5 text-[15px] font-semibold">
         Nhóm

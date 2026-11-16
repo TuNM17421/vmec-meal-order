@@ -3,7 +3,7 @@
 // PVP chỉ sửa được trước giờ chốt (sau giờ chốt là việc của điều dưỡng hoặc bếp, phải ghi lý do).
 
 import type { Meal, MenuTrack, PrismaClient } from "@prisma/client";
-import { TRAY_CHOICES, TRAY_CHOICE_LABEL, guestPrices, mealOptions, type MealOption } from "./options";
+import { TRAY_CHOICES, TRAY_CHOICE_LABEL, guestPrices, isTrayMeal, mealOptions, type MealOption } from "./options";
 import { OrderError } from "./errors";
 import { MEALS } from "./menu";
 import { saveOrder, type Actor } from "./orders";
@@ -245,7 +245,10 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
   // Lựa chọn trong mâm (gạo lứt, sữa chua): tổng số suất bệnh nhân chọn, để bếp chuẩn bị.
   const byChoice = new Map<string, number>();
   const byDiet = new Map<string, number>();
+  // Kiêng khem: luôn lấy kiêng khem điều dưỡng khai cho người bệnh, cộng nhãn và ghi chú riêng của phiếu.
   const notes: { roomCode: string; dish: string; tags: string[]; note: string | null }[] = [];
+  // Mâm cơm: số người bệnh đổi trong mâm theo từng mâm (chung, ở cữ).
+  const trayChoices = new Map<number, Map<string, number>>();
   const changed: { roomCode: string; text: string; at: Date; reason: string | null }[] = [];
   for (const o of orders) {
     for (const l of o.lines) {
@@ -256,9 +259,15 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
     }
     const p = o.lines.find((l) => l.kind === "PATIENT");
     if (p) {
-      for (const c of p.choices) byChoice.set(c, (byChoice.get(c) ?? 0) + 1);
+      for (const c of p.choices) {
+        byChoice.set(c, (byChoice.get(c) ?? 0) + 1);
+        const m = trayChoices.get(p.dishId) ?? new Map<string, number>();
+        m.set(c, (m.get(c) ?? 0) + 1);
+        trayChoices.set(p.dishId, m);
+      }
       byDiet.set(o.admission.dietCode, (byDiet.get(o.admission.dietCode) ?? 0) + 1);
-      if (p.tags.length || p.note) notes.push({ roomCode: o.room.code, dish: p.dish.name, tags: p.tags.map((t) => tagLabel.get(t) ?? t), note: p.note });
+      const restricted = [...new Set([...o.admission.restrictions, ...p.tags])];
+      if (restricted.length || p.note) notes.push({ roomCode: o.room.code, dish: p.dish.name, tags: restricted.map((t) => tagLabel.get(t) ?? t), note: p.note });
     }
     for (const e of o.events) {
       changed.push({
@@ -274,7 +283,23 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
     .filter((a) => !ordered.has(a.id))
     .map((a) => ({ roomCode: a.room.code, department: a.room.department.name.replace("Khoa ", "").replace(" (mock)", "") }))
     .sort((a, b) => a.roomCode.localeCompare(b.roomCode));
-  const dishRows = [...byDish.values()].sort((a, b) => b.patient + b.guest - (a.patient + a.guest) || a.name.localeCompare(b.name, "vi"));
+  // Thành phần của mỗi mâm trong bữa, kèm số suất bếp phải nấu (cơm trắng và gạo lứt, hoa quả và sữa chua tách riêng).
+  const trays = new Map<number, { name: string; count: number }[]>();
+  if (isTrayMeal(params.meal)) {
+    const menus = await Promise.all((["CHUNG", "O_CU"] as const).map((track) => mealOptions(db, { date: params.date, track, meals: [params.meal] })));
+    for (const m of menus) {
+      const tray = m.get(params.meal)?.find((x) => x.kind === "MAM");
+      const row = tray && byDish.get(tray.dishId);
+      if (!tray || !row) continue;
+      trays.set(tray.dishId, trayParts(tray.components, row.patient + row.guest, trayChoices.get(tray.dishId) ?? new Map()));
+    }
+  }
+  const dishRows = [...byDish.entries()]
+    .map(([id, d]): { name: string; patient: number; guest: number; parts?: { name: string; count: number }[] } => {
+      const parts = trays.get(id);
+      return parts?.length ? { ...d, parts } : d;
+    })
+    .sort((a, b) => b.patient + b.guest - (a.patient + a.guest) || a.name.localeCompare(b.name, "vi"));
   return {
     date: params.date,
     meal: params.meal,
@@ -293,6 +318,25 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
   };
 }
 
+const RICE = /cơm\s*trắng|gạo\s*lứt/i;
+const FRUIT = /hoa\s*quả|sữa\s*chua/i;
+
+/**
+ * Thành phần một mâm kèm số suất: món của bữa mỗi món đủ số mâm; dòng "Cơm trắng/gạo lứt" và "Hoa quả (sữa chua)"
+ * tách theo lựa chọn của người bệnh (khách luôn ăn cơm trắng, hoa quả).
+ */
+export function trayParts(components: string[], total: number, choices: Map<string, number>): { name: string; count: number }[] {
+  const out = components.filter((c) => !RICE.test(c) && !FRUIT.test(c)).map((name) => ({ name, count: total }));
+  for (const c of TRAY_CHOICES) {
+    const picked = Math.min(total, choices.get(c.code) ?? 0);
+    const has = components.some((x) => (c.code === "GAO_LUT" ? RICE : FRUIT).test(x));
+    if (!has && !picked) continue;
+    out.push({ name: c.instead, count: total - picked });
+    if (picked) out.push({ name: c.label, count: picked });
+  }
+  return out.filter((x) => x.count > 0);
+}
+
 /** Phiếu từng phòng của một bữa, để in phiếu tích món và bảng kê suất khách. */
 export async function kitchenTickets(db: Db, params: { date: string; meal: Meal }) {
   const price = (await guestPrices(db))[params.meal];
@@ -300,7 +344,7 @@ export async function kitchenTickets(db: Db, params: { date: string; meal: Meal 
     db.mealOrder.findMany({
       where: { serviceDate: toServiceDate(params.date), meal: params.meal, status: "OPEN" },
       include: { lines: { include: { dish: true } }, room: { include: { department: true } }, admission: { include: { diet: true } } },
-      orderBy: { room: { code: "asc" } },
+      orderBy: [{ room: { department: { floor: "asc" } } }, { room: { departmentId: "asc" } }, { room: { code: "asc" } }],
     }),
     db.restrictionTag.findMany(),
   ]);
@@ -317,7 +361,16 @@ export async function kitchenTickets(db: Db, params: { date: string; meal: Meal 
       label: o.admission.label,
       dietCode: o.admission.dietCode,
       dietName: o.admission.diet.name.replace(/\s*\(mock\)$/, ""),
-      patient: p ? { name: p.dish.name, tags: [...p.choices.map((c) => TRAY_CHOICE_LABEL[c] ?? c), ...p.tags.map((t) => tagLabel.get(t) ?? t)], note: p.note } : null,
+      floor: o.room.department.floor,
+      patient: p
+        ? {
+            name: p.dish.name,
+            // Lựa chọn trong mâm (in chữ thường, có ô tích) tách khỏi kiêng khem (in đậm "KIÊNG:").
+            choices: p.choices.map((c) => TRAY_CHOICE_LABEL[c] ?? c),
+            restrictions: [...new Set([...o.admission.restrictions, ...p.tags])].map((t) => tagLabel.get(t) ?? t),
+            note: p.note,
+          }
+        : null,
       guests,
       guestTotal: guests.reduce((s, g) => s + g.total, 0),
     };

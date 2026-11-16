@@ -15,6 +15,7 @@ import { CardSkeleton } from "@/app/_components/states";
 import { DietBadge, dietStyle } from "@/app/_components/diet";
 import { Icon } from "@/app/_components/icons";
 import { AnimatedList } from "@/app/_components/motion";
+import { DateJump } from "./date-jump";
 
 export const metadata: Metadata = { title: "Bảng điều phối · Bếp" };
 
@@ -47,7 +48,11 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
   const rawDate = one(sp.ngay);
   const date = rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : (next?.serviceDate ?? today);
   const meal: Meal = (["SANG", "TRUA", "TOI"] as const).find((m) => m === one(sp.bua)) ?? (date === next?.serviceDate ? next.meal : "SANG");
-  const b = await kitchenBoard(db, { date, meal });
+  const [b, range] = await Promise.all([
+    kitchenBoard(db, { date, meal }),
+    db.menuItem.aggregate({ _min: { serviceDate: true }, _max: { serviceDate: true } }),
+  ]);
+  const iso = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : undefined);
   const now = new Date();
   const mins = Math.round((b.cutoffAt.getTime() - now.getTime()) / 60000);
   const left = mins >= 60 ? `${Math.floor(mins / 60)} giờ ${mins % 60} phút` : `${mins} phút`;
@@ -57,7 +62,7 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
 
   return (
     <>
-      <StaffBar area="kitchen" title="Bảng điều phối" />
+      <StaffBar area="kitchen" />
       <AutoRefresh seconds={30} />
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line bg-surface px-4 py-4 md:px-8">
         <div className="flex flex-wrap items-center gap-5">
@@ -82,6 +87,7 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
                 {["Hôm qua", "Hôm nay", "Ngày mai"][i]}
               </Link>
             ))}
+            <DateJump value={date} meal={meal} min={iso(range._min.serviceDate)} max={iso(range._max.serviceDate)} />
           </nav>
           <span className={`pill num h-10 px-4 text-lg ${b.locked ? "pill-lock" : "pill-todo"}`}>
             {b.locked ? `Đã chốt ${vnTime(b.cutoffAt)}` : `Chốt ${vnTime(b.cutoffAt)} · còn ${left}`}
@@ -122,10 +128,23 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
               <tbody className="text-2xl">
                 {b.dishes.map((d) => (
                   <tr key={d.name}>
-                    <td className="border-b border-line px-3.5 py-3 text-left [overflow-wrap:anywhere]">{d.name}</td>
-                    <td className="border-b border-line px-3.5 py-3 text-right">{d.patient}</td>
-                    <td className="border-b border-line px-3.5 py-3 text-right">{d.guest}</td>
-                    <td className="border-b border-line px-3.5 py-3 text-right font-bold">{d.patient + d.guest}</td>
+                    <td className="border-b border-line px-3.5 py-3 text-left [overflow-wrap:anywhere]">
+                      {d.name}
+                      {d.parts && d.parts.length > 0 && (
+                        // Thành phần của mâm trong bữa, kèm số suất phải nấu.
+                        <ul className="mt-1.5 flex flex-col gap-0.5 text-lg text-muted">
+                          {d.parts.map((x) => (
+                            <li key={x.name} className="flex justify-between gap-3">
+                              <span className="[overflow-wrap:anywhere]">{x.name}</span>
+                              <b className="num flex-none text-ink">{x.count}</b>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </td>
+                    <td className="border-b border-line px-3.5 py-3 text-right align-top">{d.patient}</td>
+                    <td className="border-b border-line px-3.5 py-3 text-right align-top">{d.guest}</td>
+                    <td className="border-b border-line px-3.5 py-3 text-right align-top font-bold">{d.patient + d.guest}</td>
                   </tr>
                 ))}
                 {!b.dishes.length && (
@@ -178,10 +197,10 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
           </section>
 
           <div className="flex min-h-0 flex-col gap-5">
-            <section className="card flex flex-col border-2 border-danger px-6 py-5">
+            <section className={`card flex flex-col border-2 px-6 py-5 ${b.notes.length ? "border-danger" : "border-line"}`}>
               <div className="flex items-baseline justify-between">
-                <h2 className="text-2xl font-bold text-danger">Lưu ý kiêng khem</h2>
-                <span className="num text-lg text-danger">{b.notes.length} suất</span>
+                <h2 className={`text-2xl font-bold ${b.notes.length ? "text-danger" : ""}`}>Lưu ý kiêng khem</h2>
+                <span className={`num text-lg ${b.notes.length ? "text-danger" : "text-muted"}`}>{b.notes.length} suất</span>
               </div>
               {b.notes.slice(0, 8).map((n) => (
                 <div key={n.roomCode} className="flex flex-wrap items-center gap-2.5 border-b border-line py-3 last:border-0">
@@ -222,9 +241,11 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
             </section>
           </div>
 
-          <section className="card flex flex-col border-2 border-dashed border-muted px-6 py-5">
+          <section
+            className={`card flex flex-col self-start border-2 px-6 py-5 ${b.unordered.length ? "border-d-dtd bg-d-dtd-soft" : "border-dashed border-line"}`}
+          >
             <div className="flex items-baseline justify-between">
-              <h2 className="text-2xl font-bold">Chưa đặt</h2>
+              <h2 className={`text-2xl font-bold ${b.unordered.length ? "text-d-dtd" : ""}`}>Chưa đặt</h2>
               <span className="num text-lg">{b.unordered.length} phòng</span>
             </div>
             <div className="grid grid-cols-2 gap-x-4">
@@ -236,10 +257,15 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
               ))}
             </div>
             {b.unordered.length > 24 && <span className="meta pt-2">và {b.unordered.length - 24} phòng khác</span>}
-            <span className="mt-auto flex items-center gap-1.5 pt-3 text-[15px] text-muted">
-              <Icon name="clock" size={18} />
-              {b.locked ? "Đã chốt: phòng chưa đặt không có suất" : "PVP đang lên phòng hỏi"}
-            </span>
+            {b.unordered.length > 0 ? (
+              <span className="flex items-start gap-1.5 pt-3 text-[15px]">
+                <Icon name="warn" size={18} className="mt-0.5 shrink-0 text-d-dtd" />
+                Không có suất mặc định. Các phòng này được đánh dấu ở Đi buồng và màn Điều dưỡng để đi hỏi
+                {b.locked ? " và báo bếp nếu cần nấu thêm" : ""}.
+              </span>
+            ) : (
+              <span className="meta pt-2">Phòng nào cũng đã đặt</span>
+            )}
           </section>
         </div>
       </div>
