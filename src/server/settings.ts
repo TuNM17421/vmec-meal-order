@@ -7,7 +7,7 @@ type Db = PrismaClient;
 export const SETTING_DEFAULTS = {
   /** Hiện dưới "Quên mật khẩu?" ở màn Đăng nhập. */
   passwordContact: "Quản trị hệ thống",
-  /** Công tắc "Dùng AI gợi ý": "1" bật, "0" tắt. Tắt mặc định; còn cần ANTHROPIC_API_KEY. */
+  /** Công tắc "Dùng AI gợi ý": "1" bật, "0" tắt. Tắt mặc định; còn cần OPENAI_API_KEY. */
   aiSuggest: "0",
 } as const;
 

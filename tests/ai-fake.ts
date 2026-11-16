@@ -1,14 +1,22 @@
 import { vi } from "vitest";
 import type { AiClient } from "@/server/ai";
 
-type Body = { model: string; system: string; messages: { role: string; content: string }[] };
+/** Yêu cầu gửi đi, đưa về dạng gọn để test đọc: system = instructions, messages[0].content = input. */
+type Body = { model: string; system: string; messages: { role: string; content: string }[]; raw: Record<string, unknown> };
 
-/** Client Claude giả: trả `answer(body)` làm kết quả đã parse. Ném lỗi trong answer để giả lỗi mạng. */
-export function fakeAi(answer: (body: Body) => unknown, stop = "end_turn") {
-  const parse = vi.fn(async (body: Body) => ({
-    parsed_output: answer(body),
-    stop_reason: stop,
+/** Client AI giả (thay OpenAI Responses API): trả `answer(body)` làm kết quả đã parse. Ném lỗi trong answer để giả lỗi mạng. */
+/** stop = "refusal": giả AI từ chối (output_parsed null). */
+export function fakeAi(answer: (body: Body) => unknown, stop: "end_turn" | "refusal" = "end_turn") {
+  const refused = stop === "refusal";
+  const norm = (raw: Record<string, unknown>): Body => ({
+    model: String(raw.model),
+    system: String(raw.instructions ?? ""),
+    messages: [{ role: "user", content: String(raw.input ?? "") }],
+    raw,
+  });
+  const parse = vi.fn(async (raw: Record<string, unknown>) => ({
+    output_parsed: refused ? null : answer(norm(raw)),
     usage: { input_tokens: 1000, output_tokens: 200 },
   }));
-  return { client: { messages: { parse } } as unknown as AiClient, parse, bodies: () => parse.mock.calls.map((c) => c[0]) };
+  return { client: { responses: { parse } } as unknown as AiClient, parse, bodies: () => parse.mock.calls.map((c) => norm(c[0])) };
 }

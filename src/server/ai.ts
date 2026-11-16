@@ -1,50 +1,58 @@
-// Nền gọi Claude dùng chung cho mọi tính năng AI.
+// Nền gọi AI dùng chung cho mọi tính năng AI. Nhà cung cấp: OpenAI (Responses API, kết quả theo khuôn JSON).
 // Quy tắc:
 //  - AI chỉ gợi ý; người duyệt rồi mới lưu. Mọi gợi ý hiện kèm nhãn "AI gợi ý".
 //  - Chỉ gửi tên món, mã chế độ ăn, mã kiêng khem, số liệu gộp, hoặc ghi chú đã được người dùng duyệt gửi.
 //    Không gửi tên, PID, phòng của người bệnh.
-//  - Thiếu ANTHROPIC_API_KEY, hoặc quản trị tắt "Dùng AI gợi ý" ở Cấu hình, thì aiEnabled() = false và mọi phần AI ẩn đi.
+//  - Thiếu OPENAI_API_KEY, hoặc quản trị tắt "Dùng AI gợi ý" ở Cấu hình, thì aiEnabled() = false và mọi phần AI ẩn đi.
 //  - Mỗi lần gọi: tối đa 20 giây, thử lại một lần; kết quả theo khuôn zod; ghi nhật ký số token và chi phí ước tính
 //    (bảng ai_call, không lưu nội dung).
 //  - AI lỗi hoặc từ chối thì trả null, app chạy tiếp như không có AI.
 // Không import "server-only" để script (tsx) dùng chung được; chỉ gọi từ server.
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import OpenAI from "openai";
+import { zodTextFormat } from "openai/helpers/zod";
 import type { PrismaClient } from "@prisma/client";
 import type { z } from "zod";
 import { getSetting, saveSetting } from "./settings";
 
 type Db = PrismaClient;
 
-/** Việc AI làm. Mỗi việc một mô hình; đổi được qua biến môi trường AI_MODEL_<VIỆC>, vd. AI_MODEL_TOM_TAT. */
+/**
+ * Việc AI làm. Mỗi việc một mô hình; đổi được qua biến môi trường AI_MODEL_<VIỆC> (vd. AI_MODEL_TOM_TAT),
+ * hoặc AI_MODEL cho mọi việc. Mặc định: mô hình nhỏ cho việc phân loại, đọc file; mô hình lớn hơn cho tóm tắt.
+ */
 export type AiTask = "gan-the" | "doc-excel" | "tom-tat" | "nhan-kieng";
 
 const DEFAULT_MODEL: Record<AiTask, string> = {
-  "gan-the": "claude-haiku-5-5",
-  "doc-excel": "claude-haiku-5-5",
-  "nhan-kieng": "claude-haiku-5-5",
-  "tom-tat": "claude-sonnet-5-5",
+  "gan-the": "gpt-4.1-mini",
+  "doc-excel": "gpt-4.1-mini",
+  "nhan-kieng": "gpt-4.1-mini",
+  "tom-tat": "gpt-4.1",
 };
 
-/** Giá USD cho 1 triệu token (vào, ra). Chỉ để ước tính; mô hình lạ tính theo giá Sonnet. */
+/**
+ * Giá USD cho 1 triệu token (vào, ra), chỉ để ước tính chi phí ở màn Cấu hình. Mô hình không có trong bảng thì
+ * lấy từ AI_PRICE (vd. "0.4,1.6"), không có nữa thì tính 0. Kiểm lại giá trên trang của OpenAI khi đổi mô hình.
+ */
 const PRICE: Record<string, [number, number]> = {
-  "claude-haiku-5-5": [0.1, 0.5],
-  "claude-sonnet-5-5": [2, 10],
-  "claude-opus-5-5": [5, 25],
+  "gpt-4.1-mini": [0.4, 1.6],
+  "gpt-4.1": [2, 8],
 };
 
 export function aiModel(task: AiTask, env: Record<string, string | undefined> = process.env): string {
-  return env[`AI_MODEL_${task.replace("-", "_").toUpperCase()}`] || DEFAULT_MODEL[task];
+  return env[`AI_MODEL_${task.replace("-", "_").toUpperCase()}`] || env.AI_MODEL || DEFAULT_MODEL[task];
 }
 
-export function estimateCost(model: string, input: number, output: number): number {
-  const [i, o] = PRICE[model] ?? PRICE["claude-sonnet-5-5"];
+const isReasoningModel = (m: string) => /^(gpt-5|o\d)/.test(m);
+
+export function estimateCost(model: string, input: number, output: number, env: Record<string, string | undefined> = process.env): number {
+  const custom = env.AI_PRICE?.split(",").map(Number);
+  const [i, o] = PRICE[model] ?? (custom?.length === 2 && custom.every(Number.isFinite) ? (custom as [number, number]) : [0, 0]);
   return (input * i + output * o) / 1_000_000;
 }
 
 /** Có khóa API trong .env. */
 export function aiConfigured(env: Record<string, string | undefined> = process.env): boolean {
-  return !!env.ANTHROPIC_API_KEY;
+  return !!env.OPENAI_API_KEY;
 }
 
 /** Có khóa và quản trị đã bật "Dùng AI gợi ý". */
@@ -58,10 +66,10 @@ export async function setAiEnabled(db: Db, on: boolean): Promise<void> {
 }
 
 /** Phần client mà app dùng; test thay bằng client giả. */
-export type AiClient = Pick<Anthropic, "messages">;
+export type AiClient = Pick<OpenAI, "responses">;
 
 let testClient: AiClient | null = null;
-let realClient: Anthropic | null = null;
+let realClient: OpenAI | null = null;
 
 /** Chỉ dùng trong test: thay client thật bằng client giả (null để bỏ). */
 export function setAiClientForTest(c: AiClient | null) {
@@ -70,12 +78,12 @@ export function setAiClientForTest(c: AiClient | null) {
 
 function client(): AiClient {
   if (testClient) return testClient;
-  realClient ??= new Anthropic({ timeout: 20_000, maxRetries: 1 });
+  realClient ??= new OpenAI({ timeout: 20_000, maxRetries: 1 });
   return realClient;
 }
 
 /**
- * Gọi Claude, nhận kết quả theo khuôn `schema`. Trả null khi lỗi, quá giờ, bị từ chối hoặc sai khuôn.
+ * Gọi AI, nhận kết quả theo khuôn `schema`. Trả null khi lỗi, quá giờ, bị từ chối hoặc sai khuôn.
  * `db` để ghi nhật ký; truyền null khi chạy ngoài app (script đo).
  */
 export async function askJson<S extends z.ZodType>(
@@ -87,20 +95,25 @@ export async function askJson<S extends z.ZodType>(
   let usage = { input: 0, output: 0 };
   let ok = false;
   try {
-    const res = await (opts.client ?? client()).messages.parse(
+    const res = await (opts.client ?? client()).responses.parse(
       {
         model,
-        max_tokens: opts.maxTokens ?? 4000,
-        system: opts.system,
-        messages: [{ role: "user", content: opts.prompt }],
-        output_config: { effort: opts.effort ?? "low", format: zodOutputFormat(opts.schema) },
+        instructions: opts.system,
+        input: opts.prompt,
+        max_output_tokens: opts.maxTokens ?? 4000,
+        text: { format: zodTextFormat(opts.schema, "ket_qua") },
+        // Mức suy nghĩ chỉ dùng được với mô hình suy luận (gpt-5…, o…); mô hình khác bỏ qua.
+        ...(isReasoningModel(model) ? { reasoning: { effort: opts.effort ?? "low" } } : {}),
+        // Không lưu yêu cầu ở phía OpenAI.
+        store: false,
       },
       { timeout: 20_000, maxRetries: 1 },
     );
     usage = { input: res.usage?.input_tokens ?? 0, output: res.usage?.output_tokens ?? 0 };
-    if (res.stop_reason === "refusal" || res.parsed_output == null) return null;
+    // Bị từ chối, hết token giữa chừng hoặc sai khuôn thì output_parsed là null.
+    if (res.output_parsed == null) return null;
     ok = true;
-    return res.parsed_output as z.infer<S>;
+    return res.output_parsed as z.infer<S>;
   } catch (e) {
     console.error(`AI ${opts.task}:`, e instanceof Error ? e.message : e);
     return null;
