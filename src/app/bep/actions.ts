@@ -21,6 +21,7 @@ import { addDays, labelDay } from "@/server/time";
 import { attachPhotosByName, deleteDishPhoto, isImageFile, saveDishPhoto } from "@/server/photos";
 import { TRAIT_CODES, TRAIT_LABEL } from "@/server/traits";
 import { aiEnabled } from "@/server/ai";
+import { createWeekSummary } from "@/server/ai-summary";
 import {
   acceptDishSuggestions,
   applyNamedSuggestions,
@@ -264,5 +265,18 @@ export async function reviewDishSuggestionsAction(_: ActionState, formData: Form
     const n = await acceptDishSuggestions(db, ids);
     refresh();
     return `Đã nhận gợi ý cho ${n} món`;
+  });
+}
+
+/** Thu khay: AI viết (hoặc viết lại) tóm tắt tuần từ số liệu gộp; câu không khớp số liệu bị bỏ. */
+export async function weekSummaryAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  await requireStaff("kitchen");
+  return runAction(async () => {
+    const monday = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).parse(formData.get("monday"));
+    if (!(await aiEnabled(db))) throw new OrderError("AI_UNAVAILABLE", "AI gợi ý đang tắt");
+    const row = await createWeekSummary(db, { monday });
+    if (!row) throw new OrderError("AI_UNAVAILABLE", "Chưa tạo được tóm tắt: tuần này chưa có món nào đủ 5 khay, hoặc AI chưa trả lời được. Thử lại sau.");
+    refresh();
+    return row.dropped ? `Đã tạo tóm tắt, bỏ ${row.dropped} câu có số liệu không khớp bảng` : "Đã tạo tóm tắt tuần";
   });
 }

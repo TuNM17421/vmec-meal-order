@@ -364,3 +364,16 @@ model AiCall {
   @@index([at])
   @@map("ai_call")
 }
+
+// Tóm tắt phản hồi thu khay theo tuần do AI viết (src/server/ai-summary.ts). Chỉ giữ câu khớp số liệu báo cáo.
+model WeeklySummary {
+  monday    DateTime @id @db.Date
+  // { bullets: { text, dish }[], actions: { text, dish }[] }
+  content   Json
+  model     String
+  // Số câu AI viết bị bỏ vì tên món hoặc con số không khớp bảng.
+  dropped   Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("weekly_summary")
+}

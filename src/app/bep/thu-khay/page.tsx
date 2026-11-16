@@ -11,6 +11,10 @@ import { StaffBar, StaffBarSkeleton } from "@/app/_components/staff-bar";
 import { CardSkeleton, EmptyState } from "@/app/_components/states";
 import { Icon } from "@/app/_components/icons";
 import { PrintButton } from "@/app/dieu-duong/print-button";
+import { ActionForm, SubmitButton } from "@/app/_components/action-form";
+import { aiEnabled } from "@/server/ai";
+import { getWeekSummary, MIN_TRAYS } from "@/server/ai-summary";
+import { weekSummaryAction } from "../actions";
 
 export const metadata: Metadata = { title: "Thu khay và phản hồi · Bếp" };
 
@@ -51,7 +55,8 @@ async function Report({ searchParams }: Pick<PageProps<"/bep/thu-khay">, "search
   const thisWeek = mondayOf(vnToday());
   const raw = typeof sp.tuan === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.tuan) ? mondayOf(sp.tuan) : thisWeek;
   const monday = raw > thisWeek ? thisWeek : raw;
-  const r = await weeklyReport(db, { monday });
+  const [r, summary, ai] = await Promise.all([weeklyReport(db, { monday }), getWeekSummary(db, monday), aiEnabled(db)]);
+  const enough = r.dishes.some((d) => d.collected >= MIN_TRAYS);
   // Món dưới 5 khay: ít dữ liệu, hiện mờ và xếp sau để không đứng đầu bảng vì một hai khay.
   const FEW = 5;
   const dishes = [...r.dishes].sort((a, b) => Number(a.collected < FEW) - Number(b.collected < FEW));
@@ -87,6 +92,52 @@ async function Report({ searchParams }: Pick<PageProps<"/bep/thu-khay">, "search
         </div>
       </div>
       <main className="flex min-w-0 flex-1 flex-col gap-5 px-4 pb-8 md:px-8 print:px-0">
+        {(summary || (ai && enough)) && (
+          <section className="card flex flex-col gap-3 border-primary/40 px-5 py-4 print:border-ink">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="flex items-center gap-2 text-lg font-bold">
+                Tóm tắt tuần
+                <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2.5 py-0.5 text-[13px] font-semibold text-primary">
+                  <Icon name="sparkle" size={14} />
+                  AI gợi ý
+                </span>
+              </h2>
+              {ai && enough && (
+                <ActionForm action={weekSummaryAction} notice="page" className="print:hidden">
+                  <input type="hidden" name="monday" value={monday} />
+                  <SubmitButton variant="secondary" className="btn-sm min-h-11" pendingText="AI đang viết…">
+                    {summary ? "Tạo lại" : "Tạo tóm tắt"}
+                  </SubmitButton>
+                </ActionForm>
+              )}
+            </div>
+            {summary ? (
+              <>
+                <ul className="flex list-disc flex-col gap-1.5 pl-5 text-[16px] leading-6">
+                  {summary.content.bullets.map((b) => (
+                    <li key={b.text}>{b.text}</li>
+                  ))}
+                </ul>
+                {summary.content.actions.length > 0 && (
+                  <div className="flex flex-col gap-1.5 rounded-xl bg-soft px-4 py-3">
+                    <span className="text-[14px] font-semibold">Gợi ý cho bếp</span>
+                    {summary.content.actions.map((a) => (
+                      <span key={a.text} className="text-[15px]">
+                        {a.text}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <span className="meta">
+                  Viết lúc {summary.createdAt.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}. Mỗi câu
+                  đã được đối chiếu tên món và con số với bảng bên dưới; món dưới {MIN_TRAYS} khay không đưa vào. Số liệu thay đổi sau đó thì bấm Tạo lại.
+                </span>
+              </>
+            ) : (
+              <span className="meta">AI đọc bảng số liệu và nhận xét (không kèm mã phòng) rồi viết 3 đến 5 ý chính. Câu nào có số không khớp bảng sẽ bị bỏ.</span>
+            )}
+          </section>
+        )}
         <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
           <Kpi label="Khay đã thu" value={`${r.collected.toLocaleString("vi-VN")}/${r.served.toLocaleString("vi-VN")}`} />
           <Kpi label="Ăn hết" value={`${r.pctAll}%`} tone="pri" />
