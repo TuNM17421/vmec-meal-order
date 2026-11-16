@@ -1,25 +1,34 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { pickDept } from "@/app/pvp/date";
+import { DeptPicker } from "@/app/pvp/dept-picker";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { db } from "@/server/db";
 import { kitchenSummary } from "@/server/orders";
 import { nextOpenMeal, wardDashboard } from "@/server/dashboard";
 import { canAccess } from "@/server/auth";
+import { getMealConfig } from "@/server/admin";
+import { activeNav, NAV_GROUPS } from "@/server/nav-model";
+import type { WardTodo } from "@/server/dashboard";
 import { requireStaff } from "@/server/session";
 import { toServiceDate, vnDayMonth, vnToday } from "@/server/time";
-import { StaffBar, StaffBarSkeleton } from "@/app/_components/staff-bar";
+import { ROLE_LABEL, StaffBar, StaffBarSkeleton } from "@/app/_components/staff-bar";
 import { StaffFrame } from "@/app/_components/side-nav";
 import { Icon, type IconName } from "@/app/_components/icons";
 import { CardSkeleton } from "@/app/_components/states";
-import { deptShort, deptTitle } from "@/app/_components/dept";
+
+export const metadata: Metadata = { title: "Trang chủ · Suất ăn nội trú" };
+
+type SP = PageProps<"/">["searchParams"];
+const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
 
 /** NV02: trang chủ sau đăng nhập. Số liệu hôm nay, lối vào từng màn, việc cần xử lý. */
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <StaffFrame>
       <Suspense fallback={<StaffBarSkeleton />}>
-        <StaffBar />
+        <HomeBar searchParams={searchParams} />
       </Suspense>
       <main className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-6 px-6 py-6">
         <Suspense fallback={<CardSkeleton rows={3} />}>
@@ -64,10 +73,40 @@ function Tile({ href, icon, title, sub }: { href: string; icon: IconName; title:
   );
 }
 
-async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
+/**
+ * Thanh trên của Trang chủ: Điều dưỡng, PVP và Quản trị chọn khoa ở cùng ô như các màn khác (nhớ khoa khi chuyển màn);
+ * Bếp giữ tên "Bếp trung tâm". Không lặp "Suất ăn nội trú" vì thanh trái đã có.
+ */
+async function HomeBar({ searchParams }: { searchParams: SP }) {
   await connection();
   const staff = await requireStaff();
-  const { khoa } = await searchParams;
+  if (staff.role === "KITCHEN") return <StaffBar />;
+  const { dept, departments } = await pickDept(one((await searchParams).khoa));
+  return <StaffBar title={dept ? <DeptPicker value={dept.id} departments={departments} /> : "Trang chủ"} />;
+}
+
+/** Màn bị chặn vì vai trò không có quyền (session.ts chuyển về đây kèm ?khong-mo=). */
+function Blocked({ role, path }: { role: keyof typeof ROLE_LABEL; path: string }) {
+  const key = activeNav(NAV_GROUPS, path);
+  const item = NAV_GROUPS.flatMap((g) => g.items).find((i) => i.key === key);
+  return (
+    <div role="alert" className="flex items-start gap-3 rounded-[14px] border border-d-dtd bg-warn-soft px-4 py-3 text-[15px] text-ink">
+      <span className="text-d-dtd">
+        <Icon name="lock" size={22} />
+      </span>
+      <span>
+        Tài khoản {ROLE_LABEL[role]} không mở được màn <b>{item?.label ?? path}</b>. Cần dùng màn này thì nhờ quản trị đổi vai trò.
+      </span>
+    </div>
+  );
+}
+
+async function Dashboard({ searchParams }: { searchParams: SP }) {
+  await connection();
+  const staff = await requireStaff();
+  const sp = await searchParams;
+  const khoa = one(sp.khoa);
+  const blocked = one(sp["khong-mo"]);
   const today = vnToday();
   const next = await nextOpenMeal(db);
   const nurse = canAccess(staff.role, "nurse");
@@ -85,16 +124,31 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
           </span>
         )}
       </div>
-      {nurse && <NurseHome khoa={typeof khoa === "string" ? khoa : undefined} />}
-      {kitchen && <KitchenHome />}
-      {pvp && <PvpHome khoa={typeof khoa === "string" ? khoa : undefined} />}
-      {staff.role === "ADMIN" && <AdminHome />}
+      {blocked?.startsWith("/") && <Blocked role={staff.role} path={blocked} />}
+      {staff.role === "ADMIN" ? (
+        <>
+          <AdminHome />
+          {/* Quản trị ít khi cần số của khoa và bếp: thu thành hai thẻ, mở ra khi cần. */}
+          <Fold title="Khoa" sub="Phòng chưa đặt, phiếu cần chọn lại món, phòng trống">
+            <NurseHome khoa={khoa} />
+          </Fold>
+          <Fold title="Bếp" sub="Suất bữa sắp chốt, thực đơn, danh mục món">
+            <KitchenHome />
+          </Fold>
+        </>
+      ) : (
+        <>
+          {nurse && <NurseHome khoa={khoa} />}
+          {kitchen && <KitchenHome />}
+          {pvp && <PvpHome khoa={khoa} />}
+        </>
+      )}
     </>
   );
 }
 
 async function NurseHome({ khoa }: { khoa?: string }) {
-  const { dept, departments } = await pickDept(khoa);
+  const { dept } = await pickDept(khoa);
   if (!dept) return null;
   const d = await wardDashboard(db, { departmentId: dept.id });
   const base = `/dieu-duong?khoa=${dept.id}`;
@@ -104,20 +158,9 @@ async function NurseHome({ khoa }: { khoa?: string }) {
   });
   return (
     <section className="flex flex-col gap-5" aria-label="Điều dưỡng">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-2 text-xl font-semibold">
-          {deptTitle(dept)}
-        </h2>
-        {departments.length > 1 &&
-          departments.map((x) => (
-            <Link key={x.id} href={`/?khoa=${x.id}`} className={`chip min-h-10 no-underline ${x.id === dept.id ? "on" : ""}`}>
-              {deptShort(x.name)}
-            </Link>
-          ))}
-      </div>
       <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
         <Kpi label={d.next ? `Phòng chưa đặt ${d.next.label.toLowerCase()}` : "Phòng chưa đặt"} value={d.notOrdered} href={base} />
-        <Kpi label="Phiếu cần xem lại" value={d.needsReview} tone={d.needsReview ? "warn" : undefined} href={`${base}&loc=xu-ly`} />
+        <Kpi label="Phiếu cần chọn lại món" value={d.needsReview} tone={d.needsReview ? "warn" : undefined} href={`${base}&loc=xu-ly`} />
         <Kpi label="Phòng trống" value={d.empty} href={`${base}&loc=trong`} />
         <Kpi label="Ra viện hôm nay" value={d.leavingToday} href={base} />
       </div>
@@ -140,19 +183,29 @@ async function NurseHome({ khoa }: { khoa?: string }) {
               <Icon name="check" size={40} />
             </span>
             <b className="text-lg">Không có việc tồn</b>
-            <span className="meta">Không phiếu nào cần xem lại, không mã nào bị khóa</span>
+            <span className="meta">Không phiếu nào cần chọn lại món, không mã nào bị khóa</span>
           </div>
         ) : (
           <ul className="mt-2 flex flex-col">
-            {d.todo.map((t, i) => (
-              <li key={i} className="border-b border-line last:border-0">
+            {byRoom(d.todo).map((g) => (
+              <li key={g[0].roomId} className="border-b border-line last:border-0">
                 <Link
-                  href={`${base}&phong=${t.roomId}${t.pill === "Hủy muộn" ? "&man=huy" : t.pill === "Khóa mã" ? "&man=ma" : ""}`}
-                  className="grid min-h-14 grid-cols-[minmax(64px,auto)_minmax(0,1fr)_auto] items-center gap-3 text-ink no-underline hover:bg-soft"
+                  href={`${base}&phong=${g[0].roomId}${g[0].pill === "Hủy muộn" ? "&man=huy" : g[0].pill === "Khóa mã" ? "&man=ma" : ""}`}
+                  className="grid min-h-14 grid-cols-[minmax(64px,auto)_minmax(0,1fr)_auto] items-center gap-3 py-2 text-ink no-underline hover:bg-soft"
                 >
-                  <b className="num text-lg">{t.roomCode}</b>
-                  <span className="text-[15px]">{t.text}</span>
-                  <span className={`pill ${t.tone === "warn" ? "pill-warn" : t.tone === "off" ? "pill-off" : "pill-lock"}`}>{t.pill}</span>
+                  <b className="num text-lg">{g[0].roomCode}</b>
+                  <span className="flex flex-col gap-0.5 text-[15px]">
+                    {g.map((t, i) => (
+                      <span key={i}>{t.text}</span>
+                    ))}
+                  </span>
+                  <span className="flex flex-wrap justify-end gap-1.5">
+                    {[...new Map(g.map((t) => [t.pill, t])).values()].map((t) => (
+                      <span key={t.pill} className={`pill ${t.tone === "warn" ? "pill-warn" : t.tone === "off" ? "pill-off" : "pill-lock"}`}>
+                        {t.pill}
+                      </span>
+                    ))}
+                  </span>
                 </Link>
               </li>
             ))}
@@ -171,13 +224,12 @@ async function KitchenHome() {
   ]);
   return (
     <section className="flex flex-col gap-5" aria-label="Bếp">
-      <h2 className="text-xl font-semibold">Bếp trung tâm</h2>
       {summary && next && (
         <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
           <Kpi label={`Phòng đã đặt ${next.label.toLowerCase()}`} value={`${summary.roomsOrdered}/${summary.openAdmissions}`} tone="pri" />
           <Kpi label="Suất bệnh nhân" value={summary.totalPatient} />
           <Kpi label="Suất khách" value={summary.totalGuest} />
-          <Kpi label="Phiếu chờ chọn lại món" value={review} tone={review ? "warn" : undefined} href={review ? "/bep/cho-chon-lai" : undefined} />
+          <Kpi label="Phiếu cần chọn lại món" value={review} tone={review ? "warn" : undefined} href={review ? "/bep/cho-chon-lai" : undefined} />
         </div>
       )}
       <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
@@ -192,26 +244,15 @@ async function KitchenHome() {
 }
 
 async function PvpHome({ khoa }: { khoa?: string }) {
-  const { dept, departments } = await pickDept(khoa);
+  const { dept } = await pickDept(khoa);
   if (!dept) return null;
   const d = await wardDashboard(db, { departmentId: dept.id });
   const q = `?khoa=${dept.id}`;
   return (
     <section className="flex flex-col gap-5" aria-label="Phục vụ phòng">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-2 text-xl font-semibold">
-          {deptTitle(dept)}
-        </h2>
-        {departments.length > 1 &&
-          departments.map((x) => (
-            <Link key={x.id} href={`/?khoa=${x.id}`} className={`chip min-h-10 no-underline ${x.id === dept.id ? "on" : ""}`}>
-              {deptShort(x.name)}
-            </Link>
-          ))}
-      </div>
       <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3">
         <Kpi label={d.next ? `Phòng chưa đặt ${d.next.label.toLowerCase()}` : "Phòng chưa đặt"} value={d.notOrdered} tone={d.notOrdered ? "pri" : undefined} href={`/pvp/di-buong${q}`} />
-        <Kpi label="Phiếu cần chọn lại" value={d.needsReview} tone={d.needsReview ? "warn" : undefined} href={`/pvp/di-buong${q}`} />
+        <Kpi label="Phiếu cần chọn lại món" value={d.needsReview} tone={d.needsReview ? "warn" : undefined} href={`/pvp/di-buong${q}`} />
         <Kpi label="Phòng trống" value={d.empty} href={`/pvp${q}`} />
       </div>
       <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3">
@@ -223,19 +264,51 @@ async function PvpHome({ khoa }: { khoa?: string }) {
   );
 }
 
+/** Gom việc cùng phòng thành một dòng, giữ thứ tự ưu tiên của phòng xuất hiện đầu tiên. */
+function byRoom(todo: WardTodo[]): WardTodo[][] {
+  const m = new Map<number, WardTodo[]>();
+  for (const t of todo) m.set(t.roomId, [...(m.get(t.roomId) ?? []), t]);
+  return [...m.values()];
+}
+
+function Fold({ title, sub, children }: { title: string; sub: string; children: React.ReactNode }) {
+  return (
+    <details className="card group">
+      <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-3 px-5 [&::-webkit-details-marker]:hidden">
+        <span className="flex flex-col">
+          <b className="text-xl">{title}</b>
+          <span className="meta">{sub}</span>
+        </span>
+        <Icon name="down" size={22} className="text-muted transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="border-t border-line p-5">{children}</div>
+    </details>
+  );
+}
+
+/** Quản trị: mở đầu bằng số của quản trị kèm lối tắt; số của khoa và bếp nằm trong hai thẻ thu gọn bên dưới. */
 async function AdminHome() {
-  const [staff, locked, unprinted] = await Promise.all([
+  const [staff, locked, noQr, meals] = await Promise.all([
     db.staffUser.count({ where: { active: true } }),
     db.staffUser.count({ where: { active: true, lockedUntil: { gt: new Date() } } }),
     db.room.count({ where: { qrPrintedAt: null } }),
+    getMealConfig(db),
   ]);
+  const cutoffs = meals.map((m) => `${m.label} ${m.time}${m.dayOffset === -1 ? " hôm trước" : ""}`).join(" · ");
   return (
     <section className="flex flex-col gap-5" aria-label="Quản trị">
-      <h2 className="text-xl font-semibold">Quản trị</h2>
+      <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3">
+        <Kpi label="Tài khoản đang tạm khóa" value={locked} tone={locked ? "warn" : undefined} href="/quan-tri/tai-khoan" />
+        <Kpi label="Phòng chưa có mã QR" value={noQr} tone={noQr ? "warn" : undefined} href="/quan-tri/phong" />
+        <Link href="/quan-tri/cau-hinh" className="flex flex-col gap-1 rounded-[14px] border border-line bg-surface px-4 py-3.5 text-ink no-underline">
+          <span className="meta">Giờ chốt</span>
+          <b className="num text-[17px] leading-6">{cutoffs}</b>
+        </Link>
+      </div>
       <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3">
         <Tile href="/quan-tri/tai-khoan" icon="user" title="Tài khoản" sub={`${staff} đang hoạt động${locked ? ` · ${locked} đang tạm khóa` : ""}`} />
-        <Tile href="/quan-tri/phong" icon="grid" title="Khoa, phòng, mã QR" sub={unprinted ? `${unprinted} phòng chưa in tờ QR` : "Mọi phòng đã có tờ QR"} />
-        <Tile href="/quan-tri/cau-hinh" icon="clock" title="Cấu hình" sub="Giờ chốt, số món, chế độ ăn, kiêng khem" />
+        <Tile href="/quan-tri/phong" icon="qr" title="Phòng và mã QR" sub={noQr ? `${noQr} phòng chưa in tờ QR` : "Mọi phòng đã có tờ QR"} />
+        <Tile href="/quan-tri/cau-hinh" icon="sliders" title="Cấu hình" sub="Giờ chốt, số món, chế độ ăn, kiêng khem, liên hệ quên mật khẩu" />
       </div>
     </section>
   );

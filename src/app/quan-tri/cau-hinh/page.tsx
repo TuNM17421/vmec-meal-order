@@ -10,7 +10,8 @@ import { DietBadge } from "@/app/_components/diet";
 import { CardSkeleton } from "@/app/_components/states";
 import { StaffBarSkeleton } from "@/app/_components/staff-bar";
 import { AdminShell } from "../shell";
-import { saveDietAction, saveMealConfigAction, saveTagAction } from "../actions";
+import { saveContactAction, saveDietAction, saveMealConfigAction, saveTagAction } from "../actions";
+import { getSetting, SETTING_DEFAULTS } from "@/server/settings";
 
 export const metadata: Metadata = { title: "Cấu hình · Quản trị" };
 
@@ -35,7 +36,7 @@ export default function ConfigPage() {
 async function Config() {
   await connection();
   await requireStaff("admin");
-  const [meals, { diets, tags }] = await Promise.all([getMealConfig(db), listCatalogs(db)]);
+  const [meals, { diets, tags }, contact] = await Promise.all([getMealConfig(db), listCatalogs(db), getSetting(db, "passwordContact")]);
 
   return (
     <AdminShell>
@@ -147,6 +148,23 @@ async function Config() {
           <span className="meta">Hiện thành chip cho điều dưỡng, PVP và người nhà chọn.</span>
         </section>
       </div>
+      <ActionForm action={saveContactAction} className="card flex flex-col gap-3 p-5">
+        <h2 className="text-lg font-bold">Khi nhân viên quên mật khẩu</h2>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-[15px] font-semibold">Người hoặc nơi liên hệ</span>
+          <input
+            name="passwordContact"
+            maxLength={200}
+            defaultValue={contact}
+            placeholder={SETTING_DEFAULTS.passwordContact}
+            className="inp min-h-12"
+          />
+          <span className="meta">Hiện ở màn Đăng nhập: &quot;Liên hệ … để đặt lại mật khẩu&quot;. Ví dụ: phòng CNTT, máy lẻ 1234. Để trống thì ghi &quot;{SETTING_DEFAULTS.passwordContact}&quot;.</span>
+        </label>
+        <div className="flex justify-end">
+          <SubmitButton>Lưu liên hệ</SubmitButton>
+        </div>
+      </ActionForm>
     </AdminShell>
   );
 }

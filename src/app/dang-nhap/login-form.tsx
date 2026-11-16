@@ -1,21 +1,45 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { Icon } from "@/app/_components/icons";
+import { FieldError, PasswordInput } from "@/app/_components/password-input";
 import { login, type LoginState } from "./actions";
 
-/** NV01 / NV01b: thẻ đăng nhập; sai mật khẩu tô đỏ ô, bị khóa thì hiện giờ mở và tắt nút. */
-export function LoginForm() {
+type Field = "username" | "password";
+
+/**
+ * NV01 / NV01b: thẻ đăng nhập.
+ *  - Tự báo lỗi tiếng Việt dưới ô (không dùng bóng thoại của trình duyệt).
+ *  - Sai mật khẩu: tô đỏ ô, từ lần thứ 3 ghi số lần còn lại.
+ *  - Bị khóa: ghi tên tài khoản và giờ mở; sửa ô Tên đăng nhập thì bỏ thông báo và bật lại nút.
+ */
+export function LoginForm({ contact }: { contact: string }) {
   const [state, formAction, pending] = useActionState<LoginState, FormData>(login, null);
-  const locked = !!state?.lockedUntil;
-  const bad = (f: "username" | "password") => state?.field === f;
+  // Lỗi kiểm tra ngay trên máy (ô trống) và kết quả máy chủ mà người dùng đã sửa lại.
+  const [local, setLocal] = useState<{ field: Field; message: string } | null>(null);
+  const [editedFrom, setEditedFrom] = useState<LoginState>(null);
+  const userRef = useRef<HTMLInputElement>(null);
+  const fresh = state && editedFrom !== state ? state : null;
+  const locked = !!fresh?.lockedUntil;
+  const err = local ?? (fresh?.field ? { field: fresh.field, message: fresh.message } : null);
+  const bad = (f: Field) => err?.field === f;
+
+  // Máy tính (chuột) thì đặt sẵn con trỏ vào ô tên; máy cảm ứng không tự bật bàn phím.
+  useEffect(() => {
+    if (window.matchMedia("(pointer: fine)").matches) userRef.current?.focus();
+  }, []);
+
   return (
     <form
       action={formAction}
+      noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        if (pending) return;
+        if (pending || locked) return;
         const data = new FormData(e.currentTarget);
+        if (!String(data.get("username") ?? "").trim()) return setLocal({ field: "username", message: "Chưa nhập tên đăng nhập" });
+        if (!String(data.get("password") ?? "")) return setLocal({ field: "password", message: "Chưa nhập mật khẩu" });
+        setLocal(null);
         startTransition(() => formAction(data));
       }}
       className="card flex w-[440px] max-w-full flex-col gap-5 p-8"
@@ -31,8 +55,8 @@ export function LoginForm() {
         <div className="alert-danger items-center" role="alert">
           <Icon name="lock" size={28} />
           <div className="flex flex-col">
-            <b className="text-[17px]">{state.message}</b>
-            <span className="num text-[15px]">Thử lại lúc {state.lockedUntil}</span>
+            <b className="text-[17px]">{fresh.message}</b>
+            <span className="text-[15px]">Nhập sai nhiều lần. Đăng nhập tài khoản khác thì sửa ô Tên đăng nhập.</span>
           </div>
         </div>
       )}
@@ -40,33 +64,37 @@ export function LoginForm() {
       <label className="flex flex-col gap-1.5 text-[15px] font-semibold">
         Tên đăng nhập
         <input
+          ref={userRef}
           name="username"
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
-          required
           defaultValue={state?.username}
+          onChange={() => {
+            if (state && editedFrom !== state) setEditedFrom(state);
+            if (local?.field === "username") setLocal(null);
+          }}
           aria-invalid={bad("username") || undefined}
+          aria-describedby={bad("username") ? "user-err" : undefined}
           className="inp font-normal"
         />
-        {bad("username") && <span className="text-sm font-medium text-danger">{state?.message}</span>}
+        {bad("username") && <FieldError id="user-err">{err?.message}</FieldError>}
       </label>
       <label className="flex flex-col gap-1.5 text-[15px] font-semibold">
         Mật khẩu
-        <input
+        <PasswordInput
           name="password"
-          type="password"
           autoComplete="current-password"
-          required
+          onChange={() => local?.field === "password" && setLocal(null)}
           aria-invalid={bad("password") || undefined}
-          aria-describedby="pw-hint"
+          aria-describedby={bad("password") ? "pw-err" : undefined}
           className="inp font-normal"
         />
         {bad("password") && (
-          <span id="pw-hint" role="alert" className="flex items-center gap-1.5 text-sm font-medium text-danger">
-            <Icon name="warn" size={18} />
-            {state?.message} · sai 5 lần sẽ khóa 15 phút
-          </span>
+          <FieldError id="pw-err">
+            {err?.message}
+            {!local && (fresh?.remaining !== undefined ? ` · còn ${fresh.remaining} lần thử` : " · sai 5 lần sẽ khóa 15 phút")}
+          </FieldError>
         )}
       </label>
 
@@ -75,7 +103,7 @@ export function LoginForm() {
       </button>
       <details className="more self-center">
         <summary>Quên mật khẩu?</summary>
-        <div className="body">Liên hệ quản trị hệ thống để đặt lại.</div>
+        <div className="body">Liên hệ {contact} để đặt lại mật khẩu.</div>
       </details>
     </form>
   );

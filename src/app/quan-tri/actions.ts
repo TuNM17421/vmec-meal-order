@@ -18,6 +18,7 @@ import {
   updateStaff,
 } from "@/server/admin";
 import { requireStaff } from "@/server/session";
+import { saveSetting } from "@/server/settings";
 import { labelDay } from "@/server/time";
 import { MEAL_LABEL } from "@/server/menu";
 
@@ -131,5 +132,13 @@ export async function saveTagAction(_: ActionState, f: FormData): Promise<Action
   return runAction(async () => {
     const t = await saveTag(db, { code: str(f, "code") || undefined, label: str(f, "label") });
     return `Đã lưu "${t.label}"`;
+  });
+}
+
+export async function saveContactAction(_: ActionState, f: FormData): Promise<ActionState> {
+  await requireStaff("admin");
+  return runAction(async () => {
+    await saveSetting(db, "passwordContact", str(f, "passwordContact"));
+    return "Đã lưu người liên hệ khi quên mật khẩu";
   });
 }

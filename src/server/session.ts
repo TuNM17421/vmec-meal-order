@@ -1,11 +1,13 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "./db";
 import { canAccess, findSession, type Area, type Staff } from "./auth";
 import { secureCookies } from "./cookie";
 
 export const SESSION_COOKIE = "meal_session";
+/** proxy.ts gắn đường dẫn đang mở vào header này để requireStaff biết màn nào bị chặn. */
+export const PATH_HEADER = "x-duong-dan";
 
 /** Nhân viên đang đăng nhập, hoặc null. Đọc cookie nên phải nằm trong <Suspense>. */
 export async function currentStaff(): Promise<Staff | null> {
@@ -21,7 +23,11 @@ export async function currentStaff(): Promise<Staff | null> {
 export async function requireStaff(area: Area = "any"): Promise<Staff> {
   const staff = await currentStaff();
   if (!staff) redirect("/dang-nhap");
-  if (!canAccess(staff.role, area)) redirect("/");
+  if (!canAccess(staff.role, area)) {
+    // Về Trang chủ kèm màn vừa bị chặn, để Trang chủ báo "Tài khoản … không mở được màn …".
+    const path = (await headers()).get(PATH_HEADER);
+    redirect(path && path.startsWith("/") && path !== "/" ? `/?khong-mo=${encodeURIComponent(path)}` : "/");
+  }
   return staff;
 }
 

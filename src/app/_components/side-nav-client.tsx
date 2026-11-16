@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NAV_COOKIE, activeNav, type NavBadges, type NavGroup, type NavItem, type NavKey, NAV_BADGE_HINT } from "@/server/nav-model";
 import { Icon, type IconName } from "./icons";
 import { setDrawer, useDrawer } from "./nav-drawer";
+
+/** Số mục tối đa để thanh mở rộng có chữ ngay từ máy tính bảng ngang. */
+export const FEW_ITEMS = 6;
 
 const ICON: Record<NavKey, IconName> = {
   home: "home",
@@ -74,6 +77,39 @@ function Groups({ groups, badges, active }: { groups: NavGroup[]; badges: NavBad
   );
 }
 
+/**
+ * Vùng cuộn của thanh trái. Còn mục nằm dưới mép (vd. Quản trị 12 mục trên màn thấp) thì hiện dải mờ ở đáy,
+ * để người dùng biết cuộn xuống được.
+ */
+function Scroller({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const check = () => setMore(el.scrollTop + el.clientHeight < el.scrollHeight - 4);
+    check();
+    el.addEventListener("scroll", check, { passive: true });
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", check);
+      ro.disconnect();
+    };
+  }, []);
+  return (
+    <div className="relative min-h-0 flex-1">
+      <div ref={ref} className="no-scrollbar h-full overflow-y-auto overscroll-contain py-3">
+        {children}
+      </div>
+      <span
+        aria-hidden
+        className={`pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-linear-to-t from-surface to-transparent transition-opacity ${more ? "opacity-100" : "opacity-0"}`}
+      />
+    </div>
+  );
+}
+
 function Brand({ className = "border-b border-line" }: { className?: string }) {
   return (
     <Link href="/" className={`flex h-16 flex-none items-center justify-center gap-3 px-4 ${className} text-ink no-underline navwide:justify-start navwide:px-5`}>
@@ -96,6 +132,7 @@ export function SideNav({ groups, badges, collapsed: initial }: { groups: NavGro
   const active = activeNav(groups, pathname);
   const [collapsed, setCollapsed] = useState(initial);
   const drawerOpen = useDrawer();
+  const few = groups.reduce((n, g) => n + g.items.length, 0) <= FEW_ITEMS;
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -118,12 +155,14 @@ export function SideNav({ groups, badges, collapsed: initial }: { groups: NavGro
       <nav
         aria-label="Điều hướng chính"
         data-open={collapsed ? undefined : ""}
+        // Ít mục (Điều dưỡng, PVP, Bếp): máy tính bảng ngang (từ 1024px) cũng mở rộng có chữ.
+        data-few={few ? "" : undefined}
         className="snav sticky top-0 hidden h-dvh w-[76px] flex-none flex-col border-r border-line bg-surface md:flex navwide:w-[248px] print:hidden"
       >
         <Brand />
-        <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain py-3">
+        <Scroller>
           <Groups groups={groups} badges={badges} active={active} />
-        </div>
+        </Scroller>
         <button
           type="button"
           onClick={toggle}
@@ -150,9 +189,9 @@ export function SideNav({ groups, badges, collapsed: initial }: { groups: NavGro
               <Icon name="close" />
             </button>
           </div>
-          <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain py-3">
+          <Scroller>
             <Groups groups={groups} badges={badges} active={active} />
-          </div>
+          </Scroller>
         </div>
       </dialog>
     </>

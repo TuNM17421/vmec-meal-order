@@ -7,7 +7,7 @@ import { vnTime } from "@/server/time";
 import { logout } from "@/app/dang-nhap/actions";
 import { Icon } from "./icons";
 import { NavToggle } from "./nav-toggle";
-import { SyncStatus } from "./sync-status";
+import { OfflineBanner, SyncStatus } from "./sync-status";
 
 export const ROLE_LABEL = { KITCHEN: "Bếp", PVP: "Phục vụ phòng", NURSE: "Điều dưỡng", ADMIN: "Quản trị" } as const;
 
@@ -30,6 +30,7 @@ export async function StaffBar({ area = "any", title, meta }: { area?: Area; tit
   const staff = await requireStaff(area);
   const unit = title ?? (staff.role === "KITCHEN" ? "Bếp trung tâm" : staff.role === "PVP" ? "Phục vụ phòng" : staff.role === "ADMIN" && area === "admin" ? "Quản trị" : "Suất ăn nội trú");
   return (
+    <>
     <header className="flex h-16 flex-none items-center justify-between gap-4 border-b border-line bg-surface px-5">
       <div className="flex min-w-0 items-center gap-3">
         <NavToggle />
@@ -83,6 +84,8 @@ export async function StaffBar({ area = "any", title, meta }: { area?: Area; tit
         </details>
       </div>
     </header>
+    <OfflineBanner />
+    </>
   );
 }
 

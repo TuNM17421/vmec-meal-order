@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import type { ActionState } from "@/server/action-result";
 import { Icon } from "./icons";
 import { AnimatedList } from "./motion";
+import { useOnline } from "./sync-status";
 
 type Action = (state: ActionState, formData: FormData) => Promise<ActionState>;
 
@@ -301,16 +302,18 @@ export function SubmitButton({
   value?: string;
 }) {
   const pending = use(PendingContext);
+  const online = useOnline();
   const styles = { primary: "btn-pri", secondary: "btn-ghost", danger: "btn-danger" }[variant];
   return (
     <button
       type="submit"
       name={name}
       value={value}
-      disabled={pending || disabled}
+      disabled={pending || disabled || !online}
       className={`btn ${styles} ${className ?? ""}`}
     >
-      {pending ? pendingText : children}
+      {/* Mất mạng: nút tắt và ghi rõ đang chờ, thay vì bấm rồi báo lỗi. */}
+      {!online ? "Chờ có mạng" : pending ? pendingText : children}
     </button>
   );
 }

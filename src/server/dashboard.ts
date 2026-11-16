@@ -62,7 +62,7 @@ export async function wardDashboard(db: Db, params: { departmentId: number; now?
         (a.dischargedAt && a.dischargedAt >= startToday && a.dischargedAt < endToday) ||
         (a.plannedDischargeAt && a.plannedDischargeAt >= startToday && a.plannedDischargeAt < endToday);
       if (leaving) leavingToday++;
-      if (review) todo.push({ roomId: r.id, roomCode: r.code, text: `${a.label}: ${review} phiếu cần chọn lại món`, pill: "Xem lại", tone: "warn" });
+      if (review) todo.push({ roomId: r.id, roomCode: r.code, text: `${a.label}: ${review} phiếu cần chọn lại món`, pill: "Chọn lại", tone: "warn" });
       if (a.dischargedAt && a.orders.length) {
         todo.push({ roomId: r.id, roomCode: r.code, text: `${a.label} đã ra viện, còn ${a.orders.length} phiếu vẫn tính phí`, pill: "Hủy muộn", tone: "off" });
       }

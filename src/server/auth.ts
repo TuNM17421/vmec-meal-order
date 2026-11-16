@@ -50,7 +50,9 @@ export async function authenticate(
         lockedUntil: lockedUntil.toISOString(),
       });
     }
-    throw new OrderError("LOGIN_FAILED", "Sai tên đăng nhập hoặc mật khẩu");
+    // Từ lần sai thứ 3 báo số lần còn lại trước khi bị khóa.
+    const remaining = MAX_LOGIN_ATTEMPTS - attempts;
+    throw new OrderError("LOGIN_FAILED", "Sai tên đăng nhập hoặc mật khẩu", attempts >= 3 ? { remaining } : undefined);
   }
   if (user.failedAttempts || user.lockedUntil) {
     await db.staffUser.update({ where: { id: user.id }, data: { failedAttempts: 0, lockedUntil: null } });
