@@ -5,12 +5,16 @@ import { db } from "@/server/db";
 import { navBadges, navGroups } from "@/server/nav";
 import { requireStaff } from "@/server/session";
 import { NAV_COOKIE } from "@/server/nav-model";
+import { DEPT_COOKIE } from "@/app/pvp/dept-cookie";
 import { SideNav, SideNavSkeleton } from "./side-nav-client";
 
 async function StaffNav() {
   await connection();
   const staff = await requireStaff();
-  const [badges, jar] = await Promise.all([navBadges(db, { role: staff.role }), cookies()]);
+  const jar = await cookies();
+  // Khoa đang chọn ở màn điều dưỡng, phục vụ phòng (cookie), để số trên mục Phòng khớp "Cần xử lý" của khoa đó.
+  const dept = Number(jar.get(DEPT_COOKIE)?.value);
+  const badges = await navBadges(db, { role: staff.role, departmentId: Number.isInteger(dept) && dept > 0 ? dept : undefined });
   return <SideNav groups={navGroups(staff.role)} badges={badges} collapsed={jar.get(NAV_COOKIE)?.value === "1"} />;
 }
 

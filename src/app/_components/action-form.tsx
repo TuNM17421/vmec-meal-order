@@ -160,6 +160,7 @@ export function ActionForm({
   notice = "inline",
   onSuccess,
   id,
+  validate,
 }: {
   action: Action;
   children: ReactNode;
@@ -169,6 +170,11 @@ export function ActionForm({
   /** Gọi sau khi action báo thành công (ví dụ đóng hộp thoại, kiểm tra lại file). */
   onSuccess?: () => void;
   id?: string;
+  /**
+   * Kiểm tra trước khi gửi (trả false thì không gửi). Có validate thì tắt bóng thoại của trình duyệt
+   * để form tự báo lỗi tiếng Việt ngay dưới ô.
+   */
+  validate?: (data: FormData) => boolean;
   /** "page": hiện kết quả ở vùng thông báo chung (cần NoticeArea bao ngoài). */
   notice?: "inline" | "page";
 }) {
@@ -207,11 +213,13 @@ export function ActionForm({
       // (không bao giờ rơi về GET đưa mật khẩu lên URL).
       action={formAction}
       className={className}
+      noValidate={!!validate}
       onSubmit={(e) => {
         e.preventDefault();
         if (pending) return;
         // Kèm nút đã bấm (name/value) để action biết người dùng chọn thao tác nào.
         const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+        if (validate && !validate(data)) return;
         if (confirm) {
           pendingData.current = data;
           dialogRef.current?.showModal();

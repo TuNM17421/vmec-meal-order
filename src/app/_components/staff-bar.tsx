@@ -33,8 +33,9 @@ export async function StaffBar({ area = "any", title, meta }: { area?: Area; tit
     <header className="flex h-16 flex-none items-center justify-between gap-4 border-b border-line bg-surface px-5">
       <div className="flex min-w-0 items-center gap-3">
         <NavToggle />
-        <span className="min-w-0 truncate text-xl font-semibold">{unit}</span>
-        {meta && <span className="meta num hidden shrink-0 whitespace-nowrap sm:inline">{meta}</span>}
+        {/* Tên đơn vị (hoặc ô chọn khoa) giữ nguyên, dòng phụ nhường chỗ khi hẹp. */}
+        <span className="max-w-[min(55vw,420px)] shrink-0 truncate text-xl font-semibold">{unit}</span>
+        {meta && <span className="meta num hidden min-w-0 truncate whitespace-nowrap sm:inline">{meta}</span>}
       </div>
       <div className="flex shrink-0 items-center gap-4">
         <SyncStatus at={vnTime(new Date())} />

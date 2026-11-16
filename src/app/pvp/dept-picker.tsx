@@ -29,7 +29,7 @@ export function DeptPicker({ value, departments }: { value: number; departments:
         }
         router.push(`${path}?${q}`);
       }}
-      className="inp min-h-11 w-auto max-w-[min(60vw,320px)] truncate py-0 pr-9 text-lg font-semibold"
+      className="inp min-h-11 w-auto max-w-[min(60vw,320px)] min-w-[180px] shrink-0 truncate py-0 pr-9 text-lg font-semibold"
     >
       {departments.map((d) => (
         <option key={d.id} value={d.id}>

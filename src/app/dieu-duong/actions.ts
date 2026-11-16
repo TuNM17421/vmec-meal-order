@@ -238,3 +238,32 @@ export async function editOrderAction(_: ActionState, formData: FormData): Promi
     };
   });
 }
+
+/** Điều dưỡng đặt giúp một bữa chưa đặt (trước giờ chốt). Kiêng khem của người bệnh đi kèm suất. */
+export async function placeOrderAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  const staff = await requireStaff("nurse");
+  return runAction(async () => {
+    const input = z
+      .object({
+        admissionId: id,
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        meal: z.enum(["SANG", "TRUA", "TOI"]),
+        dishId: z.coerce.number({ message: "Chưa chọn món" }).int().positive("Chưa chọn món"),
+      })
+      .parse(Object.fromEntries(formData));
+    const admission = await admissionRoom(input.admissionId);
+    if (admission.dischargedAt) throw new OrderError("ADMISSION_NOT_FOUND", "Người bệnh đã ra viện");
+    await saveOrder(db, {
+      admissionId: input.admissionId,
+      serviceDate: input.date,
+      meal: input.meal,
+      expectedVersion: null,
+      patient: { dishId: input.dishId, tags: admission.restrictions },
+      actor: { channel: "NURSE", userId: staff.id },
+    });
+    return {
+      message: `Phòng ${admission.room.code}: đã đặt giúp bữa ${MEAL_LABEL[input.meal].toLowerCase()} ${labelDay(input.date)}`,
+      href: await roomHref(admission.roomId),
+    };
+  });
+}

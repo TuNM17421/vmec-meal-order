@@ -7,6 +7,8 @@ import { db } from "@/server/db";
 import { GENDER_LABEL, ageOn, wardRooms } from "@/server/admissions";
 import { admissionTrack, mealOptions } from "@/server/options";
 import { upcomingOrders, type UpcomingOrder } from "@/server/orders";
+import { patientDay } from "@/server/patient";
+import { traitConflicts } from "@/server/traits";
 import { addDays, shortDay, toServiceDate, vnDayMonth, vnTime, vnToday } from "@/server/time";
 import { ActionForm, SubmitButton } from "@/app/_components/action-form";
 import { DietBadge, RestrictionPill, dietShortName, dietStyle } from "@/app/_components/diet";
@@ -14,13 +16,14 @@ import { Icon, type IconName } from "@/app/_components/icons";
 import { EmptyState } from "@/app/_components/states";
 import { qrSvg, roomUrl } from "@/server/qr";
 import { PrintButton } from "./print-button";
-import { PatientFields } from "./patient-fields";
+import { AdmitForm, StickyBar } from "./patient-fields";
+import { DischargeTime, OrderForm, SubmitWhenChanged, TransferForm, type DishChoice } from "./forms";
 import {
-  admitAction,
   cancelUpcomingAction,
   confirmDischargeAction,
   dischargeCancelAction,
   editOrderAction,
+  placeOrderAction,
   resetCodeAction,
   transferAction,
   unlockCodeAction,
@@ -42,7 +45,7 @@ export type Ctx = {
   departments: { id: number; name: string; floor: number }[];
   deptId: number;
   staffId: number;
-  sp: { phieu?: string; den?: string; lan?: string };
+  sp: { phieu?: string; den?: string; lan?: string; ngay?: string; bua?: string };
   usedLabels: string[];
 };
 
@@ -123,7 +126,7 @@ function LockNote({ children }: { children: ReactNode }) {
 }
 
 function ActBtn({ href, icon, children, danger, disabled }: { href: string; icon: IconName; children: ReactNode; danger?: boolean; disabled?: boolean }) {
-  const cls = `flex min-h-[60px] w-full items-center gap-3 rounded-[14px] border-[1.5px] px-4 text-[17px] font-semibold no-underline ${
+  const cls = `flex min-h-[60px] w-full items-center gap-3 rounded-[14px] whitespace-nowrap border-[1.5px] px-4 text-[17px] font-semibold no-underline ${
     danger ? "border-danger text-danger" : "border-line text-ink"
   } bg-surface hover:bg-soft`;
   if (disabled) {
@@ -168,17 +171,22 @@ function nextLabel(used: Set<string>): string {
 
 export async function DetailScreen({ ctx }: { ctx: Ctx }) {
   const a = ctx.room.admission!;
-  const orders = await upcomingOrders(db, { admissionId: a.id });
   const today = vnToday();
-  const todays = orders.filter((o) => o.serviceDate === today);
-  const later = orders.filter((o) => o.serviceDate > today);
-  const lockedToday = todays.find((o) => o.locked);
+  const tomorrow = addDays(today, 1);
+  const [orders, ...days] = await Promise.all([
+    upcomingOrders(db, { admissionId: a.id }),
+    patientDay(db, { admissionId: a.id, dietCode: a.dietCode, date: today }),
+    patientDay(db, { admissionId: a.id, dietCode: a.dietCode, date: tomorrow }),
+  ]);
+  const review = orders.filter((o) => o.needsReview && !o.locked);
+  const later = orders.filter((o) => o.serviceDate > tomorrow);
+  const firstOrder = orders.find((o) => o.locked) ?? orders[0];
   const dietName = dietShortName(a.dietName);
 
   return (
     <>
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-col gap-1.5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-1.5">
           <h1 className="num flex flex-wrap items-center gap-2 text-[26px] leading-8 font-semibold">
             Phòng {ctx.room.roomCode}
             {ctx.room.tier !== "THUONG" && <span className="pill pill-lock text-[13px]">{TIER_LABEL[ctx.room.tier]}</span>}
@@ -190,6 +198,28 @@ export async function DetailScreen({ ctx }: { ctx: Ctx }) {
         </div>
         <DietBadge code={a.dietCode} name={a.dietName} large />
       </div>
+
+      {review.length > 0 && (
+        <div className="note flex flex-col gap-1 border border-d-dtd/40 bg-d-dtd-soft">
+          <b className="flex items-center gap-2 text-[17px] text-d-dtd">
+            <Icon name="warn" size={20} />
+            {review.length} phiếu cần chọn lại món
+          </b>
+          <span className="text-[15px]">
+            Bếp đổi thực đơn hoặc chế độ ăn vừa đổi nên món đã chọn không còn hợp. Phục vụ phòng sẽ hỏi lại khi đi buồng; điều dưỡng cũng có thể bấm vào bữa
+            để chọn giúp:{" "}
+            {review.slice(0, 4).map((o, i) => (
+              <span key={o.orderId}>
+                {i > 0 && ", "}
+                <Link href={`${ctx.roomBase}&man=sua&phieu=${o.orderId}`} className="font-semibold">
+                  {MEAL_LABEL[o.meal].toLowerCase()} {o.serviceDate === today ? "hôm nay" : o.serviceDate === tomorrow ? "mai" : `${o.serviceDate.slice(8, 10)}/${o.serviceDate.slice(5, 7)}`}
+                </Link>
+              </span>
+            ))}
+            {review.length > 4 && ` và ${review.length - 4} phiếu khác`}
+          </span>
+        </div>
+      )}
 
       {a.restrictions.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
@@ -221,63 +251,84 @@ export async function DetailScreen({ ctx }: { ctx: Ctx }) {
         </ActionForm>
       )}
 
-      <div className="flex flex-col">
-        <span className="num pb-1 text-[17px] font-semibold">Phiếu {dm(toServiceDate(today))}</span>
-        {MEALS.map((meal, i) => {
-          const o = todays.find((x) => x.meal === meal);
-          const last = i === MEALS.length - 1;
-          if (!o) {
-            return (
-              <Row key={meal} last={last}>
-                <span className="text-[15px] text-muted">{MEAL_LABEL[meal]}</span>
-                <span className="text-[17px] text-muted">Chưa đặt</span>
-                <span />
-              </Row>
-            );
-          }
-          const bad = !suits(o, a.dietCode);
-          return (
-            <Link key={meal} href={`${ctx.roomBase}&man=sua&phieu=${o.orderId}`} className="text-ink no-underline hover:bg-soft">
-              <Row last={last}>
-                <span className="text-[15px] text-muted">{MEAL_LABEL[meal]}</span>
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="truncate text-[17px]" title={o.patientDish}>
-                    {o.patientDish}
-                    {o.guests > 0 && <span className="meta"> · khách × {o.guests}</span>}
+      {[today, tomorrow].map((date, di) => (
+        <div key={date} className="flex flex-col">
+          <span className="num pb-1 text-[17px] font-semibold">
+            Phiếu {di === 0 ? "hôm nay" : "ngày mai"} · {dm(toServiceDate(date))}
+          </span>
+          {MEALS.map((meal, i) => {
+            const o = orders.find((x) => x.serviceDate === date && x.meal === meal);
+            const slot = days[di].find((x) => x.meal === meal);
+            const last = i === MEALS.length - 1;
+            if (!o) {
+              const canPlace = slot && !slot.locked && slot.dishes.length > 0;
+              return (
+                <Row key={meal} last={last}>
+                  <span className="text-[15px] text-muted">{MEAL_LABEL[meal]}</span>
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="text-[17px] text-muted">Chưa đặt</span>
+                    {slot?.locked ? (
+                      <LockNote>Đã chốt</LockNote>
+                    ) : slot && !slot.dishes.length ? (
+                      <span className="meta">Bếp chưa đăng thực đơn</span>
+                    ) : (
+                      slot && <span className="meta num">Chốt {vnTime(slot.cutoffAt)}</span>
+                    )}
                   </span>
-                  {bad && (
-                    <span className="flex items-center gap-1.5 text-sm font-semibold text-d-dtd">
-                      <Icon name="warn" size={18} />
-                      Không hợp {dietName}
+                  {canPlace ? (
+                    <Link href={`${ctx.roomBase}&man=dat&ngay=${date}&bua=${meal}`} className="btn btn-ghost btn-sm min-h-11 no-underline">
+                      Đặt giúp
+                    </Link>
+                  ) : (
+                    <span />
+                  )}
+                </Row>
+              );
+            }
+            const bad = !suits(o, a.dietCode);
+            return (
+              <Link key={meal} href={`${ctx.roomBase}&man=sua&phieu=${o.orderId}`} className="text-ink no-underline hover:bg-soft">
+                <Row last={last}>
+                  <span className="text-[15px] text-muted">{MEAL_LABEL[meal]}</span>
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="truncate text-[17px]" title={o.patientDish}>
+                      {o.patientDish}
+                      {o.guests > 0 && <span className="meta"> · khách × {o.guests}</span>}
+                    </span>
+                    {bad && (
+                      <span className="flex items-center gap-1.5 text-sm font-semibold text-d-dtd">
+                        <Icon name="warn" size={18} />
+                        Không hợp {dietName}
+                      </span>
+                    )}
+                    {o.locked && <LockNote>Đã chốt</LockNote>}
+                  </span>
+                  {o.needsReview ? (
+                    <span className="pill pill-warn">Xem lại</span>
+                  ) : (
+                    <span className="text-primary" aria-label="Đã chọn">
+                      <Icon name="check" strokeWidth={2.4} />
                     </span>
                   )}
-                  {o.locked && <LockNote>Đã chốt</LockNote>}
-                </span>
-                {o.needsReview ? (
-                  <span className="pill pill-warn">Xem lại</span>
-                ) : (
-                  <span className="text-primary" aria-label="Đã chọn">
-                    <Icon name="check" strokeWidth={2.4} />
-                  </span>
-                )}
-              </Row>
-            </Link>
-          );
-        })}
-        {later.length > 0 && (
-          <p className="meta pt-2">
-            Các ngày sau: {later.length} bữa đã đặt
-            {later.some((o) => o.needsReview) && `, ${later.filter((o) => o.needsReview).length} cần xem lại`}
-          </p>
-        )}
-      </div>
+                </Row>
+              </Link>
+            );
+          })}
+        </div>
+      ))}
+      {later.length > 0 && (
+        <p className="meta">
+          Các ngày sau: {later.length} bữa đã đặt
+          {later.some((o) => o.needsReview) && `, ${later.filter((o) => o.needsReview).length} cần chọn lại`}
+        </p>
+      )}
 
       <div className="mt-auto grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         <ActBtn href={`${ctx.roomBase}&man=che-do`} icon="edit">
           Đổi chế độ ăn
         </ActBtn>
-        <ActBtn href={lockedToday ? `${ctx.roomBase}&man=sua&phieu=${lockedToday.orderId}` : "#"} icon="lock" disabled={!lockedToday}>
-          Sửa sau giờ chốt
+        <ActBtn href={firstOrder ? `${ctx.roomBase}&man=sua&phieu=${firstOrder.orderId}` : "#"} icon="list" disabled={!firstOrder}>
+          Sửa phiếu
         </ActBtn>
         <ActBtn href={`${ctx.roomBase}&man=chuyen`} icon="swap">
           Chuyển phòng
@@ -298,38 +349,18 @@ export async function DetailScreen({ ctx }: { ctx: Ctx }) {
 export function AdmitScreen({ ctx }: { ctx: Ctx }) {
   const suggestion = nextLabel(new Set(ctx.usedLabels));
   return (
-    <ActionForm action={admitAction} notice="page" className="flex flex-1 flex-col gap-4">
+    <>
       <Header title={`Nhận bệnh nhân · Phòng ${ctx.room.roomCode}`} meta="Phòng đang trống" back={ctx.base} />
-      <input type="hidden" name="roomId" value={ctx.room.roomId} />
-      {/* Khoa và phòng lấy theo phòng đang chọn, không sửa ở đây. Mỗi phòng một người nên không có ô giường. */}
-      <div className="grid max-w-[720px] gap-4 sm:grid-cols-2">
-        <ReadOnly label="Khoa" value={ctx.room.department} />
-        <ReadOnly label="Phòng · giường" value={`${ctx.room.roomCode} · G1${ctx.room.tier !== "THUONG" ? ` · ${TIER_LABEL[ctx.room.tier]}` : ""}`} />
-      </div>
-      <PatientFields suggestedLabel={suggestion} today={vnToday()} />
-      <Sec title="Chế độ ăn" required>
-        <DietChips diets={ctx.diets} value="BT" />
-      </Sec>
-      <Sec title="Kiêng khem, dị ứng">
-        <TagChips tags={ctx.tags} checked={[]} />
-      </Sec>
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
-        <span className="meta">Lưu xong sẽ hiện mã 4 số cho người nhà</span>
-        <SubmitButton className="min-h-[60px] px-8">Lưu và lấy mã</SubmitButton>
-      </div>
-    </ActionForm>
-  );
-}
-
-function ReadOnly({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col gap-1.5 text-[15px] font-semibold">
-      <span>{label}</span>
-      <span className="inp num flex items-center justify-between gap-2 bg-ground font-normal text-muted" aria-readonly="true">
-        <span className="truncate">{value}</span>
-        <Icon name="lock" size={18} className="shrink-0" />
-      </span>
-    </div>
+      <AdmitForm
+        roomId={ctx.room.roomId}
+        department={ctx.room.department}
+        room={`${ctx.room.roomCode}${ctx.room.tier !== "THUONG" ? ` · ${TIER_LABEL[ctx.room.tier]}` : ""}`}
+        suggestedLabel={suggestion}
+        today={vnToday()}
+        diets={ctx.diets.map((d) => ({ code: d.code, name: dietShortName(d.name), bar: dietStyle(d.code).bar }))}
+        tags={ctx.tags}
+      />
+    </>
   );
 }
 
@@ -337,7 +368,7 @@ function ReadOnly({ label, value }: { label: string; value: string }) {
 function patientLine(a: { label: string; pid: string | null; gender: "NAM" | "NU" | null; birthDate: Date | null }) {
   const bits = [a.label];
   if (a.pid) bits.push(a.pid);
-  if (a.gender || a.birthDate) bits.push([a.gender && GENDER_LABEL[a.gender], a.birthDate && `${ageOn(a.birthDate)} tuổi`].filter(Boolean).join(", "));
+  if (a.gender || a.birthDate) bits.push([a.gender && GENDER_LABEL[a.gender], a.birthDate && `${ageOn(a.birthDate)}\u00a0tuổi`].filter(Boolean).join(", "));
   return bits.join(" · ");
 }
 
@@ -374,17 +405,33 @@ export async function DietScreen({ ctx }: { ctx: Ctx }) {
           {open.length > 6 && <p className="meta pb-3">và {open.length - 6} phiếu khác</p>}
         </section>
       )}
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
+      <StickyBar>
         <LockNote>Bữa đã chốt giữ nguyên</LockNote>
-        <SubmitButton className="min-h-[60px] px-8">Lưu chế độ ăn</SubmitButton>
-      </div>
+        <SubmitWhenChanged className="min-h-[60px] px-8">Lưu chế độ ăn</SubmitWhenChanged>
+      </StickyBar>
     </ActionForm>
   );
 }
 
 // ------------------------------------------------------------------ DD05 sửa phiếu (sau giờ chốt)
 
-const REASONS = ["Đổi chỉ định", "BN không ăn được", "Nhầm món", "Khác"];
+/** Lựa chọn của bữa, kèm cảnh báo chế độ ăn và kiêng khem (theo thẻ thành phần bếp gắn). */
+async function dishChoices(a: NonNullable<Room["admission"]>, date: string, meal: Meal): Promise<DishChoice[]> {
+  const track = await admissionTrack(db, a.id);
+  const menu = (await mealOptions(db, { date, track, meals: [meal] })).get(meal) ?? [];
+  return menu.map((m) => ({
+    dishId: m.dishId,
+    name: m.name,
+    kind: m.kind,
+    components: m.components,
+    standing: m.standing,
+    warn: [...(m.diets.length > 0 && !m.diets.includes(a.dietCode) ? [`Không hợp ${dietShortName(a.dietName)}`] : []), ...traitConflicts(m, a.restrictions)],
+  }));
+}
+
+function dayText(date: string) {
+  return date === vnToday() ? `hôm nay ${date.slice(8, 10)}/${date.slice(5, 7)}` : shortDay(date);
+}
 
 export async function EditOrderScreen({ ctx }: { ctx: Ctx }) {
   const a = ctx.room.admission!;
@@ -395,23 +442,19 @@ export async function EditOrderScreen({ ctx }: { ctx: Ctx }) {
       <>
         <Header title={`Sửa phiếu · Phòng ${ctx.room.roomCode}`} back={ctx.roomBase} backLabel="Quay lại" />
         <EmptyState icon="list" title="Chưa có phiếu nào từ hôm nay">
-          PVP sẽ lên hỏi nếu phòng chưa đặt
+          Bấm Đặt giúp ở bữa chưa đặt trong chi tiết phòng
         </EmptyState>
       </>
     );
   }
-  const track = await admissionTrack(db, a.id);
-  const menu = (await mealOptions(db, { date: o.serviceDate, track, meals: [o.meal] })).get(o.meal) ?? [];
-  const day = o.serviceDate === vnToday() ? `${o.serviceDate.slice(8, 10)}/${o.serviceDate.slice(5, 7)}` : shortDay(o.serviceDate);
+  const dishes = await dishChoices(a, o.serviceDate, o.meal);
   return (
-    <ActionForm action={editOrderAction} notice="page" className="flex flex-1 flex-col gap-4">
+    <>
       <Header
-        title={`${o.locked ? "Sửa sau giờ chốt" : "Đổi món"} · Phòng ${ctx.room.roomCode}`}
-        meta={`Bữa ${MEAL_LABEL[o.meal].toLowerCase()} ${day}${o.cutoffAt ? ` · chốt ${vnTime(o.cutoffAt)}` : ""}`}
+        title={`Sửa phiếu · Phòng ${ctx.room.roomCode}`}
+        meta={`Bữa ${MEAL_LABEL[o.meal].toLowerCase()} ${dayText(o.serviceDate)}${o.cutoffAt ? ` · ${o.locked ? "đã chốt" : "chốt"} ${vnTime(o.cutoffAt)}` : ""}`}
         back={ctx.roomBase}
       />
-      <input type="hidden" name="orderId" value={o.orderId} />
-      <input type="hidden" name="version" value={o.version} />
       {orders.length > 1 && (
         <div className="flex flex-wrap gap-2" aria-label="Chọn phiếu">
           {orders.slice(0, 9).map((x) => (
@@ -422,6 +465,7 @@ export async function EditOrderScreen({ ctx }: { ctx: Ctx }) {
             >
               {x.locked && <Icon name="lock" size={14} />}
               {MEAL_LABEL[x.meal]} {x.serviceDate.slice(8, 10)}/{x.serviceDate.slice(5, 7)}
+              {x.needsReview && <span aria-label="cần chọn lại" className="size-2 rounded-full bg-d-dtd" />}
             </Link>
           ))}
         </div>
@@ -430,48 +474,56 @@ export async function EditOrderScreen({ ctx }: { ctx: Ctx }) {
         <Icon name={o.locked ? "lock" : "list"} size={20} />
         <span className="text-[15px]">
           Đang là <b>{o.patientDish}</b>
-          {o.locked ? " · bếp đã nhận" : " · chưa chốt"}
+          {o.locked ? " · bếp đã nhận, đổi phải có lý do" : " · chưa chốt, đổi tự do"}
           {o.guests > 0 && ` · khách × ${o.guests} giữ nguyên`}
         </span>
       </div>
-      <Sec title="Đổi suất bệnh nhân sang" required>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-          {menu.map((m) => {
-            const bad = m.diets.length > 0 && !m.diets.includes(a.dietCode);
-            return (
-              <label key={m.dishId} className={`opt ${m.kind === "MAM" ? "sm:col-span-3" : ""}`}>
-                <input type="radio" name="dishId" value={m.dishId} defaultChecked={m.dishId === o.patientDishId} required className="sr-only" />
-                <span className="radio" aria-hidden />
-                <span className="flex min-w-0 flex-col">
-                  <span className="line-clamp-2">
-                    {m.name}
-                    {m.standing && <span className="meta font-normal"> · gọi thay mâm</span>}
-                  </span>
-                  {m.kind === "MAM" && <span className="meta">{m.components.join(" · ")}</span>}
-                  {bad && <span className="text-[13px] font-semibold text-d-dtd">Không hợp {dietShortName(a.dietName)}</span>}
-                </span>
-              </label>
-            );
-          })}
-        </div>
-        {menu.length === 0 && <p className="meta">Bữa này chưa có thực đơn.</p>}
-      </Sec>
-      <Sec title="Lý do" required={o.locked}>
-        <div className="flex flex-wrap gap-2">
-          {REASONS.map((r, i) => (
-            <label key={r} className="chip">
-              <input type="radio" name="reason" value={r} defaultChecked={o.locked && i === 0} required={o.locked} className="sr-only" />
-              {r}
-            </label>
-          ))}
-        </div>
-        <input name="note" maxLength={140} placeholder="Ghi thêm (không bắt buộc)" className="inp inp-sm" />
-      </Sec>
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
-        <span className="meta">{o.locked ? "Bếp thấy lý do trong mục Đã đổi sau khi in" : "Bữa chưa chốt, bếp nhận theo giờ chốt như thường"}</span>
-        <SubmitButton className="min-h-[60px] px-8">Gửi bếp</SubmitButton>
-      </div>
-    </ActionForm>
+      <OrderForm
+        key={o.orderId}
+        action={editOrderAction}
+        hidden={{ orderId: o.orderId, version: o.version }}
+        dishes={dishes}
+        current={o.patientDishId}
+        locked={o.locked}
+        submitLabel="Gửi bếp"
+        footNote={o.locked ? "Bếp thấy lý do trong mục Đã đổi sau khi in" : "Bữa chưa chốt, bếp nhận theo giờ chốt như thường"}
+      />
+    </>
+  );
+}
+
+/** Điều dưỡng đặt giúp bữa chưa đặt (còn trước giờ chốt). */
+export async function PlaceOrderScreen({ ctx }: { ctx: Ctx }) {
+  const a = ctx.room.admission!;
+  const date = ctx.sp.ngay && /^\d{4}-\d{2}-\d{2}$/.test(ctx.sp.ngay) ? ctx.sp.ngay : vnToday();
+  const meal = MEALS.find((m) => m === ctx.sp.bua) ?? "TRUA";
+  const day = await patientDay(db, { admissionId: a.id, dietCode: a.dietCode, date });
+  const slot = day.find((x) => x.meal === meal)!;
+  const title = `Đặt giúp · Phòng ${ctx.room.roomCode}`;
+  if (slot.order || slot.locked) {
+    return (
+      <>
+        <Header title={title} back={ctx.roomBase} backLabel="Quay lại" />
+        <EmptyState icon="list" title={slot.order ? "Bữa này đã có phiếu" : "Bữa này đã qua giờ chốt"}>
+          {slot.order ? "Mở phiếu ở chi tiết phòng để sửa" : "Không đặt mới được sau giờ chốt"}
+        </EmptyState>
+      </>
+    );
+  }
+  const dishes = await dishChoices(a, date, meal);
+  return (
+    <>
+      <Header title={title} meta={`${a.label} · bữa ${MEAL_LABEL[meal].toLowerCase()} ${dayText(date)} · chốt ${vnTime(slot.cutoffAt)}`} back={ctx.roomBase} />
+      <OrderForm
+        action={placeOrderAction}
+        hidden={{ admissionId: a.id, date, meal }}
+        dishes={dishes}
+        current={null}
+        locked={false}
+        submitLabel="Đặt và gửi bếp"
+        footNote="Đặt thay người bệnh, ghi lại là điều dưỡng đặt giúp"
+      />
+    </>
   );
 }
 
@@ -526,7 +578,7 @@ export async function CodeScreen({ ctx }: { ctx: Ctx }) {
             <span className="flex flex-col gap-1 text-[15px]">
               <b>Quét mã QR dán ở phòng</b>
               <span className="text-muted">rồi nhập 4 số trên. Dùng Wi-Fi bệnh viện.</span>
-              <a href={url} target="_blank" rel="noreferrer" className="meta break-all text-primary print:hidden">
+              <a href={url} target="_blank" rel="noreferrer" className="meta inline-flex min-h-11 items-center break-all text-primary print:hidden">
                 Mở trang người nhà
               </a>
             </span>
@@ -576,67 +628,29 @@ export async function TransferScreen({ ctx }: { ctx: Ctx }) {
   const byDept = new Map<number, typeof empty>();
   for (const r of empty) byDept.set(r.departmentId, [...(byDept.get(r.departmentId) ?? []), r]);
   const den = ctx.departments.find((d) => String(d.id) === ctx.sp.den) ?? ctx.departments.find((d) => d.id === ctx.deptId)!;
-  const choices = byDept.get(den.id) ?? [];
   const moving = (await upcomingOrders(db, { admissionId: a.id })).length;
   return (
-    <ActionForm action={transferAction} notice="page" className="flex flex-1 flex-col gap-4">
+    <>
       <Header title={`Chuyển phòng · Phòng ${ctx.room.roomCode}`} meta={`${a.label} · ${dietShortName(a.dietName)}`} back={ctx.roomBase} />
-      <input type="hidden" name="admissionId" value={a.id} />
-      <Sec title="Khoa">
-        <div className="flex max-w-[560px] gap-1 rounded-[14px] bg-soft p-1">
-          {ctx.departments.map((d) => (
-            <Link
-              key={d.id}
-              href={`${ctx.roomBase}&man=chuyen&den=${d.id}`}
-              aria-current={d.id === den.id ? "true" : undefined}
-              className={`flex min-h-12 flex-1 items-center justify-center rounded-[11px] text-[15px] font-semibold no-underline ${
-                d.id === den.id ? "bg-surface text-ink shadow-[0_1px_3px_rgba(28,42,56,.2)]" : "text-muted"
-              }`}
-            >
-              {deptShort(d.name)} · {byDept.get(d.id)?.length ?? 0} trống
-            </Link>
-          ))}
-        </div>
-      </Sec>
-      <Sec title="Chọn phòng trống" required>
-        {choices.length ? (
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            {choices.map((r) => (
-              <label key={r.id} className="opt min-h-[76px] flex-col items-start gap-0.5">
-                <input type="radio" name="toRoomId" value={r.id} required className="sr-only" />
-                <span className="num text-xl font-semibold">{r.code}</span>
-                <span className="meta">Trống</span>
-              </label>
-            ))}
-          </div>
-        ) : (
-          <p className="meta">Khoa này không còn phòng trống.</p>
-        )}
-      </Sec>
-      <section className="card flex items-center gap-3.5 px-[18px] py-3.5">
-        <span className="num text-[26px] font-semibold">{ctx.room.roomCode}</span>
-        <span className="text-primary">
-          <Icon name="swap" size={28} />
-        </span>
-        <span className="text-[17px] text-muted">phòng mới</span>
-        <span className="flex-1" />
-        <span className="text-[17px]">
-          <b className="num">{moving}</b> phiếu từ hôm nay đi theo người bệnh
-        </span>
-      </section>
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
-        <span className="meta">Mã đặt món giữ nguyên, người nhà quét QR ở phòng mới</span>
-        <SubmitButton className="min-h-[60px] px-8" disabled={!choices.length}>
-          Chuyển phòng
-        </SubmitButton>
-      </div>
-    </ActionForm>
+      <TransferForm
+        key={den.id}
+        action={transferAction}
+        admissionId={a.id}
+        deptId={den.id}
+        departments={ctx.departments.map((d) => ({
+          id: d.id,
+          label: `${deptShort(d.name)} · ${byDept.get(d.id)?.length ?? 0} trống`,
+          href: `${ctx.roomBase}&man=chuyen&den=${d.id}`,
+        }))}
+        rooms={(byDept.get(den.id) ?? []).map((r) => ({ id: r.id, code: r.code }))}
+        fromCode={ctx.room.roomCode}
+        moving={moving}
+      />
+    </>
   );
 }
 
 // ------------------------------------------------------------------ DD02 hủy giúp khi ra viện
-
-const TIMES = ["11:00", "13:00", "15:00", "17:00"];
 
 function OrderStatus({ o }: { o: UpcomingOrder }) {
   return o.locked ? (
@@ -715,36 +729,25 @@ export async function DischargeScreen({ ctx }: { ctx: Ctx }) {
     >
       <Header title={`Hủy giúp người bệnh · Phòng ${ctx.room.roomCode}`} meta={`${a.label} · ${dm(new Date())}`} back={ctx.roomBase} backLabel="Quay lại" />
       <input type="hidden" name="admissionId" value={a.id} />
-      <Sec title="Giờ ra viện" required>
-        <div className="flex flex-wrap items-center gap-2">
-          {TIMES.map((t) => (
-            <label key={t} className="chip num">
-              <input type="radio" name="time" value={t} defaultChecked={planned ? planned === t : t === "15:00"} className="sr-only" />
-              {t}
-            </label>
-          ))}
-          <label className="chip">
-            Giờ khác
-            <input type="time" name="customTime" defaultValue={planned && !TIMES.includes(planned) ? planned : undefined} className="num w-[110px] bg-transparent" />
-          </label>
-        </div>
-      </Sec>
-      <div className="flex flex-col">
-        <span className="pb-1 text-[17px] font-semibold">Phiếu bị ảnh hưởng</span>
-        {orders.length ? <CancelRows orders={orders} /> : <p className="meta py-3">Không còn phiếu nào từ hôm nay.</p>}
-      </div>
       <details className="more">
         <summary>Khi nào dùng?</summary>
         <div className="body">Khi người bệnh nhờ hủy giúp. Chưa nối OH nên hệ thống không tự biết ai ra viện. Phiếu không hủy vẫn tính phí.</div>
       </details>
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
-        <span className="num text-[17px]">
-          Hủy được <b>{cancellable}</b> phiếu · Giữ <b>{orders.length - cancellable}</b> phiếu
-        </span>
-        <SubmitButton variant="danger" className="min-h-16 px-7">
-          {cancellable ? "Hủy giúp người bệnh" : "Ghi giờ ra viện"}
-        </SubmitButton>
-      </div>
+      <DischargeTime
+        planned={planned}
+        footer={
+          <StickyBar>
+            <span className="num text-[17px]">
+              Hủy được <b>{cancellable}</b> phiếu · Giữ <b>{orders.length - cancellable}</b> phiếu
+            </span>
+            <SubmitButton variant="danger" className="min-h-16 px-7">
+              {cancellable ? "Hủy giúp người bệnh" : "Ghi giờ ra viện"}
+            </SubmitButton>
+          </StickyBar>
+        }
+      >
+        {orders.length ? <CancelRows orders={orders} /> : <p className="meta py-3">Không còn phiếu nào từ hôm nay.</p>}
+      </DischargeTime>
     </ActionForm>
   );
 }

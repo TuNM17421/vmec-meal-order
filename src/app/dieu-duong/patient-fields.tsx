@@ -1,226 +1,398 @@
 "use client";
 
-// Ô "Bệnh nhân" của màn nhận bệnh nhân, theo HMMS: tìm theo PID hoặc nhãn (gõ hoặc quét mã vạch),
-// chọn người cũ thì điền sẵn PID, giới tính, ngày sinh. Chưa có API HIS nên chỉ tìm trong dữ liệu của hệ thống này,
-// người mới thì điều dưỡng nhập tay.
+// DD03 nhận bệnh nhân. Một ô PID duy nhất (gõ hoặc quét): PID đã có trong dữ liệu thì gợi ý ngay dưới ô
+// và điền sẵn giới tính, ngày sinh. Chưa có API HIS nên chỉ tìm trong dữ liệu của hệ thống này.
+// Form tự báo lỗi tiếng Việt ngay dưới ô (không dùng bóng thoại của trình duyệt).
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { searchPatientsAction } from "./actions";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { ActionForm, SubmitButton } from "@/app/_components/action-form";
+import { Icon } from "@/app/_components/icons";
+import { admitAction, searchPatientsAction } from "./actions";
 import type { PatientHit } from "@/server/admissions";
 
 const PID_RE = /^[A-Z0-9]{4,20}$/;
+const LABEL_RE = /^Bệnh nhân [A-Z]{1,3}$/;
 const GENDERS = [
   { value: "NAM", label: "Nam" },
   { value: "NU", label: "Nữ" },
 ] as const;
 
-export function PatientFields({ suggestedLabel, today }: { suggestedLabel: string; today: string }) {
-  const listId = useId();
-  const [query, setQuery] = useState("");
-  const [hits, setHits] = useState<PatientHit[]>([]);
-  // Câu tìm đã cho ra danh sách đang hiện. Máy quét gõ xong Enter ngay, lúc đó danh sách có thể còn của câu cũ.
-  const [hitsFor, setHitsFor] = useState("");
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(0);
-  const [picked, setPicked] = useState<string | null>(null);
-  const [label, setLabel] = useState(suggestedLabel);
+type Errors = Partial<Record<"pid" | "label" | "gender" | "birthDate" | "dietCode", string>>;
+
+function FieldError({ id, children }: { id: string; children?: string }) {
+  if (!children) return null;
+  return (
+    <span id={id} className="flex items-center gap-1.5 text-sm font-semibold text-danger">
+      <Icon name="warn" size={16} />
+      {children}
+    </span>
+  );
+}
+
+/** Ngày sinh "dd", "mm", "yyyy" → "yyyy-mm-dd", hoặc lý do sai. */
+function checkBirth(d: string, m: string, y: string, today: string): { value?: string; error?: string } {
+  if (!d && !m && !y) return { error: "Chưa nhập ngày sinh" };
+  if (!d || !m || y.length !== 4) return { error: "Nhập đủ ngày, tháng và năm (4 số)" };
+  const iso = `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
+  const t = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(t.getTime()) || t.toISOString().slice(0, 10) !== iso) return { error: "Ngày sinh không có thật, xem lại ngày và tháng" };
+  if (iso > today) return { error: "Ngày sinh ở tương lai" };
+  if (Number(y) < Number(today.slice(0, 4)) - 120) return { error: "Năm sinh quá xa, xem lại năm" };
+  return { value: iso };
+}
+
+type Scanner = { stop: () => void };
+
+export function AdmitForm(props: {
+  roomId: number;
+  department: string;
+  room: string;
+  suggestedLabel: string;
+  today: string;
+  diets: { code: string; name: string; bar: string }[];
+  tags: { code: string; label: string }[];
+}) {
+  const { today } = props;
   const [pid, setPid] = useState("");
+  const [hits, setHits] = useState<PatientHit[]>([]);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [label, setLabel] = useState(props.suggestedLabel);
   const [gender, setGender] = useState("");
-  const [birthDate, setBirthDate] = useState("");
+  const [day, setDay] = useState("");
+  const [month, setMonth] = useState("");
+  const [year, setYear] = useState("");
+  const [diet, setDiet] = useState("BT");
+  const [errors, setErrors] = useState<Errors>({});
+  const [scanning, setScanning] = useState(false);
+  const [scanHint, setScanHint] = useState(false);
   const [, startTransition] = useTransition();
   const seq = useRef(0);
-  const genderRef = useRef<HTMLInputElement>(null);
+  const pidRef = useRef<HTMLInputElement>(null);
+  const monthRef = useRef<HTMLInputElement>(null);
+  const yearRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const scanner = useRef<Scanner | null>(null);
 
-  async function run(q: string) {
-    const n = ++seq.current;
-    const res = q.trim().length >= 2 ? await searchPatientsAction(q) : [];
-    if (n === seq.current) {
-      setHits(res);
-      setHitsFor(q);
-      setActive(0);
-    }
-    return res;
-  }
+  const birth = checkBirth(day, month, year, today);
+  const exact = hits.find((h) => h.pid === pid);
 
-  // Gõ tay: đợi 250ms rồi mới tìm. Máy quét gõ rất nhanh rồi Enter, xử lý ở onKeyDown.
-  useEffect(() => {
-    if (!open) return;
-    const t = setTimeout(() => startTransition(() => void run(query)), 250);
-    return () => clearTimeout(t);
-  }, [query, open]);
-
-  function pick(h: PatientHit) {
+  function fill(h: PatientHit) {
     if (h.roomCode) return;
     setPicked(h.pid);
-    setLabel(h.label);
     setPid(h.pid);
+    setLabel(h.label);
     setGender(h.gender);
-    setBirthDate(h.birthDate);
-    setQuery(`${h.pid} · ${h.label}`);
-    setOpen(false);
+    const [y, m, d] = h.birthDate.split("-");
+    setYear(y ?? "");
+    setMonth(m ?? "");
+    setDay(d ?? "");
+    setHits([]);
+    setErrors({});
   }
 
-  function newPatient(code: string) {
-    setPicked(null);
-    setPid(code);
-    setGender("");
-    setBirthDate("");
-    setLabel(suggestedLabel);
-    setOpen(false);
-    genderRef.current?.focus();
-  }
+  // Gõ tay: đợi 250ms rồi tìm. PID trùng hẳn một người cũ thì điền sẵn luôn.
+  useEffect(() => {
+    if (picked === pid) return;
+    const n = ++seq.current;
+    const t = setTimeout(
+      () =>
+        startTransition(async () => {
+          const res = pid.length >= 3 ? await searchPatientsAction(pid) : [];
+          if (n !== seq.current) return;
+          const hit = res.find((h) => h.pid === pid);
+          if (hit && !hit.roomCode) return fill(hit);
+          setHits(res.filter((h) => h.pid.startsWith(pid)).slice(0, 4));
+        }),
+      250,
+    );
+    return () => clearTimeout(t);
+  }, [pid, picked]);
 
-  async function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      setOpen(true);
-      setActive((i) => Math.max(0, Math.min(hits.length - 1, i + (e.key === "ArrowDown" ? 1 : -1))));
+  useEffect(() => () => scanner.current?.stop(), []);
+
+  async function scan() {
+    type Detector = { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
+    const BD = (window as unknown as { BarcodeDetector?: new (o?: object) => Detector }).BarcodeDetector;
+    // Không có camera hoặc trình duyệt không đọc được mã vạch: dùng máy quét cầm tay (gõ vào ô như bàn phím).
+    if (!BD || !navigator.mediaDevices?.getUserMedia) {
+      setScanHint(true);
+      pidRef.current?.focus();
       return;
     }
-    if (e.key === "Escape") return setOpen(false);
-    if (e.key !== "Enter") return;
-    // Enter trong ô tìm không gửi form.
-    e.preventDefault();
-    const code = query.replace(/\s+/g, "").toUpperCase();
-    const fresh = hitsFor === query;
-    const res = fresh ? hits : await run(query);
-    const exact = res.find((h) => h.pid === code);
-    if (exact) return exact.roomCode ? setOpen(true) : pick(exact);
-    // Chỉ lấy dòng đang trỏ khi danh sách đúng là của câu đang gõ và người dùng đã thấy nó.
-    if (fresh && open && res[active]) return pick(res[active]);
-    if (PID_RE.test(code)) return newPatient(code);
-    setOpen(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      setScanning(true);
+      const detector = new BD({ formats: ["code_128", "code_39", "ean_13", "qr_code"] });
+      let alive = true;
+      scanner.current = {
+        stop: () => {
+          alive = false;
+          stream.getTracks().forEach((t) => t.stop());
+          setScanning(false);
+        },
+      };
+      requestAnimationFrame(async function loop() {
+        const v = videoRef.current;
+        if (!alive) return;
+        if (v && v.srcObject !== stream) {
+          v.srcObject = stream;
+          await v.play().catch(() => {});
+        }
+        const found = v && v.readyState >= 2 ? await detector.detect(v).catch(() => []) : [];
+        const code = found[0]?.rawValue.replace(/\s+/g, "").toUpperCase();
+        if (code) {
+          scanner.current?.stop();
+          setPid(code);
+          setPicked(null);
+          return;
+        }
+        requestAnimationFrame(loop);
+      });
+    } catch {
+      setScanHint(true);
+      pidRef.current?.focus();
+    }
   }
 
-  const code = query.replace(/\s+/g, "").toUpperCase();
-  const showNew = PID_RE.test(code) && !hits.some((h) => h.pid === code);
+  function validate(): boolean {
+    const e: Errors = {};
+    if (!pid) e.pid = "Chưa nhập PID";
+    else if (!PID_RE.test(pid)) e.pid = "PID gồm 4 đến 20 chữ hoặc số, không dấu cách";
+    else if (exact?.roomCode) e.pid = `PID này đang nằm phòng ${exact.roomCode}`;
+    if (!LABEL_RE.test(label.trim().replace(/\s+/g, " "))) e.label = 'Nhãn có dạng "Bệnh nhân A", không nhập họ tên';
+    if (!gender) e.gender = "Chưa chọn giới tính";
+    if (birth.error) e.birthDate = birth.error;
+    if (!diet) e.dietCode = "Chưa chọn chế độ ăn";
+    setErrors(e);
+    const first = Object.keys(e)[0];
+    if (first) document.getElementById(`f-${first}`)?.focus();
+    return !first;
+  }
+
+  const clear = (k: keyof Errors) => errors[k] && setErrors((s) => ({ ...s, [k]: undefined }));
+  const digits = (v: string, n: number) => v.replace(/\D/g, "").slice(0, n);
+  const inv = (k: keyof Errors) => (errors[k] ? { "aria-invalid": true, "aria-describedby": `e-${k}` } : {});
 
   return (
-    <div className="grid max-w-[720px] gap-4 sm:grid-cols-2">
-      <div className="relative flex flex-col gap-1.5 text-[15px] font-semibold sm:col-span-2">
-        <label htmlFor={`${listId}-q`}>Bệnh nhân</label>
-        <input
-          id={`${listId}-q`}
-          type="search"
-          role="combobox"
-          aria-expanded={open}
-          aria-controls={listId}
-          aria-activedescendant={open && hits[active] ? `${listId}-${active}` : undefined}
-          autoComplete="off"
-          autoFocus
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setOpen(true);
-          }}
-          onFocus={() => query && setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 120)}
-          onKeyDown={onKeyDown}
-          placeholder="Tìm theo PID hoặc nhãn, hoặc quét mã vạch"
-          className="inp font-normal"
-        />
-        <span className="meta font-normal">
-          {picked ? "Đã điền sẵn từ lượt nằm viện trước, sửa được nếu sai" : "Người mới: gõ hoặc quét PID rồi Enter, sau đó nhập giới tính và ngày sinh"}
-        </span>
-        {open && (hits.length > 0 || showNew) && (
-          <ul id={listId} role="listbox" className="absolute top-[88px] right-0 left-0 z-20 overflow-hidden rounded-xl border border-line bg-surface font-normal shadow-lg">
-            {hits.map((h, i) => (
-              <li
-                key={h.pid}
-                id={`${listId}-${i}`}
-                role="option"
-                aria-selected={i === active}
-                aria-disabled={!!h.roomCode}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  pick(h);
-                }}
-                className={`flex min-h-12 cursor-pointer flex-wrap items-center gap-x-3 px-4 py-2 ${i === active ? "bg-primary-soft" : ""} ${h.roomCode ? "cursor-not-allowed opacity-60" : ""}`}
-              >
-                <span className="num font-semibold">{h.pid}</span>
-                <span>{h.label}</span>
-                <span className="meta num">
-                  {h.gender === "NU" ? "Nữ" : "Nam"} · {h.birthDate.split("-").reverse().join("/")}
-                </span>
-                {h.roomCode && <span className="pill pill-warn ml-auto">Đang nằm {h.roomCode}</span>}
-              </li>
-            ))}
-            {showNew && (
-              <li
-                role="option"
-                aria-selected={false}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  newPatient(code);
-                }}
-                className="flex min-h-12 cursor-pointer items-center px-4 py-2 text-primary"
-              >
-                + Người mới với PID {code}
-              </li>
-            )}
-          </ul>
-        )}
+    <ActionForm action={admitAction} notice="page" validate={validate} className="flex flex-1 flex-col gap-5">
+      <input type="hidden" name="roomId" value={props.roomId} />
+      <input type="hidden" name="birthDate" value={birth.value ?? ""} />
+      {/* Khoa và phòng lấy theo phòng đang chọn, không sửa ở đây. Mỗi phòng một người nên không có ô giường. */}
+      <div className="grid max-w-[720px] gap-4 sm:grid-cols-2">
+        <ReadOnly label="Khoa" value={props.department} />
+        <ReadOnly label="Phòng" value={props.room} />
       </div>
 
-      <label className="flex flex-col gap-1.5 text-[15px] font-semibold">
-        PID
-        <input
-          name="pid"
-          value={pid}
-          onChange={(e) => setPid(e.target.value.toUpperCase())}
-          required
-          pattern="[A-Z0-9]{4,20}"
-          title="PID gồm 4–20 chữ hoặc số"
-          inputMode="text"
-          className="inp num font-normal"
-        />
-      </label>
-      <label className="flex flex-col gap-1.5 text-[15px] font-semibold">
-        Nhãn bệnh nhân
-        <input
-          name="label"
-          value={label}
-          onChange={(e) => setLabel(e.target.value)}
-          required
-          pattern="Bệnh nhân [A-Z]{1,3}"
-          title='Dạng "Bệnh nhân A"'
-          className="inp num font-normal"
-        />
-      </label>
-      <fieldset className="flex flex-col gap-1.5 text-[15px] font-semibold">
-        <legend className="mb-1.5">Giới tính</legend>
-        <div className="flex gap-2">
-          {GENDERS.map((g, i) => (
-            <label key={g.value} className="chip min-w-24 justify-center">
+      <div className="grid max-w-[720px] gap-4 sm:grid-cols-2">
+        <div className="relative flex flex-col gap-1.5 text-[15px] font-semibold sm:col-span-2">
+          <label htmlFor="f-pid">PID</label>
+          <div className="flex gap-2">
+            <input
+              ref={pidRef}
+              id="f-pid"
+              name="pid"
+              value={pid}
+              autoFocus
+              autoComplete="off"
+              inputMode="text"
+              placeholder="Gõ hoặc quét mã vạch trên hồ sơ"
+              onChange={(e) => {
+                setPid(e.target.value.replace(/\s+/g, "").toUpperCase());
+                setPicked(null);
+                clear("pid");
+              }}
+              onKeyDown={(e) => {
+                // Máy quét gõ xong thì Enter: không gửi form.
+                if (e.key === "Enter") e.preventDefault();
+              }}
+              className={`inp num min-w-0 flex-1 font-normal ${errors.pid ? "border-danger!" : ""}`}
+              {...inv("pid")}
+            />
+            <button type="button" onClick={scan} className="btn btn-ghost min-h-14 shrink-0">
+              <Icon name="camera" />
+              Quét
+            </button>
+          </div>
+          <FieldError id="e-pid">{errors.pid}</FieldError>
+          {scanHint && !pid && <span className="meta font-normal">Máy này không mở được camera: đưa mã vạch vào máy quét cầm tay, PID sẽ tự vào ô.</span>}
+          {picked && picked === pid ? (
+            <span className="flex items-center gap-1.5 text-sm font-normal text-ok">
+              <Icon name="check" size={16} />
+              PID đã có: điền sẵn nhãn, giới tính, ngày sinh từ lượt nằm viện trước. Sửa được nếu sai.
+            </span>
+          ) : (
+            hits.length > 0 && (
+              <ul className="flex flex-col overflow-hidden rounded-xl border border-line font-normal" aria-label="PID đã có">
+                {hits.map((h) => (
+                  <li key={h.pid} className="border-b border-line last:border-0">
+                    <button
+                      type="button"
+                      disabled={!!h.roomCode}
+                      onClick={() => fill(h)}
+                      className="flex min-h-12 w-full flex-wrap items-center gap-x-3 px-4 py-2 text-left hover:bg-soft disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      <span className="num font-semibold">{h.pid}</span>
+                      <span>{h.label}</span>
+                      <span className="meta num">
+                        {h.gender === "NU" ? "Nữ" : "Nam"} · {h.birthDate.split("-").reverse().join("/")}
+                      </span>
+                      <span className="ml-auto text-sm font-semibold text-primary">{h.roomCode ? <span className="pill pill-warn">Đang nằm {h.roomCode}</span> : "Dùng thông tin này"}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )
+          )}
+        </div>
+
+        <div className="flex flex-col gap-1.5 text-[15px] font-semibold">
+          <label htmlFor="f-label">Nhãn bệnh nhân</label>
+          <input
+            id="f-label"
+            name="label"
+            value={label}
+            onChange={(e) => {
+              setLabel(e.target.value);
+              clear("label");
+            }}
+            className={`inp num font-normal ${errors.label ? "border-danger!" : ""}`}
+            {...inv("label")}
+          />
+          <FieldError id="e-label">{errors.label}</FieldError>
+        </div>
+
+        <fieldset className="flex flex-col gap-1.5 text-[15px] font-semibold" {...inv("gender")}>
+          <legend className="mb-1.5">Giới tính</legend>
+          <div className="flex gap-2">
+            {GENDERS.map((g, i) => (
+              <label key={g.value} className="chip min-w-24 justify-center">
+                <input
+                  id={i === 0 ? "f-gender" : undefined}
+                  type="radio"
+                  name="gender"
+                  value={g.value}
+                  checked={gender === g.value}
+                  onChange={() => {
+                    setGender(g.value);
+                    clear("gender");
+                  }}
+                  className="sr-only"
+                />
+                {g.label}
+              </label>
+            ))}
+          </div>
+          <FieldError id="e-gender">{errors.gender}</FieldError>
+        </fieldset>
+
+        <fieldset className="flex flex-col gap-1.5 text-[15px] font-semibold sm:col-span-2" {...inv("birthDate")}>
+          <legend className="mb-1.5">Ngày sinh</legend>
+          <div className="flex items-center gap-2">
+            {(
+              [
+                ["f-birthDate", "Ngày", "dd", day, 2, setDay, monthRef, "w-20"],
+                ["f-month", "Tháng", "mm", month, 2, setMonth, yearRef, "w-20"],
+                ["f-year", "Năm", "yyyy", year, 4, setYear, null, "w-28"],
+              ] as const
+            ).map(([id, aria, ph, v, n, set, next, w], i) => (
+              <span key={id} className="flex items-center gap-2">
+                {i > 0 && <span className="text-xl text-muted">/</span>}
+                <input
+                  id={id}
+                  ref={id === "f-month" ? monthRef : id === "f-year" ? yearRef : undefined}
+                  aria-label={aria}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder={ph}
+                  value={v}
+                  onChange={(e) => {
+                    const x = digits(e.target.value, n);
+                    set(x);
+                    clear("birthDate");
+                    if (x.length === n) next?.current?.focus();
+                  }}
+                  className={`inp num ${w} text-center font-normal ${errors.birthDate ? "border-danger!" : ""}`}
+                />
+              </span>
+            ))}
+          </div>
+          <FieldError id="e-birthDate">{errors.birthDate}</FieldError>
+        </fieldset>
+      </div>
+
+      <fieldset className="flex flex-col gap-2.5" {...inv("dietCode")}>
+        <legend className="mb-2.5 text-[17px] leading-6 font-bold">
+          Chế độ ăn<span className="text-danger"> *</span>
+        </legend>
+        <div className="flex flex-wrap gap-2">
+          {props.diets.map((d, i) => (
+            <label key={d.code} className="chip">
               <input
-                ref={i === 0 ? genderRef : undefined}
+                id={i === 0 ? "f-dietCode" : undefined}
                 type="radio"
-                name="gender"
-                value={g.value}
-                checked={gender === g.value}
-                onChange={() => setGender(g.value)}
-                required
+                name="dietCode"
+                value={d.code}
+                checked={diet === d.code}
+                onChange={() => {
+                  setDiet(d.code);
+                  clear("dietCode");
+                }}
                 className="sr-only"
               />
-              {g.label}
+              <span aria-hidden className={`size-3 rounded-[3px] ${d.bar}`} />
+              {d.name}
+            </label>
+          ))}
+        </div>
+        <FieldError id="e-dietCode">{errors.dietCode}</FieldError>
+      </fieldset>
+      <fieldset className="flex flex-col gap-2.5">
+        <legend className="mb-2.5 text-[17px] leading-6 font-bold">Kiêng khem, dị ứng</legend>
+        <div className="flex flex-wrap gap-2">
+          {props.tags.map((t) => (
+            <label key={t.code} className="chip chip-danger">
+              <input type="checkbox" name="restrictions" value={t.code} className="sr-only" />
+              {t.label}
             </label>
           ))}
         </div>
       </fieldset>
-      <label className="flex flex-col gap-1.5 text-[15px] font-semibold">
-        Ngày sinh
-        <input
-          type="date"
-          name="birthDate"
-          value={birthDate}
-          onChange={(e) => setBirthDate(e.target.value)}
-          required
-          min={`${Number(today.slice(0, 4)) - 120}${today.slice(4)}`}
-          max={today}
-          className="inp num font-normal"
-        />
-      </label>
-      <p className="meta font-normal sm:col-span-2">Nhãn vẫn dùng dạng &quot;Bệnh nhân A&quot;, không nhập họ tên. PID, giới tính, ngày sinh nhập theo hồ sơ.</p>
+      <p className="meta">Nhãn vẫn dùng dạng &quot;Bệnh nhân A&quot;, không nhập họ tên. PID, giới tính, ngày sinh nhập theo hồ sơ.</p>
+
+      <StickyBar>
+        <span className="meta">Lưu xong sẽ hiện mã 4 số cho người nhà</span>
+        <SubmitButton className="min-h-[60px] px-8">Lưu và lấy mã</SubmitButton>
+      </StickyBar>
+
+      {scanning && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black/80 p-6" role="dialog" aria-label="Quét mã vạch PID">
+          <video ref={videoRef} muted playsInline className="max-h-[60vh] w-full max-w-[560px] rounded-2xl bg-black" />
+          <span className="text-lg text-white">Đưa mã vạch PID vào giữa khung</span>
+          <button type="button" onClick={() => scanner.current?.stop()} className="btn btn-ghost min-h-12 bg-surface">
+            Thôi, gõ tay
+          </button>
+        </div>
+      )}
+    </ActionForm>
+  );
+}
+
+function ReadOnly({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-col gap-1.5 text-[15px] font-semibold">
+      <span>{label}</span>
+      <span className="inp num flex items-center bg-ground font-normal text-muted" aria-readonly="true">
+        <span className="truncate">{value}</span>
+      </span>
+    </div>
+  );
+}
+
+/** Thanh nút dính đáy thẻ bên phải (thẻ là vùng cuộn), để nút Lưu luôn thấy được. */
+export function StickyBar({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="sticky bottom-0 z-10 -mx-5 mt-auto -mb-5 flex flex-wrap items-center justify-between gap-3 rounded-b-[inherit] border-t border-line bg-surface px-5 py-3">
+      {children}
     </div>
   );
 }
