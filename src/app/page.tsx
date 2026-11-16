@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { deptScopes } from "@/server/live";
 import { pickDept } from "@/app/pvp/date";
 import { DeptPicker } from "@/app/pvp/dept-picker";
 import { Suspense } from "react";
@@ -80,11 +81,11 @@ function Tile({ href, icon, title, sub }: { href: string; icon: IconName; title:
 async function HomeBar({ searchParams }: { searchParams: SP }) {
   await connection();
   const staff = await requireStaff();
-  if (staff.role === "KITCHEN") return <StaffBar />;
+  if (staff.role === "KITCHEN") return <StaffBar live={["tat-ca"]} />;
   // Quản trị: ô chọn khoa chỉ ở các màn nhóm Khoa; Trang chủ dùng khoa đã chọn lần trước cho thẻ Khoa.
-  if (staff.role === "ADMIN") return <StaffBar title="Trang chủ" />;
+  if (staff.role === "ADMIN") return <StaffBar title="Trang chủ" live={["tat-ca"]} />;
   const { dept, departments, hint } = await pickDept(one((await searchParams).khoa));
-  return <StaffBar title={dept ? <DeptPicker value={dept.id} departments={departments} hint={hint} /> : "Trang chủ"} />;
+  return <StaffBar title={dept ? <DeptPicker value={dept.id} departments={departments} hint={hint} /> : "Trang chủ"} live={dept ? deptScopes(dept.id) : ["tat-ca"]} />;
 }
 
 /** Màn bị chặn vì vai trò không có quyền (session.ts chuyển về đây kèm ?khong-mo=). */

@@ -61,7 +61,7 @@ async function Report({ searchParams }: Pick<PageProps<"/bep/thu-khay">, "search
   return (
     <>
       <div className="print:hidden">
-        <StaffBar area="kitchen" />
+        <StaffBar area="kitchen" live={["tat-ca"]} />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 px-8 py-4 print:px-0">
         <div className="flex flex-col gap-0.5">
