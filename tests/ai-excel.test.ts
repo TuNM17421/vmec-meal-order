@@ -44,7 +44,7 @@ describe("AI đọc file Excel sai mẫu", () => {
       { row: 3, serviceDate: "2026-12-02", meal: "SANG", track: "CHUNG", dishName: "Cháo thịt" },
       { row: 3, serviceDate: "2026-12-02", meal: "SANG", track: "CHUNG", dishName: "Bánh mì" },
     ]);
-    expect(f.bodies()[0].model).toBe("claude-haiku-5-5");
+    expect(f.bodies()[0].model).toBe("gpt-4.1-mini");
     expect(f.bodies()[0].messages[0].content).toContain('=== Trang tính "Thực đơn tuần" ===');
   });
 
