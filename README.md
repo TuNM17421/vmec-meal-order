@@ -179,7 +179,7 @@ docker compose down -v   # xóa hẳn container và dữ liệu
 
 Không dùng Docker thì cài PostgreSQL 16 trực tiếp (`sudo apt install postgresql`), tạo user `meal` có mật khẩu và 2 database `meal_dev`, `meal_test` thuộc user đó, rồi làm tiếp từ bước 4.
 
-`npm run db:seed` xóa sạch dữ liệu rồi sinh lại: 3 khoa, 60 phòng, 50 lượt nằm viện, 13 món, 2 tuần thực đơn bắt đầu từ thứ Hai tuần này, 4 tài khoản thử (`bep`, `pvp`, `dieuduong`, `admin`, mật khẩu lấy từ `SEED_STAFF_PASSWORD`). Giờ chốt mock: sáng chốt 20:00 hôm trước, trưa 09:00, tối 14:00.
+`npm run db:seed` xóa sạch dữ liệu rồi sinh lại: 7 khoa, 104 phòng theo bảng phòng của viện, 12 lượt nằm viện mock, thực đơn Chung và Ở cữ đúng ngày 16/11 đến 22/11/2026 theo file thực đơn của viện (`prisma/seed-menu.ts`), món thường trực, 4 tài khoản thử (`bep`, `pvp`, `dieuduong`, `admin`, mật khẩu lấy từ `SEED_STAFF_PASSWORD`). Giờ chốt: sáng 20:00 hôm trước, trưa 08:00, tối 14:00; giá suất khách sáng 60.000 đ, trưa và tối 120.000 đ. Các tuần sau bếp đăng qua màn Đăng từ Excel.
 
 ## Màn hình đã có (tuần 2)
 
