@@ -35,7 +35,7 @@ async function Choose({ params, searchParams }: Pick<PageProps<"/phong/[ma]/chon
   const base = `/phong/${ma}`;
   const [meals, tags] = await Promise.all([
     patientDay(db, { admissionId: patient.admissionId, dietCode: patient.dietCode, date }),
-    db.restrictionTag.findMany({ orderBy: { label: "asc" } }),
+    db.restrictionTag.findMany({ where: { active: true }, orderBy: { label: "asc" } }),
   ]);
   const m = meals.find((x) => x.meal === sp.bua) ?? meals.find((x) => !x.locked) ?? meals[0];
   const dm = `${date.slice(8, 10)}/${date.slice(5, 7)}`;

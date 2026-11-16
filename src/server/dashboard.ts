@@ -34,7 +34,7 @@ export async function wardDashboard(db: Db, params: { departmentId: number; now?
   const endToday = new Date(startToday.getTime() + 24 * 3600_000);
 
   const rooms = await db.room.findMany({
-    where: { departmentId: params.departmentId },
+    where: { departmentId: params.departmentId, active: true },
     include: {
       admissions: {
         where: { OR: [{ dischargedAt: null }, { dischargedAt: { gte: startToday } }, { orders: { some: { status: "OPEN", serviceDate: fromToday } } }] },

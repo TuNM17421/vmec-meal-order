@@ -39,7 +39,7 @@ async function Sheets({ searchParams }: Pick<PageProps<"/quan-tri/phong/in">, "s
         </Link>
         <h1 className="flex-1 text-xl font-semibold">In mã QR · {sheets.length} phòng · khổ A5, mỗi phòng một tờ</h1>
         <div className="w-48">
-          <PrintAndMark roomIds={rooms.map((r) => r.id)} />
+          <PrintAndMark roomIds={rooms.map((r) => r.id)} back={back} />
         </div>
       </div>
       <div className="flex flex-wrap gap-6 print:block print:gap-0">

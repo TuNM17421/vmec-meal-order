@@ -32,7 +32,13 @@ describe("thanh điều hướng trái (NV-04)", () => {
       [null, ["home"]],
       ["Khoa", ["ward", "rounds", "trays"]],
     ]);
-    expect(keys("ADMIN").map((g) => g[0])).toEqual([null, "Khoa", "Bếp", "Quản trị"]);
+    // Quản trị: nhóm Quản trị ngay dưới Trang chủ, Khoa và Bếp gập lại.
+    expect(navGroups("ADMIN").map((g) => [g.label, !!g.fold])).toEqual([
+      [null, false],
+      ["Quản trị", false],
+      ["Khoa", true],
+      ["Bếp", true],
+    ]);
   });
 
   it("mục đang mở là mục khớp đường dẫn dài nhất", () => {

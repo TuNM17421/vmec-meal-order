@@ -31,7 +31,7 @@ async function Sheets({ searchParams }: Pick<PageProps<"/dieu-duong/in-qr">, "se
   const one = typeof sp.phong === "string" ? Number(sp.phong) : NaN;
   const khoa = typeof sp.khoa === "string" ? Number(sp.khoa) : NaN;
   const rooms = await db.room.findMany({
-    where: Number.isInteger(one) ? { id: one } : Number.isInteger(khoa) ? { departmentId: khoa } : {},
+    where: Number.isInteger(one) ? { id: one } : Number.isInteger(khoa) ? { departmentId: khoa, active: true } : { active: true },
     include: { department: true },
     orderBy: { code: "asc" },
   });

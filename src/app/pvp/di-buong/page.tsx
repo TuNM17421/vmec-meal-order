@@ -45,7 +45,7 @@ async function Body({ searchParams }: Pick<PageProps<"/pvp/di-buong">, "searchPa
   const date = await pickDate(one(sp.ngay));
   const [w, tags] = await Promise.all([
     wardMeals(db, { departmentId: dept.id, date, today }),
-    db.restrictionTag.findMany({ orderBy: { label: "asc" } }),
+    db.restrictionTag.findMany({ where: { active: true }, orderBy: { label: "asc" } }),
   ]);
   const rooms = w.rooms
     .filter((r) => r.admission)

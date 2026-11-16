@@ -13,7 +13,7 @@ export const MAX_LOGIN_ATTEMPTS = 5;
 export const LOGIN_LOCK_MINUTES = 15;
 export const SESSION_HOURS = 12;
 
-export type Staff = { id: number; username: string; displayName: string; role: StaffRole };
+export type Staff = { id: number; username: string; displayName: string; role: StaffRole; mustChangePassword?: boolean };
 
 // Dùng khi không có tài khoản, để thời gian trả lời như nhau và không lộ tên đăng nhập nào tồn tại.
 const DUMMY_HASH = hashPassword(randomBytes(16).toString("hex"));
@@ -57,7 +57,7 @@ export async function authenticate(
   if (user.failedAttempts || user.lockedUntil) {
     await db.staffUser.update({ where: { id: user.id }, data: { failedAttempts: 0, lockedUntil: null } });
   }
-  return { id: user.id, username: user.username, displayName: user.displayName, role: user.role };
+  return { id: user.id, username: user.username, displayName: user.displayName, role: user.role, mustChangePassword: user.mustChangePassword };
 }
 
 export async function createSession(db: Db, params: { staffId: number; now?: Date }) {
@@ -67,6 +67,8 @@ export async function createSession(db: Db, params: { staffId: number; now?: Dat
   // Dọn phiên hết hạn của chính người này cho bảng khỏi phình.
   await db.staffSession.deleteMany({ where: { staffId: params.staffId, expiresAt: { lte: now } } });
   await db.staffSession.create({ data: { tokenHash: hashToken(token), staffId: params.staffId, expiresAt } });
+  // Mỗi lần tạo phiên là một lần đăng nhập (cột "Đăng nhập gần nhất" ở AD01; phiên có thể bị xóa khi đăng xuất).
+  await db.staffUser.update({ where: { id: params.staffId }, data: { lastLoginAt: now } });
   return { token, expiresAt };
 }
 
@@ -78,7 +80,7 @@ export async function findSession(db: Db, params: { token: string; now?: Date })
   });
   if (!session || session.expiresAt <= now || !session.staff.active) return null;
   const s = session.staff;
-  return { id: s.id, username: s.username, displayName: s.displayName, role: s.role };
+  return { id: s.id, username: s.username, displayName: s.displayName, role: s.role, mustChangePassword: s.mustChangePassword };
 }
 
 export async function deleteSession(db: Db, params: { token: string }) {
@@ -102,7 +104,7 @@ export async function changeOwnPassword(
   if (params.next === params.current) throw new OrderError("PASSWORD_INVALID", "Mật khẩu mới phải khác mật khẩu đang dùng");
   const keep = params.keepToken ? hashToken(params.keepToken) : undefined;
   await db.$transaction([
-    db.staffUser.update({ where: { id: user.id }, data: { passwordHash: hashPassword(params.next), failedAttempts: 0, lockedUntil: null } }),
+    db.staffUser.update({ where: { id: user.id }, data: { passwordHash: hashPassword(params.next), failedAttempts: 0, lockedUntil: null, mustChangePassword: false } }),
     db.staffSession.deleteMany({ where: { staffId: user.id, ...(keep ? { tokenHash: { not: keep } } : {}) } }),
   ]);
 }

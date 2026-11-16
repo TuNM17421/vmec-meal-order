@@ -55,10 +55,46 @@ function Item({ item, on, badge }: { item: NavItem; on: boolean; badge?: number 
   );
 }
 
+/** Nhóm gập được (Khoa, Bếp của quản trị): mặc định gập, tự mở khi đang ở một mục trong nhóm. */
+function FoldGroup({ g, badges, active }: { g: NavGroup; badges: NavBadges; active: NavKey | null }) {
+  const inside = g.items.some((it) => it.key === active);
+  const [open, setOpen] = useState(inside);
+  const shown = open || inside;
+  const count = g.items.reduce((n, it) => n + (badges[it.key] ?? 0), 0);
+  return (
+    <section aria-label={g.label ?? undefined} className="flex flex-col gap-1">
+      <span aria-hidden className="mx-4 border-t border-line navwide:hidden" />
+      <button
+        type="button"
+        aria-expanded={shown}
+        onClick={() => setOpen(!shown)}
+        className="mx-2 flex min-h-10 items-center justify-center gap-1 rounded-lg px-1 text-[11px] font-bold tracking-wide text-muted uppercase hover:bg-soft navwide:justify-between navwide:px-3 navwide:text-[12px]"
+      >
+        <span>{g.label}</span>
+        <span className="flex items-center gap-1.5">
+          {!shown && count > 0 && (
+            <span className="num hidden h-5 min-w-5 items-center justify-center rounded-full bg-d-dtd px-1.5 text-[12px] leading-none font-bold text-white navwide:flex">
+              {count > 99 ? "99+" : count}
+            </span>
+          )}
+          <Icon name="down" size={16} className={shown ? "rotate-180" : ""} />
+        </span>
+      </button>
+      {shown && (
+        <ul className="flex flex-col gap-1">
+          {g.items.map((it) => (
+            <Item key={it.key} item={it} on={it.key === active} badge={badges[it.key]} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function Groups({ groups, badges, active }: { groups: NavGroup[]; badges: NavBadges; active: NavKey | null }) {
   return (
     <div className="flex flex-col gap-3">
-      {groups.map((g, i) => (
+      {groups.map((g, i) => g.fold ? <FoldGroup key={g.label ?? i} g={g} badges={badges} active={active} /> : (
         <section key={g.label ?? i} aria-label={g.label ?? undefined} className="flex flex-col gap-1">
           {g.label && (
             <>
@@ -92,6 +128,8 @@ function Scroller({ children }: { children: ReactNode }) {
     el.addEventListener("scroll", check, { passive: true });
     const ro = new ResizeObserver(check);
     ro.observe(el);
+    // Mở, gập nhóm làm nội dung dài ngắn đi: đo lại.
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
     return () => {
       el.removeEventListener("scroll", check);
       ro.disconnect();

@@ -622,7 +622,7 @@ export async function CodeScreen({ ctx }: { ctx: Ctx }) {
 export async function TransferScreen({ ctx }: { ctx: Ctx }) {
   const a = ctx.room.admission!;
   const empty = await db.room.findMany({
-    where: { admissions: { none: { dischargedAt: null } } },
+    where: { active: true, admissions: { none: { dischargedAt: null } } },
     orderBy: { code: "asc" },
   });
   const byDept = new Map<number, typeof empty>();

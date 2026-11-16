@@ -7,7 +7,7 @@ import { OrderError } from "@/server/errors";
 import { readSessionToken, requireStaff } from "@/server/session";
 
 export type PasswordField = "current" | "next" | "confirm";
-export type PasswordState = { ok: boolean; message: string; field?: PasswordField } | null;
+export type PasswordState = { ok: boolean; message: string; field?: PasswordField; href?: string } | null;
 
 export async function changePasswordAction(_: PasswordState, f: FormData): Promise<PasswordState> {
   const me = await requireStaff();
@@ -21,5 +21,6 @@ export async function changePasswordAction(_: PasswordState, f: FormData): Promi
     throw e;
   }
   refresh();
-  return { ok: true, message: "Đã đổi mật khẩu. Các máy khác đang đăng nhập tài khoản này đã bị đăng xuất." };
+  // Đổi xong mật khẩu tạm thì vào Trang chủ luôn.
+  return { ok: true, message: "Đã đổi mật khẩu. Các máy khác đang đăng nhập tài khoản này đã bị đăng xuất.", href: me.mustChangePassword ? "/" : undefined };
 }
