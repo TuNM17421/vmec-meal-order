@@ -16,6 +16,7 @@
     "db:seed:phieu": "tsx prisma/seed-orders.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.8.0",
     "@formkit/auto-animate": "^0.10.2",
     "@prisma/client": "^6.19.3",
     "exceljs": "^4.4.0",

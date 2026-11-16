@@ -17,6 +17,7 @@ import { EmptyState } from "@/app/_components/states";
 import { qrSvg, roomUrl } from "@/server/qr";
 import { PrintButton } from "./print-button";
 import { AdmitForm, StickyBar } from "./patient-fields";
+import { TagPicker } from "./tag-picker";
 import { DischargeTime, OrderForm, SubmitWhenChanged, TransferForm, type DishChoice } from "./forms";
 import {
   cancelUpcomingAction,
@@ -47,6 +48,8 @@ export type Ctx = {
   staffId: number;
   sp: { phieu?: string; den?: string; lan?: string; ngay?: string; bua?: string };
   usedLabels: string[];
+  /** Bật nút "Gợi ý nhãn" bằng AI. */
+  ai: boolean;
 };
 
 const MEAL_LABEL: Record<Meal, string> = { SANG: "Sáng", TRUA: "Trưa", TOI: "Tối" };
@@ -95,18 +98,6 @@ function DietChips({ diets, value }: { diets: Diet[]; value?: string }) {
   );
 }
 
-function TagChips({ tags, checked }: { tags: Tag[]; checked: string[] }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {tags.map((t) => (
-        <label key={t.code} className="chip chip-danger">
-          <input type="checkbox" name="restrictions" value={t.code} defaultChecked={checked.includes(t.code)} className="sr-only" />
-          {t.label}
-        </label>
-      ))}
-    </div>
-  );
-}
 
 function Row({ cols = "56px minmax(0,1fr) auto", last, children }: { cols?: string; last?: boolean; children: ReactNode }) {
   return (
@@ -359,6 +350,7 @@ export function AdmitScreen({ ctx }: { ctx: Ctx }) {
         today={vnToday()}
         diets={ctx.diets.map((d) => ({ code: d.code, name: d.name, bar: dietStyle(d.code).bar }))}
         tags={ctx.tags}
+        ai={ctx.ai}
       />
     </>
   );
@@ -385,7 +377,7 @@ export async function DietScreen({ ctx }: { ctx: Ctx }) {
         <DietChips diets={ctx.diets} value={a.dietCode} />
       </Sec>
       <Sec title="Kiêng khem, dị ứng">
-        <TagChips tags={ctx.tags} checked={a.restrictions} />
+        <TagPicker tags={ctx.tags} checked={a.restrictions} ai={ctx.ai} />
       </Sec>
       {open.length > 0 && (
         <section className="rounded-2xl border-2 border-d-dtd bg-surface px-[18px] py-1">

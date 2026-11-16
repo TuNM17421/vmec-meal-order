@@ -9,6 +9,7 @@ import { ActionForm, SubmitButton } from "@/app/_components/action-form";
 import { Icon } from "@/app/_components/icons";
 import { admitAction, searchPatientsAction } from "./actions";
 import type { PatientHit } from "@/server/admissions";
+import { TagPicker } from "./tag-picker";
 
 const PID_RE = /^[A-Z0-9]{4,20}$/;
 const LABEL_RE = /^Bệnh nhân [A-Z]{1,3}$/;
@@ -51,6 +52,7 @@ export function AdmitForm(props: {
   today: string;
   diets: { code: string; name: string; bar: string }[];
   tags: { code: string; label: string }[];
+  ai?: boolean;
 }) {
   const { today } = props;
   const [pid, setPid] = useState("");
@@ -348,14 +350,7 @@ export function AdmitForm(props: {
       </fieldset>
       <fieldset className="flex flex-col gap-2.5">
         <legend className="mb-2.5 text-[17px] leading-6 font-bold">Kiêng khem, dị ứng</legend>
-        <div className="flex flex-wrap gap-2">
-          {props.tags.map((t) => (
-            <label key={t.code} className="chip chip-danger">
-              <input type="checkbox" name="restrictions" value={t.code} className="sr-only" />
-              {t.label}
-            </label>
-          ))}
-        </div>
+        <TagPicker tags={props.tags} ai={props.ai} />
       </fieldset>
       <p className="meta">Nhãn vẫn dùng dạng &quot;Bệnh nhân A&quot;, không nhập họ tên. PID, giới tính, ngày sinh nhập theo hồ sơ.</p>
 

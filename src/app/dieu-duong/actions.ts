@@ -17,6 +17,7 @@ import {
 import { cancelUpcomingOrders, changeDiet, dischargeAdmission, saveOrder } from "@/server/orders";
 import { formatServiceDate, labelDay, vnInstant, vnTime, vnToday } from "@/server/time";
 import { OrderError } from "@/server/errors";
+import { aiTagsEnabled, suggestTags } from "@/server/ai-tags";
 
 const id = z.coerce.number().int().positive();
 const MEAL_LABEL = { SANG: "Sáng", TRUA: "Trưa", TOI: "Tối" } as const;
@@ -60,6 +61,23 @@ export async function admitAction(_: ActionState, formData: FormData): Promise<A
 export async function searchPatientsAction(query: string): Promise<PatientHit[]> {
   await requireStaff("nurse");
   return searchPatients(db, String(query).slice(0, 40));
+}
+
+/** Gợi ý nhãn kiêng khem từ ghi chú. Chỉ gửi nội dung ghi chú sang Claude, không kèm nhãn bệnh nhân, PID hay phòng. */
+export async function suggestTagsAction(
+  note: string,
+): Promise<{ ok: true; codes: string[]; unsure: boolean; reason: string } | { ok: false; message: string }> {
+  await requireStaff("nurse");
+  if (!aiTagsEnabled()) return { ok: false, message: "Gợi ý bằng AI đang tắt." };
+  const tags = await db.restrictionTag.findMany({ where: { active: true }, select: { code: true, label: true }, orderBy: { label: "asc" } });
+  try {
+    const r = await suggestTags(String(note), tags);
+    if (!r) return { ok: false, message: "AI không đưa ra được gợi ý, chọn nhãn bằng tay." };
+    return { ok: true, ...r };
+  } catch (e) {
+    console.error("suggestTags", e instanceof Error ? e.message : e);
+    return { ok: false, message: "Không gọi được AI lúc này, chọn nhãn bằng tay." };
+  }
 }
 
 /** DD04: đổi chế độ ăn và kiêng khem cùng lúc. Phiếu chưa chốt được đánh dấu để chọn lại. */
