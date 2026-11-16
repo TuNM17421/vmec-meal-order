@@ -42,7 +42,7 @@ async function Tray({ searchParams }: Pick<PageProps<"/pvp/thu-khay">, "searchPa
   await requireStaff("pvp");
   const sp = await searchParams;
   const now = new Date();
-  const { dept, departments } = await pickDept(one(sp.khoa));
+  const { dept, departments, hint } = await pickDept(one(sp.khoa));
   if (!dept) return <p className="p-6">Chưa có khoa nào.</p>;
   const today = vnToday(now);
   const yesterday = addDays(today, -1);
@@ -61,7 +61,7 @@ async function Tray({ searchParams }: Pick<PageProps<"/pvp/thu-khay">, "searchPa
     <>
       <StaffBar
         area="pvp"
-        title={<DeptPicker value={dept.id} departments={departments.map((d) => ({ id: d.id, name: d.name.replace(" (mock)", "") }))} />}
+        title={<DeptPicker value={dept.id} departments={departments} hint={hint} />}
         meta={`Thu khay · ${date.slice(8, 10)}/${date.slice(5, 7)}`}
       />
       <main className="mx-auto flex w-full max-w-[1100px] flex-1 flex-col gap-3.5 px-5 py-4">

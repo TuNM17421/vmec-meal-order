@@ -43,8 +43,8 @@ export function TrayRows({ rows, levels, reasons }: { rows: TrayRow[]; levels: O
           Chưa thu · {rows.filter((r) => !state[r.orderId].level).length}
         </button>
       </div>
-      {/* Lọc "Chưa thu": khay vừa ghi mức ăn trượt ra khỏi danh sách thay vì biến mất đột ngột. */}
-      <AnimatedList as="div" className="flex flex-col gap-2">
+      {/* Lọc "Chưa thu": khay vừa ghi mức ăn trượt ra khỏi danh sách thay vì biến mất đột ngột. Đổi bộ lọc thì dựng lại, chỉ mờ dần vào. */}
+      <AnimatedList key={filter} as="div" className="list-in flex flex-col gap-2">
       {shown.map((r) => {
         const st = state[r.orderId];
         const waste = st.level === "HALF" || st.level === "LITTLE";

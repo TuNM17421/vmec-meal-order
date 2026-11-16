@@ -108,7 +108,7 @@ export async function wardMeals(
           id: a.id,
           label: a.label,
           dietCode: a.dietCode,
-          dietName: a.diet.name.replace(/\s*\(mock\)$/, ""),
+          dietName: a.diet.name,
           restrictions: a.restrictions,
           today: Object.fromEntries(
             today.map((o) => [o.meal, o.lines.find((l) => l.kind === "PATIENT")?.dishId]).filter(([, d]) => d),
@@ -281,7 +281,7 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
   const ordered = new Set(orders.map((o) => o.admissionId));
   const unordered = admissions
     .filter((a) => !ordered.has(a.id))
-    .map((a) => ({ roomCode: a.room.code, department: a.room.department.name.replace("Khoa ", "").replace(" (mock)", "") }))
+    .map((a) => ({ roomCode: a.room.code, department: a.room.department.name.replace("Khoa ", "") }))
     .sort((a, b) => a.roomCode.localeCompare(b.roomCode));
   // Thành phần của mỗi mâm trong bữa, kèm số suất bếp phải nấu (cơm trắng và gạo lứt, hoa quả và sữa chua tách riêng).
   const trays = new Map<number, { name: string; count: number }[]>();
@@ -311,7 +311,7 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
     totalGuest: dishRows.reduce((s, d) => s + d.guest, 0),
     dishes: dishRows,
     choices: TRAY_CHOICES.map((c) => ({ code: c.code, label: c.label, instead: c.instead, count: byChoice.get(c.code) ?? 0 })).filter((c) => c.count > 0),
-    diets: diets.map((d) => ({ code: d.code, name: d.name.replace(/\s*\(mock\)$/, ""), count: byDiet.get(d.code) ?? 0 })).filter((d) => d.count > 0),
+    diets: diets.map((d) => ({ code: d.code, name: d.name, count: byDiet.get(d.code) ?? 0 })).filter((d) => d.count > 0),
     notes: notes.sort((a, b) => a.roomCode.localeCompare(b.roomCode)),
     changed: changed.sort((a, b) => b.at.getTime() - a.at.getTime()),
     unordered,
@@ -357,10 +357,10 @@ export async function kitchenTickets(db: Db, params: { date: string; meal: Meal 
     return {
       orderId: o.id,
       roomCode: o.room.code,
-      department: o.room.department.name.replace(" (mock)", ""),
+      department: o.room.department.name,
       label: o.admission.label,
       dietCode: o.admission.dietCode,
-      dietName: o.admission.diet.name.replace(/\s*\(mock\)$/, ""),
+      dietName: o.admission.diet.name,
       floor: o.room.department.floor,
       patient: p
         ? {

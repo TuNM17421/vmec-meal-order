@@ -468,7 +468,7 @@ export function Rounds(props: {
             </button>
           ))}
         </div>
-        <AnimatedList as="div" className="flex flex-col gap-2">
+        <AnimatedList key={filter} as="div" className="list-in flex flex-col gap-2">
           {listed.map((r) => {
             const on = r.roomId === room.roomId;
             const done = isDone(r);

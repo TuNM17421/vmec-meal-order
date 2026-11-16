@@ -39,7 +39,7 @@ async function Body({ searchParams }: Pick<PageProps<"/pvp/di-buong">, "searchPa
   await connection();
   await requireStaff("pvp");
   const sp = await searchParams;
-  const { dept, departments } = await pickDept(one(sp.khoa));
+  const { dept, departments, hint } = await pickDept(one(sp.khoa));
   if (!dept) return <p className="p-6">Chưa có khoa nào.</p>;
   const today = vnToday();
   const date = await pickDate(one(sp.ngay));
@@ -58,7 +58,7 @@ async function Body({ searchParams }: Pick<PageProps<"/pvp/di-buong">, "searchPa
     <>
       <StaffBar
         area="pvp"
-        title={<DeptPicker value={dept.id} departments={departments.map((d) => ({ id: d.id, name: d.name.replace(" (mock)", "") }))} />}
+        title={<DeptPicker value={dept.id} departments={departments} hint={hint} />}
         meta={`Đi buồng · ${dm} · còn ${left} phòng${review ? ` · ${review} phiếu cần chọn lại` : ""}`}
       />
       <Rounds

@@ -11,7 +11,7 @@ import { patientDay } from "@/server/patient";
 import { traitConflicts } from "@/server/traits";
 import { addDays, shortDay, toServiceDate, vnDayMonth, vnTime, vnToday } from "@/server/time";
 import { ActionForm, SubmitButton } from "@/app/_components/action-form";
-import { DietBadge, RestrictionPill, dietShortName, dietStyle } from "@/app/_components/diet";
+import { DietBadge, RestrictionPill, dietStyle } from "@/app/_components/diet";
 import { Icon, type IconName } from "@/app/_components/icons";
 import { EmptyState } from "@/app/_components/states";
 import { qrSvg, roomUrl } from "@/server/qr";
@@ -29,7 +29,7 @@ import {
   unlockCodeAction,
   updateDietAction,
 } from "./actions";
-import { TIER_LABEL, deptShort } from "@/app/_components/dept";
+import { TIER_LABEL, deptLines } from "@/app/_components/dept";
 
 type Room = Awaited<ReturnType<typeof wardRooms>>[number];
 type Diet = { code: string; name: string };
@@ -88,7 +88,7 @@ function DietChips({ diets, value }: { diets: Diet[]; value?: string }) {
         <label key={d.code} className="chip">
           <input type="radio" name="dietCode" value={d.code} defaultChecked={d.code === value} required className="sr-only" />
           <span aria-hidden className={`size-3 rounded-[3px] ${dietStyle(d.code).bar}`} />
-          {dietShortName(d.name)}
+          {d.name}
         </label>
       ))}
     </div>
@@ -181,7 +181,7 @@ export async function DetailScreen({ ctx }: { ctx: Ctx }) {
   const review = orders.filter((o) => o.needsReview && !o.locked);
   const later = orders.filter((o) => o.serviceDate > tomorrow);
   const firstOrder = orders.find((o) => o.locked) ?? orders[0];
-  const dietName = dietShortName(a.dietName);
+  const dietName = a.dietName;
 
   return (
     <>
@@ -357,7 +357,7 @@ export function AdmitScreen({ ctx }: { ctx: Ctx }) {
         room={`${ctx.room.roomCode}${ctx.room.tier !== "THUONG" ? ` · ${TIER_LABEL[ctx.room.tier]}` : ""}`}
         suggestedLabel={suggestion}
         today={vnToday()}
-        diets={ctx.diets.map((d) => ({ code: d.code, name: dietShortName(d.name), bar: dietStyle(d.code).bar }))}
+        diets={ctx.diets.map((d) => ({ code: d.code, name: d.name, bar: dietStyle(d.code).bar }))}
         tags={ctx.tags}
       />
     </>
@@ -379,7 +379,7 @@ export async function DietScreen({ ctx }: { ctx: Ctx }) {
   const open = (await upcomingOrders(db, { admissionId: a.id })).filter((o) => !o.locked);
   return (
     <ActionForm action={updateDietAction} notice="page" className="flex flex-1 flex-col gap-4">
-      <Header title={`Đổi chế độ ăn · Phòng ${ctx.room.roomCode}`} meta={`${a.label} · đang ${dietShortName(a.dietName)}`} back={ctx.roomBase} />
+      <Header title={`Đổi chế độ ăn · Phòng ${ctx.room.roomCode}`} meta={`${a.label} · đang ${a.dietName}`} back={ctx.roomBase} />
       <input type="hidden" name="admissionId" value={a.id} />
       <Sec title="Chế độ ăn mới" required>
         <DietChips diets={ctx.diets} value={a.dietCode} />
@@ -425,7 +425,7 @@ async function dishChoices(a: NonNullable<Room["admission"]>, date: string, meal
     kind: m.kind,
     components: m.components,
     standing: m.standing,
-    warn: [...(m.diets.length > 0 && !m.diets.includes(a.dietCode) ? [`Không hợp ${dietShortName(a.dietName)}`] : []), ...traitConflicts(m, a.restrictions)],
+    warn: [...(m.diets.length > 0 && !m.diets.includes(a.dietCode) ? [`Không hợp ${a.dietName}`] : []), ...traitConflicts(m, a.restrictions)],
   }));
 }
 
@@ -631,7 +631,7 @@ export async function TransferScreen({ ctx }: { ctx: Ctx }) {
   const moving = (await upcomingOrders(db, { admissionId: a.id })).length;
   return (
     <>
-      <Header title={`Chuyển phòng · Phòng ${ctx.room.roomCode}`} meta={`${a.label} · ${dietShortName(a.dietName)}`} back={ctx.roomBase} />
+      <Header title={`Chuyển phòng · Phòng ${ctx.room.roomCode}`} meta={`${a.label} · ${a.dietName}`} back={ctx.roomBase} />
       <TransferForm
         key={den.id}
         action={transferAction}
@@ -639,7 +639,8 @@ export async function TransferScreen({ ctx }: { ctx: Ctx }) {
         deptId={den.id}
         departments={ctx.departments.map((d) => ({
           id: d.id,
-          label: `${deptShort(d.name)} · ${byDept.get(d.id)?.length ?? 0} trống`,
+          name: d.name,
+          ...deptLines({ floor: d.floor, rooms: byDept.get(d.id)?.length ?? 0 }, "phòng trống"),
           href: `${ctx.roomBase}&man=chuyen&den=${d.id}`,
         }))}
         rooms={(byDept.get(den.id) ?? []).map((r) => ({ id: r.id, code: r.code }))}

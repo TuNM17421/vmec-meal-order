@@ -65,7 +65,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/pvp">, "searchParams"
   await connection();
   await requireStaff("pvp");
   const sp = await searchParams;
-  const { dept, departments } = await pickDept(one(sp.khoa));
+  const { dept, departments, hint } = await pickDept(one(sp.khoa));
   if (!dept) return <p className="p-6">Chưa có khoa nào.</p>;
   const today = vnToday();
   const date = await pickDate(one(sp.ngay));
@@ -98,7 +98,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/pvp">, "searchParams"
 
   return (
     <>
-      <StaffBar area="pvp" title={<DeptPicker value={dept.id} departments={departments.map((d) => ({ id: d.id, name: d.name.replace(" (mock)", "") }))} />} meta={dm} />
+      <StaffBar area="pvp" title={<DeptPicker value={dept.id} departments={departments} hint={hint} />} meta={dm} />
       <AutoRefresh />
       <div className="flex min-h-0 flex-1 flex-col gap-4 px-5 py-3.5 lg:flex-row">
         <main className="flex min-w-0 flex-1 flex-col gap-3">

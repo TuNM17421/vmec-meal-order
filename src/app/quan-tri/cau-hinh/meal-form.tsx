@@ -6,6 +6,11 @@ import type { MealConfig } from "@/server/admin";
 import { saveMealConfigAction } from "../actions";
 
 const COLS = "grid-cols-[minmax(150px,auto)_minmax(0,260px)_minmax(0,140px)_minmax(0,130px)]";
+/** Chốt vào hôm trước hay cùng ngày với bữa: nút chuyển hai lựa chọn. */
+const DAY_OPTIONS = [
+  [-1, "Hôm trước"],
+  [0, "Cùng ngày"],
+] as const;
 const when = (dayOffset: number, time: string) => `${time}${dayOffset === -1 ? " hôm trước" : ""}`;
 
 /**
@@ -82,10 +87,17 @@ export function MealConfigForm({ meals, days }: { meals: MealConfig[]; days: { t
               <span className="meta num whitespace-nowrap">phát {m.serveTime}</span>
             </span>
             <span className="flex flex-col gap-1">
-              <select name={`${m.meal}.dayOffset`} defaultValue={current(m).dayOffset} aria-label={`Ngày chốt bữa ${m.label.toLowerCase()}`} className="inp min-h-12">
-                <option value={-1}>Hôm trước</option>
-                <option value={0}>Cùng ngày</option>
-              </select>
+              <span role="radiogroup" aria-label={`Ngày chốt bữa ${m.label.toLowerCase()}`} className="grid grid-cols-2 gap-1 rounded-[14px] bg-soft p-1">
+                {DAY_OPTIONS.map(([v, label]) => (
+                  <label
+                    key={v}
+                    className="flex min-h-10 cursor-pointer items-center justify-center rounded-[11px] px-2 text-[15px] font-semibold whitespace-nowrap text-muted has-checked:bg-surface has-checked:text-primary has-checked:shadow-[0_1px_3px_rgb(28_42_56/0.14)] has-focus-visible:outline-2 has-focus-visible:outline-primary"
+                  >
+                    <input type="radio" name={`${m.meal}.dayOffset`} value={v} defaultChecked={current(m).dayOffset === v} className="sr-only" />
+                    {label}
+                  </label>
+                ))}
+              </span>
               {m.next && (
                 <span className="text-[13px] font-semibold text-d-dtd">
                   Đang dùng {when(m.dayOffset, m.time)} · mới từ {m.next.fromLabel}
