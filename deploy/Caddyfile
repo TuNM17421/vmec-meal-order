@@ -1,0 +1,22 @@
+# Caddy làm HTTPS trước ứng dụng trên VPS. Caddy tự xin và gia hạn chứng chỉ Let's Encrypt.
+# Cài: xem README, mục "Chạy trên VPS". Đổi suatan.example.vn thành tên miền thật
+# (bản ghi A của tên miền phải trỏ về IP của VPS trước khi khởi động Caddy).
+suatan.example.vn {
+	encode zstd gzip
+
+	# Đăng thực đơn kèm ảnh món: khớp giới hạn 40 MB trong next.config.ts.
+	request_body {
+		max_size 40MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		X-Frame-Options "DENY"
+		-Server
+	}
+
+	# Ứng dụng chỉ nghe ở 127.0.0.1:3000 (HOST mặc định trong .env).
+	reverse_proxy 127.0.0.1:3000
+}
