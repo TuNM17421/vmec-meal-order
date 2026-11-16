@@ -1,4 +1,4 @@
-import { aiTagsEnabled } from "@/server/ai-tags";
+import { aiEnabled } from "@/server/ai";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -201,7 +201,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
     deptId: dept.id,
     staffId: staff.id,
     sp: { phieu: one(sp.phieu), den: one(sp.den), lan: one(sp.lan), ngay: one(sp.ngay), bua: one(sp.bua) },
-    ai: aiTagsEnabled(),
+    ai: await aiEnabled(db),
     usedLabels: rooms.flatMap((r) => [...(r.admission ? [r.admission.label] : []), ...r.discharged.map((d) => d.label)]),
   };
   const a = selected.admission;

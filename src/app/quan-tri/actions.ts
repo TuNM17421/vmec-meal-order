@@ -23,6 +23,7 @@ import {
 } from "@/server/admin";
 import { requireStaff } from "@/server/session";
 import { saveSetting } from "@/server/settings";
+import { aiConfigured, setAiEnabled } from "@/server/ai";
 import { labelDay } from "@/server/time";
 import { MEAL_LABEL } from "@/server/menu";
 
@@ -149,6 +150,17 @@ export async function saveContactAction(_: ActionState, f: FormData): Promise<Ac
   return runAction(async () => {
     await saveSetting(db, "passwordContact", str(f, "passwordContact"));
     return "Đã lưu người liên hệ khi quên mật khẩu";
+  });
+}
+
+/** Công tắc "Dùng AI gợi ý". Bật được cả khi chưa có khóa, nhưng AI chỉ chạy khi có khóa. */
+export async function setAiAction(_: ActionState, f: FormData): Promise<ActionState> {
+  await requireStaff("admin");
+  return runAction(async () => {
+    const on = f.get("on") === "1";
+    await setAiEnabled(db, on);
+    if (!on) return "Đã tắt AI gợi ý";
+    return aiConfigured() ? "Đã bật AI gợi ý" : "Đã bật, nhưng AI chỉ chạy khi máy chủ có ANTHROPIC_API_KEY";
   });
 }
 

@@ -12,7 +12,8 @@ import { DietBadge } from "@/app/_components/diet";
 import { CardSkeleton } from "@/app/_components/states";
 import { StaffBarSkeleton } from "@/app/_components/staff-bar";
 import { AdminShell } from "../shell";
-import { saveContactAction, saveDietAction, saveTagAction } from "../actions";
+import { saveContactAction, saveDietAction, saveTagAction, setAiAction } from "../actions";
+import { aiConfigured, aiUsageThisMonth } from "@/server/ai";
 import { getSetting, SETTING_DEFAULTS } from "@/server/settings";
 
 export const metadata: Metadata = { title: "Cấu hình · Quản trị" };
@@ -38,7 +39,15 @@ export default function ConfigPage() {
 async function Config() {
   await connection();
   await requireStaff("admin");
-  const [meals, { diets, tags }, contact] = await Promise.all([getMealConfig(db), listCatalogs(db), getSetting(db, "passwordContact")]);
+  const [meals, { diets, tags }, contact, aiSwitch, usage] = await Promise.all([
+    getMealConfig(db),
+    listCatalogs(db),
+    getSetting(db, "passwordContact"),
+    getSetting(db, "aiSuggest"),
+    aiUsageThisMonth(db),
+  ]);
+  const aiOn = aiSwitch === "1";
+  const hasKey = aiConfigured();
 
   return (
     <AdminShell>
@@ -89,6 +98,26 @@ async function Config() {
         </label>
         <div className="flex justify-end">
           <SubmitButton>Lưu liên hệ</SubmitButton>
+        </div>
+      </ActionForm>
+      <ActionForm action={setAiAction} className="card flex flex-col gap-3 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-bold">Dùng AI gợi ý</h2>
+          <span className={`rounded-full px-3 py-1 text-sm font-semibold ${aiOn && hasKey ? "bg-primary-soft text-primary" : "bg-soft text-muted"}`}>
+            {aiOn ? (hasKey ? "Đang bật" : "Bật, nhưng chưa có khóa API") : "Đang tắt"}
+          </span>
+        </div>
+        <p className="text-[15px]">
+          AI gợi ý thẻ thành phần cho món, cảnh báo kiêng khem mức &quot;có thể&quot; và tóm tắt phản hồi tuần. AI chỉ gợi ý, người dùng duyệt rồi mới lưu.
+          Chỉ gửi sang Claude API tên món, mã chế độ ăn, mã kiêng khem, số liệu gộp, và ghi chú ăn uống khi điều dưỡng bấm &quot;Gợi ý nhãn&quot;; không gửi tên, PID hay phòng của người bệnh.
+        </p>
+        {!hasKey && <p className="meta">Máy chủ chưa có ANTHROPIC_API_KEY trong .env, nên mọi phần AI đang ẩn.</p>}
+        <p className="meta">
+          Tháng này: {usage.calls} lần gọi{usage.failed ? `, ${usage.failed} lần lỗi` : ""}, chi phí ước tính khoảng ${usage.costUsd.toFixed(2)}.
+        </p>
+        <input type="hidden" name="on" value={aiOn ? "0" : "1"} />
+        <div className="flex justify-end">
+          <SubmitButton variant={aiOn ? "secondary" : undefined}>{aiOn ? "Tắt AI gợi ý" : "Bật AI gợi ý"}</SubmitButton>
         </div>
       </ActionForm>
     </AdminShell>

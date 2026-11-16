@@ -341,3 +341,19 @@ model AppSetting {
 
   @@map("app_setting")
 }
+
+// Nhật ký gọi AI (src/server/ai.ts): đếm lần gọi và chi phí ước tính. Không lưu nội dung gửi đi hay nhận về.
+model AiCall {
+  id           Int      @id @default(autoincrement())
+  task         String
+  model        String
+  ok           Boolean
+  inputTokens  Int      @default(0) @map("input_tokens")
+  outputTokens Int      @default(0) @map("output_tokens")
+  costUsd      Float    @default(0) @map("cost_usd")
+  ms           Int      @default(0)
+  at           DateTime @default(now())
+
+  @@index([at])
+  @@map("ai_call")
+}

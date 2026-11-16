@@ -1,6 +1,6 @@
 "use client";
 
-// Chọn kiêng khem bằng chip. Khi bật AI (AI_GOI_Y_NHAN=1 và có key), có thêm ô "Ghi chú ăn uống" để AI gợi ý nhãn:
+// Chọn kiêng khem bằng chip. Khi bật AI (có khóa API và công tắc "Dùng AI gợi ý" ở Cấu hình), có thêm ô "Ghi chú ăn uống" để AI gợi ý nhãn:
 // AI chỉ tích sẵn chip, điều dưỡng xem lại rồi bấm Lưu. Ô ghi chú không có name nên không được lưu cùng form.
 
 import { useEffect, useRef, useState, useTransition } from "react";

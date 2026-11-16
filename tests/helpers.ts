@@ -10,7 +10,7 @@ export const BEFORE_ALL_CUTOFFS = new Date("2026-11-30T10:00:00Z");
 
 export async function resetDb() {
   await db.$executeRawUnsafe(
-    `TRUNCATE "order_event", "tray_feedback", "meal_rating", "order_line", "meal_order", "menu_item", "admission", "room", "department", "dish", "diet_code", "restriction_tag", "meal_cutoff", "staff_session", "staff_user", "patient_session", "app_setting" RESTART IDENTITY CASCADE`,
+    `TRUNCATE "order_event", "tray_feedback", "meal_rating", "order_line", "meal_order", "menu_item", "admission", "room", "department", "dish", "diet_code", "restriction_tag", "meal_cutoff", "staff_session", "staff_user", "patient_session", "app_setting", "ai_call" RESTART IDENTITY CASCADE`,
   );
 }
 

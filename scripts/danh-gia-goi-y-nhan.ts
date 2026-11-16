@@ -2,7 +2,8 @@
 // Chạy: npx tsx scripts/danh-gia-goi-y-nhan.ts <file.csv> [bao-cao.md]
 // Cần ANTHROPIC_API_KEY. Chỉ gửi cột ghi_chu_tu_do (mỗi ghi chú khác nhau gửi một lần), không gửi cột nào khác.
 import { readFileSync, writeFileSync } from "node:fs";
-import { AI_MODEL, suggestTags, type TagOption, type TagSuggestion } from "../src/server/ai-tags";
+import { aiModel } from "../src/server/ai";
+import { suggestTags, type TagOption, type TagSuggestion } from "../src/server/ai-tags";
 
 // Giống danh mục trong prisma/seed.ts.
 const TAGS: TagOption[] = [
@@ -62,7 +63,7 @@ async function main() {
 
   const got = new Map<string, TagSuggestion | null>();
   for (let i = 0; i < notes.length; i += 4) {
-    await Promise.all(notes.slice(i, i + 4).map(async (n) => got.set(n, await suggestTags(n, TAGS))));
+    await Promise.all(notes.slice(i, i + 4).map(async (n) => got.set(n, await suggestTags(null, n, TAGS))));
     process.stdout.write(`${Math.min(i + 4, notes.length)}/${notes.length} ghi chú\r`);
   }
 
@@ -94,7 +95,7 @@ async function main() {
   const lines = [
     `# Đo gợi ý nhãn kiêng khem bằng AI`,
     ``,
-    `File: ${file.split("/").pop()} (${rows.length} dòng, ${notes.length} ghi chú khác nhau). Mô hình: ${AI_MODEL}. Chỉ gửi nội dung ghi chú.`,
+    `File: ${file.split("/").pop()} (${rows.length} dòng, ${notes.length} ghi chú khác nhau). Mô hình: ${aiModel("nhan-kieng")}. Chỉ gửi nội dung ghi chú.`,
     ``,
     `- Đúng hoàn toàn: **${right}/${rows.length}** (${pct(right)})`,
     `- Phải sửa: **${rows.length - right}** dòng, trong đó ${wrongUnflagged} dòng sai mà AI không gắn cờ`,
