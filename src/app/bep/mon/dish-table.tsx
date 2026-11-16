@@ -8,7 +8,8 @@ import { startTransition, useState } from "react";
 import { DietBadge } from "@/app/_components/diet";
 import { DishPhoto } from "@/app/_components/dish-photo";
 import { TRAITS } from "@/server/traits";
-import { setDishTraitsAction } from "../actions";
+import { reviewDishSuggestionsAction, setDishTraitsAction } from "../actions";
+import { AiSuggestChips } from "../ai-suggest";
 import { useNotice } from "@/app/_components/action-form";
 
 export type DishRow = {
@@ -19,12 +20,24 @@ export type DishRow = {
   diets: { code: string; name: string }[];
   traits: string[];
   traitsSet: boolean;
+  /** Gợi ý AI chờ duyệt (chỉ khi chưa gắn thẻ). */
+  ai?: { category: string | null; traits: string[]; diets: string[]; unsure: boolean };
   editHref: string;
 };
 
 const LABEL: Record<string, string> = Object.fromEntries(TRAITS.map((t) => [t.code, t.label]));
 
-export function DishTable({ rows, editingId, compact }: { rows: DishRow[]; editingId?: number; compact: boolean }) {
+export function DishTable({
+  rows,
+  editingId,
+  compact,
+  dietName,
+}: {
+  rows: DishRow[];
+  editingId?: number;
+  compact: boolean;
+  dietName?: Record<string, string>;
+}) {
   const notify = useNotice();
   const [open, setOpen] = useState<number | null>(null);
   const [picked, setPicked] = useState<Set<number>>(new Set());
@@ -44,6 +57,18 @@ export function DishTable({ rows, editingId, compact }: { rows: DishRow[]; editi
       setBusy(false);
       if (r) notify?.(r);
       if (r?.ok) setLocal({});
+    });
+  };
+
+  const review = (id: number, mode: "nhan" | "bo") => {
+    const data = new FormData();
+    data.set("id", String(id));
+    data.set("mode", mode);
+    setBusy(true);
+    startTransition(async () => {
+      const r = await reviewDishSuggestionsAction(null, data);
+      setBusy(false);
+      if (r) notify?.(r);
     });
   };
 
@@ -156,6 +181,19 @@ export function DishTable({ rows, editingId, compact }: { rows: DishRow[]; editi
                           )}
                           <span className="meta ml-auto text-xs">{isOpen ? "Xong" : "Sửa"}</span>
                         </button>
+                        {r.ai && !setOf(r) && (
+                          <div className="flex flex-col gap-1.5 px-2 pt-1 pb-1.5">
+                            <AiSuggestChips category={r.ai.category} traits={r.ai.traits} diets={r.ai.diets} unsure={r.ai.unsure} dietName={dietName} />
+                            <span className="flex gap-1.5">
+                              <button type="button" disabled={busy} onClick={() => review(r.id, "nhan")} className="btn btn-pri btn-sm min-h-10">
+                                Nhận
+                              </button>
+                              <button type="button" disabled={busy} onClick={() => review(r.id, "bo")} className="btn btn-ghost btn-sm min-h-10">
+                                Bỏ
+                              </button>
+                            </span>
+                          </div>
+                        )}
                         {isOpen && (
                           <div className="flex flex-wrap gap-1.5 pt-1.5">
                             {TRAITS.map((x) => {

@@ -1,4 +1,5 @@
 export type OrderErrorCode =
+  | "AI_UNAVAILABLE"
   | "ADMISSION_NOT_FOUND"
   | "ADMISSION_CLOSED"
   | "CUTOFF_PASSED"

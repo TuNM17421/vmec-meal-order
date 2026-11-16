@@ -13,6 +13,9 @@ import { CardSkeleton, EmptyState } from "@/app/_components/states";
 import { DishForm } from "../dish-form";
 import { DishTable } from "./dish-table";
 import { CATEGORIES } from "../categories";
+import { aiEnabled } from "@/server/ai";
+import { ActionForm, SubmitButton } from "@/app/_components/action-form";
+import { reviewDishSuggestionsAction, suggestDishTraitsAction } from "../actions";
 
 export const metadata: Metadata = { title: "Danh mục món · Bếp" };
 
@@ -41,24 +44,29 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
   await connection();
   await requireStaff("kitchen");
   const sp = await searchParams;
-  const [dishes, diets] = await Promise.all([
+  const [dishes, diets, ai] = await Promise.all([
     // Mâm cơm là dòng hệ thống, không sửa ở danh mục.
     db.dish.findMany({ where: { mamTrack: null }, orderBy: { name: "asc" } }),
     db.dietCode.findMany({ where: { active: true }, orderBy: { code: "asc" } }),
+    aiEnabled(db),
   ]);
+  // Gợi ý AI chờ duyệt: món chưa gắn thẻ có gợi ý. ?the=ai xem tất cả, không theo nhóm.
+  const pendingAi = dishes.filter((d) => !d.traitsSet && d.traitsSuggestedAt);
+  const askable = dishes.filter((d) => !d.traitsSet && !d.traitsSuggestedAt).length;
+  const aiView = one(sp.the) === "ai";
   const groups = CATEGORIES.map(([code, label]) => ({ code, label, n: dishes.filter((d) => d.category === code).length })).filter(
     (g) => g.n > 0 || g.code === one(sp.nhom),
   );
   const q = one(sp.q)?.trim() ?? "";
-  const nhom = q ? undefined : (one(sp.nhom) ?? groups[0]?.code ?? "com");
+  const nhom = q || aiView ? undefined : (one(sp.nhom) ?? groups[0]?.code ?? "com");
   const thieuAnh = one(sp.anh) === "thieu";
   const chuaThe = one(sp.the) === "chua";
   const inGroup = (d: (typeof dishes)[number]) => (q ? normalizeDishName(d.name).includes(normalizeDishName(q)) : d.category === nhom);
-  const list = dishes.filter((d) => inGroup(d) && (!thieuAnh || d.photoVersion == null) && (!chuaThe || !d.traitsSet));
+  const list = aiView ? pendingAi : dishes.filter((d) => inGroup(d) && (!thieuAnh || d.photoVersion == null) && (!chuaThe || !d.traitsSet));
   const missing = dishes.filter((d) => (q ? true : d.category === nhom) && d.photoVersion == null).length;
   const untagged = dishes.filter((d) => inGroup(d) && !d.traitsSet).length;
-  const groupLabel = q ? `Tìm "${q}"` : (CATEGORIES.find(([c]) => c === nhom)?.[1] ?? nhom);
-  const self = `/bep/mon?${new URLSearchParams({ ...(nhom ? { nhom } : {}), ...(q ? { q } : {}), ...(thieuAnh ? { anh: "thieu" } : {}), ...(chuaThe ? { the: "chua" } : {}) })}`;
+  const groupLabel = aiView ? "Gợi ý AI chờ duyệt" : q ? `Tìm "${q}"` : (CATEGORIES.find(([c]) => c === nhom)?.[1] ?? nhom);
+  const self = `/bep/mon?${new URLSearchParams({ ...(nhom ? { nhom } : {}), ...(q ? { q } : {}), ...(thieuAnh ? { anh: "thieu" } : {}), ...(chuaThe ? { the: "chua" } : aiView ? { the: "ai" } : {}) })}`;
 
   // Ngăn bên phải: ?sua=moi (thêm), ?sua=<id> (sửa), ?ten= điền sẵn tên (đi từ lỗi file).
   const sua = one(sp.sua) ?? (one(sp.ten) ? "moi" : undefined);
@@ -107,8 +115,20 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
                 Chưa gắn thẻ {untagged}
               </Link>
             )}
+            {(pendingAi.length > 0 || aiView) && (
+              <Link href={aiView ? "/bep/mon" : "/bep/mon?the=ai"} className={`chip min-h-10 no-underline ${aiView ? "on" : ""}`}>
+                Gợi ý AI chờ duyệt {pendingAi.length}
+              </Link>
+            )}
           </div>
           <div className="flex flex-wrap gap-2.5">
+            {ai && askable > 0 && !aiView && (
+              <ActionForm action={suggestDishTraitsAction} notice="page" className="contents">
+                <SubmitButton variant="secondary" pendingText="AI đang gợi ý…" className="min-h-12">
+                  AI gợi ý thẻ cho {askable} món chưa gắn
+                </SubmitButton>
+              </ActionForm>
+            )}
             <form action="/bep/mon" className="relative min-w-0 flex-1 sm:flex-none">
               <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted">
                 <Icon name="search" size={20} />
@@ -122,8 +142,21 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
           </div>
         </div>
 
+        {aiView && pendingAi.length > 0 && (
+          <ActionForm action={reviewDishSuggestionsAction} notice="page" className="card flex flex-wrap items-center gap-3 border-primary px-4 py-3">
+            {pendingAi.map((d) => (
+              <input key={d.id} type="hidden" name="id" value={d.id} />
+            ))}
+            <span className="flex-1 text-[15px]">
+              AI chỉ đoán theo tên món. Xem từng dòng, sửa món nào chưa đúng, rồi nhận. Món chưa nhận vẫn được cảnh báo mức &quot;có thể&quot;.
+            </span>
+            <SubmitButton pendingText="Đang nhận…">Nhận tất cả {pendingAi.length} gợi ý</SubmitButton>
+          </ActionForm>
+        )}
+
         {list.length ? (
           <DishTable
+            dietName={Object.fromEntries(diets.map((x) => [x.code, x.name]))}
             compact={!!(sua && (sua === "moi" || editing))}
             editingId={editing?.id}
             rows={list.map((d) => ({
@@ -134,13 +167,14 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
               diets: diets.filter((x) => d.diets.includes(x.code)).map((x) => ({ code: x.code, name: x.name })),
               traits: d.traits,
               traitsSet: d.traitsSet,
+              ai: !d.traitsSet && d.traitsSuggestedAt ? { category: d.categorySuggested, traits: d.traitsSuggested, diets: d.dietsSuggested, unsure: d.suggestUnsure } : undefined,
               editHref: `${self}${self.endsWith("?") ? "" : "&"}sua=${d.id}`,
             }))}
           />
         ) : (
           <div className="card">
-            <EmptyState icon="search" title={q ? "Không thấy món nào" : "Nhóm này chưa có món"}>
-              {q ? "Thử tên ngắn hơn, hoặc thêm món mới" : "Bấm Thêm món để thêm"}
+            <EmptyState icon="search" title={aiView ? "Không còn gợi ý chờ duyệt" : q ? "Không thấy món nào" : "Nhóm này chưa có món"}>
+              {aiView ? "Mọi gợi ý đã được nhận hoặc bỏ" : q ? "Thử tên ngắn hơn, hoặc thêm món mới" : "Bấm Thêm món để thêm"}
             </EmptyState>
           </div>
         )}

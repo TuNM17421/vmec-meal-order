@@ -161,6 +161,13 @@ model Dish {
   traits     String[]    @default([])
   // Bếp đã gắn thẻ cho món chưa (gắn mà không chọn thẻ nào khác với chưa gắn).
   traitsSet  Boolean     @default(false) @map("traits_set")
+  // Gợi ý của AI (src/server/ai-dishes.ts), chờ bếp duyệt. traitsSuggestedAt có giá trị = đang có gợi ý chờ duyệt.
+  // Gợi ý chưa duyệt chỉ dùng để cảnh báo mức "có thể", không bao giờ để kết luận món an toàn.
+  categorySuggested String?   @map("category_suggested")
+  traitsSuggested   String[]  @default([]) @map("traits_suggested")
+  dietsSuggested    String[]  @default([]) @map("diets_suggested")
+  suggestUnsure     Boolean   @default(false) @map("suggest_unsure")
+  traitsSuggestedAt DateTime? @map("traits_suggested_at")
   // Có ảnh thì lưu số phiên bản (thời điểm tải lên) để đổi URL khi thay ảnh. Ảnh nằm ở thư mục storage/ trên máy.
   photoVersion Int?      @map("photo_version")
   menuItems  MenuItem[]

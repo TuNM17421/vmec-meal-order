@@ -20,6 +20,16 @@ import { OrderError } from "@/server/errors";
 import { addDays, labelDay } from "@/server/time";
 import { attachPhotosByName, deleteDishPhoto, isImageFile, saveDishPhoto } from "@/server/photos";
 import { TRAIT_CODES, TRAIT_LABEL } from "@/server/traits";
+import { aiEnabled } from "@/server/ai";
+import {
+  acceptDishSuggestions,
+  applyNamedSuggestions,
+  dismissDishSuggestions,
+  namedSuggestionsSchema,
+  suggestDishTraits,
+  suggestForNames,
+  type NamedSuggestion,
+} from "@/server/ai-dishes";
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày không hợp lệ");
 const track = z.enum(["CHUNG", "O_CU"]).catch("CHUNG");
@@ -81,8 +91,10 @@ export type ImportState = {
   photos?: { saved: string[]; unmatched: string[] };
   /** Dòng trong file không nhập (ví dụ bữa phụ hệ thống chưa có). */
   skipped?: string[];
-  /** Bước 3: đã đăng. */
-  published?: { added: number; removed: number; flagged: number; newDishes: number };
+  /** Bước 2: AI gợi ý nhóm, thẻ, chế độ ăn cho món mới (khi bật AI). */
+  ai?: NamedSuggestion[];
+  /** Bước 3: đã đăng. aiApplied: số món mới đã gắn gợi ý AI (nhận luôn, hoặc chờ duyệt ở Danh mục món). */
+  published?: { added: number; removed: number; flagged: number; newDishes: number; aiApplied?: number; aiAccepted?: boolean };
 } | null;
 
 function isXlsx(f: File) {
@@ -124,15 +136,21 @@ export async function importMenuAction(_: ImportState, formData: FormData): Prom
     return { ok: false, message: "File có lỗi, sửa rồi kiểm tra lại", rows: plan.errors, ...base };
   }
   if (intent === "check") {
-    return { ok: true, message: "Kiểm tra xong, chưa đăng", ...base };
+    const ai = plan.newDishList.length && (await aiEnabled(db)) ? await suggestForNames(db, plan.newDishList.map((d) => d.name)) : undefined;
+    return { ok: true, message: "Kiểm tra xong, chưa đăng", ...base, ai };
   }
   try {
     const r = await importMenu(db, { rows, actorId: staff.id });
+    // Gợi ý AI gửi lại từ màn kiểm tra: chỉ là gợi ý bếp đã xem, mã được kiểm lại khi gắn.
+    let aiApplied = 0;
+    const accept = formData.get("aiAccept") === "1";
+    const sent = namedSuggestionsSchema.safeParse(JSON.parse(String(formData.get("aiSuggest") || "[]")));
+    if (r.created.length && sent.success && sent.data.length) aiApplied = await applyNamedSuggestions(db, r.created, sent.data, accept);
     refresh();
     return {
       ok: true,
       ...base,
-      published: { added: r.added, removed: r.removed, flagged: r.flagged, newDishes: r.newDishes },
+      published: { added: r.added, removed: r.removed, flagged: r.flagged, newDishes: r.newDishes, aiApplied, aiAccepted: accept },
       message: `Đã đăng ${r.slots} bữa: thêm ${r.added} món, bỏ ${r.removed} món${r.newDishes ? `, ${r.newDishes} món mới vào danh mục` : ""}`,
     };
   } catch (e) {
@@ -209,10 +227,42 @@ export async function setDishTraitsAction(_: ActionState, formData: FormData): P
         if (mode === "remove") traits.forEach((t) => next.delete(t));
         // Chay được không đi cùng thịt, hải sản.
         if (mode === "add" && traits.some((t) => ["HAI_SAN", "BO", "LON", "GA"].includes(t))) next.delete("CHAY");
-        return db.dish.update({ where: { id: d.id }, data: { traits: TRAIT_CODES.filter((c) => next.has(c)), traitsSet: true } });
+        return db.dish.update({
+          where: { id: d.id },
+          // Bếp tự gắn thẻ thì gợi ý AI không còn cần.
+          data: { traits: TRAIT_CODES.filter((c) => next.has(c)), traitsSet: true, traitsSuggestedAt: null, categorySuggested: null, traitsSuggested: [], dietsSuggested: [] },
+        });
       }),
     );
     const what = mode === "set" && !traits.length ? "Không có thành phần cần báo" : traits.map((t) => TRAIT_LABEL[t]).join(", ");
     return dishes.length > 1 ? `Đã gắn "${what}" cho ${dishes.length} món` : mode === "remove" ? `Đã bỏ thẻ ${what}` : `Đã lưu thẻ: ${what || "Không có"}`;
+  });
+}
+
+/** Danh mục món: AI gợi ý thẻ cho mọi món chưa gắn thẻ và chưa có gợi ý. */
+export async function suggestDishTraitsAction(): Promise<ActionState> {
+  await requireStaff("kitchen");
+  return runAction(async () => {
+    if (!(await aiEnabled(db))) throw new OrderError("AI_UNAVAILABLE", "AI gợi ý đang tắt");
+    const n = await suggestDishTraits(db);
+    if (!n) throw new OrderError("AI_UNAVAILABLE", "AI chưa gợi ý được lúc này, thử lại sau hoặc gắn thẻ bằng tay");
+    refresh();
+    return { message: `AI đã gợi ý cho ${n} món, xem và bấm Nhận`, href: "/bep/mon?the=ai" };
+  });
+}
+
+/** Nhận (accept) hoặc bỏ gợi ý AI cho các món. */
+export async function reviewDishSuggestionsAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  await requireStaff("kitchen");
+  return runAction(async () => {
+    const ids = z.array(z.coerce.number().int().positive()).min(1, "Chưa chọn món").max(400).parse(formData.getAll("id"));
+    if (formData.get("mode") === "bo") {
+      await dismissDishSuggestions(db, ids);
+      refresh();
+      return ids.length > 1 ? `Đã bỏ gợi ý của ${ids.length} món` : "Đã bỏ gợi ý";
+    }
+    const n = await acceptDishSuggestions(db, ids);
+    refresh();
+    return `Đã nhận gợi ý cho ${n} món`;
   });
 }

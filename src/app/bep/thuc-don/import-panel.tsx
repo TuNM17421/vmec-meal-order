@@ -6,6 +6,7 @@ import type { Meal, MenuTrack } from "@prisma/client";
 import { Icon } from "@/app/_components/icons";
 import { importMenuAction, type ImportState } from "../actions";
 import { DishForm } from "../dish-form";
+import { AiSuggestChips } from "../ai-suggest";
 
 const MEALS: { meal: Meal; label: string }[] = [
   { meal: "SANG", label: "Sáng" },
@@ -68,6 +69,7 @@ export function ImportPanel({
   const [trackTab, setTrackTab] = useState<MenuTrack | null>(null);
   const [newDish, setNewDish] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
+  const [aiAccept, setAiAccept] = useState(false);
 
   // "Tải file khác" ẩn kết quả cũ cho tới lần kiểm tra sau.
   const shown = shownFor === reset ? state : null;
@@ -80,6 +82,12 @@ export function ImportPanel({
     if (!form || pending) return;
     const data = new FormData(form);
     data.set("intent", intent);
+    // Gợi ý AI từ lần kiểm tra: gửi lại khi đăng để gắn vào món mới (nhận luôn, hoặc chờ duyệt ở Danh mục món).
+    if (intent === "publish" && shown?.ai?.length) {
+      data.set("aiSuggest", JSON.stringify(shown.ai));
+      data.set("aiAccept", aiAccept ? "1" : "0");
+    }
+    if (intent === "check") setAiAccept(false);
     setShownFor(reset);
     startTransition(() => action(data));
   }
@@ -97,6 +105,8 @@ export function ImportPanel({
   const affectedSlots = plan?.slots.filter((s) => s.removed.some((r) => r.orders.length)).length ?? 0;
   const otherErrors = (shown?.rows ?? []).filter((r) => !/^Chưa có món/.test(r.message));
   const canPublish = !!plan && !shown?.rows?.length && !pending;
+  const aiByName = new Map((shown?.ai ?? []).map((a) => [a.name.toLowerCase(), a]));
+  const dietName = Object.fromEntries(diets.map((d) => [d.code, d.name]));
 
   return (
     <div className="flex flex-1 flex-col">
@@ -279,21 +289,35 @@ export function ImportPanel({
               <details className="more card px-4 py-1">
                 <summary>{unknown.length} món mới sẽ vào danh mục</summary>
                 <div className="body flex flex-col gap-2">
-                  <span className="meta">Nhóm món đoán theo tên, chưa gắn chế độ ăn. Muốn chọn trước thì bấm tên món; sửa sau ở Danh mục món cũng được.</span>
-                  {unknown.map((u) => (
-                    <button
-                      key={u.name}
-                      type="button"
-                      onClick={() => {
-                        setNewDish(u.name);
-                        dialogRef.current?.showModal();
-                      }}
-                      className="flex flex-col items-start rounded-lg px-2 py-1.5 text-left hover:bg-soft"
-                    >
-                      <b className="text-[15px]">{u.name}</b>
-                      <span className="meta num">{u.where}</span>
+                  <span className="meta">
+                    {aiByName.size
+                      ? "AI gợi ý nhóm món, thẻ thành phần và chế độ ăn. Nhận tất cả thì gắn luôn khi đăng; không thì gợi ý chờ duyệt ở Danh mục món. Muốn sửa riêng món nào thì bấm tên món."
+                      : "Nhóm món đoán theo tên, chưa gắn chế độ ăn. Muốn chọn trước thì bấm tên món; sửa sau ở Danh mục món cũng được."}
+                  </span>
+                  {aiByName.size > 0 && (
+                    <button type="button" aria-pressed={aiAccept} onClick={() => setAiAccept((v) => !v)} className="chip min-h-11 self-start text-sm">
+                      {aiAccept ? "✓ Đã nhận tất cả gợi ý AI" : `Nhận tất cả gợi ý AI (${aiByName.size} món)`}
                     </button>
-                  ))}
+                  )}
+                  {unknown.map((u) => {
+                    const s = aiByName.get(u.name.toLowerCase());
+                    return (
+                      <div key={u.name} className="flex flex-col gap-1 rounded-lg px-2 py-1.5 hover:bg-soft">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNewDish(u.name);
+                            dialogRef.current?.showModal();
+                          }}
+                          className="flex flex-col items-start text-left"
+                        >
+                          <b className="text-[15px]">{u.name}</b>
+                          <span className="meta num">{u.where}</span>
+                        </button>
+                        {s && <AiSuggestChips category={s.category} traits={s.traits} diets={s.diets} unsure={s.unsure} dietName={dietName} />}
+                      </div>
+                    );
+                  })}
                 </div>
               </details>
             )}
@@ -354,6 +378,16 @@ export function ImportPanel({
             <BigStat label="Món bỏ" value={`−${published.removed}`} />
             <BigStat label="Phiếu phải chọn lại" value={String(published.flagged)} cls="text-d-dtd" warn={published.flagged > 0} />
           </div>
+          {!!published.aiApplied && (
+            <p className="note flex flex-wrap items-center gap-2 text-[15px]">
+              {published.aiAccepted
+                ? `Đã gắn thẻ theo gợi ý AI cho ${published.aiApplied} món mới.`
+                : `${published.aiApplied} món mới có gợi ý thẻ của AI đang chờ duyệt.`}
+              <Link href={published.aiAccepted ? "/bep/mon" : "/bep/mon?the=ai"} className="font-semibold">
+                {published.aiAccepted ? "Xem ở Danh mục món" : "Duyệt ở Danh mục món"}
+              </Link>
+            </p>
+          )}
           {plan.slots.some((s) => s.removed.length) && (
             <div className="card w-[688px] max-w-full px-5 py-1">
               {plan.slots

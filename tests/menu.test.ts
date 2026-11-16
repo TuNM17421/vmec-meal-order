@@ -192,7 +192,7 @@ describe("nhập thực đơn từ Excel", () => {
       ]),
     );
     const r = await importMenu(db, { rows, now });
-    expect(r).toEqual({ slots: 1, added: 1, removed: 1, flagged: 0, newDishes: 0 });
+    expect(r).toEqual({ slots: 1, added: 1, removed: 1, flagged: 0, newDishes: 0, created: [] });
     expect(await slot(DAY, "SANG")).toEqual(["Bánh mì", "Phở"]);
     expect(await slot(DAY, "TOI")).toEqual(["Canh rau", "Thịt kho"]);
   });

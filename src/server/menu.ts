@@ -632,7 +632,7 @@ export async function planMenuImport(db: Db | Tx, params: { rows: MenuRow[]; now
   return { errors, slots, added, removed, newDishes: newNames.size, newDishList: [...newNames.values()], affectedOrders };
 }
 
-export type ImportResult = { slots: number; added: number; removed: number; flagged: number; newDishes: number };
+export type ImportResult = { slots: number; added: number; removed: number; flagged: number; newDishes: number; created: { name: string; id: number }[] };
 
 /**
  * Áp dụng thực đơn từ file. Mỗi bữa (của từng loại thực đơn) có trong file được đặt đúng bằng danh sách
@@ -669,7 +669,7 @@ export async function importMenu(
           skipDuplicates: true,
         });
       }
-      return { slots: plan.slots.length, added: plan.added, removed: plan.removed, flagged, newDishes: created.size };
+      return { slots: plan.slots.length, added: plan.added, removed: plan.removed, flagged, newDishes: created.size, created: plan.newDishList.map((d) => ({ name: d.name, id: created.get(normalizeDishName(d.name))! })) };
     },
     { timeout: 30_000 },
   );
