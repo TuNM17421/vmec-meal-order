@@ -2,7 +2,8 @@
 // PVP lên tận phòng chưa đặt hoặc có phiếu cần chọn lại, hỏi người bệnh rồi nhập giúp cả 3 bữa của một ngày.
 // PVP chỉ sửa được trước giờ chốt (sau giờ chốt là việc của điều dưỡng hoặc bếp, phải ghi lý do).
 
-import type { Meal, PrismaClient } from "@prisma/client";
+import type { Meal, MenuTrack, PrismaClient } from "@prisma/client";
+import { TRAY_CHOICES, TRAY_CHOICE_LABEL, guestPrices, mealOptions, type MealOption } from "./options";
 import { OrderError } from "./errors";
 import { MEALS } from "./menu";
 import { saveOrder, type Actor } from "./orders";
@@ -10,14 +11,14 @@ import { cutoffInstant, formatServiceDate, isPastCutoff, toServiceDate } from ".
 
 type Db = PrismaClient;
 
-export type SlotDish = { dishId: number; name: string; guestPrice: number; photoVersion: number | null; diets: string[] };
+export type SlotDish = MealOption;
 
 export type RoomMeal = {
   meal: Meal;
   orderId: number | null;
   version: number | null;
   needsReview: boolean;
-  patient: { dishId: number; name: string; tags: string[]; note: string | null; onMenu: boolean } | null;
+  patient: { dishId: number; name: string; tags: string[]; choices: string[]; note: string | null; onMenu: boolean } | null;
   guests: { dishId: number; name: string; quantity: number }[];
 };
 
@@ -38,7 +39,10 @@ export type WardRoom = {
 
 export type WardMeals = {
   date: string;
-  slots: { meal: Meal; label: string; cutoffAt: Date; locked: boolean; dishes: SlotDish[] }[];
+  /** Thực đơn của khoa (Chung hoặc Ở cữ). */
+  track: MenuTrack;
+  /** dishes: lựa chọn suất bệnh nhân theo thực đơn của khoa; guestDishes: suất khách theo thực đơn Chung. */
+  slots: { meal: Meal; label: string; cutoffAt: Date; locked: boolean; dishes: SlotDish[]; guestDishes: SlotDish[]; guestPrice: number }[];
   rooms: WardRoom[];
 };
 
@@ -50,9 +54,13 @@ export async function wardMeals(
   const now = params.now ?? new Date();
   const serviceDate = toServiceDate(params.date);
   const todayDate = params.today && params.today !== params.date ? toServiceDate(params.today) : null;
-  const [rules, items, rooms] = await Promise.all([
+  const dept = await db.department.findUnique({ where: { id: params.departmentId }, select: { menuTrack: true } });
+  const track = dept?.menuTrack ?? "CHUNG";
+  const [rules, options, guestOptions, prices, rooms] = await Promise.all([
     db.mealCutoff.findMany().then((rs) => new Map(rs.map((r) => [r.meal, r]))),
-    db.menuItem.findMany({ where: { serviceDate }, include: { dish: true }, orderBy: { dish: { name: "asc" } } }),
+    mealOptions(db, { date: params.date, track }),
+    track === "CHUNG" ? null : mealOptions(db, { date: params.date, track: "CHUNG" }),
+    guestPrices(db),
     db.room.findMany({
       where: { departmentId: params.departmentId },
       orderBy: { code: "asc" },
@@ -78,14 +86,15 @@ export async function wardMeals(
       label,
       cutoffAt: cutoffInstant(serviceDate, rule),
       locked: isPastCutoff(serviceDate, rule, now),
-      dishes: items
-        .filter((i) => i.meal === meal)
-        .map((i) => ({ dishId: i.dishId, name: i.dish.name, guestPrice: i.dish.guestPrice, photoVersion: i.dish.photoVersion, diets: i.dish.diets })),
+      dishes: options.get(meal) ?? [],
+      guestDishes: (guestOptions ?? options).get(meal) ?? [],
+      guestPrice: prices[meal],
     };
   });
   const onMenu = (meal: Meal, dishId: number) => slots.find((s) => s.meal === meal)!.dishes.some((d) => d.dishId === dishId);
   return {
     date: params.date,
+    track,
     slots,
     rooms: rooms.map((r) => {
       const a = r.admissions[0];
@@ -112,7 +121,7 @@ export async function wardMeals(
               orderId: o?.id ?? null,
               version: o?.version ?? null,
               needsReview: o?.needsReview ?? false,
-              patient: p ? { dishId: p.dishId, name: p.dish.name, tags: p.tags, note: p.note, onMenu: onMenu(meal, p.dishId) } : null,
+              patient: p ? { dishId: p.dishId, name: p.dish.name, tags: p.tags, choices: p.choices, note: p.note, onMenu: onMenu(meal, p.dishId) } : null,
               guests: (o?.lines ?? []).filter((l) => l.kind === "GUEST").map((l) => ({ dishId: l.dishId, name: l.dish.name, quantity: l.quantity })),
             };
           }),
@@ -141,6 +150,7 @@ export type PvpMealInput = {
   version: number | null;
   patientDishId: number;
   tags: string[];
+  choices?: string[];
   note?: string;
   guests: { dishId: number; quantity: number }[];
 };
@@ -162,7 +172,7 @@ export async function pvpSaveRoom(
         serviceDate: params.date,
         meal: m.meal,
         expectedVersion: m.version,
-        patient: { dishId: m.patientDishId, tags: m.tags, note: m.note || undefined },
+        patient: { dishId: m.patientDishId, tags: m.tags, choices: m.choices ?? [], note: m.note || undefined },
         guests: m.guests.filter((g) => g.quantity > 0).map((g) => ({ dishId: g.dishId, quantity: g.quantity })),
         confirmLargeGuestCount: params.confirmLargeGuestCount ?? false,
         actor: params.actor,
@@ -232,6 +242,8 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
   const dishName = new Map(dishes.map((d) => [d.id, d.name]));
 
   const byDish = new Map<number, { name: string; patient: number; guest: number }>();
+  // Lựa chọn trong mâm (gạo lứt, sữa chua): tổng số suất bệnh nhân chọn, để bếp chuẩn bị.
+  const byChoice = new Map<string, number>();
   const byDiet = new Map<string, number>();
   const notes: { roomCode: string; dish: string; tags: string[]; note: string | null }[] = [];
   const changed: { roomCode: string; text: string; at: Date; reason: string | null }[] = [];
@@ -244,6 +256,7 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
     }
     const p = o.lines.find((l) => l.kind === "PATIENT");
     if (p) {
+      for (const c of p.choices) byChoice.set(c, (byChoice.get(c) ?? 0) + 1);
       byDiet.set(o.admission.dietCode, (byDiet.get(o.admission.dietCode) ?? 0) + 1);
       if (p.tags.length || p.note) notes.push({ roomCode: o.room.code, dish: p.dish.name, tags: p.tags.map((t) => tagLabel.get(t) ?? t), note: p.note });
     }
@@ -272,6 +285,7 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
     totalPatient: dishRows.reduce((s, d) => s + d.patient, 0),
     totalGuest: dishRows.reduce((s, d) => s + d.guest, 0),
     dishes: dishRows,
+    choices: TRAY_CHOICES.map((c) => ({ code: c.code, label: c.label, instead: c.instead, count: byChoice.get(c.code) ?? 0 })).filter((c) => c.count > 0),
     diets: diets.map((d) => ({ code: d.code, name: d.name.replace(/\s*\(mock\)$/, ""), count: byDiet.get(d.code) ?? 0 })).filter((d) => d.count > 0),
     notes: notes.sort((a, b) => a.roomCode.localeCompare(b.roomCode)),
     changed: changed.sort((a, b) => b.at.getTime() - a.at.getTime()),
@@ -281,6 +295,7 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
 
 /** Phiếu từng phòng của một bữa, để in phiếu tích món và bảng kê suất khách. */
 export async function kitchenTickets(db: Db, params: { date: string; meal: Meal }) {
+  const price = (await guestPrices(db))[params.meal];
   const [orders, tags] = await Promise.all([
     db.mealOrder.findMany({
       where: { serviceDate: toServiceDate(params.date), meal: params.meal, status: "OPEN" },
@@ -294,7 +309,7 @@ export async function kitchenTickets(db: Db, params: { date: string; meal: Meal 
     const p = o.lines.find((l) => l.kind === "PATIENT");
     const guests = o.lines
       .filter((l) => l.kind === "GUEST")
-      .map((l) => ({ name: l.dish.name, quantity: l.quantity, price: l.dish.guestPrice, total: l.quantity * l.dish.guestPrice }));
+      .map((l) => ({ name: l.dish.name, quantity: l.quantity, price, total: l.quantity * price }));
     return {
       orderId: o.id,
       roomCode: o.room.code,
@@ -302,7 +317,7 @@ export async function kitchenTickets(db: Db, params: { date: string; meal: Meal 
       label: o.admission.label,
       dietCode: o.admission.dietCode,
       dietName: o.admission.diet.name.replace(/\s*\(mock\)$/, ""),
-      patient: p ? { name: p.dish.name, tags: p.tags.map((t) => tagLabel.get(t) ?? t), note: p.note } : null,
+      patient: p ? { name: p.dish.name, tags: [...p.choices.map((c) => TRAY_CHOICE_LABEL[c] ?? c), ...p.tags.map((t) => tagLabel.get(t) ?? t)], note: p.note } : null,
       guests,
       guestTotal: guests.reduce((s, g) => s + g.total, 0),
     };

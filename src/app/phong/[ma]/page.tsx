@@ -8,6 +8,7 @@ import { currentPatient } from "@/server/patient-session";
 import { upcomingOrders } from "@/server/orders";
 import { isServed, rateableMeals } from "@/server/feedback";
 import { MEAL_LABEL } from "@/server/menu";
+import { TRAY_CHOICE_LABEL } from "@/server/options";
 import { shortDay, vnTime, vnToday, addDays } from "@/server/time";
 import { ActionForm, NoticeArea, SubmitButton } from "@/app/_components/action-form";
 import type { ActionState } from "@/server/action-result";
@@ -290,6 +291,7 @@ function MealCard({
         <>
           <div className="flex flex-wrap items-center gap-2">
             <span className={`min-w-0 text-base font-semibold [overflow-wrap:anywhere] ${m.locked ? "text-muted" : ""}`}>{o.patient?.name}</span>
+            {o.patient?.choices.map((c) => <span key={c} className="pill bg-soft text-ink">{TRAY_CHOICE_LABEL[c] ?? c}</span>)}
             {o.patient?.tags.map((t) => <RestrictionPill key={t} label={tagLabel.get(t) ?? t} />)}
           </div>
           {o.guests.length > 0 && (

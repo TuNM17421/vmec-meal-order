@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { db } from "@/server/db";
 import { patientDay } from "@/server/patient";
+import { TRAY_CHOICE_LABEL } from "@/server/options";
 import { requirePatient } from "@/server/patient-session";
 import { vnToday } from "@/server/time";
 import { Icon } from "@/app/_components/icons";
@@ -76,6 +77,7 @@ async function Saved({ params, searchParams }: Pick<PageProps<"/phong/[ma]/da-lu
           <div className="flex flex-col gap-1 border-b border-line pb-3">
             <span className="meta">Bệnh nhân</span>
             <span className="text-base font-semibold">{o.patient.name}</span>
+            {o.patient.choices.length > 0 && <span className="text-[15px]">Đổi trong mâm: {o.patient.choices.map((c) => TRAY_CHOICE_LABEL[c] ?? c).join(", ")}</span>}
             {o.patient.tags.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {o.patient.tags.map((t) => <RestrictionPill key={t} label={tagLabel.get(t) ?? t} />)}

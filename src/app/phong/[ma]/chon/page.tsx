@@ -6,6 +6,7 @@ import { db } from "@/server/db";
 import { PATIENT_DAYS_AHEAD, patientDay } from "@/server/patient";
 import { requirePatient } from "@/server/patient-session";
 import { photoUrl } from "@/server/photos";
+import { TRAY_CHOICES, isTrayMeal } from "@/server/options";
 import { vnToday, addDays } from "@/server/time";
 import { CardSkeleton } from "@/app/_components/states";
 import { PatientHeader, PatientShell, cutoffLabel } from "../ui";
@@ -59,7 +60,8 @@ async function Choose({ params, searchParams }: Pick<PageProps<"/phong/[ma]/chon
   const o = m.order;
   // Phiếu cũ chọn món nay không còn trong thực đơn (bếp rút món) hoặc không hợp chế độ ăn: bỏ chọn để chọn lại.
   const keep = o?.patient && m.dishes.some((d) => d.dishId === o.patient!.dishId && !d.unfit) ? o.patient.dishId : 0;
-  const onMenu = new Set(m.dishes.map((d) => d.dishId));
+  const onMenu = new Set(m.guestDishes.map((d) => d.dishId));
+  const withPhoto = <T extends { dishId: number; photoVersion: number | null }>(d: T) => ({ ...d, photo: photoUrl({ id: d.dishId, photoVersion: d.photoVersion }, 160) });
   return (
     <MealForm
       qrToken={ma}
@@ -69,13 +71,17 @@ async function Choose({ params, searchParams }: Pick<PageProps<"/phong/[ma]/chon
       patient={patient}
       cutoff={cutoffLabel(m.cutoffAt)}
       dietName={patient.dietName.replace(/\s*\(mock\)$/, "")}
-      dishes={m.dishes.map((d) => ({ ...d, photo: photoUrl({ id: d.dishId, photoVersion: d.photoVersion }, 160) }))}
+      dishes={m.dishes.map(withPhoto)}
+      guestDishes={m.guestDishes.map(withPhoto)}
+      guestPrice={m.guestPrice}
+      trayChoices={isTrayMeal(m.meal) ? TRAY_CHOICES.map((c) => ({ ...c })) : []}
       tags={tags.map((t) => ({ code: t.code, label: t.label }))}
       needsReview={!!o?.needsReview && !o.cancelled}
       initial={{
         version: o?.version ?? null,
         patientDishId: keep,
         tags: o?.patient?.tags ?? patient.restrictions,
+        choices: o?.patient?.choices ?? [],
         note: o?.patient?.note ?? "",
         guests: Object.fromEntries((o?.guests ?? []).filter((g) => onMenu.has(g.dishId)).map((g) => [g.dishId, g.quantity])),
       }}

@@ -21,9 +21,11 @@ import { addDays, labelDay } from "@/server/time";
 import { attachPhotosByName, deleteDishPhoto, isImageFile, saveDishPhoto } from "@/server/photos";
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày không hợp lệ");
+const track = z.enum(["CHUNG", "O_CU"]).catch("CHUNG");
 const slotSchema = z.object({
   serviceDate: isoDate,
   meal: z.enum(["SANG", "TRUA", "TOI"]),
+  track,
   dishId: z.coerce.number().int().positive("Chưa chọn món"),
 });
 
@@ -49,7 +51,7 @@ export async function copyPreviousWeekAction(_: ActionState, formData: FormData)
   await requireStaff("kitchen");
   return runAction(async () => {
     const monday = isoDate.parse(formData.get("monday"));
-    const { added, skippedLocked } = await copyWeek(db, { fromMonday: addDays(monday, -7), toMonday: monday });
+    const { added, skippedLocked } = await copyWeek(db, { fromMonday: addDays(monday, -7), toMonday: monday, track: track.parse(formData.get("track")) });
     const locked = skippedLocked ? `, bỏ qua ${skippedLocked} món ở các bữa đã qua giờ chốt` : "";
     return added || skippedLocked
       ? `Đã chép ${added} món từ tuần ${labelDay(addDays(monday, -7))}${locked}`
@@ -71,8 +73,10 @@ export type ImportState = {
   dishCount?: number;
   /** Ảnh gửi kèm: đã gắn vào món nào, file nào không khớp tên món. */
   photos?: { saved: string[]; unmatched: string[] };
+  /** Dòng trong file không nhập (ví dụ bữa phụ hệ thống chưa có). */
+  skipped?: string[];
   /** Bước 3: đã đăng. */
-  published?: { added: number; removed: number; flagged: number };
+  published?: { added: number; removed: number; flagged: number; newDishes: number };
 } | null;
 
 function isXlsx(f: File) {
@@ -106,10 +110,10 @@ export async function importMenuAction(_: ImportState, formData: FormData): Prom
     }
   }
 
-  const { rows, errors } = await parseMenuWorkbook(await file.arrayBuffer());
-  if (errors.length) return { ok: false, message: "File có lỗi, sửa rồi tải lại", rows: errors, fileName: file.name, photos };
+  const { rows, errors, skipped } = await parseMenuWorkbook(await file.arrayBuffer());
+  if (errors.length) return { ok: false, message: "File có lỗi, sửa rồi tải lại", rows: errors, fileName: file.name, photos, skipped };
   const plan = await planMenuImport(db, { rows });
-  const base = { plan, fileName: file.name, dishCount: rows.length, photos };
+  const base = { plan, fileName: file.name, dishCount: rows.length, photos, skipped };
   if (plan.errors.length) {
     return { ok: false, message: "File có lỗi, sửa rồi kiểm tra lại", rows: plan.errors, ...base };
   }
@@ -122,8 +126,8 @@ export async function importMenuAction(_: ImportState, formData: FormData): Prom
     return {
       ok: true,
       ...base,
-      published: { added: r.added, removed: r.removed, flagged: r.flagged },
-      message: `Đã đăng ${r.slots} bữa: thêm ${r.added} món, bỏ ${r.removed} món`,
+      published: { added: r.added, removed: r.removed, flagged: r.flagged, newDishes: r.newDishes },
+      message: `Đã đăng ${r.slots} bữa: thêm ${r.added} món, bỏ ${r.removed} món${r.newDishes ? `, ${r.newDishes} món mới vào danh mục` : ""}`,
     };
   } catch (e) {
     if (e instanceof OrderError) {
@@ -137,17 +141,15 @@ export async function importMenuAction(_: ImportState, formData: FormData): Prom
 const dishSchema = z.object({
   name: z.string(),
   category: z.string(),
-  guestPrice: z.coerce
-    .number({ message: "Giá không hợp lệ" })
-    .int("Giá phải là số nguyên")
-    .min(0, "Giá không được âm"),
+  standingMeals: z.array(z.enum(["SANG", "TRUA", "TOI"])),
 });
 
 function dishInput(formData: FormData) {
   const raw = Object.fromEntries(formData);
-  // Ô giá có thể gõ "50.000": bỏ dấu chấm, dấu phẩy, khoảng trắng.
-  const price = String(raw.guestPrice ?? "").replace(/[.,\s]/g, "");
-  return { ...dishSchema.parse({ ...raw, guestPrice: price }), diets: formData.getAll("diets").map(String) };
+  return {
+    ...dishSchema.parse({ ...raw, standingMeals: formData.getAll("standingMeals").map(String) }),
+    diets: formData.getAll("diets").map(String),
+  };
 }
 
 async function savePhotoFrom(formData: FormData, dishId: number) {

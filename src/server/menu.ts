@@ -3,11 +3,15 @@
 //  - Bữa đã qua giờ chốt thì thực đơn bị khóa (bếp đang nấu theo phiếu đã chốt).
 //  - Bỏ hoặc thay món đang có phiếu chọn thì vẫn cho, nhưng các phiếu đó được đánh dấu "cần chọn lại"
 //    để PVP và người bệnh chọn món khác (giống khi đổi chế độ ăn).
-//  - Số món mỗi bữa thường là sáng 3, trưa 4, tối 4: vượt thì chỉ cảnh báo, không chặn.
+//  - Có 2 loại thực đơn (Chung, Ở cữ). Sáng: các món để chọn 1. Trưa, tối: các thành phần của mâm cơm.
+//  - Số món mỗi bữa thường là sáng 3, trưa 6, tối 6 (thành phần mâm): vượt thì chỉ cảnh báo, không chặn.
 //  - Nhập Excel là tất cả hoặc không gì cả: một dòng lỗi thì không áp dụng dòng nào.
 
 import ExcelJS from "exceljs";
-import { Prisma, type Meal, type MealCutoff, type PrismaClient } from "@prisma/client";
+import JSZip from "jszip";
+import { Prisma, type Meal, type MealCutoff, type MenuTrack, type PrismaClient } from "@prisma/client";
+import { TRACK_LABEL, isTrayMeal } from "./options";
+import { guessCategory } from "@/app/bep/categories";
 import { z } from "zod";
 import { OrderError } from "./errors";
 import { addDays, formatServiceDate, isPastCutoff, labelDay, toServiceDate, weekDays } from "./time";
@@ -22,7 +26,7 @@ export const MEALS: { meal: Meal; label: string }[] = [
 ];
 const MEAL_LABEL: Record<Meal, string> = { SANG: "Sáng", TRUA: "Trưa", TOI: "Tối" };
 /** Số món thường lệ mặc định mỗi bữa; quản trị đổi được ở AD03 (cột meal_cutoff.usual_max). Vượt thì cảnh báo. */
-export const USUAL_MAX_DISHES: Record<Meal, number> = { SANG: 3, TRUA: 4, TOI: 4 };
+export const USUAL_MAX_DISHES: Record<Meal, number> = { SANG: 3, TRUA: 6, TOI: 6 };
 const usualMax = (rules: Map<Meal, MealCutoff>, meal: Meal) => rules.get(meal)?.usualMax ?? USUAL_MAX_DISHES[meal];
 
 async function loadRules(tx: Tx | Db): Promise<Map<Meal, MealCutoff>> {
@@ -44,13 +48,38 @@ function assertSlotOpen(rules: Map<Meal, MealCutoff>, serviceDate: string, meal:
   }
 }
 
-/** Phiếu đang mở đã chọn món này trong bữa này (cả suất bệnh nhân lẫn suất khách). */
-async function ordersUsingDish(tx: Tx | Db, serviceDate: string, meal: Meal, dishId: number): Promise<number[]> {
+/**
+ * Phiếu đang mở chọn món này trong bữa này, theo một loại thực đơn: suất bệnh nhân của khoa ăn thực đơn đó,
+ * cộng suất khách nếu là thực đơn Chung (người nhà luôn đặt theo thực đơn Chung).
+ */
+async function ordersUsingDish(tx: Tx | Db, serviceDate: string, meal: Meal, dishId: number, track: MenuTrack): Promise<number[]> {
   const rows = await tx.mealOrder.findMany({
-    where: { serviceDate: toServiceDate(serviceDate), meal, status: "OPEN", lines: { some: { dishId } } },
+    where: {
+      serviceDate: toServiceDate(serviceDate),
+      meal,
+      status: "OPEN",
+      OR: [
+        { room: { department: { menuTrack: track } }, lines: { some: { dishId, kind: "PATIENT" } } },
+        ...(track === "CHUNG" ? [{ lines: { some: { dishId, kind: "GUEST" as const } } }] : []),
+      ],
+    },
     select: { id: true },
   });
   return rows.map((r) => r.id);
+}
+
+/** Món "Mâm cơm" của một loại thực đơn. */
+async function trayDish(tx: Tx | Db, track: MenuTrack) {
+  const d = await tx.dish.findUnique({ where: { mamTrack: track } });
+  if (!d) throw new OrderError("DISH_NOT_FOUND", `Chưa có món Mâm cơm cho thực đơn ${TRACK_LABEL[track]}`);
+  return d;
+}
+
+/** Phiếu bị ảnh hưởng khi bỏ một món khỏi bữa: bữa sáng là phiếu chọn món đó; trưa, tối chỉ khi mâm hết thành phần. */
+async function ordersHitByRemoval(tx: Tx | Db, p: { serviceDate: string; meal: Meal; track: MenuTrack; dishId: number; remaining: number }) {
+  if (!isTrayMeal(p.meal)) return ordersUsingDish(tx, p.serviceDate, p.meal, p.dishId, p.track);
+  if (p.remaining > 0) return [];
+  return ordersUsingDish(tx, p.serviceDate, p.meal, (await trayDish(tx, p.track)).id, p.track);
 }
 
 /** Đánh dấu các phiếu đang chọn món bị rút khỏi thực đơn để chọn lại, ghi vào lịch sử phiếu. */
@@ -73,8 +102,9 @@ async function flagOrders(tx: Tx, orderIds: number[], dishName: string, actorId?
 const dishSchema = z.object({
   name: z.string().trim().min(2, "Tên món quá ngắn").max(80),
   category: z.string().trim().min(1, "Chưa chọn nhóm món").max(30),
-  guestPrice: z.number().int().min(0).max(10_000_000),
   diets: z.array(z.string().min(1).max(20)).max(20).default([]),
+  /** Món luôn có ở các bữa này (món gọi thay mâm, cháo, ngũ cốc buổi sáng). */
+  standingMeals: z.array(z.enum(["SANG", "TRUA", "TOI"])).max(3).default([]),
 });
 
 export type DishInput = z.input<typeof dishSchema>;
@@ -107,6 +137,7 @@ export async function updateDish(db: Db, id: number, raw: DishInput) {
 
 export type WeekMenu = {
   monday: string;
+  track: MenuTrack;
   days: {
     date: string;
     label: string;
@@ -115,25 +146,33 @@ export type WeekMenu = {
       label: string;
       locked: boolean;
       usualMax: number;
+      /** Trưa, tối: các món là thành phần mâm; trayOrders = số phiếu chọn mâm. */
+      tray: boolean;
+      trayOrders: number;
       dishes: { dishId: number; name: string; category: string; orders: number }[];
     }[];
   }[];
 };
 
-export async function getWeekMenu(db: Db, params: { monday: string; now?: Date }): Promise<WeekMenu> {
+export async function getWeekMenu(db: Db, params: { monday: string; track?: MenuTrack; now?: Date }): Promise<WeekMenu> {
   const now = params.now ?? new Date();
+  const track = params.track ?? "CHUNG";
   const days = weekDays(params.monday);
   const from = toServiceDate(days[0]);
   const to = toServiceDate(days[6]);
+  const tray = await db.dish.findUnique({ where: { mamTrack: track }, select: { id: true } });
   const [rules, items, lines] = await Promise.all([
     loadRules(db),
     db.menuItem.findMany({
-      where: { serviceDate: { gte: from, lte: to } },
+      where: { serviceDate: { gte: from, lte: to }, track },
       include: { dish: true },
       orderBy: [{ dish: { category: "asc" } }, { dish: { name: "asc" } }],
     }),
     db.orderLine.findMany({
-      where: { order: { serviceDate: { gte: from, lte: to }, status: "OPEN" } },
+      where: {
+        order: { serviceDate: { gte: from, lte: to }, status: "OPEN" },
+        OR: [{ kind: "PATIENT", order: { room: { department: { menuTrack: track } } } }, ...(track === "CHUNG" ? [{ kind: "GUEST" as const }] : [])],
+      },
       select: { orderId: true, dishId: true, order: { select: { serviceDate: true, meal: true } } },
     }),
   ]);
@@ -148,6 +187,7 @@ export async function getWeekMenu(db: Db, params: { monday: string; now?: Date }
 
   return {
     monday: params.monday,
+    track,
     days: days.map((date) => ({
       date,
       label: labelDay(date),
@@ -156,6 +196,8 @@ export async function getWeekMenu(db: Db, params: { monday: string; now?: Date }
         label,
         locked: isSlotLocked(rules, date, meal, now),
         usualMax: usualMax(rules, meal),
+        tray: isTrayMeal(meal),
+        trayOrders: tray ? (usage.get(`${date}|${meal}|${tray.id}`)?.size ?? 0) : 0,
         dishes: items
           .filter((i) => i.meal === meal && formatServiceDate(i.serviceDate) === date)
           .map((i) => ({
@@ -169,15 +211,15 @@ export async function getWeekMenu(db: Db, params: { monday: string; now?: Date }
   };
 }
 
-type SlotParams = { serviceDate: string; meal: Meal; dishId: number; now?: Date };
+type SlotParams = { serviceDate: string; meal: Meal; dishId: number; track?: MenuTrack; now?: Date };
 
 export async function addMenuItem(db: Db, params: SlotParams) {
   const now = params.now ?? new Date();
   assertSlotOpen(await loadRules(db), params.serviceDate, params.meal, now);
   const dish = await db.dish.findUnique({ where: { id: params.dishId } });
-  if (!dish) throw new OrderError("DISH_NOT_FOUND", "Không tìm thấy món");
+  if (!dish || dish.mamTrack) throw new OrderError("DISH_NOT_FOUND", "Không tìm thấy món");
   await db.menuItem.createMany({
-    data: [{ serviceDate: toServiceDate(params.serviceDate), meal: params.meal, dishId: params.dishId }],
+    data: [{ serviceDate: toServiceDate(params.serviceDate), meal: params.meal, track: params.track ?? "CHUNG", dishId: params.dishId }],
     skipDuplicates: true,
   });
 }
@@ -189,10 +231,11 @@ export async function removeMenuItem(db: Db, params: SlotParams & { actorId?: nu
     assertSlotOpen(await loadRules(tx), params.serviceDate, params.meal, now);
     const dish = await tx.dish.findUnique({ where: { id: params.dishId } });
     if (!dish) throw new OrderError("DISH_NOT_FOUND", "Không tìm thấy món");
-    const flagged = await ordersUsingDish(tx, params.serviceDate, params.meal, params.dishId);
-    await tx.menuItem.deleteMany({
-      where: { serviceDate: toServiceDate(params.serviceDate), meal: params.meal, dishId: params.dishId },
-    });
+    const track = params.track ?? "CHUNG";
+    const slot = { serviceDate: toServiceDate(params.serviceDate), meal: params.meal, track };
+    await tx.menuItem.deleteMany({ where: { ...slot, dishId: params.dishId } });
+    const remaining = await tx.menuItem.count({ where: slot });
+    const flagged = await ordersHitByRemoval(tx, { ...params, track, remaining });
     await flagOrders(tx, flagged, dish.name, params.actorId);
     return { flagged };
   });
@@ -204,8 +247,9 @@ export async function removeMenuItem(db: Db, params: SlotParams & { actorId?: nu
  */
 export async function copyWeek(
   db: Db,
-  params: { fromMonday: string; toMonday: string; now?: Date },
+  params: { fromMonday: string; toMonday: string; track?: MenuTrack; now?: Date },
 ): Promise<{ added: number; skippedLocked: number }> {
+  const track = params.track ?? "CHUNG";
   const now = params.now ?? new Date();
   const rules = await loadRules(db);
   const shift = Math.round(
@@ -213,17 +257,17 @@ export async function copyWeek(
   );
   const fromDays = weekDays(params.fromMonday);
   const source = await db.menuItem.findMany({
-    where: { serviceDate: { gte: toServiceDate(fromDays[0]), lte: toServiceDate(fromDays[6]) } },
+    where: { serviceDate: { gte: toServiceDate(fromDays[0]), lte: toServiceDate(fromDays[6]) }, track },
   });
   let skippedLocked = 0;
-  const data: { serviceDate: Date; meal: Meal; dishId: number }[] = [];
+  const data: { serviceDate: Date; meal: Meal; track: MenuTrack; dishId: number }[] = [];
   for (const item of source) {
     const target = addDays(formatServiceDate(item.serviceDate), shift);
     if (isSlotLocked(rules, target, item.meal, now)) {
       skippedLocked++;
       continue;
     }
-    data.push({ serviceDate: toServiceDate(target), meal: item.meal, dishId: item.dishId });
+    data.push({ serviceDate: toServiceDate(target), meal: item.meal, track, dishId: item.dishId });
   }
   const { count } = await db.menuItem.createMany({ data, skipDuplicates: true });
   return { added: count, skippedLocked };
@@ -231,7 +275,7 @@ export async function copyWeek(
 
 // ---------------------------------------------------------------- Excel
 
-export type MenuRow = { row: number; serviceDate: string; meal: Meal; dishName: string };
+export type MenuRow = { row: number; serviceDate: string; meal: Meal; track: MenuTrack; dishName: string };
 export type RowError = { row: number; message: string };
 
 function stripAccents(s: string): string {
@@ -286,47 +330,160 @@ function validIso(iso: string): boolean {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso;
 }
 
-/** Đọc file Excel thực đơn: trang đầu, có dòng tiêu đề Ngày | Bữa | Món, mỗi dòng một món. */
-export async function parseMenuWorkbook(data: ArrayBuffer): Promise<{ rows: MenuRow[]; errors: RowError[] }> {
+/**
+ * Một số công cụ (Open XML SDK, file xuất từ phần mềm khác) ghi XML có tiền tố "x:" (<x:worksheet>).
+ * ExcelJS không đọc được kiểu này, nên bỏ tiền tố trước khi đọc. File lưu từ Excel giữ nguyên.
+ */
+async function normalizeXlsx(data: ArrayBuffer): Promise<ArrayBuffer> {
+  const zip = await JSZip.loadAsync(data);
+  let changed = false;
+  for (const name of Object.keys(zip.files)) {
+    if (!/^xl\/.*\.xml$/.test(name)) continue;
+    let xml = await zip.file(name)!.async("string");
+    const before = xml;
+    const m = /<(\w+):(workbook|worksheet|sst|styleSheet)\b[^>]*xmlns:\1="http:\/\/schemas\.openxmlformats\.org\/spreadsheetml\/2006\/main"/.exec(xml);
+    if (m) {
+      const p = m[1];
+      xml = xml
+        .replace(new RegExp(`<(/?)${p}:`, "g"), "<$1")
+        .replace(new RegExp(`xmlns:${p}="http://schemas.openxmlformats.org/spreadsheetml/2006/main"`), 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"');
+    }
+    // Ô ngày ghi dạng ISO (t="d"): ExcelJS đọc sai, đổi sang số ngày kiểu Excel.
+    xml = xml.replace(/<c([^>]*?)\s+t="d"([^>]*)><v>([^<]+)<\/v>/g, (all, a: string, b: string, iso: string) => {
+      const t = Date.parse(iso);
+      return Number.isNaN(t) ? all : `<c${a}${b}><v>${(t - Date.UTC(1899, 11, 30)) / 864e5}</v>`;
+    });
+    if (xml !== before) {
+      zip.file(name, xml);
+      changed = true;
+    }
+  }
+  return changed ? zip.generateAsync({ type: "arraybuffer" }) : data;
+}
+
+/** Trang tính thuộc thực đơn ở cữ nếu tên trang hoặc tiêu đề có chữ "ở cữ". */
+function sheetTrack(ws: ExcelJS.Worksheet, fallback: MenuTrack): MenuTrack {
+  const head = [ws.name, ...[1, 2, 3].map((r) => cellText(ws.getRow(r).getCell(1).value))].map(stripAccents).join(" ");
+  return /\bo cu\b/.test(head) ? "O_CU" : fallback;
+}
+
+const CHOOSE_LINE = /^chon \d+ trong/;
+
+type SheetResult = { found: boolean; rows: MenuRow[]; errors: RowError[]; skipped: string[] };
+
+/**
+ * Đọc file Excel thực đơn. Mỗi trang tính một loại thực đơn (trang có chữ "ở cữ" là thực đơn Ở cữ,
+ * còn lại theo `track`). Nhận 3 bố cục:
+ *  - dọc: Ngày | Bữa | Món, mỗi dòng một món (file mẫu tải ở trang này);
+ *  - ngang: Ngày | Sáng | Trưa | Tối, mỗi dòng một ngày, mỗi ô nhiều món cách nhau bằng dấu chấm phẩy;
+ *  - lưới của viện: dòng "Ngày" có các ngày theo cột, cột A ghi bữa (gộp ô), mỗi ô một món.
+ * Trang tính không có dòng tiêu đề nào (ví dụ "Danh sach mon") thì bỏ qua.
+ */
+export async function parseMenuWorkbook(
+  data: ArrayBuffer,
+  opts: { track?: MenuTrack } = {},
+): Promise<{ rows: MenuRow[]; errors: RowError[]; skipped: string[] }> {
   const wb = new ExcelJS.Workbook();
   try {
-    await wb.xlsx.load(data);
+    await wb.xlsx.load(await normalizeXlsx(data));
   } catch {
-    return { rows: [], errors: [{ row: 0, message: "Không đọc được file. Hãy dùng file .xlsx (Excel), ví dụ file mẫu tải ở trang này." }] };
+    return { rows: [], errors: [{ row: 0, message: "Không đọc được file. Hãy dùng file .xlsx (Excel), ví dụ file mẫu tải ở trang này." }], skipped: [] };
   }
-  const ws = wb.worksheets[0];
-  if (!ws) return { rows: [], errors: [{ row: 0, message: "File không có trang tính nào" }] };
+  if (!wb.worksheets.length) return { rows: [], errors: [{ row: 0, message: "File không có trang tính nào" }], skipped: [] };
+  const rows: MenuRow[] = [];
+  const errors: RowError[] = [];
+  const skipped: string[] = [];
+  let found = false;
+  const multi = wb.worksheets.length > 1;
+  for (const ws of wb.worksheets) {
+    const r = parseSheet(ws, sheetTrack(ws, opts.track ?? "CHUNG"));
+    found ||= r.found;
+    rows.push(...r.rows);
+    // Nhiều trang tính thì ghi tên trang vào lỗi cho dễ tìm.
+    errors.push(...r.errors.map((e) => (multi ? { ...e, message: `Trang "${ws.name}": ${e.message}` } : e)));
+    skipped.push(...r.skipped.map((x) => (multi ? `Trang "${ws.name}": ${x}` : x)));
+  }
+  if (!found) {
+    return {
+      rows: [],
+      errors: [{ row: 0, message: 'Không thấy dòng tiêu đề: cần "Ngày", "Bữa", "Món" hoặc "Ngày", "Sáng", "Trưa", "Tối", hoặc dòng "Ngày" có các ngày theo cột' }],
+      skipped,
+    };
+  }
+  if (rows.length === 0 && errors.length === 0) errors.push({ row: 0, message: "File không có dòng món nào" });
+  return { rows, errors, skipped };
+}
 
-  // Tìm dòng tiêu đề trong 10 dòng đầu. Nhận 2 kiểu:
-  //  - dọc: Ngày | Bữa | Món, mỗi dòng một món (file mẫu tải ở trang này);
-  //  - ngang: Ngày | Sáng | Trưa | Tối, mỗi dòng một ngày, mỗi ô nhiều món cách nhau bằng dấu chấm phẩy.
+function parseSheet(ws: ExcelJS.Worksheet, track: MenuTrack): SheetResult {
+  const rows: MenuRow[] = [];
+  const errors: RowError[] = [];
+  const skipped: string[] = [];
+  // Tìm dòng tiêu đề trong 10 dòng đầu.
   let headerRow = 0;
   let cols: Partial<Record<"date" | "meal" | "dish", number>> = {};
   let wide: Partial<Record<Meal, number>> = {};
+  let grid: Map<number, string> | null = null;
   for (let r = 1; r <= Math.min(10, ws.rowCount) && !headerRow; r++) {
     cols = {};
     wide = {};
+    const dates = new Map<number, string>();
+    let dateLabel = false;
     ws.getRow(r).eachCell((cell, c) => {
       const h = stripAccents(cellText(cell.value));
-      if (h === "ngay") cols.date = c;
-      else if (h === "bua") cols.meal = c;
+      const asDate = cell.value instanceof Date ? parseDate(cell.value) : null;
+      if (asDate) dates.set(c, asDate);
+      else if (h === "ngay") {
+        cols.date = c;
+        dateLabel = true;
+      } else if (h === "bua") cols.meal = c;
       else if (h === "mon" || h === "ten mon") cols.dish = c;
       else {
         const meal = parseMeal(h);
         if (meal) wide[meal] = c;
+        const d = parseDate(cell.value);
+        if (d) dates.set(c, d);
       }
     });
-    if (cols.date && ((cols.meal && cols.dish) || Object.keys(wide).length)) headerRow = r;
+    if (dateLabel && dates.size >= 2) {
+      grid = dates;
+      headerRow = r;
+    } else if (cols.date && ((cols.meal && cols.dish) || Object.keys(wide).length)) headerRow = r;
   }
-  if (!headerRow) {
-    return {
-      rows: [],
-      errors: [{ row: 0, message: 'Không thấy dòng tiêu đề: cần "Ngày", "Bữa", "Món" hoặc "Ngày", "Sáng", "Trưa", "Tối"' }],
-    };
+  if (!headerRow) return { found: false, rows, errors, skipped };
+
+  if (grid) {
+    // Lưới của viện: cột A ghi bữa ở dòng đầu của nhóm (ô gộp), các dòng sau để trống thì vẫn thuộc bữa đó.
+    let meal: Meal | null = null;
+    let unknownMeal = "";
+    for (let r = headerRow + 1; r <= ws.rowCount; r++) {
+      const row = ws.getRow(r);
+      const label = cellText(row.getCell(1).value).trim();
+      if (label) {
+        const m = parseMeal(label);
+        if (m) {
+          meal = m;
+          unknownMeal = "";
+        } else if (stripAccents(label) === "bua") {
+          continue;
+        } else {
+          meal = null;
+          // Chỉ nhãn ngắn ("Bữa phụ") mới là tên bữa; dòng ghi chú dài ở cuối trang thì bỏ qua lặng lẽ.
+          unknownMeal = /^bua\s/.test(stripAccents(label)) && label.split(/\s+/).length <= 3 ? label : "";
+        }
+      }
+      for (const [c, serviceDate] of grid) {
+        const dishName = cellText(row.getCell(c).value).trim().replace(/\s+/g, " ");
+        if (!dishName || CHOOSE_LINE.test(stripAccents(dishName))) continue;
+        if (meal) rows.push({ row: r, serviceDate, meal, track, dishName });
+        else if (unknownMeal) {
+          const note = `Bỏ qua "${unknownMeal}": hệ thống chưa có bữa này`;
+          if (!skipped.includes(note)) skipped.push(note);
+        }
+      }
+    }
+    return { found: true, rows, errors, skipped };
   }
 
-  const rows: MenuRow[] = [];
-  const errors: RowError[] = [];
   const isLong = !!(cols.meal && cols.dish);
   for (let r = headerRow + 1; r <= ws.rowCount; r++) {
     const row = ws.getRow(r);
@@ -340,7 +497,7 @@ export async function parseMenuWorkbook(data: ArrayBuffer): Promise<{ rows: Menu
       const meal = parseMeal(rawMeal);
       if (!serviceDate) errors.push({ row: r, message: `Ngày "${cellText(rawDate)}" không hợp lệ, cần dạng ngày/tháng/năm` });
       if (!meal) errors.push({ row: r, message: `Bữa "${rawMeal}" không hợp lệ, cần Sáng, Trưa hoặc Tối` });
-      if (serviceDate && meal) rows.push({ row: r, serviceDate, meal, dishName });
+      if (serviceDate && meal) rows.push({ row: r, serviceDate, meal, track, dishName });
       continue;
     }
     const cells = (Object.entries(wide) as [Meal, number][]).map(([meal, c]) => ({
@@ -356,12 +513,9 @@ export async function parseMenuWorkbook(data: ArrayBuffer): Promise<{ rows: Menu
       errors.push({ row: r, message: `Ngày "${cellText(rawDate)}" không hợp lệ, cần dạng ngày/tháng/năm` });
       continue;
     }
-    for (const c of cells) for (const dishName of c.names) rows.push({ row: r, serviceDate, meal: c.meal, dishName });
+    for (const c of cells) for (const dishName of c.names) rows.push({ row: r, serviceDate, meal: c.meal, track, dishName });
   }
-  if (rows.length === 0 && errors.length === 0) {
-    errors.push({ row: 0, message: "File không có dòng món nào" });
-  }
-  return { rows, errors };
+  return { found: true, rows, errors, skipped };
 }
 
 export type ImportPlan = {
@@ -369,14 +523,18 @@ export type ImportPlan = {
   slots: {
     serviceDate: string;
     meal: Meal;
-    /** dishId 0 + unknown: món chưa có trong danh mục (vẫn hiện trên lưới để bếp thấy lỗi ở đâu). */
+    track: MenuTrack;
+    /** unknown: món chưa có trong danh mục, sẽ được thêm vào danh mục khi đăng (dishId 0). */
     dishes: { dishId: number; name: string; isNew: boolean; unknown?: boolean; hasPhoto: boolean; photoVersion: number | null }[];
     removed: { dishId: number; name: string; orders: number[] }[];
     overLimit: boolean;
   }[];
   added: number;
   removed: number;
-  /** Số phiếu sẽ phải chọn lại vì món của họ bị rút. */
+  /** Số món mới sẽ thêm vào danh mục. */
+  newDishes: number;
+  newDishList: { name: string; meal: Meal }[];
+  /** Số phiếu sẽ phải chọn lại vì món của họ bị rút (hoặc mâm hết thành phần). */
   affectedOrders: number;
 };
 
@@ -385,40 +543,47 @@ export async function planMenuImport(db: Db | Tx, params: { rows: MenuRow[]; now
   const now = params.now ?? new Date();
   const errors: RowError[] = [];
   const rules = await loadRules(db);
-  const dishes = await db.dish.findMany();
+  const all = await db.dish.findMany();
+  const dishes = all.filter((d) => !d.mamTrack);
+  const trayNames = new Set(all.filter((d) => d.mamTrack).map((d) => normalizeDishName(d.name)));
   const byName = new Map(dishes.map((d) => [normalizeDishName(d.name), d]));
   const nameOf = new Map(dishes.map((d) => [d.id, d.name]));
   const photoOf = new Map(dishes.map((d) => [d.id, d.photoVersion]));
 
-  const wanted = new Map<string, { serviceDate: string; meal: Meal; dishIds: number[]; unknown: string[] }>();
-  const lockedSlots = new Map<string, { serviceDate: string; meal: Meal; row: number; dishIds: Set<number> }>();
+  type Wanted = { serviceDate: string; meal: Meal; track: MenuTrack; dishIds: number[]; unknown: string[]; row: number };
+  const wanted = new Map<string, Wanted>();
+  const lockedSlots = new Map<string, Wanted>();
+  // Món mới theo thứ tự xuất hiện trong file: lấy cách viết ở lần đầu làm tên món.
+  const newNames = new Map<string, { name: string; meal: Meal }>();
   for (const r of params.rows) {
+    const key = `${r.serviceDate}|${r.meal}|${r.track}`;
+    if (trayNames.has(normalizeDishName(r.dishName))) {
+      errors.push({ row: r.row, message: `"${r.dishName.trim()}" là cả mâm cơm, không phải một món: ghi các món trong mâm` });
+      continue;
+    }
     const dish = byName.get(normalizeDishName(r.dishName));
-    const key = `${r.serviceDate}|${r.meal}`;
+    const locked = isSlotLocked(rules, r.serviceDate, r.meal, now);
+    const map = locked ? lockedSlots : wanted;
+    if (!map.has(key)) map.set(key, { serviceDate: r.serviceDate, meal: r.meal, track: r.track, dishIds: [], unknown: [], row: r.row });
+    const slot = map.get(key)!;
     if (!dish) {
-      errors.push({ row: r.row, message: `Chưa có món "${r.dishName}" trong danh mục` });
-      if (!isSlotLocked(rules, r.serviceDate, r.meal, now)) {
-        if (!wanted.has(key)) wanted.set(key, { serviceDate: r.serviceDate, meal: r.meal, dishIds: [], unknown: [] });
-        wanted.get(key)!.unknown.push(r.dishName.trim());
-      }
+      const n = normalizeDishName(r.dishName);
+      if (!slot.unknown.some((u) => normalizeDishName(u) === n)) slot.unknown.push(r.dishName.trim());
+      if (!locked && !newNames.has(n)) newNames.set(n, { name: r.dishName.normalize("NFC").trim().replace(/\s+/g, " "), meal: r.meal });
       continue;
     }
-    if (isSlotLocked(rules, r.serviceDate, r.meal, now)) {
-      // Bữa đã chốt: chỉ báo lỗi nếu file đổi món so với hiện tại (file mẫu chứa cả các bữa đã qua).
-      if (!lockedSlots.has(key)) lockedSlots.set(key, { serviceDate: r.serviceDate, meal: r.meal, row: r.row, dishIds: new Set() });
-      lockedSlots.get(key)!.dishIds.add(dish.id);
-      continue;
-    }
-    if (!wanted.has(key)) wanted.set(key, { serviceDate: r.serviceDate, meal: r.meal, dishIds: [], unknown: [] });
-    const slot = wanted.get(key)!;
     if (!slot.dishIds.includes(dish.id)) slot.dishIds.push(dish.id);
   }
 
+  // Bữa đã chốt: chỉ báo lỗi nếu file đổi món so với hiện tại (file của bếp thường chứa cả các bữa đã qua).
   for (const l of lockedSlots.values()) {
-    const current = await db.menuItem.findMany({ where: { serviceDate: toServiceDate(l.serviceDate), meal: l.meal } });
-    const same = current.length === l.dishIds.size && current.every((c) => l.dishIds.has(c.dishId));
+    const current = await db.menuItem.findMany({ where: { serviceDate: toServiceDate(l.serviceDate), meal: l.meal, track: l.track } });
+    const same = !l.unknown.length && current.length === l.dishIds.length && current.every((c) => l.dishIds.includes(c.dishId));
     if (!same) {
-      errors.push({ row: l.row, message: `Bữa ${MEAL_LABEL[l.meal].toLowerCase()} ${labelDay(l.serviceDate)} đã qua giờ chốt, không đổi món được` });
+      errors.push({
+        row: l.row,
+        message: `Bữa ${MEAL_LABEL[l.meal].toLowerCase()} ${labelDay(l.serviceDate)} (thực đơn ${TRACK_LABEL[l.track]}) đã qua giờ chốt, không đổi món được`,
+      });
     }
   }
 
@@ -426,12 +591,14 @@ export async function planMenuImport(db: Db | Tx, params: { rows: MenuRow[]; now
   let added = 0;
   let removed = 0;
   let affectedOrders = 0;
-  for (const w of [...wanted.values()].sort((a, b) => (a.serviceDate + a.meal).localeCompare(b.serviceDate + b.meal))) {
-    const current = await db.menuItem.findMany({ where: { serviceDate: toServiceDate(w.serviceDate), meal: w.meal } });
+  const order = (w: Wanted) => w.serviceDate + w.meal + w.track;
+  for (const w of [...wanted.values()].sort((a, b) => order(a).localeCompare(order(b)))) {
+    const current = await db.menuItem.findMany({ where: { serviceDate: toServiceDate(w.serviceDate), meal: w.meal, track: w.track } });
     const currentIds = new Set(current.map((c) => c.dishId));
+    const total = w.dishIds.length + w.unknown.length;
     const removedItems = [];
     for (const c of current.filter((c) => !w.dishIds.includes(c.dishId))) {
-      const orders = await ordersUsingDish(db, w.serviceDate, w.meal, c.dishId);
+      const orders = await ordersHitByRemoval(db, { serviceDate: w.serviceDate, meal: w.meal, track: w.track, dishId: c.dishId, remaining: total });
       affectedOrders += orders.length;
       removedItems.push({ dishId: c.dishId, name: nameOf.get(c.dishId) ?? "", orders });
     }
@@ -442,80 +609,92 @@ export async function planMenuImport(db: Db | Tx, params: { rows: MenuRow[]; now
       hasPhoto: photoOf.get(id) != null,
       photoVersion: photoOf.get(id) ?? null,
     }));
-    added += slotDishes.filter((d) => d.isNew).length;
     for (const name of w.unknown) slotDishes.push({ dishId: 0, name, isNew: true, unknown: true, hasPhoto: false, photoVersion: null });
+    added += slotDishes.filter((d) => d.isNew).length;
     removed += removedItems.length;
     slots.push({
       serviceDate: w.serviceDate,
       meal: w.meal,
+      track: w.track,
       dishes: slotDishes,
       removed: removedItems,
-      overLimit: w.dishIds.length + w.unknown.length > usualMax(rules, w.meal),
+      overLimit: total > usualMax(rules, w.meal),
     });
   }
-  return { errors, slots, added, removed, affectedOrders };
+  return { errors, slots, added, removed, newDishes: newNames.size, newDishList: [...newNames.values()], affectedOrders };
 }
 
-export type ImportResult = { slots: number; added: number; removed: number; flagged: number };
+export type ImportResult = { slots: number; added: number; removed: number; flagged: number; newDishes: number };
 
 /**
- * Áp dụng thực đơn từ file. Mỗi bữa có trong file được đặt đúng bằng danh sách món trong file
- * (thêm món mới, bỏ món không còn). Bữa không có trong file giữ nguyên.
+ * Áp dụng thực đơn từ file. Mỗi bữa (của từng loại thực đơn) có trong file được đặt đúng bằng danh sách
+ * món trong file (thêm món mới, bỏ món không còn). Bữa không có trong file giữ nguyên.
+ * Món chưa có trong danh mục được thêm vào danh mục (nhóm đoán theo tên, bếp sửa lại sau).
  * Có lỗi thì không áp dụng dòng nào.
  */
 export async function importMenu(
   db: Db,
   params: { rows: MenuRow[]; now?: Date; actorId?: number },
 ): Promise<ImportResult> {
-  return db.$transaction(async (tx) => {
-    const plan = await planMenuImport(tx, params);
-    if (plan.errors.length) {
-      throw new OrderError("IMPORT_INVALID", "File có lỗi, chưa áp dụng dòng nào", { errors: plan.errors });
-    }
-    let flagged = 0;
-    for (const slot of plan.slots) {
-      const serviceDate = toServiceDate(slot.serviceDate);
-      if (slot.removed.length) {
-        await tx.menuItem.deleteMany({
-          where: { serviceDate, meal: slot.meal, dishId: { in: slot.removed.map((r) => r.dishId) } },
-        });
-        for (const r of slot.removed) await flagOrders(tx, r.orders, r.name, params.actorId);
-        flagged += slot.removed.reduce((n, r) => n + r.orders.length, 0);
+  return db.$transaction(
+    async (tx) => {
+      const plan = await planMenuImport(tx, params);
+      if (plan.errors.length) {
+        throw new OrderError("IMPORT_INVALID", "File có lỗi, chưa áp dụng dòng nào", { errors: plan.errors });
       }
-      await tx.menuItem.createMany({
-        data: slot.dishes.filter((d) => !d.unknown).map((d) => ({ serviceDate, meal: slot.meal, dishId: d.dishId })),
-        skipDuplicates: true,
-      });
-    }
-    return { slots: plan.slots.length, added: plan.added, removed: plan.removed, flagged };
-  });
+      // Thêm món mới vào danh mục trước, rồi mới gắn vào thực đơn.
+      const created = new Map<string, number>();
+      for (const d of plan.newDishList) {
+        const dish = await tx.dish.create({ data: { name: d.name, category: guessCategory(d.name, isTrayMeal(d.meal)) } });
+        created.set(normalizeDishName(d.name), dish.id);
+      }
+      let flagged = 0;
+      for (const slot of plan.slots) {
+        const where = { serviceDate: toServiceDate(slot.serviceDate), meal: slot.meal, track: slot.track };
+        if (slot.removed.length) {
+          await tx.menuItem.deleteMany({ where: { ...where, dishId: { in: slot.removed.map((r) => r.dishId) } } });
+          for (const r of slot.removed) await flagOrders(tx, r.orders, r.name, params.actorId);
+          flagged += slot.removed.reduce((n, r) => n + r.orders.length, 0);
+        }
+        await tx.menuItem.createMany({
+          data: slot.dishes.map((d) => ({ ...where, dishId: d.unknown ? created.get(normalizeDishName(d.name))! : d.dishId })),
+          skipDuplicates: true,
+        });
+      }
+      return { slots: plan.slots.length, added: plan.added, removed: plan.removed, flagged, newDishes: created.size };
+    },
+    { timeout: 30_000 },
+  );
 }
 
 /** File mẫu cho một tuần: điền sẵn thực đơn hiện có, kèm danh sách món để chọn. */
 export async function buildMenuTemplate(db: Db, monday: string): Promise<Uint8Array<ArrayBuffer>> {
-  const menu = await getWeekMenu(db, { monday });
-  const dishes = await db.dish.findMany({ orderBy: [{ category: "asc" }, { name: "asc" }] });
-
+  const dishes = await db.dish.findMany({ where: { mamTrack: null }, orderBy: [{ category: "asc" }, { name: "asc" }] });
   const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet("Thuc don");
-  ws.columns = [
-    { header: "Ngày", key: "date", width: 14 },
-    { header: "Bữa", key: "meal", width: 10 },
-    { header: "Món", key: "dish", width: 36 },
-  ];
-  ws.getRow(1).font = { bold: true };
-  ws.views = [{ state: "frozen", ySplit: 1 }];
-
-  for (const day of menu.days) {
-    const dateText = `${day.date.slice(8, 10)}/${day.date.slice(5, 7)}/${day.date.slice(0, 4)}`;
-    for (const m of day.meals) {
-      // Món đang có, thêm 2 dòng trống để bếp điền thêm.
-      for (const d of m.dishes) ws.addRow({ date: dateText, meal: m.label, dish: d.name });
-      for (let i = 0; i < Math.max(2, 4 - m.dishes.length); i++) ws.addRow({ date: dateText, meal: m.label, dish: "" });
+  // Mỗi loại thực đơn một trang; trang có chữ "o cu" được nhập vào thực đơn Ở cữ.
+  const sheets: ExcelJS.Worksheet[] = [];
+  for (const track of ["CHUNG", "O_CU"] as const) {
+    const menu = await getWeekMenu(db, { monday, track });
+    const ws = wb.addWorksheet(track === "CHUNG" ? "Thuc don chung" : "Thuc don o cu");
+    sheets.push(ws);
+    ws.columns = [
+      { header: "Ngày", key: "date", width: 14 },
+      { header: "Bữa", key: "meal", width: 10 },
+      { header: "Món", key: "dish", width: 36 },
+    ];
+    ws.getRow(1).font = { bold: true };
+    ws.views = [{ state: "frozen", ySplit: 1 }];
+    for (const day of menu.days) {
+      const dateText = `${day.date.slice(8, 10)}/${day.date.slice(5, 7)}/${day.date.slice(0, 4)}`;
+      for (const m of day.meals) {
+        // Món đang có, thêm dòng trống để bếp điền thêm (trưa, tối là các thành phần mâm).
+        for (const d of m.dishes) ws.addRow({ date: dateText, meal: m.label, dish: d.name });
+        for (let i = 0; i < Math.max(2, m.usualMax - m.dishes.length); i++) ws.addRow({ date: dateText, meal: m.label, dish: "" });
+      }
     }
+    // Cột Ngày để dạng chữ, tránh Excel tự đổi ngày theo kiểu Mỹ.
+    ws.getColumn(1).numFmt = "@";
   }
-  // Cột Ngày để dạng chữ, tránh Excel tự đổi ngày theo kiểu Mỹ.
-  ws.getColumn(1).numFmt = "@";
 
   const list = wb.addWorksheet("Danh sach mon");
   list.columns = [
@@ -525,15 +704,19 @@ export async function buildMenuTemplate(db: Db, monday: string): Promise<Uint8Ar
   list.getRow(1).font = { bold: true };
   for (const d of dishes) list.addRow({ name: d.name, category: d.category });
 
-  const last = ws.rowCount + 200;
-  for (let r = 2; r <= last; r++) {
-    ws.getCell(r, 2).dataValidation = { type: "list", allowBlank: true, formulae: ['"Sáng,Trưa,Tối"'] };
-    if (dishes.length) {
-      ws.getCell(r, 3).dataValidation = {
-        type: "list",
-        allowBlank: true,
-        formulae: [`'Danh sach mon'!$A$2:$A$${dishes.length + 1}`],
-      };
+  for (const ws of sheets) {
+    const last = ws.rowCount + 200;
+    for (let r = 2; r <= last; r++) {
+      ws.getCell(r, 2).dataValidation = { type: "list", allowBlank: true, formulae: ['"Sáng,Trưa,Tối"'] };
+      if (dishes.length) {
+        // Gợi ý tên món có sẵn, vẫn cho gõ món mới (món mới được thêm vào danh mục khi đăng).
+        ws.getCell(r, 3).dataValidation = {
+          type: "list",
+          allowBlank: true,
+          showErrorMessage: false,
+          formulae: [`'Danh sach mon'!$A$2:$A$${dishes.length + 1}`],
+        };
+      }
     }
   }
 

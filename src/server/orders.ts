@@ -11,6 +11,7 @@ import {
 } from "@prisma/client";
 import { z } from "zod";
 import { OrderError } from "./errors";
+import { TRAY_CHOICE_CODES, admissionTrack, mealOptions } from "./options";
 import { cutoffInstant, formatServiceDate, isPastCutoff, toServiceDate, vnToday } from "./time";
 
 /** Trên số suất khách này trong một bữa thì phải xác nhận lại để tránh bấm nhầm. */
@@ -27,6 +28,8 @@ export type Actor = { channel: Channel; userId?: number };
 const lineSchema = z.object({
   dishId: z.number().int().positive(),
   tags: z.array(z.string().min(1)).max(20).default([]),
+  /** Lựa chọn trong mâm cơm (gạo lứt, sữa chua). Chỉ dùng cho suất bệnh nhân chọn Mâm cơm. */
+  choices: z.array(z.string().min(1)).max(5).default([]),
   note: z.string().trim().max(300).optional(),
 });
 
@@ -36,7 +39,7 @@ const saveOrderSchema = z.object({
   meal: z.enum(["SANG", "TRUA", "TOI"]),
   expectedVersion: z.number().int().positive().nullable(),
   patient: lineSchema,
-  guests: z.array(lineSchema.extend({ quantity: z.number().int().min(1) })).default([]),
+  guests: z.array(lineSchema.omit({ choices: true }).extend({ quantity: z.number().int().min(1) })).default([]),
   confirmLargeGuestCount: z.boolean().default(false),
   override: z.object({ reason: z.string().trim().min(3) }).optional(),
 });
@@ -50,21 +53,21 @@ export type OrderSnapshot = {
   orderId: number;
   version: number;
   status: string;
-  lines: { kind: string; dishId: number; quantity: number; tags: string[]; note: string | null }[];
+  lines: { kind: string; dishId: number; quantity: number; tags: string[]; choices: string[]; note: string | null }[];
 };
 
 function snapshot(order: {
   id: number;
   version: number;
   status: string;
-  lines: { kind: string; dishId: number; quantity: number; tags: string[]; note: string | null }[];
+  lines: { kind: string; dishId: number; quantity: number; tags: string[]; choices: string[]; note: string | null }[];
 }): OrderSnapshot {
   return {
     orderId: order.id,
     version: order.version,
     status: order.status,
     lines: order.lines
-      .map((l) => ({ kind: l.kind, dishId: l.dishId, quantity: l.quantity, tags: l.tags, note: l.note }))
+      .map((l) => ({ kind: l.kind, dishId: l.dishId, quantity: l.quantity, tags: l.tags, choices: l.choices, note: l.note }))
       .sort((a, b) => (a.kind === b.kind ? a.dishId - b.dishId : a.kind === "PATIENT" ? -1 : 1)),
   };
 }
@@ -105,16 +108,22 @@ export async function saveOrder(db: Db, rawInput: SaveOrderInput): Promise<Order
       }
 
       const allLines = [input.patient, ...input.guests];
-      const dishIds = [...new Set(allLines.map((l) => l.dishId))];
-      const onMenu = await tx.menuItem.findMany({
-        where: { serviceDate, meal, dishId: { in: dishIds } },
-        select: { dishId: true },
-      });
-      const onMenuIds = new Set(onMenu.map((m) => m.dishId));
-      const missing = dishIds.filter((id) => !onMenuIds.has(id));
+      // Suất bệnh nhân theo thực đơn của khoa; suất khách theo thực đơn Chung.
+      const track = await admissionTrack(tx, admission.id);
+      const patientOptions = (await mealOptions(tx, { date: input.serviceDate, track, meals: [meal] })).get(meal) ?? [];
+      const guestOptions =
+        track === "CHUNG" ? patientOptions : ((await mealOptions(tx, { date: input.serviceDate, track: "CHUNG", meals: [meal] })).get(meal) ?? []);
+      const missing = [
+        ...(patientOptions.some((o) => o.dishId === input.patient.dishId) ? [] : [input.patient.dishId]),
+        ...input.guests.filter((g) => !guestOptions.some((o) => o.dishId === g.dishId)).map((g) => g.dishId),
+      ];
       if (missing.length) {
-        throw new OrderError("DISH_NOT_ON_MENU", "Có món không nằm trong thực đơn của bữa này", { dishIds: missing });
+        throw new OrderError("DISH_NOT_ON_MENU", "Có món không nằm trong thực đơn của bữa này", { dishIds: [...new Set(missing)] });
       }
+      const isTray = patientOptions.find((o) => o.dishId === input.patient.dishId)?.kind === "MAM";
+      const choices = isTray ? [...new Set(input.patient.choices)] : [];
+      const badChoice = choices.filter((c) => !TRAY_CHOICE_CODES.includes(c));
+      if (badChoice.length) throw new OrderError("INVALID_TAG", "Lựa chọn trong mâm không hợp lệ", { choices: badChoice });
 
       const tagCodes = [...new Set(allLines.flatMap((l) => l.tags))];
       if (tagCodes.length) {
@@ -132,8 +141,8 @@ export async function saveOrder(db: Db, rawInput: SaveOrderInput): Promise<Order
       }
 
       const lineData = [
-        { kind: "PATIENT" as const, dishId: input.patient.dishId, quantity: 1, tags: input.patient.tags, note: input.patient.note ?? null },
-        ...input.guests.map((g) => ({ kind: "GUEST" as const, dishId: g.dishId, quantity: g.quantity, tags: g.tags, note: g.note ?? null })),
+        { kind: "PATIENT" as const, dishId: input.patient.dishId, quantity: 1, tags: input.patient.tags, choices, note: input.patient.note ?? null },
+        ...input.guests.map((g) => ({ kind: "GUEST" as const, dishId: g.dishId, quantity: g.quantity, tags: g.tags, choices: [], note: g.note ?? null })),
       ];
 
       const existing = await tx.mealOrder.findUnique({

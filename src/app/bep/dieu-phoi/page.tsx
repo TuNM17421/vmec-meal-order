@@ -148,6 +148,19 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
               )}
             </table>
             </div>
+            {b.choices.length > 0 && (
+              <div className="flex flex-col gap-1.5">
+                <b className="text-base">Đổi trong mâm (người bệnh tự chọn)</b>
+                {b.choices.map((c) => (
+                  <div key={c.code} className="flex items-baseline justify-between text-lg">
+                    <span>
+                      {c.label} <span className="text-muted">thay {c.instead.toLowerCase()}</span>
+                    </span>
+                    <b className="num">{c.count}</b>
+                  </div>
+                ))}
+              </div>
+            )}
             {b.diets.length > 0 && (
               <div className="mt-auto flex flex-col gap-2.5 pt-2">
                 <b className="text-base">Suất bệnh nhân theo chế độ ăn</b>

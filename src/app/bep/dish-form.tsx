@@ -11,7 +11,8 @@ export type DishFormValue = {
   id?: number;
   name: string;
   category: string;
-  guestPrice?: number;
+  /** Món luôn có ở các bữa này (món mặc định buổi sáng, món gọi thay mâm trưa, tối). */
+  standingMeals?: string[];
   diets: string[];
   photoSrc?: string | null;
 };
@@ -134,20 +135,22 @@ export function DishForm({
           {value.category && !known && <option value={value.category}>{value.category}</option>}
         </select>
       </label>
-      <label className="flex flex-col gap-1.5 text-[15px] font-semibold">
-        Giá suất khách
-        <span className="relative">
-          <input
-            name="guestPrice"
-            inputMode="numeric"
-            required
-            pattern="[0-9.,\s]+"
-            defaultValue={value.guestPrice != null ? value.guestPrice.toLocaleString("vi-VN") : ""}
-            className="inp num pr-10 font-normal"
-          />
-          <span className="meta absolute top-1/2 right-4 -translate-y-1/2">đ</span>
-        </span>
-      </label>
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="mb-1.5 text-[15px] font-semibold">Luôn có ở bữa</legend>
+        <div className="flex flex-wrap gap-2">
+          {[
+            ["SANG", "Sáng"],
+            ["TRUA", "Trưa"],
+            ["TOI", "Tối"],
+          ].map(([m, label]) => (
+            <label key={m} className="chip min-h-11">
+              <input type="checkbox" name="standingMeals" value={m} defaultChecked={value.standingMeals?.includes(m)} className="sr-only" />
+              {label}
+            </label>
+          ))}
+        </div>
+        <span className="meta">Không cần thêm vào thực đơn từng ngày. Trưa, tối là món gọi thay mâm, không tính thêm phí</span>
+      </fieldset>
       <fieldset className="flex flex-col gap-1.5">
         <legend className="mb-1.5 text-[15px] font-semibold">Hợp chế độ</legend>
         <div className="flex flex-wrap gap-2">

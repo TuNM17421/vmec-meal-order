@@ -19,6 +19,7 @@ const input = z.object({
         version: z.number().int().positive().nullable(),
         patientDishId: z.number().int().positive(),
         tags: z.array(z.string().max(40)).max(20),
+        choices: z.array(z.string().max(20)).max(5).optional(),
         note: z.string().trim().max(140).optional(),
         guests: z.array(z.object({ dishId: z.number().int().positive(), quantity: z.number().int().min(0).max(50) })).max(20),
       }),
