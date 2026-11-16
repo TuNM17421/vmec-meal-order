@@ -5,6 +5,7 @@ import { ActionForm, SubmitButton } from "@/app/_components/action-form";
 import { Icon } from "@/app/_components/icons";
 import { createDishAction, updateDishAction } from "./actions";
 import { CATEGORIES } from "./categories";
+import { TRAITS } from "@/server/traits";
 
 
 export type DishFormValue = {
@@ -14,6 +15,8 @@ export type DishFormValue = {
   /** Món luôn có ở các bữa này (món mặc định buổi sáng, món gọi thay mâm trưa, tối). */
   standingMeals?: string[];
   diets: string[];
+  /** Thẻ thành phần; null = bếp chưa gắn thẻ cho món. */
+  traits?: string[] | null;
   photoSrc?: string | null;
 };
 
@@ -163,9 +166,59 @@ export function DishForm({
         </div>
         <span className="meta">Điều dưỡng thấy cảnh báo khi người bệnh chọn món không hợp chế độ</span>
       </fieldset>
+      <TraitsField initial={value.traits ?? null} />
       <div className="mt-auto pt-2">
         <SubmitButton className="w-full">{submitLabel ?? (value.id ? "Lưu món" : "Thêm món")}</SubmitButton>
       </div>
     </ActionForm>
+  );
+}
+
+/**
+ * Thẻ thành phần cần báo: điều dưỡng và người bệnh thấy cảnh báo khi món trùng mục kiêng đang bật.
+ * Chưa bật thẻ nào và chưa bấm "Không có" thì món vẫn là chưa gắn thẻ (không gửi traitsField).
+ */
+function TraitsField({ initial }: { initial: string[] | null }) {
+  const [on, setOn] = useState<string[]>(initial ?? []);
+  const [none, setNone] = useState(initial !== null && initial.length === 0);
+  const set = on.length > 0 || none;
+  return (
+    <fieldset className="flex flex-col gap-1.5">
+      <legend className="mb-1.5 text-[15px] font-semibold">Thành phần cần báo</legend>
+      {set && <input type="hidden" name="traitsField" value="1" />}
+      <div className="flex flex-wrap gap-2">
+        {TRAITS.map((t) => (
+          <label key={t.code} className="chip min-h-11">
+            <input
+              type="checkbox"
+              name="traits"
+              value={t.code}
+              checked={on.includes(t.code)}
+              onChange={(e) => {
+                setNone(false);
+                setOn((s) => (e.target.checked ? [...s, t.code] : s.filter((x) => x !== t.code)));
+              }}
+              className="sr-only"
+            />
+            {t.label}
+          </label>
+        ))}
+        <label className="chip min-h-11">
+          <input
+            type="checkbox"
+            checked={none}
+            onChange={(e) => {
+              setNone(e.target.checked);
+              if (e.target.checked) setOn([]);
+            }}
+            className="sr-only"
+          />
+          Không có
+        </label>
+      </div>
+      <span className="meta">
+        {set ? "Món trùng mục kiêng của người bệnh sẽ viền đỏ kèm lý do" : "Chưa gắn thẻ: điều dưỡng phải hỏi lại kiêng khem khi người bệnh chọn món này"}
+      </span>
+    </fieldset>
   );
 }

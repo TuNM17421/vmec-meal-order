@@ -152,6 +152,10 @@ model Dish {
   standingMeals Meal[]   @default([]) @map("standing_meals")
   // Chế độ ăn hợp với món (diet_code.code). Rỗng = chưa khai báo, không cảnh báo.
   diets      String[]    @default([])
+  // Thẻ thành phần cần báo (src/server/traits.ts), dùng để cảnh báo món trùng kiêng khem.
+  traits     String[]    @default([])
+  // Bếp đã gắn thẻ cho món chưa (gắn mà không chọn thẻ nào khác với chưa gắn).
+  traitsSet  Boolean     @default(false) @map("traits_set")
   // Có ảnh thì lưu số phiên bản (thời điểm tải lên) để đổi URL khi thay ảnh. Ảnh nằm ở thư mục storage/ trên máy.
   photoVersion Int?      @map("photo_version")
   menuItems  MenuItem[]

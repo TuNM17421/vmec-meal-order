@@ -147,7 +147,10 @@ const dishSchema = z.object({
 function dishInput(formData: FormData) {
   const raw = Object.fromEntries(formData);
   return {
-    ...dishSchema.parse({ ...raw, standingMeals: formData.getAll("standingMeals").map(String) }),
+    ...dishSchema.parse({ ...raw, standingMeals: formData.getAll("standingMeals").map(String),
+      // Ô thẻ có mặt trong form (kể cả khi không bật thẻ nào) thì coi là bếp đã gắn thẻ cho món.
+      traits: formData.has("traitsField") ? formData.getAll("traits").map(String) : undefined,
+    }),
     diets: formData.getAll("diets").map(String),
   };
 }

@@ -98,6 +98,9 @@ export type PatientDish = {
   /** Món gọi thay mâm hoặc món mặc định buổi sáng. */
   standing: boolean;
   photoVersion: number | null;
+  /** Thẻ thành phần bếp gắn (mâm cơm: gộp các món trong mâm); tagged = đã gắn thẻ. */
+  traits: string[];
+  tagged: boolean;
   /** Không hợp chế độ ăn của người bệnh: không chọn được cho suất bệnh nhân (vẫn đặt suất khách được). */
   unfit: boolean;
 };
@@ -154,6 +157,8 @@ export async function patientDay(
     components: o.components,
     standing: o.standing,
     photoVersion: o.photoVersion,
+    traits: o.traits,
+    tagged: o.tagged,
     unfit,
   });
   return MEALS.map(({ meal, label }) => {

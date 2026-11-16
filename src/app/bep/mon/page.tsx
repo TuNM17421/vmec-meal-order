@@ -14,6 +14,7 @@ import { Icon } from "@/app/_components/icons";
 import { CardSkeleton, EmptyState } from "@/app/_components/states";
 import { DishForm } from "../dish-form";
 import { CATEGORIES } from "../categories";
+import { TRAIT_LABEL } from "@/server/traits";
 
 export const metadata: Metadata = { title: "Danh mục món · Bếp" };
 
@@ -53,13 +54,13 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
   const q = one(sp.q)?.trim() ?? "";
   const nhom = q ? undefined : (one(sp.nhom) ?? groups[0]?.code ?? "com");
   const thieuAnh = one(sp.anh) === "thieu";
-  const list = dishes.filter(
-    (d) =>
-      (q ? normalizeDishName(d.name).includes(normalizeDishName(q)) : d.category === nhom) && (!thieuAnh || d.photoVersion == null),
-  );
+  const chuaThe = one(sp.the) === "chua";
+  const inGroup = (d: (typeof dishes)[number]) => (q ? normalizeDishName(d.name).includes(normalizeDishName(q)) : d.category === nhom);
+  const list = dishes.filter((d) => inGroup(d) && (!thieuAnh || d.photoVersion == null) && (!chuaThe || !d.traitsSet));
   const missing = dishes.filter((d) => (q ? true : d.category === nhom) && d.photoVersion == null).length;
+  const untagged = dishes.filter((d) => inGroup(d) && !d.traitsSet).length;
   const groupLabel = q ? `Tìm "${q}"` : (CATEGORIES.find(([c]) => c === nhom)?.[1] ?? nhom);
-  const self = `/bep/mon?${new URLSearchParams({ ...(nhom ? { nhom } : {}), ...(q ? { q } : {}), ...(thieuAnh ? { anh: "thieu" } : {}) })}`;
+  const self = `/bep/mon?${new URLSearchParams({ ...(nhom ? { nhom } : {}), ...(q ? { q } : {}), ...(thieuAnh ? { anh: "thieu" } : {}), ...(chuaThe ? { the: "chua" } : {}) })}`;
 
   // Ngăn bên phải: ?sua=moi (thêm), ?sua=<id> (sửa), ?ten= điền sẵn tên (đi từ lỗi file).
   const sua = one(sp.sua) ?? (one(sp.ten) ? "moi" : undefined);
@@ -100,6 +101,14 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
                 Thiếu ảnh {missing}
               </Link>
             )}
+            {(untagged > 0 || chuaThe) && (
+              <Link
+                href={chuaThe ? self.replace(/&?the=chua/, "") : `${self}${self.endsWith("?") ? "" : "&"}the=chua`}
+                className={`chip min-h-10 no-underline ${chuaThe ? "on" : ""}`}
+              >
+                Chưa gắn thẻ {untagged}
+              </Link>
+            )}
           </div>
           <div className="flex flex-wrap gap-2.5">
             <form action="/bep/mon" className="relative min-w-0 flex-1 sm:flex-none">
@@ -124,6 +133,7 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
                   <th className="px-3 py-2.5">Tên món</th>
                   <th className="px-3 py-2.5">Luôn có</th>
                   <th className="px-3 py-2.5">Hợp chế độ</th>
+                  <th className="px-3 py-2.5">Thành phần cần báo</th>
                   <th />
                 </tr>
               </thead>
@@ -143,6 +153,15 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
                           <span className="meta">Chưa khai báo</span>
                         )}
                       </span>
+                    </td>
+                    <td className="px-3 py-2.5 text-[15px]">
+                      {!d.traitsSet ? (
+                        <span className="pill pill-todo">Chưa gắn thẻ</span>
+                      ) : d.traits.length ? (
+                        d.traits.map((t) => TRAIT_LABEL[t] ?? t).join(", ")
+                      ) : (
+                        <span className="meta">Không có</span>
+                      )}
                     </td>
                     <td className="px-3 py-2.5 text-right">
                       <Link href={`${self}${self.endsWith("?") ? "" : "&"}sua=${d.id}`} className="btn btn-ghost btn-sm no-underline">
@@ -179,7 +198,7 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
             submitLabel={one(sp.tu) === "dang" ? "Lưu và quay lại file" : undefined}
             value={
               editing
-                ? { id: editing.id, name: editing.name, category: editing.category, standingMeals: editing.standingMeals, diets: editing.diets, photoSrc: photoUrl(editing, 640) }
+                ? { id: editing.id, name: editing.name, category: editing.category, standingMeals: editing.standingMeals, diets: editing.diets, traits: editing.traitsSet ? editing.traits : null, photoSrc: photoUrl(editing, 640) }
                 : { name: one(sp.ten)?.slice(0, 80) ?? "", category: nhom ?? "com", diets: diets.map((x) => x.code).filter((c) => c === "BT") }
             }
           />

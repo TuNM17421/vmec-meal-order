@@ -7,6 +7,7 @@
 
 import type { Meal, MenuTrack, Prisma, PrismaClient } from "@prisma/client";
 import { toServiceDate } from "./time";
+import { mergeTraits } from "./traits";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
@@ -38,9 +39,21 @@ export type MealOption = {
   standing: boolean;
   diets: string[];
   photoVersion: number | null;
+  /** Thẻ thành phần (mâm cơm: gộp các món trong mâm) và bếp đã gắn thẻ chưa. */
+  traits: string[];
+  tagged: boolean;
 };
 
-type DishRow = { id: number; name: string; diets: string[]; photoVersion: number | null; standingMeals: Meal[]; mamTrack: MenuTrack | null };
+type DishRow = {
+  id: number;
+  name: string;
+  diets: string[];
+  photoVersion: number | null;
+  standingMeals: Meal[];
+  mamTrack: MenuTrack | null;
+  traits: string[];
+  traitsSet: boolean;
+};
 
 /**
  * Lựa chọn của từng bữa trong một ngày, cho một loại thực đơn.
@@ -67,7 +80,18 @@ export async function mealOptions(db: Db, params: { date: string; track: MenuTra
     const standing = extra.filter((d) => d.standingMeals.includes(meal) && !day.some((i) => i.dishId === d.id)).map((d) => option(d, "MON", true));
     if (isTrayMeal(meal)) {
       const tray: MealOption[] = mam
-        ? [{ dishId: mam.id, name: mam.name, kind: "MAM", components: day.map((i) => i.dish.name), standing: false, diets: [], photoVersion: mam.photoVersion }]
+        ? [
+            {
+              dishId: mam.id,
+              name: mam.name,
+              kind: "MAM",
+              components: day.map((i) => i.dish.name),
+              standing: false,
+              diets: [],
+              photoVersion: mam.photoVersion,
+              ...mergeTraits(day.map((i) => ({ traits: i.dish.traits, tagged: i.dish.traitsSet }))),
+            },
+          ]
         : [];
       out.set(meal, [...tray, ...standing]);
     } else {
@@ -78,7 +102,7 @@ export async function mealOptions(db: Db, params: { date: string; track: MenuTra
 }
 
 function option(d: DishRow, kind: "MAM" | "MON", standing: boolean): MealOption {
-  return { dishId: d.id, name: d.name, kind, components: [], standing, diets: d.diets, photoVersion: d.photoVersion };
+  return { dishId: d.id, name: d.name, kind, components: [], standing, diets: d.diets, photoVersion: d.photoVersion, traits: d.traits, tagged: d.traitsSet };
 }
 
 /** Loại thực đơn của người bệnh: theo khoa của phòng đang nằm. */
