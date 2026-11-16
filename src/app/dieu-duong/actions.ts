@@ -64,7 +64,7 @@ export async function searchPatientsAction(query: string): Promise<PatientHit[]>
   return searchPatients(db, String(query).slice(0, 40));
 }
 
-/** Gợi ý nhãn kiêng khem từ ghi chú. Chỉ gửi nội dung ghi chú sang Claude, không kèm nhãn bệnh nhân, PID hay phòng. */
+/** Gợi ý nhãn kiêng khem từ ghi chú. Chỉ gửi nội dung ghi chú sang OpenAI, không kèm nhãn bệnh nhân, PID hay phòng. */
 export async function suggestTagsAction(
   note: string,
 ): Promise<{ ok: true; codes: string[]; unsure: boolean; reason: string } | { ok: false; message: string }> {

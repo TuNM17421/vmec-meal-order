@@ -160,7 +160,7 @@ export async function setAiAction(_: ActionState, f: FormData): Promise<ActionSt
     const on = f.get("on") === "1";
     await setAiEnabled(db, on);
     if (!on) return "Đã tắt AI gợi ý";
-    return aiConfigured() ? "Đã bật AI gợi ý" : "Đã bật, nhưng AI chỉ chạy khi máy chủ có ANTHROPIC_API_KEY";
+    return aiConfigured() ? "Đã bật AI gợi ý" : "Đã bật, nhưng AI chỉ chạy khi máy chủ có OPENAI_API_KEY";
   });
 }
 
