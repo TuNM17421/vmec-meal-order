@@ -22,7 +22,7 @@ Quy tắc:
 - Đặt unsure = true khi ghi chú mơ hồ, chỉ "một chút", tạm thời, mâu thuẫn, hoặc nhắc tới thứ không có trong danh mục (vd. dị ứng khác). Khi đó người dùng sẽ tự xem lại.
 - reason: một câu ngắn tiếng Việt giải thích vì sao chọn hoặc không chọn.`;
 
-/** Hỏi Claude. Trả null khi ghi chú rỗng, hoặc AI lỗi, từ chối hay trả sai khuôn. */
+/** Hỏi AI. Trả null khi ghi chú rỗng, hoặc AI lỗi, từ chối hay trả sai khuôn. */
 export async function suggestTags(db: PrismaClient | null, note: string, tags: TagOption[], client?: AiClient): Promise<TagSuggestion | null> {
   const text = note.trim().slice(0, NOTE_MAX);
   if (!text || !tags.length) return null;

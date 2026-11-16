@@ -1,6 +1,6 @@
 // Đo gợi ý nhãn kiêng khem trên file CSV giả lập (kế hoạch tuần 3): tỉ lệ đúng, số dòng phải sửa, số ca AI gắn cờ.
 // Chạy: npx tsx scripts/danh-gia-goi-y-nhan.ts <file.csv> [bao-cao.md]
-// Cần ANTHROPIC_API_KEY. Chỉ gửi cột ghi_chu_tu_do (mỗi ghi chú khác nhau gửi một lần), không gửi cột nào khác.
+// Cần OPENAI_API_KEY. Chỉ gửi cột ghi_chu_tu_do (mỗi ghi chú khác nhau gửi một lần), không gửi cột nào khác.
 import { readFileSync, writeFileSync } from "node:fs";
 import { aiModel } from "../src/server/ai";
 import { suggestTags, type TagOption, type TagSuggestion } from "../src/server/ai-tags";
@@ -57,7 +57,7 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) 
 async function main() {
   const [file, outFile] = process.argv.slice(2);
   if (!file) throw new Error("Thiếu đường dẫn file CSV");
-  if (!process.env.ANTHROPIC_API_KEY) throw new Error("Chưa có ANTHROPIC_API_KEY");
+  if (!process.env.OPENAI_API_KEY) throw new Error("Chưa có OPENAI_API_KEY");
   const rows = parseCsv(readFileSync(file, "utf8"));
   const notes = [...new Set(rows.map((r) => r.ghi_chu_tu_do).filter(Boolean))];
 

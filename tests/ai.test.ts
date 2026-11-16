@@ -11,10 +11,13 @@ describe("nền AI", () => {
   afterEach(() => setAiClientForTest(null));
 
   it("chọn mô hình theo việc, đổi được qua biến môi trường", () => {
-    expect(aiModel("gan-the", {})).toBe("claude-haiku-5-5");
-    expect(aiModel("tom-tat", {})).toBe("claude-sonnet-5-5");
-    expect(aiModel("tom-tat", { AI_MODEL_TOM_TAT: "claude-opus-5-5" })).toBe("claude-opus-5-5");
-    expect(estimateCost("claude-haiku-5-5", 1_000_000, 1_000_000)).toBeCloseTo(0.6);
+    expect(aiModel("gan-the", {})).toBe("gpt-4.1-mini");
+    expect(aiModel("tom-tat", {})).toBe("gpt-4.1");
+    expect(aiModel("tom-tat", { AI_MODEL_TOM_TAT: "gpt-5" })).toBe("gpt-5");
+    expect(aiModel("gan-the", { AI_MODEL: "gpt-5-mini" })).toBe("gpt-5-mini");
+    expect(estimateCost("gpt-4.1-mini", 1_000_000, 1_000_000, {})).toBeCloseTo(2);
+    expect(estimateCost("mo-hinh-la", 1_000_000, 1_000_000, {})).toBe(0);
+    expect(estimateCost("mo-hinh-la", 1_000_000, 1_000_000, { AI_PRICE: "0.5,2" })).toBeCloseTo(2.5);
   });
 
   it("tắt khi chưa có khóa hoặc chưa bật công tắc", async () => {
@@ -31,11 +34,14 @@ describe("nền AI", () => {
     const f = fakeAi(() => ({ ok: true }));
     const out = await askJson(db, { task: "gan-the", system: "s", prompt: "p", schema: Schema, client: f.client });
     expect(out).toEqual({ ok: true });
-    expect(f.bodies()[0].model).toBe("claude-haiku-5-5");
+    expect(f.bodies()[0].model).toBe("gpt-4.1-mini");
+    // Mô hình không suy luận thì không gửi reasoning; luôn không lưu ở phía OpenAI.
+    expect(f.bodies()[0].raw).toMatchObject({ store: false });
+    expect(f.bodies()[0].raw.reasoning).toBeUndefined();
     const log = await db.aiCall.findMany();
     expect(log).toHaveLength(1);
     expect(log[0]).toMatchObject({ task: "gan-the", ok: true, inputTokens: 1000, outputTokens: 200 });
-    expect(log[0].costUsd).toBeCloseTo(0.0002);
+    expect(log[0].costUsd).toBeCloseTo(0.00072);
     expect(await aiUsageThisMonth(db)).toMatchObject({ calls: 1, failed: 0 });
   });
 

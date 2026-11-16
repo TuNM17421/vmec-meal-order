@@ -109,9 +109,9 @@ async function Config() {
         </div>
         <p className="text-[15px]">
           AI gợi ý thẻ thành phần cho món, cảnh báo kiêng khem mức &quot;có thể&quot; và tóm tắt phản hồi tuần. AI chỉ gợi ý, người dùng duyệt rồi mới lưu.
-          Chỉ gửi sang Claude API tên món, mã chế độ ăn, mã kiêng khem, số liệu gộp, và ghi chú ăn uống khi điều dưỡng bấm &quot;Gợi ý nhãn&quot;; không gửi tên, PID hay phòng của người bệnh.
+          Chỉ gửi sang OpenAI tên món, mã chế độ ăn, mã kiêng khem, số liệu gộp, và ghi chú ăn uống khi điều dưỡng bấm &quot;Gợi ý nhãn&quot;; không gửi tên, PID hay phòng của người bệnh.
         </p>
-        {!hasKey && <p className="meta">Máy chủ chưa có ANTHROPIC_API_KEY trong .env, nên mọi phần AI đang ẩn.</p>}
+        {!hasKey && <p className="meta">Máy chủ chưa có OPENAI_API_KEY trong .env, nên mọi phần AI đang ẩn.</p>}
         <p className="meta">
           Tháng này: {usage.calls} lần gọi{usage.failed ? `, ${usage.failed} lần lỗi` : ""}, chi phí ước tính khoảng ${usage.costUsd.toFixed(2)}.
         </p>
