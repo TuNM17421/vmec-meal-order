@@ -12,7 +12,8 @@ import { StaffBar, StaffBarSkeleton } from "@/app/_components/staff-bar";
 import { CardSkeleton, EmptyState } from "@/app/_components/states";
 import { Icon } from "@/app/_components/icons";
 import { TrayRows } from "./tray";
-import { deptShort } from "@/app/_components/dept";
+import { pickDept } from "../date";
+import { DeptPicker } from "../dept-picker";
 
 export const metadata: Metadata = { title: "Thu khay · Phục vụ phòng" };
 
@@ -41,48 +42,50 @@ async function Tray({ searchParams }: Pick<PageProps<"/pvp/thu-khay">, "searchPa
   await requireStaff("pvp");
   const sp = await searchParams;
   const now = new Date();
-  const departments = await db.department.findMany({ orderBy: { id: "asc" } });
-  const dept = departments.find((d) => String(d.id) === one(sp.khoa)) ?? departments[0];
+  const { dept, departments } = await pickDept(one(sp.khoa));
   if (!dept) return <p className="p-6">Chưa có khoa nào.</p>;
   const today = vnToday(now);
   const yesterday = addDays(today, -1);
   const last = lastServedMeal(now);
   const date = one(sp.ngay) === today || one(sp.ngay) === yesterday ? one(sp.ngay)! : last.date;
   const meal: Meal = MEALS.find((m) => m.meal === one(sp.bua) && isServed(date, m.meal, now))?.meal ?? (date === last.date ? last.meal : "TOI");
-  const list = await trayList(db, { departmentId: dept.id, date, meal, now });
-  const done = list.rows.filter((r) => r.level).length;
+  // Số khay đã thu của từng bữa đã phát, hiện ngay trong thẻ bữa.
+  const lists = await Promise.all(
+    MEALS.map((m) => (isServed(date, m.meal, now) ? trayList(db, { departmentId: dept.id, date, meal: m.meal, now }) : null)),
+  );
+  const list = lists[MEALS.findIndex((m) => m.meal === meal)] ?? (await trayList(db, { departmentId: dept.id, date, meal, now }));
   const base = `/pvp/thu-khay?khoa=${dept.id}`;
   const label = MEALS.find((m) => m.meal === meal)!.label;
 
   return (
     <>
-      <StaffBar area="pvp" title={`Thu khay · ${dept.name}`} meta={`${date.slice(8, 10)}/${date.slice(5, 7)}`} />
+      <StaffBar
+        area="pvp"
+        title={<DeptPicker value={dept.id} departments={departments.map((d) => ({ id: d.id, name: d.name.replace(" (mock)", "") }))} />}
+        meta={`Thu khay · ${date.slice(8, 10)}/${date.slice(5, 7)}`}
+      />
       <main className="mx-auto flex w-full max-w-[1100px] flex-1 flex-col gap-3.5 px-5 py-4">
         <div className="flex flex-wrap items-center gap-2">
-          {departments.length > 1 &&
-            departments.map((d) => (
-              <Link key={d.id} href={`/pvp/thu-khay?khoa=${d.id}&ngay=${date}&bua=${meal}`} className={`chip min-h-10 no-underline ${d.id === dept.id ? "on" : ""}`}>
-                {deptShort(d.name)}
-              </Link>
-            ))}
-          <span className="mx-1 h-6 border-l border-line" />
           {[yesterday, today].map((d, i) => (
             <Link key={d} href={`${base}&ngay=${d}`} className={`chip min-h-10 no-underline ${d === date ? "on" : ""}`}>
               {i === 0 ? "Hôm qua" : "Hôm nay"}
             </Link>
           ))}
-          <span className="ml-auto text-[15px] text-muted">
-            Đã thu <b className="num text-ink">{done}</b>/<span className="num">{list.rows.length}</span> khay bữa {label.toLowerCase()}
-          </span>
         </div>
         <nav aria-label="Chọn bữa" className="grid grid-cols-3 gap-1 rounded-2xl border border-line bg-surface p-1">
-          {MEALS.map((m) => {
+          {MEALS.map((m, i) => {
             const served = isServed(date, m.meal, now);
             const on = m.meal === meal;
-            const cls = `flex min-h-14 items-center justify-center gap-1.5 rounded-xl text-lg font-semibold no-underline ${on ? "bg-primary text-white" : served ? "text-muted" : "text-line"}`;
+            const l = lists[i];
+            const cls = `flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-xl text-lg font-semibold no-underline ${on ? "bg-primary text-white" : served ? "text-ink" : "text-line"}`;
             return served ? (
               <Link key={m.meal} href={`${base}&ngay=${date}&bua=${m.meal}`} aria-current={on ? "page" : undefined} className={cls}>
                 {m.label}
+                {l && l.rows.length > 0 && (
+                  <small className={`num text-[13px] font-medium ${on ? "" : "text-muted"}`}>
+                    Đã thu {l.rows.filter((r) => r.level).length}/{l.rows.length}
+                  </small>
+                )}
               </Link>
             ) : (
               <span key={m.meal} className={cls} aria-disabled="true">

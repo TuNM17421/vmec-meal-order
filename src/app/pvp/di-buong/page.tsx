@@ -9,9 +9,9 @@ import { requireStaff } from "@/server/session";
 import { vnToday } from "@/server/time";
 import { StaffBar, StaffBarSkeleton } from "@/app/_components/staff-bar";
 import { CardSkeleton } from "@/app/_components/states";
-import { pickDate } from "../date";
 import { Rounds } from "./rounds";
-import { deptShort } from "@/app/_components/dept";
+import { pickDate, pickDept } from "../date";
+import { DeptPicker } from "../dept-picker";
 
 export const metadata: Metadata = { title: "Đi buồng · Phục vụ phòng" };
 
@@ -39,8 +39,7 @@ async function Body({ searchParams }: Pick<PageProps<"/pvp/di-buong">, "searchPa
   await connection();
   await requireStaff("pvp");
   const sp = await searchParams;
-  const departments = await db.department.findMany({ orderBy: { id: "asc" } });
-  const dept = departments.find((d) => String(d.id) === one(sp.khoa)) ?? departments[0];
+  const { dept, departments } = await pickDept(one(sp.khoa));
   if (!dept) return <p className="p-6">Chưa có khoa nào.</p>;
   const today = vnToday();
   const date = await pickDate(one(sp.ngay));
@@ -59,13 +58,12 @@ async function Body({ searchParams }: Pick<PageProps<"/pvp/di-buong">, "searchPa
     <>
       <StaffBar
         area="pvp"
-        title={`Đi buồng · ${dm}`}
-        meta={`${dept.name} · còn ${left} phòng${review ? ` · ${review} phiếu cần chọn lại` : ""}`}
+        title={<DeptPicker value={dept.id} departments={departments.map((d) => ({ id: d.id, name: d.name.replace(" (mock)", "") }))} />}
+        meta={`Đi buồng · ${dm} · còn ${left} phòng${review ? ` · ${review} phiếu cần chọn lại` : ""}`}
       />
       <Rounds
         key={`${dept.id}-${date}`}
         deptId={dept.id}
-        departments={departments.map((d) => ({ id: d.id, name: deptShort(d.name) }))}
         date={date}
         isToday={date === today}
         slots={w.slots.map((s) => ({
