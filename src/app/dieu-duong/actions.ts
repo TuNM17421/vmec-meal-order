@@ -214,7 +214,7 @@ export async function editOrderAction(_: ActionState, formData: FormData): Promi
         serviceDate: formatServiceDate(order.serviceDate),
         meal: order.meal,
         expectedVersion: input.version,
-        // Giữ lựa chọn trong mâm nếu vẫn là mâm (saveOrder tự bỏ khi đổi sang món khác).
+        // Giữ lựa chọn trong suất cơm nếu vẫn là suất cơm (saveOrder tự bỏ khi đổi sang món khác).
         patient: { dishId: input.dishId, tags: patient?.tags ?? [], choices: patient?.choices ?? [], note: patient?.note ?? undefined },
         guests: order.lines
           .filter((l) => l.kind === "GUEST")

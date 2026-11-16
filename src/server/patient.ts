@@ -92,13 +92,13 @@ export async function closePatientSession(db: Db, token: string | undefined) {
 export type PatientDish = {
   dishId: number;
   name: string;
-  /** MAM: cả mâm cơm (components = các thành phần); MON: một món. */
+  /** MAM: cả suất cơm (components = các thành phần); MON: một món. */
   kind: "MAM" | "MON";
   components: string[];
-  /** Món gọi thay mâm hoặc món mặc định buổi sáng. */
+  /** Món gọi thay suất cơm hoặc món mặc định buổi sáng. */
   standing: boolean;
   photoVersion: number | null;
-  /** Thẻ thành phần bếp gắn (mâm cơm: gộp các món trong mâm); tagged = đã gắn thẻ. */
+  /** Thẻ thành phần bếp gắn (suất cơm: gộp các món trong suất cơm); tagged = đã gắn thẻ. */
   traits: string[];
   tagged: boolean;
   /** Không hợp chế độ ăn của người bệnh: không chọn được cho suất bệnh nhân (vẫn đặt suất khách được). */
@@ -218,7 +218,7 @@ export type PatientOrderInput = {
   expectedVersion: number | null;
   patientDishId: number;
   tags: string[];
-  /** Lựa chọn trong mâm (gạo lứt, sữa chua). */
+  /** Lựa chọn trong suất cơm (gạo lứt, sữa chua). */
   choices?: string[];
   note?: string;
   guests: { dishId: number; quantity: number }[];

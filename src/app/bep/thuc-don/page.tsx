@@ -55,7 +55,7 @@ async function Week({ searchParams }: { searchParams: PageProps<"/bep/thuc-don">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-8 py-4">
         <div className="flex flex-col gap-0.5">
           <h1 className="text-[26px] font-semibold">Thực đơn tuần</h1>
-          <span className="meta">{when} · sáng chọn 1 món, trưa và tối là thành phần của mâm cơm · sửa xong lưu ngay</span>
+          <span className="meta">{when} · sáng chọn 1 món, trưa và tối là thành phần của suất cơm · sửa xong lưu ngay</span>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <nav aria-label="Loại thực đơn" className="flex gap-1 rounded-xl bg-soft p-1">
@@ -142,7 +142,7 @@ function Grid({ menu, dishes }: { menu: WeekMenu; dishes: Dish[] }) {
                   }`}
                 >
                   {slot.tray && (slot.dishes.length > 0 || slot.trayOrders > 0) && (
-                    <span className="meta mb-1 block text-xs">Mâm cơm{slot.trayOrders ? ` · ${slot.trayOrders} phiếu` : ""}</span>
+                    <span className="meta mb-1 block text-xs">Suất cơm{slot.trayOrders ? ` · ${slot.trayOrders} phiếu` : ""}</span>
                   )}
                   <div className="flex flex-col gap-1">
                     {slot.dishes.map((d) =>

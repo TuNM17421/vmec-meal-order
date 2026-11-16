@@ -80,7 +80,7 @@ export function OrderForm(props: {
               <span className="flex min-w-0 flex-col">
                 <span className="line-clamp-2">
                   {m.name}
-                  {m.standing && <span className="meta font-normal"> · gọi thay mâm</span>}
+                  {m.standing && <span className="meta font-normal"> · gọi thay suất cơm</span>}
                   {m.dishId === props.current && <span className="meta font-normal"> · đang chọn</span>}
                 </span>
                 {m.kind === "MAM" && <span className="meta">{m.components.join(" · ")}</span>}
