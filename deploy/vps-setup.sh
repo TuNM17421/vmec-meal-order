@@ -35,6 +35,17 @@ systemctl reload ssh
 systemctl enable --now fail2ban
 dpkg-reconfigure -f noninteractive unattended-upgrades
 
+# Swap 2 GB khi VPS ít hơn 3 GB RAM: npm ci và next build cần nhiều bộ nhớ hơn lúc chạy, thiếu thì bị kill giữa chừng.
+if [ "$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)" -lt 3000 ] && ! swapon --show | grep -q .; then
+  fallocate -l 2G /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  sysctl -w vm.swappiness=10
+  echo 'vm.swappiness=10' > /etc/sysctl.d/99-vmec-swap.conf
+fi
+
 # Docker (kho chính thức) cho PostgreSQL. compose.yaml chỉ mở Postgres ở 127.0.0.1, nên Docker không mở cổng ra ngoài.
 if ! command -v docker >/dev/null; then
   install -m 0755 -d /etc/apt/keyrings
