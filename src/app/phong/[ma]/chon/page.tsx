@@ -70,7 +70,7 @@ async function Choose({ params, searchParams }: Pick<PageProps<"/phong/[ma]/chon
       header={{ title, back: `${base}?ngay=${date}` }}
       patient={patient}
       cutoff={cutoffLabel(m.cutoffAt)}
-      dietName={patient.dietName.replace(/\s*\(mock\)$/, "")}
+      dietName={patient.dietName}
       dishes={m.dishes.map(withPhoto)}
       guestDishes={m.guestDishes.map(withPhoto)}
       guestPrice={m.guestPrice}

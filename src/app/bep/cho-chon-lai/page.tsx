@@ -55,7 +55,7 @@ async function List() {
                 <span className="text-[15px]">
                   {o.admission.label} · {o.lines[0]?.dish.name ?? "Chưa có món"}
                 </span>
-                <span className="meta">{o.room.department.name.replace(" (mock)", "")}</span>
+                <span className="meta">{o.room.department.name}</span>
               </span>
               <span className="pill pill-warn num">
                 {MEAL_LABEL[o.meal]} {labelDay(formatServiceDate(o.serviceDate))}

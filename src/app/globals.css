@@ -164,6 +164,19 @@ body {
     min-height: 48px;
     font-size: 15px;
   }
+  /* Ô chọn dạng danh sách thả của trình duyệt: cùng viền với ô nhập, mũi tên tự vẽ trong ô xám nhỏ như ô chọn khoa. */
+  select.inp {
+    appearance: none;
+    padding-right: 52px;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='8' fill='%23e6edf5'/%3E%3Cpath d='M9.5 12l4.5 4.5 4.5-4.5' fill='none' stroke='%234a5a6a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 28px 28px;
+  }
+  select.inp:hover {
+    border-color: color-mix(in srgb, var(--color-muted) 50%, var(--color-line));
+  }
 
   /* Chip chọn (radio/checkbox ẩn bên trong label). */
   .chip {
@@ -378,6 +391,17 @@ body {
   }
 }
 
+/* Danh sách vừa đổi bộ lọc: chỉ mờ dần vào, không dời chỗ hay co giãn. */
+@media (prefers-reduced-motion: no-preference) {
+  .list-in {
+    animation: list-in 120ms ease-out;
+  }
+}
+@keyframes list-in {
+  from {
+    opacity: 0;
+  }
+}
 @keyframes sk {
   to {
     background-position: -200% 0;

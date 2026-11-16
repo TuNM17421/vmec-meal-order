@@ -77,7 +77,7 @@ export async function updateDietAction(_: ActionState, formData: FormData): Prom
       restrictions: formData.getAll("restrictions").map(String),
     });
     const { flagged } = await changeDiet(db, { ...input, actor: { channel: "NURSE", userId: staff.id } });
-    const name = diet.name.replace(/\s*\(mock\)$/, "");
+    const name = diet.name;
     const head =
       flagged === null
         ? `Phòng ${admission.room.code}: giữ chế độ ${name}, lưu ${restrictions.length} kiêng khem`

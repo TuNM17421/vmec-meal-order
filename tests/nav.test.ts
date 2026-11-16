@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { changeOwnPassword, createSession, findSession, authenticate } from "@/server/auth";
 import { createStaff } from "@/server/admin";
-import { wardDashboard } from "@/server/dashboard";
+import { departmentOptions, wardDashboard } from "@/server/dashboard";
 import { saveTray } from "@/server/feedback";
 import { activeNav } from "@/server/nav-model";
 import { navBadges, navGroups } from "@/server/nav";
@@ -74,6 +74,20 @@ describe("thanh điều hướng trái (NV-04)", () => {
     const trua = await db.mealOrder.findMany({ where: { meal: "TRUA" } });
     for (const o of trua) await saveTray(db, { orderId: o.id, level: "ALL", now: noon });
     expect((await navBadges(db, { role: "PVP", now: noon })).trays).toBeUndefined();
+  });
+});
+
+describe("ô chọn khoa", () => {
+  it("mỗi khoa kèm tầng, số phòng và số phòng chưa đặt bữa sắp chốt", async () => {
+    const { a } = fx.admissions;
+    const dept = (await db.room.findUniqueOrThrow({ where: { id: a.roomId } })).departmentId;
+    const before = await departmentOptions(db, BEFORE_ALL_CUTOFFS);
+    const mine = before.options.find((o) => o.id === dept)!;
+    expect(mine.unordered).toBe(2);
+    expect(mine.rooms).toBe(await db.room.count({ where: { departmentId: dept, active: true } }));
+    expect(before.hint).toMatch(/^phòng chưa đặt bữa sáng /);
+    await saveOrder(db, { admissionId: a.id, serviceDate: DAY, meal: "SANG", expectedVersion: null, patient: { dishId: fx.dishes.chao.id }, actor: { channel: "QR" }, now: BEFORE_ALL_CUTOFFS });
+    expect((await departmentOptions(db, BEFORE_ALL_CUTOFFS)).options.find((o) => o.id === dept)!.unordered).toBe(1);
   });
 });
 

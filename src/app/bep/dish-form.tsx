@@ -184,7 +184,7 @@ export function DishForm({
           {diets.map((d) => (
             <label key={d.code} className="chip min-h-11">
               <input type="checkbox" name="diets" value={d.code} defaultChecked={value.diets.includes(d.code)} className="sr-only" />
-              {d.name.replace(/\s*\(mock\)$/, "")}
+              {d.name}
             </label>
           ))}
         </div>
