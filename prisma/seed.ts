@@ -5,9 +5,9 @@ import { randomBytes, randomInt } from "node:crypto";
 import { PrismaClient, type Meal, type MenuTrack } from "@prisma/client";
 import { guessCategory } from "../src/app/bep/categories";
 import { normalizeDishName } from "../src/server/menu";
-import { SEED_WEEK } from "./seed-menu";
+import { SEED_MENU } from "./seed-menu";
 import { hashPassword } from "../src/server/password";
-import { mondayOf, toServiceDate, vnToday } from "../src/server/time";
+import { toServiceDate } from "../src/server/time";
 
 const db = new PrismaClient();
 
@@ -110,17 +110,16 @@ async function main() {
     return id;
   };
 
-  // 2 tuần thực đơn, bắt đầu từ thứ Hai tuần này, lặp lại tuần mẫu.
-  const start = toServiceDate(mondayOf(vnToday()));
+  // Thực đơn đúng ngày như trong file của viện.
   const menu: { serviceDate: Date; meal: Meal; track: MenuTrack; dishId: number }[] = [];
-  for (let day = 0; day < 14; day++) {
-    const serviceDate = new Date(start.getTime() + day * 864e5);
-    for (const [track, meals] of Object.entries(SEED_WEEK) as [MenuTrack, Record<Meal, readonly (readonly string[])[]>][]) {
-      for (const [meal, week] of Object.entries(meals) as [Meal, readonly (readonly string[])[]][]) {
-        for (const name of week[day % 7]) menu.push({ serviceDate, meal, track, dishId: await dishId(name, meal) });
+  for (const [track, days] of Object.entries(SEED_MENU) as [MenuTrack, (typeof SEED_MENU)[MenuTrack]][]) {
+    for (const [date, meals] of Object.entries(days)) {
+      for (const [meal, names] of Object.entries(meals) as [Meal, string[]][]) {
+        for (const name of names) menu.push({ serviceDate: toServiceDate(date), meal, track, dishId: await dishId(name, meal) });
       }
     }
   }
+  const menuDates = [...new Set(menu.map((m) => m.serviceDate.toISOString().slice(0, 10)))].sort();
   const dishes = await db.dish.findMany();
   await db.menuItem.createMany({ data: menu, skipDuplicates: true });
 
@@ -210,7 +209,7 @@ async function main() {
   }
 
   console.log(
-    `Đã sinh mock: ${WARDS.length} khoa, ${roomCount} phòng, ${toFill.length} lượt nằm viện, ${dishes.length} món, ${menu.length} dòng thực đơn từ ${start.toISOString().slice(0, 10)}, ${staff.length} tài khoản.`,
+    `Đã sinh mock: ${WARDS.length} khoa, ${roomCount} phòng, ${toFill.length} lượt nằm viện, ${dishes.length} món, ${menu.length} dòng thực đơn từ ${menuDates[0]} đến ${menuDates.at(-1)}, ${staff.length} tài khoản.`,
   );
 }
 
