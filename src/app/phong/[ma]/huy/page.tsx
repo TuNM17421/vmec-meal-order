@@ -4,7 +4,8 @@ import { connection } from "next/server";
 import { db } from "@/server/db";
 import { patientDay, patientDays, type PatientMeal } from "@/server/patient";
 import { requirePatient } from "@/server/patient-session";
-import { labelDay, vnTime, vnToday } from "@/server/time";
+import { labelDay, vnToday } from "@/server/time";
+import { isServed } from "@/server/feedback";
 import { ActionForm, NoticeArea, SubmitButton } from "@/app/_components/action-form";
 import { Icon } from "@/app/_components/icons";
 import { CardSkeleton } from "@/app/_components/states";
@@ -43,7 +44,15 @@ async function Cancel({ params }: Pick<PageProps<"/phong/[ma]/huy">, "params">) 
   );
   const withOrders = all.filter((d) => d.meals.length);
   const open = withOrders.flatMap((d) => d.meals.filter((m) => !m.locked && !m.order!.cancelled));
-  const total = withOrders.flatMap((d) => d.meals).filter((m) => !m.order!.cancelled).reduce((s, m) => s + m.order!.guestTotal, 0);
+  const dayName = (date: string) => (date === today ? "Hôm nay" : labelDay(date));
+  // Bữa còn hủy được (gồm bữa vừa hủy, còn hoàn tác) lên đầu; bữa đã chốt gom vào một khối thu gọn.
+  const openDays = withOrders.map((d) => ({ ...d, meals: d.meals.filter((m) => !m.locked) })).filter((d) => d.meals.length);
+  const lockedDays = withOrders.map((d) => ({ ...d, meals: d.meals.filter((m) => m.locked) })).filter((d) => d.meals.length);
+  const lockedCount = lockedDays.reduce((n, d) => n + d.meals.filter((m) => !m.order!.cancelled).length, 0);
+  // Phí suất khách: những bữa không hủy và có suất khách.
+  const billed = withOrders.flatMap((d) => d.meals.filter((m) => !m.order!.cancelled && m.order!.guestTotal > 0).map((m) => ({ ...m, date: d.date })));
+  const total = billed.reduce((s, m) => s + m.order!.guestTotal, 0);
+  const billedText = billed.map((m) => `${m.label} ${m.date === today ? "nay" : `${m.date.slice(8, 10)}/${m.date.slice(5, 7)}`}`).join(", ");
   const cancelAction = cancelMealsAction.bind(null, ma);
   const undoAction = undoCancelAction.bind(null, ma);
   const recent = withOrders.flatMap((d) => d.meals).find((m) => m.order!.cancelled && !m.locked);
@@ -62,6 +71,7 @@ async function Cancel({ params }: Pick<PageProps<"/phong/[ma]/huy">, "params">) 
               body: <span className="text-base">Bếp sẽ không nấu các bữa này. Hoàn tác được trước giờ chốt của từng bữa.</span>,
               confirmLabel: "Hủy các bữa",
               note: "Bếp nhận ngay.",
+              sheet: true,
             }}
           >
             {open.map((m) => (
@@ -85,19 +95,40 @@ async function Cancel({ params }: Pick<PageProps<"/phong/[ma]/huy">, "params">) 
           </p>
         )}
 
-        {withOrders.map((d) => (
+        {openDays.map((d) => (
           <section key={d.date} className="flex flex-col gap-2.5" aria-label={labelDay(d.date)}>
-            <h2 className="meta px-1 font-semibold">{d.date === today ? "Hôm nay" : labelDay(d.date)}</h2>
+            <h2 className="meta px-1 font-semibold">{dayName(d.date)}</h2>
             {d.meals.map((m) => (
-              <MealRow key={m.meal} m={m} cancelAction={cancelAction} undoAction={undoAction} />
+              <MealRow key={m.meal} m={m} date={d.date} cancelAction={cancelAction} undoAction={undoAction} />
             ))}
           </section>
         ))}
+        {lockedDays.length > 0 && (
+          <details className="more card px-4 py-1">
+            <summary className="justify-between gap-2">
+              <span>Bữa đã chốt ({lockedCount}), vẫn tính phí</span>
+              <Icon name="down" size={20} />
+            </summary>
+            <div className="body flex flex-col gap-2.5 pb-3">
+              {lockedDays.map((d) => (
+                <section key={d.date} className="flex flex-col gap-2.5" aria-label={labelDay(d.date)}>
+                  <h3 className="meta px-1 font-semibold">{dayName(d.date)}</h3>
+                  {d.meals.map((m) => (
+                    <MealRow key={m.meal} m={m} date={d.date} cancelAction={cancelAction} undoAction={undoAction} />
+                  ))}
+                </section>
+              ))}
+            </div>
+          </details>
+        )}
         {!withOrders.length && <p className="meta">Chưa đặt bữa nào từ hôm nay.</p>}
       </main>
-      <footer className="flex flex-none items-baseline justify-between bg-surface px-5 py-3.5 shadow-[0_-2px_8px_rgba(28,42,56,.06)]">
-        <span className="text-sm text-muted">Suất khách cộng viện phí</span>
-        <span className="num text-lg font-semibold">{vnd(total)}</span>
+      <footer className="flex flex-none flex-col gap-0.5 bg-surface px-5 py-3.5 shadow-[0_-2px_8px_rgba(28,42,56,.06)]">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-sm text-muted">Suất khách cộng viện phí</span>
+          <span className="num text-lg font-semibold">{vnd(total)}</span>
+        </div>
+        <span className="meta num">{billed.length ? `Của bữa ${billedText}` : "Không bữa nào có suất khách"}</span>
       </footer>
     </>
   );
@@ -105,15 +136,18 @@ async function Cancel({ params }: Pick<PageProps<"/phong/[ma]/huy">, "params">) 
 
 function MealRow({
   m,
+  date,
   cancelAction,
   undoAction,
 }: {
   m: PatientMeal;
+  date: string;
   cancelAction: Parameters<typeof ActionForm>[0]["action"];
   undoAction: Parameters<typeof ActionForm>[0]["action"];
 }) {
   const o = m.order!;
   const title = `Bữa ${m.label.toLowerCase()}`;
+  const served = isServed(date, m.meal, new Date());
   const text = [o.patient?.name, o.guests.length ? `Khách: ${o.guests.map((g) => `${g.name} × ${g.quantity}`).join(", ")}` : ""].filter(Boolean).join(" · ");
   if (m.locked) {
     return (
@@ -121,14 +155,14 @@ function MealRow({
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-semibold">{title}</h3>
           <span className="pill pill-lock gap-1">
-            <Icon name="lock" size={16} />
-            Đã chốt {vnTime(m.cutoffAt)}
+            <Icon name={served ? "check" : "lock"} size={16} />
+            {served ? "Đã phát" : `Đã chốt ${cutoffLabel(m.cutoffAt)}`}
           </span>
         </div>
         <p className={`text-base ${o.cancelled ? "text-muted line-through" : "font-semibold"}`}>{text}</p>
         <p className="meta">{o.cancelled ? "Đã hủy · không tính phí" : o.guests.length ? "Vẫn tính phí suất khách" : "Bếp đang chuẩn bị"}</p>
-        {!o.cancelled && (
-          <details className="more">
+        {!o.cancelled && !served && (
+          <details className="more -mb-2">
             <summary>Cần đổi sau giờ chốt?</summary>
             <div className="body">Báo điều dưỡng khoa.</div>
           </details>
@@ -168,7 +202,7 @@ function MealRow({
       <ActionForm
         action={cancelAction}
         notice="page"
-        confirm={{ title: `Hủy ${title.toLowerCase()}?`, body: <span className="text-base">{text}</span>, confirmLabel: `Hủy ${title.toLowerCase()}`, note: `Bếp nhận ngay. Hoàn tác được đến ${cutoffLabel(m.cutoffAt)}.` }}
+        confirm={{ title: `Hủy ${title.toLowerCase()}?`, body: <span className="text-base">{text}</span>, confirmLabel: `Hủy ${title.toLowerCase()}`, note: `Bếp nhận ngay. Hoàn tác được đến ${cutoffLabel(m.cutoffAt)}.`, sheet: true }}
       >
         <input type="hidden" name="orderId" value={o.orderId} />
         <button

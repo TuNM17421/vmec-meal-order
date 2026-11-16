@@ -233,7 +233,7 @@ export async function patientSaveOrder(db: Db, input: PatientOrderInput): Promis
  */
 export async function copyFromToday(
   db: Db,
-  params: { admissionId: number; dietCode: string; date: string; now?: Date },
+  params: { admissionId: number; dietCode: string; date: string; meals?: Meal[]; now?: Date },
 ): Promise<{ copied: Meal[]; skipped: Meal[] }> {
   const now = params.now ?? new Date();
   const today = vnToday(now);
@@ -245,6 +245,7 @@ export async function copyFromToday(
   const copied: Meal[] = [];
   const skipped: Meal[] = [];
   for (const m of dst) {
+    if (params.meals && !params.meals.includes(m.meal)) continue;
     if (m.locked || (m.order && !m.order.cancelled)) continue;
     const from = src.find((s) => s.meal === m.meal)?.order;
     const p = from && !from.cancelled ? from.patient : null;

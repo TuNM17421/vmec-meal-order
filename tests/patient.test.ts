@@ -111,6 +111,15 @@ describe("người nhà đặt món", () => {
     expect(lunch.guests).toEqual([]);
     expect(next.find((m) => m.meal === "TOI")!.order!.patient!.dishId).toBe(fx.dishes.com.id);
   });
+
+  it("nút trong thẻ bữa chỉ chép đúng bữa đó", async () => {
+    const a = fx.admissions.a.id;
+    await patientSaveOrder(db, { admissionId: a, serviceDate: DAY, meal: "TRUA", expectedVersion: null, patientDishId: fx.dishes.com.id, tags: [], guests: [], now: morning });
+    await patientSaveOrder(db, { admissionId: a, serviceDate: DAY, meal: "TOI", expectedVersion: null, patientDishId: fx.dishes.chao.id, tags: [], guests: [], now: morning });
+    expect(await copyFromToday(db, { admissionId: a, dietCode: "BT", date: NEXT_DAY, meals: ["TOI"], now: morning })).toEqual({ copied: ["TOI"], skipped: [] });
+    const next = await patientDay(db, { admissionId: a, dietCode: "BT", date: NEXT_DAY, now: morning });
+    expect(next.find((m) => m.meal === "TRUA")!.order).toBeNull();
+  });
 });
 
 describe("người bệnh tự hủy bữa (BN06)", () => {

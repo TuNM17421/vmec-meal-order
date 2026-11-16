@@ -87,19 +87,17 @@ export function CodeForm({ qrToken }: { qrToken: string }) {
           </Key>
           <Key onClick={() => press("0")}>0</Key>
           <Key onClick={back} label="Xóa một số">
-            <Icon name="close" />
+            <Icon name="backspace" />
           </Key>
         </div>
       </main>
       <footer className="flex flex-none flex-col gap-2 bg-surface px-5 py-4 shadow-[0_-2px_8px_rgba(28,42,56,.06)]">
-        <button
-          type="button"
-          className="btn btn-pri min-h-14 w-full"
-          disabled={pending || (!wrong && code.length !== 4)}
-          onClick={() => (wrong ? setCode("") : submit(code))}
-        >
-          {wrong ? "Thử lại" : "Vào đặt món"}
-        </button>
+        {/* Đủ 4 số là tự gửi nên không cần nút "Vào đặt món"; chỉ hiện "Thử lại" khi sai. */}
+        {wrong && (
+          <button type="button" className="btn btn-pri min-h-14 w-full" onClick={() => setCode("")}>
+            Thử lại
+          </button>
+        )}
         <p className="meta text-center">Quên mã? Hỏi điều dưỡng khoa để cấp mã mới</p>
       </footer>
     </>

@@ -17,16 +17,17 @@ export function dietShortName(name: string) {
   return name.replace(/\s*\(mock\)$/, "");
 }
 
-export function DietBadge({ code, name, large }: { code: string; name: string; large?: boolean }) {
+/** shrink: co lại và cắt chữ khi chỗ hẹp, thay vì đè sang phần bên cạnh. */
+export function DietBadge({ code, name, large, shrink }: { code: string; name: string; large?: boolean; shrink?: boolean }) {
   const s = dietStyle(code);
   return (
     <span
-      className={`inline-flex flex-none items-center gap-1.5 rounded-full font-semibold whitespace-nowrap ${s.bg} ${s.text} ${
+      className={`inline-flex items-center gap-1.5 rounded-full font-semibold whitespace-nowrap ${shrink ? "min-w-0" : "flex-none"} ${s.bg} ${s.text} ${
         large ? "h-9 px-3.5 text-base" : "h-6 px-2.5 text-[13px]"
       }`}
     >
-      <span aria-hidden className={`size-2 rounded-full ${s.bar}`} />
-      {dietShortName(name)}
+      <span aria-hidden className={`size-2 flex-none rounded-full ${s.bar}`} />
+      <span className={shrink ? "truncate" : undefined}>{dietShortName(name)}</span>
     </span>
   );
 }

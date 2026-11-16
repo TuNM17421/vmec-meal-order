@@ -10,7 +10,7 @@ export function PatientShell({ children }: { children: ReactNode }) {
   return <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-ground">{children}</div>;
 }
 
-/** Thanh trên của trang người nhà (BN): nút trái (logo hoặc quay lại), tiêu đề, dòng phòng và chế độ ăn, nút phải. */
+/** Thanh trên của trang người nhà (BN): nút trái (logo hoặc quay lại), tiêu đề, dòng phòng và chế độ ăn, nút phải. Nhãn người bệnh hiện ở đầu màn tổng quan. */
 export function PatientHeader({
   title,
   roomCode,
@@ -41,8 +41,7 @@ export function PatientHeader({
         <span className="truncate text-[17px] font-semibold">{title}</span>
         <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted">
           <span className="whitespace-nowrap">Phòng {patient?.roomCode ?? roomCode}</span>
-          {patient && <DietBadge code={patient.dietCode} name={patient.dietName} />}
-          {patient && <span className="truncate">· {patient.label}</span>}
+          {patient && <DietBadge code={patient.dietCode} name={patient.dietName} shrink />}
         </span>
       </div>
       {right ?? <span aria-hidden />}
@@ -67,8 +66,8 @@ export function StatusScreen({
   children,
   footer,
 }: {
-  icon: "lock" | "bed" | "warn";
-  tone?: "muted" | "danger";
+  icon: "lock" | "bed" | "warn" | "check";
+  tone?: "muted" | "danger" | "ok";
   title: string;
   children?: ReactNode;
   footer?: ReactNode;
@@ -78,7 +77,7 @@ export function StatusScreen({
       <main className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
         <span
           aria-hidden
-          className={`flex size-[88px] items-center justify-center rounded-full ${tone === "danger" ? "bg-danger-soft text-danger" : "bg-soft text-muted"}`}
+          className={`flex size-[88px] items-center justify-center rounded-full ${tone === "danger" ? "bg-danger-soft text-danger" : tone === "ok" ? "bg-ok-soft text-ok" : "bg-soft text-muted"}`}
         >
           <Icon name={icon} size={44} />
         </span>

@@ -40,6 +40,12 @@ const PATHS = {
   left: <path d="M15 5l-7 7 7 7" />,
   right: <path d="M9 5l7 7-7 7" />,
   down: <path d="M6 9l6 6 6-6" />,
+  backspace: (
+    <>
+      <path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z" />
+      <path d="M17 9l-6 6M11 9l6 6" />
+    </>
+  ),
   search: (
     <>
       <circle cx="11" cy="11" r="7" />
