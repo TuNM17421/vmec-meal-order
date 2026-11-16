@@ -203,17 +203,25 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
                 <span className={`num text-lg ${b.notes.length ? "text-danger" : "text-muted"}`}>{b.notes.length} suất</span>
               </div>
               {b.notes.slice(0, 8).map((n) => (
-                <div key={n.roomCode} className="flex flex-wrap items-center gap-2.5 border-b border-line py-3 last:border-0">
-                  <b className="num min-w-14 text-[22px]">{n.roomCode}</b>
-                  <span className="min-w-0 flex-1 text-lg">
-                    {n.dish}
-                    {n.note && <span className="meta block">{n.note}</span>}
-                  </span>
-                  {n.tags.map((t) => (
-                    <span key={t} className="pill pill-warn">
-                      {t}
+                // Hai cột: mã phòng | tên món ở trên, nhãn kiêng ở dưới. Tên món không bị nhãn ép co lại;
+                // nhãn tự xuống dòng và luôn hiện đủ (không gom "+N"), vì đây là thông tin an toàn cho bếp.
+                <div key={n.roomCode} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 border-b border-line py-3 last:border-0">
+                  <b className="num min-w-14 text-[22px] leading-7">{n.roomCode}</b>
+                  <div className="flex min-w-0 flex-col gap-1.5">
+                    <span className="text-lg leading-7 [overflow-wrap:anywhere]">
+                      {n.dish}
+                      {n.note && <span className="meta block">{n.note}</span>}
                     </span>
-                  ))}
+                    {n.tags.length > 0 && (
+                      <span className="flex flex-wrap gap-1.5">
+                        {n.tags.map((t) => (
+                          <span key={t} className="pill pill-warn">
+                            {t}
+                          </span>
+                        ))}
+                      </span>
+                    )}
+                  </div>
                 </div>
               ))}
               {b.notes.length > 8 && <span className="meta pt-2">Còn {b.notes.length - 8} suất nữa trong phiếu tích món</span>}
