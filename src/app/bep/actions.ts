@@ -14,6 +14,7 @@ import {
   planMenuImport,
   removeMenuItem,
   type ImportPlan,
+  type MenuRow,
   updateDish,
 } from "@/server/menu";
 import { OrderError } from "@/server/errors";
@@ -22,6 +23,7 @@ import { attachPhotosByName, deleteDishPhoto, isImageFile, saveDishPhoto } from 
 import { TRAIT_CODES, TRAIT_LABEL } from "@/server/traits";
 import { aiEnabled } from "@/server/ai";
 import { createWeekSummary } from "@/server/ai-summary";
+import { aiReadMenu, menuRowsSchema } from "@/server/ai-excel";
 import {
   acceptDishSuggestions,
   applyNamedSuggestions,
@@ -92,6 +94,10 @@ export type ImportState = {
   photos?: { saved: string[]; unmatched: string[] };
   /** Dòng trong file không nhập (ví dụ bữa phụ hệ thống chưa có). */
   skipped?: string[];
+  /** Bước 2: các dòng AI đọc từ file sai mẫu; khi đăng gửi lại đúng các dòng này (không gọi AI lần nữa). */
+  aiRows?: MenuRow[];
+  /** Bước 1: bộ đọc thường không đọc được và AI đang bật, hiện nút "Nhờ AI đọc file này". */
+  aiCanRead?: boolean;
   /** Bước 2: AI gợi ý nhóm, thẻ, chế độ ăn cho món mới (khi bật AI). */
   ai?: NamedSuggestion[];
   /** Bước 3: đã đăng. aiApplied: số món mới đã gắn gợi ý AI (nhận luôn, hoặc chờ duyệt ở Danh mục món). */
@@ -129,10 +135,33 @@ export async function importMenuAction(_: ImportState, formData: FormData): Prom
     }
   }
 
-  const { rows, errors, skipped } = await parseMenuWorkbook(await file.arrayBuffer());
-  if (errors.length) return { ok: false, message: "File có lỗi, sửa rồi tải lại", rows: errors, fileName: file.name, photos, skipped };
+  // Đọc bằng AI: lần kiểm tra thì gọi AI; lần đăng dùng lại đúng các dòng đã kiểm tra.
+  const useAi = formData.get("useAi") === "1";
+  let rows: MenuRow[];
+  let skipped: string[] = [];
+  let aiRows: MenuRow[] | undefined;
+  if (useAi) {
+    if (!(await aiEnabled(db))) return { ok: false, message: "AI gợi ý đang tắt" };
+    if (intent === "publish") {
+      const sent = menuRowsSchema.safeParse(JSON.parse(String(formData.get("aiRows") || "[]")));
+      if (!sent.success || !sent.data.length) return { ok: false, message: "Thiếu kết quả AI đọc file, bấm kiểm tra lại" };
+      rows = sent.data;
+    } else {
+      const read = await aiReadMenu(db, await file.arrayBuffer());
+      if (!read) return { ok: false, message: "AI chưa đọc được file này. Thử lại, hoặc chép sang file mẫu.", fileName: file.name, aiCanRead: true };
+      rows = read;
+    }
+    aiRows = rows;
+  } else {
+    const parsed = await parseMenuWorkbook(await file.arrayBuffer());
+    if (parsed.errors.length) {
+      return { ok: false, message: "File có lỗi, sửa rồi tải lại", rows: parsed.errors, fileName: file.name, photos, skipped: parsed.skipped, aiCanRead: await aiEnabled(db) };
+    }
+    rows = parsed.rows;
+    skipped = parsed.skipped;
+  }
   const plan = await planMenuImport(db, { rows });
-  const base = { plan, fileName: file.name, dishCount: rows.length, photos, skipped };
+  const base = { plan, fileName: file.name, dishCount: rows.length, photos, skipped, aiRows };
   if (plan.errors.length) {
     return { ok: false, message: "File có lỗi, sửa rồi kiểm tra lại", rows: plan.errors, ...base };
   }

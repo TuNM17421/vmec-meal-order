@@ -77,11 +77,17 @@ export function ImportPanel({
   const published = shown?.published;
   const step = published ? 3 : plan ? 2 : 1;
 
-  function submit(intent: "check" | "publish") {
+  function submit(intent: "check" | "publish", useAi = false) {
     const form = formRef.current;
     if (!form || pending) return;
     const data = new FormData(form);
     data.set("intent", intent);
+    // File đọc bằng AI: kiểm tra thì gọi AI; đăng thì gửi lại đúng các dòng đã kiểm tra.
+    if (useAi) data.set("useAi", "1");
+    if (intent === "publish" && shown?.aiRows?.length) {
+      data.set("useAi", "1");
+      data.set("aiRows", JSON.stringify(shown.aiRows));
+    }
     // Gợi ý AI từ lần kiểm tra: gửi lại khi đăng để gắn vào món mới (nhận luôn, hoặc chờ duyệt ở Danh mục món).
     if (intent === "publish" && shown?.ai?.length) {
       data.set("aiSuggest", JSON.stringify(shown.ai));
@@ -187,6 +193,15 @@ export function ImportPanel({
                     {r.message}
                   </span>
                 ))}
+                {shown.aiCanRead && (
+                  <span className="mt-2 flex flex-wrap items-center gap-3">
+                    <button type="button" disabled={pending} onClick={() => submit("check", true)} className="btn btn-ghost min-h-12 bg-surface">
+                      <Icon name="sparkle" size={18} />
+                      {pending ? "AI đang đọc…" : "Nhờ AI đọc file này"}
+                    </button>
+                    <span className="text-[14px]">AI chỉ đọc chữ trong các ô; kết quả hiện ở bước Kiểm tra để bạn xem trước khi đăng.</span>
+                  </span>
+                )}
               </div>
             )}
           </div>
@@ -223,6 +238,14 @@ export function ImportPanel({
               </span>
               <span className="meta">Mỗi hàng một món, đọc dọc để so các ngày</span>
             </div>
+            {!!shown?.aiRows?.length && (
+              <p className="note flex items-center gap-2 border border-primary/30 text-[15px]">
+                <Icon name="sparkle" size={18} className="flex-none text-primary" />
+                <span>
+                  <b>AI đã đọc file này</b> (file khác mẫu). Xem kỹ ngày, bữa và tên món ở từng bữa trước khi đăng; sai thì sửa file theo mẫu rồi tải lại.
+                </span>
+              </p>
+            )}
             {tracks.length > 1 && (
               <div role="tablist" aria-label="Loại thực đơn" className="flex gap-2">
                 {tracks.map((t) => (

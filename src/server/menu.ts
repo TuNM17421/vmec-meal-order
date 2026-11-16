@@ -422,6 +422,41 @@ export async function parseMenuWorkbook(
   return { rows, errors, skipped };
 }
 
+/**
+ * Chữ trong các ô của từng trang tính (không gửi file gốc), để AI đọc file sai mẫu.
+ * Mỗi dòng: "số dòng<TAB>ô1<TAB>ô2…"; ô ngày ghi dạng yyyy-mm-dd. Cắt bớt khi quá dài.
+ */
+export async function workbookText(data: ArrayBuffer, maxChars = 40_000): Promise<{ sheet: string; text: string }[] | null> {
+  const wb = new ExcelJS.Workbook();
+  try {
+    await wb.xlsx.load(await normalizeXlsx(data));
+  } catch {
+    return null;
+  }
+  const out: { sheet: string; text: string }[] = [];
+  let used = 0;
+  for (const ws of wb.worksheets) {
+    const lines: string[] = [];
+    ws.eachRow({ includeEmpty: false }, (row, n) => {
+      if (n > 400 || used > maxChars) return;
+      const cells: string[] = [];
+      for (let c = 1; c <= Math.min(ws.columnCount, 30); c++) {
+        const v = row.getCell(c).value;
+        cells.push((v instanceof Date ? v.toISOString().slice(0, 10) : cellText(v)).replace(/\s+/g, " ").trim().slice(0, 80));
+      }
+      while (cells.length && !cells[cells.length - 1]) cells.pop();
+      if (!cells.length) return;
+      const line = `${n}\t${cells.join("\t")}`;
+      used += line.length;
+      lines.push(line);
+    });
+    if (lines.length) out.push({ sheet: ws.name, text: lines.join("\n") });
+  }
+  return out;
+}
+
+export { validIso };
+
 function parseSheet(ws: ExcelJS.Worksheet, track: MenuTrack): SheetResult {
   const rows: MenuRow[] = [];
   const errors: RowError[] = [];
