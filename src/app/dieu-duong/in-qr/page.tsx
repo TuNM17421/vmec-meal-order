@@ -8,7 +8,7 @@ import { qrSvg, roomUrl } from "@/server/qr";
 import { Icon } from "@/app/_components/icons";
 import { CardSkeleton } from "@/app/_components/states";
 import { PrintButton } from "../print-button";
-import { QrSheet } from "@/app/_components/qr-sheet";
+import { QrPicker } from "../forms";
 
 export const metadata: Metadata = { title: "In mã QR dán phòng" };
 
@@ -48,9 +48,7 @@ async function Sheets({ searchParams }: Pick<PageProps<"/dieu-duong/in-qr">, "se
           <Icon name="left" size={20} />
           Quay lại
         </Link>
-        <h1 className="flex-1 text-xl font-semibold">
-          In mã QR · {sheets.length} phòng · khổ A5, mỗi phòng một tờ
-        </h1>
+        <h1 className="flex-1 text-xl font-semibold">In mã QR dán phòng · khổ A5, mỗi phòng một tờ</h1>
         {Number.isInteger(one) && Number.isInteger(khoa) && (
           <Link href={`/dieu-duong/in-qr?khoa=${khoa}`} className="btn btn-ghost btn-sm">
             Cả khoa
@@ -60,11 +58,7 @@ async function Sheets({ searchParams }: Pick<PageProps<"/dieu-duong/in-qr">, "se
           <PrintButton label="In" />
         </div>
       </div>
-      <div className="flex flex-wrap gap-6 print:block print:gap-0">
-        {sheets.map((r) => (
-          <QrSheet key={r.id} code={r.code} department={r.department.name} floor={r.department.floor} svg={r.svg} />
-        ))}
-      </div>
+      <QrPicker rooms={sheets.map((r) => ({ id: r.id, code: r.code, department: r.department.name, floor: r.department.floor, svg: r.svg }))} />
     </div>
   );
 }

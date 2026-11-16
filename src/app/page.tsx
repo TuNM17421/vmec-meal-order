@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pickDept } from "@/app/pvp/date";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { db } from "@/server/db";
@@ -93,8 +94,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
 }
 
 async function NurseHome({ khoa }: { khoa?: string }) {
-  const departments = await db.department.findMany({ orderBy: { id: "asc" } });
-  const dept = departments.find((d) => String(d.id) === khoa) ?? departments[0];
+  const { dept, departments } = await pickDept(khoa);
   if (!dept) return null;
   const d = await wardDashboard(db, { departmentId: dept.id });
   const base = `/dieu-duong?khoa=${dept.id}`;
@@ -117,8 +117,8 @@ async function NurseHome({ khoa }: { khoa?: string }) {
       </div>
       <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
         <Kpi label={d.next ? `Phòng chưa đặt ${d.next.label.toLowerCase()}` : "Phòng chưa đặt"} value={d.notOrdered} href={base} />
-        <Kpi label="Phiếu cần xem lại" value={d.needsReview} tone={d.needsReview ? "warn" : undefined} href={base} />
-        <Kpi label="Giường trống" value={d.empty} href={base} />
+        <Kpi label="Phiếu cần xem lại" value={d.needsReview} tone={d.needsReview ? "warn" : undefined} href={`${base}&loc=xu-ly`} />
+        <Kpi label="Phòng trống" value={d.empty} href={`${base}&loc=trong`} />
         <Kpi label="Ra viện hôm nay" value={d.leavingToday} href={base} />
       </div>
       <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
@@ -192,8 +192,7 @@ async function KitchenHome() {
 }
 
 async function PvpHome({ khoa }: { khoa?: string }) {
-  const departments = await db.department.findMany({ orderBy: { id: "asc" } });
-  const dept = departments.find((d) => String(d.id) === khoa) ?? departments[0];
+  const { dept, departments } = await pickDept(khoa);
   if (!dept) return null;
   const d = await wardDashboard(db, { departmentId: dept.id });
   const q = `?khoa=${dept.id}`;

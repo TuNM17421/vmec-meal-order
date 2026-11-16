@@ -4,7 +4,7 @@
 import type { PrismaClient, StaffRole } from "@prisma/client";
 import { canAccess, type Area } from "./auth";
 import { NAV_GROUPS, type NavBadges, type NavGroup, type NavKey } from "./nav-model";
-import { nextOpenMeal } from "./dashboard";
+import { nextOpenMeal, wardDashboard } from "./dashboard";
 import { lastServedMeal } from "./feedback";
 import { cutoffInstant, toServiceDate, vnToday } from "./time";
 
@@ -22,7 +22,7 @@ export function navGroups(role: StaffRole): NavGroup[] {
  *  - Thu khay: khay của bữa vừa phát chưa ghi mức ăn.
  *  - Bảng điều phối: phiếu hôm nay bị đổi sau giờ chốt.
  */
-export async function navBadges(db: Db, params: { role: StaffRole; now?: Date }): Promise<NavBadges> {
+export async function navBadges(db: Db, params: { role: StaffRole; now?: Date; departmentId?: number }): Promise<NavBadges> {
   const now = params.now ?? new Date();
   const today = toServiceDate(vnToday(now));
   const can = (a: Area) => canAccess(params.role, a);
@@ -31,9 +31,10 @@ export async function navBadges(db: Db, params: { role: StaffRole; now?: Date })
 
   if (can("nurse")) {
     jobs.push(
-      db.mealOrder
-        .count({ where: { status: "OPEN", needsReview: true, serviceDate: { gte: today }, admission: { dischargedAt: null } } })
-        .then((n) => void (out.rooms = n)),
+      // Khớp danh sách "Cần xử lý" ở Trang chủ của khoa đang chọn.
+      (params.departmentId ? Promise.resolve(params.departmentId) : db.department.findFirst({ orderBy: { id: "asc" } }).then((d) => d?.id)).then(async (departmentId) => {
+        if (departmentId) out.rooms = (await wardDashboard(db, { departmentId, now })).todo.length;
+      }),
     );
   }
   if (can("pvp")) {
