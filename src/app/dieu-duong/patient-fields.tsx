@@ -360,7 +360,7 @@ export function AdmitForm(props: {
       <p className="meta">Nhãn vẫn dùng dạng &quot;Bệnh nhân A&quot;, không nhập họ tên. PID, giới tính, ngày sinh nhập theo hồ sơ.</p>
 
       <StickyBar>
-        <span className="meta">Lưu xong sẽ hiện mã 4 số cho người nhà</span>
+        <span className="meta">Mã đặt món là 4 số cuối PID, lưu xong sẽ hiện để đưa người nhà</span>
         <SubmitButton className="min-h-[60px] px-8">Lưu và lấy mã</SubmitButton>
       </StickyBar>
 

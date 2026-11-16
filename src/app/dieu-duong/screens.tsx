@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Meal } from "@prisma/client";
 import { db } from "@/server/db";
-import { GENDER_LABEL, ageOn, wardRooms } from "@/server/admissions";
+import { GENDER_LABEL, ageOn, pidVerifyCode, wardRooms } from "@/server/admissions";
 import { admissionTrack, mealOptions } from "@/server/options";
 import { upcomingOrders, type UpcomingOrder } from "@/server/orders";
 import { patientDay } from "@/server/patient";
@@ -566,7 +566,7 @@ export async function CodeScreen({ ctx }: { ctx: Ctx }) {
             ))}
           </div>
           <span className="meta num">
-            Cấp lúc {vnTime(a.codeIssuedAt)} · {dm(a.codeIssuedAt)}
+            {pidVerifyCode(a.pid) === a.verifyCode ? "4 số cuối PID" : "Mã ngẫu nhiên"} · cấp lúc {vnTime(a.codeIssuedAt)} · {dm(a.codeIssuedAt)}
           </span>
           <div className="mt-2 flex items-center gap-4 border-t border-line pt-4">
             <span
@@ -595,9 +595,10 @@ export async function CodeScreen({ ctx }: { ctx: Ctx }) {
             notice="page"
             confirm={{
               title: `Cấp mã mới cho phòng ${ctx.room.roomCode}?`,
-              body: <span className="text-[17px]">Mã cũ hết hiệu lực ngay. Đưa mã mới cho người nhà.</span>,
+              body: <span className="text-[17px]">Mã mới là 4 số ngẫu nhiên, không theo PID nữa. Mã cũ hết hiệu lực ngay, máy đang dùng mã cũ phải nhập lại. Đưa mã mới cho người nhà.</span>,
               confirmLabel: "Cấp mã mới",
               danger: false,
+              note: "Sau khi cấp, không quay lại được mã theo PID.",
             }}
           >
             <input type="hidden" name="admissionId" value={a.id} />
@@ -608,7 +609,7 @@ export async function CodeScreen({ ctx }: { ctx: Ctx }) {
           </ActionForm>
           <details className="more">
             <summary>Khi nào cấp mã mới?</summary>
-            <div className="body">Khi người khác biết mã. Mã cũ hết hiệu lực ngay.</div>
+            <div className="body">Mã ban đầu là 4 số cuối PID. Khi người ngoài biết mã thì cấp mã mới: mã chuyển sang 4 số ngẫu nhiên, mã cũ hết hiệu lực ngay.</div>
           </details>
         </div>
       </div>
