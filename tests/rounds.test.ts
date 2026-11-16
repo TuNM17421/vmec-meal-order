@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { kitchenBoard, kitchenTickets, pvpSaveRoom, roomTodo, wardMeals } from "@/server/rounds";
+import { kitchenBoard, kitchenTickets, pvpSaveRoom, roomTodo, trayParts, wardMeals } from "@/server/rounds";
 import { saveOrder } from "@/server/orders";
 import { removeMenuItem } from "@/server/menu";
 import { BEFORE_ALL_CUTOFFS, DAY, NEXT_DAY, db, seedFixture } from "./helpers";
@@ -83,9 +83,16 @@ describe("bảng điều phối của bếp", () => {
     });
     let b = await kitchenBoard(db, { date: DAY, meal: "TRUA", now });
     expect(b).toMatchObject({ locked: false, roomsOrdered: 1, openAdmissions: 2, totalPatient: 1, totalGuest: 1 });
-    expect(b.dishes).toEqual([{ name: "Cơm", patient: 1, guest: 1 }]);
+    expect(b.dishes).toEqual([
+      { name: "Cơm", patient: 1, guest: 1, parts: [{ name: "Thịt kho", count: 2 }, { name: "Canh rau", count: 2 }] },
+    ]);
     expect(b.diets).toEqual([{ code: "BT", name: "Bình thường", count: 1 }]);
     expect(b.notes).toEqual([{ roomCode: "501", dish: "Cơm", tags: ["Kiêng bò"], note: "Cắt nhỏ" }]);
+
+    // Kiêng khem ghi trên hồ sơ người bệnh cũng lên bảng, gộp với thẻ của phiếu và không lặp.
+    await db.admission.update({ where: { id: fx.admissions.a.id }, data: { restrictions: ["AN_NHAT", "KIENG_BO"] } });
+    b = await kitchenBoard(db, { date: DAY, meal: "TRUA", now });
+    expect(b.notes).toEqual([{ roomCode: "501", dish: "Cơm", tags: ["Ăn nhạt", "Kiêng bò"], note: "Cắt nhỏ" }]);
     expect(b.unordered).toEqual([{ roomCode: "502", department: "thử" }]);
     expect(b.changed).toEqual([]);
 
@@ -106,6 +113,22 @@ describe("bảng điều phối của bếp", () => {
     expect(b.changed).toMatchObject([{ roomCode: "501", text: "Khách Cơm 1 → 2", reason: "Người nhà đến thêm" }]);
 
     const t = await kitchenTickets(db, { date: DAY, meal: "TRUA" });
-    expect(t).toMatchObject([{ roomCode: "501", label: "Bệnh nhân A", patient: { name: "Cơm", tags: ["Kiêng bò"] }, guests: [{ name: "Cơm", quantity: 2, price: 40000, total: 80000 }], guestTotal: 80000 }]);
+    expect(t).toMatchObject([{ roomCode: "501", label: "Bệnh nhân A", patient: { name: "Cơm", choices: [], restrictions: ["Ăn nhạt", "Kiêng bò"] }, guests: [{ name: "Cơm", quantity: 2, price: 40000, total: 80000 }], guestTotal: 80000 }]);
+  });
+});
+
+describe("thành phần mâm cơm trên bảng điều phối", () => {
+  it("tách cơm trắng và gạo lứt, hoa quả và sữa chua theo lựa chọn của bệnh nhân", () => {
+    const parts = trayParts(["Cơm trắng", "Cá kho", "Canh bí", "Hoa quả"], 10, new Map([["GAO_LUT", 3], ["SUA_CHUA", 10]]));
+    expect(parts).toEqual([
+      { name: "Cá kho", count: 10 },
+      { name: "Canh bí", count: 10 },
+      { name: "Cơm trắng", count: 7 },
+      { name: "Gạo lứt", count: 3 },
+      { name: "Sữa chua", count: 10 },
+    ]);
+  });
+  it("không có cơm hay hoa quả trong mâm và không ai chọn thì không thêm dòng", () => {
+    expect(trayParts(["Thịt kho"], 2, new Map())).toEqual([{ name: "Thịt kho", count: 2 }]);
   });
 });

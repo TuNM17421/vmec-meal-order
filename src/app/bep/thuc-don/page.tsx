@@ -23,7 +23,7 @@ export default function MenuPage({ searchParams }: PageProps<"/bep/thuc-don">) {
       <Suspense fallback={<StaffBarSkeleton />}>
         <StaffBar area="kitchen" />
       </Suspense>
-      <NoticeArea>
+      <NoticeArea undo={addMenuItemAction}>
         <Suspense fallback={<div className="p-8"><CardSkeleton rows={3} /></div>}>
           <Week searchParams={searchParams} />
         </Suspense>
@@ -105,16 +105,7 @@ async function Week({ searchParams }: { searchParams: PageProps<"/bep/thuc-don">
       <div className="overflow-x-auto px-[26px] pt-3 pb-5">
         <Grid menu={menu} dishes={dishes} />
         <p className="meta px-2 pt-1.5">Bữa đã chốt không sửa được · bỏ món đã có người chọn thì phiếu đó được đánh dấu để chọn lại</p>
-        {standing.length > 0 && (
-          <p className="px-2 pt-3 text-[15px]">
-            <b>Món luôn có</b> <span className="meta">(sửa ở Danh mục món):</span>{" "}
-            {(["SANG", "TRUA", "TOI"] as const)
-              .map((m) => [MEAL_LABEL[m], standing.filter((d) => d.standingMeals.includes(m)).map((d) => d.name)] as const)
-              .filter(([, names]) => names.length)
-              .map(([label, names]) => `${label}: ${names.join(", ")}`)
-              .join(" · ")}
-          </p>
-        )}
+        {standing.length > 0 && <StandingList standing={standing} />}
       </div>
     </div>
   );
@@ -153,10 +144,10 @@ function Grid({ menu, dishes }: { menu: WeekMenu; dishes: Dish[] }) {
                   {slot.tray && (slot.dishes.length > 0 || slot.trayOrders > 0) && (
                     <span className="meta mb-1 block text-xs">Mâm cơm{slot.trayOrders ? ` · ${slot.trayOrders} phiếu` : ""}</span>
                   )}
-                  <div className="flex flex-wrap items-center">
+                  <div className="flex flex-col gap-1">
                     {slot.dishes.map((d) =>
                       slot.locked ? (
-                        <span key={d.dishId} className="mr-1 mb-1 inline-flex h-[30px] items-center rounded-lg bg-ground px-2.5 text-[13px] font-medium">
+                        <span key={d.dishId} className="flex min-h-11 items-center rounded-lg bg-ground px-2.5 py-1.5 text-[14px] leading-snug font-medium [overflow-wrap:anywhere]">
                           {d.name}
                         </span>
                       ) : (
@@ -173,15 +164,17 @@ function Grid({ menu, dishes }: { menu: WeekMenu; dishes: Dish[] }) {
                                 }
                               : undefined
                           }
-                          className="mr-1 mb-1 inline-flex h-[30px] items-center gap-1 rounded-lg bg-ground pr-1 pl-2.5 text-[13px] font-medium"
+                          className="flex min-h-11 items-center gap-1 rounded-lg bg-ground py-1 pr-0.5 pl-2.5 text-[14px] leading-snug font-medium"
                         >
                           <input type="hidden" name="serviceDate" value={day.date} />
                           <input type="hidden" name="meal" value={slot.meal} />
                           <input type="hidden" name="track" value={menu.track} />
                           <input type="hidden" name="dishId" value={d.dishId} />
-                          {d.name}
-                          {d.orders > 0 && <span className="num text-muted">· {d.orders}</span>}
-                          <button type="submit" aria-label={`Bỏ ${d.name}`} className="flex size-6 items-center justify-center rounded-md text-base text-muted hover:bg-line">
+                          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                            {d.name}
+                            {d.orders > 0 && <span className="num text-muted"> · {d.orders} phiếu</span>}
+                          </span>
+                          <button type="submit" aria-label={`Bỏ ${d.name}`} className="flex size-11 flex-none items-center justify-center rounded-md text-xl text-muted hover:bg-line">
                             ×
                           </button>
                         </ActionForm>
@@ -215,8 +208,8 @@ function Grid({ menu, dishes }: { menu: WeekMenu; dishes: Dish[] }) {
 function AddDish({ date, meal, track, dishes }: { date: string; meal: string; track: MenuTrack; dishes: Dish[] }) {
   if (!dishes.length) return null;
   return (
-    <details className="relative mr-1 mb-1">
-      <summary className="inline-flex h-[30px] cursor-pointer list-none items-center rounded-lg border-[1.5px] border-dashed border-primary bg-surface px-2.5 text-[13px] font-semibold text-primary-hover [&::-webkit-details-marker]:hidden">
+    <details className="relative">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-lg border-[1.5px] border-dashed border-primary bg-surface px-2.5 text-[14px] font-semibold text-primary-hover [&::-webkit-details-marker]:hidden">
         + Thêm món
       </summary>
       <ActionForm
@@ -240,6 +233,32 @@ function AddDish({ date, meal, track, dishes }: { date: string; meal: string; tr
           </button>
         ))}
       </ActionForm>
+    </details>
+  );
+}
+
+/** Món luôn có: danh sách ngắn theo bữa, mở ra xem đủ. Trưa và tối giống nhau thì gộp một dòng. */
+function StandingList({ standing }: { standing: { id: number; name: string; standingMeals: string[] }[] }) {
+  const rows: { label: string; names: string[] }[] = [];
+  for (const m of ["SANG", "TRUA", "TOI"] as const) {
+    const names = standing.filter((d) => d.standingMeals.includes(m)).map((d) => d.name);
+    if (!names.length) continue;
+    const same = rows.find((r) => r.names.join("|") === names.join("|"));
+    if (same) same.label += `, ${MEAL_LABEL[m].toLowerCase()}`;
+    else rows.push({ label: MEAL_LABEL[m], names });
+  }
+  return (
+    <details className="more px-2 pt-3">
+      <summary>
+        Món luôn có · {rows.map((r) => `${r.label} ${r.names.length} món`).join(" · ")} <span className="meta font-normal">(sửa ở Danh mục món)</span>
+      </summary>
+      <div className="body flex flex-col gap-1.5">
+        {rows.map((r) => (
+          <p key={r.label} className="text-[15px]">
+            <b>{r.label}:</b> {r.names.join(", ")}
+          </p>
+        ))}
+      </div>
     </details>
   );
 }

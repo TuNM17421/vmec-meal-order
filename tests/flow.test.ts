@@ -77,7 +77,7 @@ describe("trọn luồng một ngày", () => {
   it("4. bếp xem bảng trưa: tổng món, kiêng bò của 503, phòng 501 chưa đặt", async () => {
     const b = await kitchenBoard(db, { date: DAY, meal: "TRUA", now: T.rounds });
     expect(b).toMatchObject({ locked: false, roomsOrdered: 2, openAdmissions: 3, totalPatient: 2, totalGuest: 2 });
-    expect(b.dishes).toEqual([{ name: "Cơm", patient: 2, guest: 2 }]);
+    expect(b.dishes).toMatchObject([{ name: "Cơm", patient: 2, guest: 2 }]);
     expect(b.notes).toMatchObject([{ roomCode: "503", tags: ["Kiêng bò"] }]);
     expect(b.unordered).toMatchObject([{ roomCode: "501" }]);
   });

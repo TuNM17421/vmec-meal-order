@@ -19,6 +19,7 @@ import {
 import { OrderError } from "@/server/errors";
 import { addDays, labelDay } from "@/server/time";
 import { attachPhotosByName, deleteDishPhoto, isImageFile, saveDishPhoto } from "@/server/photos";
+import { TRAIT_CODES, TRAIT_LABEL } from "@/server/traits";
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày không hợp lệ");
 const track = z.enum(["CHUNG", "O_CU"]).catch("CHUNG");
@@ -40,10 +41,15 @@ export async function addMenuItemAction(_: ActionState, formData: FormData): Pro
 export async function removeMenuItemAction(_: ActionState, formData: FormData): Promise<ActionState> {
   const staff = await requireStaff("kitchen");
   return runAction(async () => {
-    const { flagged } = await removeMenuItem(db, { ...slotSchema.parse(Object.fromEntries(formData)), actorId: staff.id });
-    return flagged.length
-      ? `Đã bỏ món. ${flagged.length} phiếu đã chọn món này được đánh dấu để chọn lại.`
-      : "Đã bỏ món";
+    const input = slotSchema.parse(Object.fromEntries(formData));
+    const { flagged } = await removeMenuItem(db, { ...input, actorId: staff.id });
+    const dish = await db.dish.findUnique({ where: { id: input.dishId }, select: { name: true } });
+    const name = dish?.name ?? "món";
+    return {
+      message: flagged.length ? `Đã bỏ ${name}. ${flagged.length} phiếu đã chọn món này được đánh dấu để chọn lại.` : `Đã bỏ ${name}`,
+      // Hoàn tác thêm lại món vào bữa (phiếu đã đánh dấu chọn lại vẫn giữ đánh dấu).
+      undo: { serviceDate: input.serviceDate, meal: input.meal, track: input.track, dishId: String(input.dishId) },
+    };
   });
 }
 
@@ -182,5 +188,31 @@ export async function updateDishAction(_: ActionState, formData: FormData): Prom
     if (formData.get("removePhoto") === "1") await deleteDishPhoto(db, dish.id);
     const back = String(formData.get("back") ?? "");
     return { message: `Đã lưu "${dish.name}"`, href: back.startsWith("/bep/") ? back : undefined };
+  });
+}
+
+/**
+ * Gắn thẻ thành phần ngay trên bảng danh mục, một hoặc nhiều món một lần.
+ * mode=set: đặt đúng các thẻ gửi lên (rỗng = "Không có"); mode=add: thêm một thẻ; mode=remove: bỏ một thẻ.
+ */
+export async function setDishTraitsAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  await requireStaff("kitchen");
+  return runAction(async () => {
+    const ids = z.array(z.coerce.number().int().positive()).min(1, "Chưa chọn món").max(200).parse(formData.getAll("id"));
+    const mode = z.enum(["set", "add", "remove"]).parse(formData.get("mode"));
+    const traits = z.array(z.enum(TRAIT_CODES)).parse(formData.getAll("traits"));
+    const dishes = await db.dish.findMany({ where: { id: { in: ids }, mamTrack: null }, select: { id: true, traits: true } });
+    await db.$transaction(
+      dishes.map((d) => {
+        const next = new Set(mode === "set" ? traits : d.traits);
+        if (mode === "add") traits.forEach((t) => next.add(t));
+        if (mode === "remove") traits.forEach((t) => next.delete(t));
+        // Chay được không đi cùng thịt, hải sản.
+        if (mode === "add" && traits.some((t) => ["HAI_SAN", "BO", "LON", "GA"].includes(t))) next.delete("CHAY");
+        return db.dish.update({ where: { id: d.id }, data: { traits: TRAIT_CODES.filter((c) => next.has(c)), traitsSet: true } });
+      }),
+    );
+    const what = mode === "set" && !traits.length ? "Không có thành phần cần báo" : traits.map((t) => TRAIT_LABEL[t]).join(", ");
+    return dishes.length > 1 ? `Đã gắn "${what}" cho ${dishes.length} món` : mode === "remove" ? `Đã bỏ thẻ ${what}` : `Đã lưu thẻ: ${what || "Không có"}`;
   });
 }

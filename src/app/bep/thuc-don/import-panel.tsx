@@ -209,7 +209,7 @@ export function ImportPanel({
           <main className="flex min-w-0 flex-1 flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-[17px]">
-                <b>{shown?.fileName}</b> <span className="meta num">· {shown?.dishCount} món</span>
+                <b>{shown?.fileName}</b> <span className="meta num">· {shown?.dishCount} dòng trong file, {allDishes.length} món khác nhau</span>
               </span>
               <span className="meta">Mỗi hàng một món, đọc dọc để so các ngày</span>
             </div>
@@ -449,16 +449,17 @@ function BigStat({ label, value, cls, warn }: { label: string; value: string; cl
 
 function Matrix({ days, slots, meal }: { days: string[]; slots: Slot[]; meal: Meal }) {
   const bySlot = new Map(slots.map((s) => [s.serviceDate, s]));
-  const rows = Math.max(USUAL[meal], ...slots.map((s) => s.dishes.length));
+  // Chỉ đủ hàng cho ngày nhiều món nhất: không để hàng trống chiếm chỗ.
+  const rows = Math.max(1, ...slots.map((s) => s.dishes.length));
   const removed = slots.some((s) => s.removed.length);
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[820px] table-fixed border-separate border-spacing-1.5">
+      <table className="w-full min-w-[640px] table-fixed border-separate border-spacing-1">
         <thead>
           <tr>
-            <th className="w-[92px]" />
+            <th className="w-[52px]" />
             {days.map((d) => (
-              <th key={d} scope="col" className="px-2.5 pb-0.5 text-left text-sm font-medium text-muted">
+              <th key={d} scope="col" className="px-1.5 pb-0.5 text-left text-sm font-medium text-muted">
                 <b className="text-base text-ink">{wd(d)}</b> <span className="num">{dm(d)}</span>
               </th>
             ))}
@@ -467,20 +468,20 @@ function Matrix({ days, slots, meal }: { days: string[]; slots: Slot[]; meal: Me
         <tbody>
           {Array.from({ length: rows }, (_, i) => (
             <tr key={i}>
-              <th scope="row" className="px-1.5 text-left align-middle text-[13px] font-bold text-muted">
-                Món {i + 1}
+              <th scope="row" className="px-1 text-left align-middle text-[13px] font-bold text-muted">
+                {i + 1}
               </th>
               {days.map((day) => {
                 const s = bySlot.get(day);
                 const d = s?.dishes[i];
                 if (!s) {
                   return (
-                    <td key={day} className="h-24 rounded-xl bg-soft p-2.5 align-top text-[13px] text-muted">
+                    <td key={day} className="rounded-xl bg-soft p-2 align-top text-[13px] text-muted">
                       {i === 0 ? "Không đổi" : ""}
                     </td>
                   );
                 }
-                if (!d) return <td key={day} className="h-24 rounded-xl border border-dashed border-line p-2.5" />;
+                if (!d) return <td key={day} className="rounded-xl border border-dashed border-line p-2" />;
                 const cls = d.unknown
                   ? "bg-primary-soft shadow-[inset_0_0_0_2px_var(--color-primary)]"
                   : d.isNew
@@ -489,10 +490,10 @@ function Matrix({ days, slots, meal }: { days: string[]; slots: Slot[]; meal: Me
                 const firstNew = d.isNew && !d.unknown && s.dishes.findIndex((x) => x.isNew && !x.unknown) === i;
                 const replaced = s.removed.reduce((n, r) => n + r.orders.length, 0);
                 return (
-                  <td key={day} className={`h-24 rounded-xl p-2.5 align-top ${cls}`}>
+                  <td key={day} className={`rounded-xl p-2 align-top ${cls}`}>
                     <span className="flex flex-col gap-1.5">
                       <Photo dishId={d.dishId} version={d.photoVersion} name={d.name} />
-                      <span className="line-clamp-2 text-[15px] leading-[21px] font-semibold" title={d.name}>
+                      <span className="line-clamp-3 text-[14px] leading-[19px] font-semibold [overflow-wrap:anywhere]" title={d.name}>
                         {d.name}
                       </span>
                     </span>

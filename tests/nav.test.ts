@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { changeOwnPassword, createSession, findSession, authenticate } from "@/server/auth";
 import { createStaff } from "@/server/admin";
+import { wardDashboard } from "@/server/dashboard";
 import { saveTray } from "@/server/feedback";
 import { activeNav } from "@/server/nav-model";
 import { navBadges, navGroups } from "@/server/nav";
@@ -57,10 +58,13 @@ describe("thanh điều hướng trái (NV-04)", () => {
     await order(b.id, "TRUA");
     expect((await navBadges(db, { role: "PVP", now: BEFORE_ALL_CUTOFFS })).rounds).toBe(1);
 
-    // Trưa 1/12: 2 khay bữa trưa chưa thu. Điều dưỡng không thấy số của PVP.
+    // Trưa 1/12: 2 khay bữa trưa chưa thu. Điều dưỡng không thấy số của PVP,
+    // nhưng thấy 2 phòng chưa đặt bữa chiều trong "Cần xử lý" (bếp không nấu suất mặc định).
     const atNoon = await navBadges(db, { role: "PVP", now: noon });
     expect(atNoon.trays).toBe(2);
-    expect(await navBadges(db, { role: "NURSE", now: noon })).toEqual({});
+    expect(await navBadges(db, { role: "NURSE", now: noon })).toEqual({ rooms: 2 });
+    const d = await wardDashboard(db, { departmentId: (await db.room.findUniqueOrThrow({ where: { id: a.roomId } })).departmentId, now: noon });
+    expect(d.todo.map((t) => t.pill)).toEqual(["Chưa đặt", "Chưa đặt"]);
     const trua = await db.mealOrder.findMany({ where: { meal: "TRUA" } });
     for (const o of trua) await saveTray(db, { orderId: o.id, level: "ALL", now: noon });
     expect((await navBadges(db, { role: "PVP", now: noon })).trays).toBeUndefined();

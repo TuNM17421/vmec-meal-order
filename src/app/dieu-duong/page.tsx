@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { db } from "@/server/db";
 import { wardRooms } from "@/server/admissions";
+import { nextOpenMeal } from "@/server/dashboard";
 import { requireStaff } from "@/server/session";
 import { StaffBar, StaffBarSkeleton } from "@/app/_components/staff-bar";
 import { NoticeArea } from "@/app/_components/action-form";
@@ -84,6 +85,8 @@ function roomStatus(r: WardRoom): { text: string; cls: string } | null {
   if (gone) return { text: `Còn ${leftover(r)} phiếu cũ`, cls: "pill-off" };
   if (a.locked) return { text: "Khóa mã", cls: "pill-off" };
   if (a.plannedDischargeAt) return { text: `Ra viện ${vnTime(a.plannedDischargeAt)}`, cls: "pill-lock" };
+  // Ưu tiên thấp nhất: bếp không nấu suất mặc định cho người chưa đặt.
+  if (a.unorderedNext) return { text: `Chưa đặt bữa ${a.unorderedNext}`, cls: "pill-warn" };
   return null;
 }
 
@@ -103,7 +106,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
   if (!dept) return <p className="p-6">Chưa có khoa nào.</p>;
 
   const [rooms, diets, tags] = await Promise.all([
-    wardRooms(db, { departmentId: dept.id }),
+    nextOpenMeal(db).then((next) => wardRooms(db, { departmentId: dept.id, next })),
     db.dietCode.findMany({ orderBy: { code: "asc" } }),
     db.restrictionTag.findMany({ orderBy: { label: "asc" } }),
   ]);

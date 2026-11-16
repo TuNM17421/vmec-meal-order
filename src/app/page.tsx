@@ -177,14 +177,14 @@ async function KitchenHome() {
           <Kpi label={`Phòng đã đặt ${next.label.toLowerCase()}`} value={`${summary.roomsOrdered}/${summary.openAdmissions}`} tone="pri" />
           <Kpi label="Suất bệnh nhân" value={summary.totalPatient} />
           <Kpi label="Suất khách" value={summary.totalGuest} />
-          <Kpi label="Phiếu chờ chọn lại món" value={review} tone={review ? "warn" : undefined} />
+          <Kpi label="Phiếu chờ chọn lại món" value={review} tone={review ? "warn" : undefined} href={review ? "/bep/cho-chon-lai" : undefined} />
         </div>
       )}
       <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
-        <Tile href="/bep/dieu-phoi" icon="clock" title="Bảng điều phối" sub="Tổng suất, kiêng khem, in phiếu" />
+        <Tile href="/bep/dieu-phoi" icon="clock" title="Bảng điều phối" sub="Tổng suất, kiêng khem, in phiếu · số trên thanh trái là phiếu đổi sau giờ chốt" />
         <Tile href="/bep/thuc-don" icon="list" title="Thực đơn tuần" sub="Sửa tay từng bữa" />
         <Tile href="/bep/thuc-don/dang" icon="upload" title="Đăng thực đơn" sub="Từ file Excel, kèm ảnh món" />
-        <Tile href="/bep/mon" icon="file" title="Danh mục món" sub="Tên, giá suất khách, ảnh" />
+        <Tile href="/bep/mon" icon="file" title="Danh mục món" sub="Tên, ảnh, chế độ ăn, thành phần" />
         <Tile href="/bep/thu-khay" icon="check" title="Thu khay và phản hồi" sub="Món bị bỏ thừa, đánh giá của người nhà" />
       </div>
     </section>

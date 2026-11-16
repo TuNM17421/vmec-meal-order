@@ -51,6 +51,7 @@ export async function wardDashboard(db: Db, params: { departmentId: number; now?
   let empty = 0;
   let leavingToday = 0;
   const todo: WardTodo[] = [];
+  const unordered: WardTodo[] = [];
   for (const r of rooms) {
     const open = r.admissions.find((a) => !a.dischargedAt);
     if (!open) empty++;
@@ -74,7 +75,10 @@ export async function wardDashboard(db: Db, params: { departmentId: number; now?
     }
     if (open && next && !open.orders.some((o) => o.meal === next.meal && o.serviceDate.toISOString().slice(0, 10) === next.serviceDate)) {
       notOrdered++;
+      // Bếp không nấu suất mặc định cho phòng chưa đặt: điều dưỡng cần đi hỏi, nên phòng này nằm trong "Cần xử lý" (xếp cuối).
+      unordered.push({ roomId: r.id, roomCode: r.code, text: `${open.label}: chưa đặt bữa ${next.label.toLowerCase()}, chốt ${next.time}`, pill: "Chưa đặt", tone: "warn" });
     }
   }
+  todo.push(...unordered);
   return { next, notOrdered, needsReview, empty, leavingToday, total: rooms.length, todo };
 }

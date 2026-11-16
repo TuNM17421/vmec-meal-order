@@ -26,13 +26,26 @@ const NoticeContext = createContext<((s: NonNullable<ActionState>) => void) | nu
  * (ví dụ ra viện: dòng phòng đổi sang "Trống", form không còn để hiện kết quả).
  * Thành công tự ẩn sau 4 giây; lỗi giữ tới khi bấm Đóng.
  */
-export function NoticeArea({ children }: { children: ReactNode }) {
+export function NoticeArea({ children, undo }: { children: ReactNode; undo?: Action }) {
   const [notice, setNotice] = useState<NonNullable<ActionState> | null>(null);
+  const [undoing, setUndoing] = useState(false);
   useEffect(() => {
     if (!notice?.ok) return;
-    const t = setTimeout(() => setNotice(null), 4000);
+    // Có nút Hoàn tác thì để lâu hơn một chút cho kịp bấm.
+    const t = setTimeout(() => setNotice(null), notice.undo ? 7000 : 4000);
     return () => clearTimeout(t);
   }, [notice]);
+  const runUndo = (fields: Record<string, string>) => {
+    if (!undo || undoing) return;
+    const data = new FormData();
+    for (const [k, v] of Object.entries(fields)) data.set(k, v);
+    setUndoing(true);
+    startTransition(async () => {
+      const r = await undo(null, data);
+      setUndoing(false);
+      setNotice(r ? { ...r, message: r.ok ? "Đã hoàn tác" : r.message } : null);
+    });
+  };
   return (
     <NoticeContext value={setNotice}>
       {children}
@@ -49,6 +62,11 @@ export function NoticeArea({ children }: { children: ReactNode }) {
             <Icon name={notice.ok ? "check" : "warn"} />
           </span>
           <p className="flex-1">{notice.message}</p>
+          {notice.ok && notice.undo && undo && (
+            <button type="button" disabled={undoing} onClick={() => runUndo(notice.undo!)} className="min-h-11 px-1 font-bold text-[#8AB4F8]">
+              {undoing ? "Đang hoàn tác…" : "Hoàn tác"}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setNotice(null)}
@@ -61,6 +79,11 @@ export function NoticeArea({ children }: { children: ReactNode }) {
       </AnimatedList>
     </NoticeContext>
   );
+}
+
+/** Đẩy một thông báo lên vùng thông báo chung (khi gọi action không qua ActionForm). */
+export function useNotice() {
+  return use(NoticeContext);
 }
 
 export type Confirm = {

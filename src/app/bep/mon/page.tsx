@@ -8,13 +8,11 @@ import { normalizeDishName } from "@/server/menu";
 import { photoUrl } from "@/server/photos";
 import { StaffBar, StaffBarSkeleton } from "@/app/_components/staff-bar";
 import { NoticeArea } from "@/app/_components/action-form";
-import { DietBadge } from "@/app/_components/diet";
-import { DishPhoto } from "@/app/_components/dish-photo";
 import { Icon } from "@/app/_components/icons";
 import { CardSkeleton, EmptyState } from "@/app/_components/states";
 import { DishForm } from "../dish-form";
+import { DishTable } from "./dish-table";
 import { CATEGORIES } from "../categories";
-import { TRAIT_LABEL } from "@/server/traits";
 
 export const metadata: Metadata = { title: "Danh mục món · Bếp" };
 
@@ -125,54 +123,20 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
         </div>
 
         {list.length ? (
-          <div className="card overflow-x-auto">
-            <table className="num w-full border-collapse">
-              <thead>
-                <tr className="border-b border-line text-left text-[13px] font-semibold text-muted">
-                  <th className="w-[92px] px-3 py-2.5">Ảnh</th>
-                  <th className="px-3 py-2.5">Tên món</th>
-                  <th className="px-3 py-2.5">Luôn có</th>
-                  <th className="px-3 py-2.5">Hợp chế độ</th>
-                  <th className="px-3 py-2.5">Thành phần cần báo</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((d) => (
-                  <tr key={d.id} className={`border-b border-line last:border-0 ${editing?.id === d.id ? "bg-primary-soft" : ""}`}>
-                    <td className="px-3 py-2.5">
-                      <DishPhoto src={photoUrl(d, 160)} alt={d.name} width={64} />
-                    </td>
-                    <td className="min-w-40 px-3 py-2.5 text-[15px] font-semibold">{d.name}</td>
-                    <td className="px-3 py-2.5 text-[15px]">{d.standingMeals.length ? d.standingMeals.map((m) => MEAL_SHORT[m]).join(", ") : <span className="meta">Theo thực đơn ngày</span>}</td>
-                    <td className="px-3 py-2.5">
-                      <span className="flex flex-wrap gap-1">
-                        {d.diets.length ? (
-                          diets.filter((x) => d.diets.includes(x.code)).map((x) => <DietBadge key={x.code} code={x.code} name={x.name} />)
-                        ) : (
-                          <span className="meta">Chưa khai báo</span>
-                        )}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2.5 text-[15px]">
-                      {!d.traitsSet ? (
-                        <span className="pill pill-todo">Chưa gắn thẻ</span>
-                      ) : d.traits.length ? (
-                        d.traits.map((t) => TRAIT_LABEL[t] ?? t).join(", ")
-                      ) : (
-                        <span className="meta">Không có</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-2.5 text-right">
-                      <Link href={`${self}${self.endsWith("?") ? "" : "&"}sua=${d.id}`} className="btn btn-ghost btn-sm no-underline">
-                        Sửa
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DishTable
+            compact={!!(sua && (sua === "moi" || editing))}
+            editingId={editing?.id}
+            rows={list.map((d) => ({
+              id: d.id,
+              name: d.name,
+              photo: photoUrl(d, 160),
+              standing: d.standingMeals.length ? d.standingMeals.map((m) => MEAL_SHORT[m]).join(", ") : null,
+              diets: diets.filter((x) => d.diets.includes(x.code)).map((x) => ({ code: x.code, name: x.name })),
+              traits: d.traits,
+              traitsSet: d.traitsSet,
+              editHref: `${self}${self.endsWith("?") ? "" : "&"}sua=${d.id}`,
+            }))}
+          />
         ) : (
           <div className="card">
             <EmptyState icon="search" title={q ? "Không thấy món nào" : "Nhóm này chưa có món"}>

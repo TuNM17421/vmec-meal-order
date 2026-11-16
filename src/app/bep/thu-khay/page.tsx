@@ -52,7 +52,10 @@ async function Report({ searchParams }: Pick<PageProps<"/bep/thu-khay">, "search
   const raw = typeof sp.tuan === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.tuan) ? mondayOf(sp.tuan) : thisWeek;
   const monday = raw > thisWeek ? thisWeek : raw;
   const r = await weeklyReport(db, { monday });
-  const max = Math.max(1, ...r.dishes.map((d) => d.pctWaste));
+  // Món dưới 5 khay: ít dữ liệu, hiện mờ và xếp sau để không đứng đầu bảng vì một hai khay.
+  const FEW = 5;
+  const dishes = [...r.dishes].sort((a, b) => Number(a.collected < FEW) - Number(b.collected < FEW));
+  const max = Math.max(1, ...dishes.filter((d) => d.collected >= FEW).map((d) => d.pctWaste));
   const tagLabel = new Map<string, boolean>(RATING_TAGS.map((t) => [t.code, t.good]));
 
   return (
@@ -98,18 +101,18 @@ async function Report({ searchParams }: Pick<PageProps<"/bep/thu-khay">, "search
             <span className="text-right">%</span>
             <span>Lý do hay gặp</span>
           </div>
-          {r.dishes.map((d) => (
-            <div key={d.name} className="grid grid-cols-[minmax(0,1fr)_56px] items-center gap-x-4 gap-y-2 md:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] print:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] md:gap-4 border-b border-line py-3.5 last:border-0 break-inside-avoid">
+          {dishes.map((d) => (
+            <div key={d.name} className={`${d.collected < FEW ? "opacity-55" : ""} grid grid-cols-[minmax(0,1fr)_56px] items-center gap-x-4 gap-y-2 md:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] print:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] md:gap-4 border-b border-line py-3.5 last:border-0 break-inside-avoid`}>
               <span className="flex min-w-0 flex-col">
                 <b className="truncate text-[16px]" title={d.name}>
                   {d.name}
                 </b>
                 <span className="meta num">
-                  {d.waste}/{d.collected} khay
+                  {d.waste}/{d.collected} khay{d.collected < FEW && " · ít dữ liệu"}
                 </span>
               </span>
               <div className="order-3 col-span-2 h-3.5 overflow-hidden rounded-full bg-soft md:order-none md:col-span-1 print:order-none print:col-span-1 print:border print:border-ink">
-                <div className={`h-full rounded-full ${d.pctWaste >= 30 ? "bg-d-dtd" : "bg-primary"}`} style={{ width: `${(d.pctWaste / max) * 100}%` }} />
+                <div className={`h-full rounded-full ${d.collected < FEW ? "bg-muted" : d.pctWaste >= 30 ? "bg-d-dtd" : "bg-primary"}`} style={{ width: `${Math.min(100, (d.pctWaste / max) * 100)}%` }} />
               </div>
               <b className="num order-2 text-right md:order-none print:order-none">{d.pctWaste}%</b>
               <span className="order-4 col-span-2 flex min-w-0 flex-wrap gap-1.5 md:order-none md:col-span-1 print:order-none print:col-span-1">
@@ -135,11 +138,14 @@ async function Report({ searchParams }: Pick<PageProps<"/bep/thu-khay">, "search
         <section className="grid gap-5 lg:grid-cols-[320px_minmax(0,1fr)] break-before-page">
           <div className="card flex flex-col gap-3 p-5 print:border-ink">
             <h2 className="text-lg font-bold">Đánh giá của người nhà</h2>
+            {!r.ratings.count && <p className="meta">Chưa có đánh giá</p>}
+            {r.ratings.count > 0 && (
             <div className="flex items-baseline gap-2">
               <b className="num text-[40px] leading-none">{r.ratings.average?.toLocaleString("vi-VN") ?? "–"}</b>
               <span className="meta">/ 5 sao · {r.ratings.count} lượt</span>
             </div>
-            {[5, 4, 3, 2, 1].map((s) => {
+            )}
+            {r.ratings.count > 0 && [5, 4, 3, 2, 1].map((s) => {
               const n = r.ratings.stars[s - 1];
               return (
                 <div key={s} className="grid grid-cols-[44px_minmax(0,1fr)_32px] items-center gap-2 text-sm">

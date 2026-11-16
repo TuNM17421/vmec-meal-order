@@ -138,15 +138,17 @@ async function Overview({ searchParams }: Pick<PageProps<"/pvp">, "searchParams"
               const notes = [...new Set([...a.restrictions, ...idx.flatMap((i) => a.meals[i].patient?.tags ?? [])])].map((c) => tagLabel.get(c) ?? c);
               const miss = missing(r);
               const rev = review(r);
-              // Viền chỉ nói trạng thái phiếu: đứt là chưa đặt, cam là cần chọn lại.
-              const cls = rev ? "border-2 border-d-dtd" : miss ? "border-2 border-dashed border-muted" : "border-[1.5px] border-line";
+              // Viền chỉ nói trạng thái phiếu: cam liền là cần chọn lại, cam đứt và nền cam nhạt là chưa đặt.
               const m = a.meals[mi];
+              // Bữa đang xem (hoặc cả ngày) còn chưa đặt: bếp không nấu mặc định nên ô được tô cam để đi hỏi.
+              const unordered = allDay ? miss > 0 : !m.patient && !w.slots[mi].locked && w.slots[mi].dishes.length > 0;
+              const cls = rev ? "border-2 border-d-dtd bg-surface" : unordered ? "border-2 border-dashed border-d-dtd bg-warn-soft" : "border-[1.5px] border-line bg-surface";
               return (
                 <Link
                   key={r.roomId}
                   href={`/pvp/di-buong?khoa=${dept.id}&ngay=${date}&phong=${r.roomId}${allDay ? "" : `&bua=${meal}`}`}
-                  aria-label={`Phòng ${r.roomCode}, ${a.label}, ${rev ? "cần chọn lại" : miss ? "chưa đặt" : "đã đặt"}`}
-                  className={`relative flex min-h-[150px] min-w-0 flex-col gap-1 overflow-hidden rounded-[14px] bg-surface p-2.5 pl-4 text-sm text-ink no-underline hover:border-primary ${cls}`}
+                  aria-label={`Phòng ${r.roomCode}, ${a.label}, ${rev ? "cần chọn lại" : unordered ? "chưa đặt" : "đã đặt"}`}
+                  className={`relative flex min-h-[150px] min-w-0 flex-col gap-1 overflow-hidden rounded-[14px] p-2.5 pl-4 text-sm text-ink no-underline hover:border-primary ${cls}`}
                 >
                   <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${dietStyle(a.dietCode).bar}`} />
                   <b className="num min-w-0 truncate text-lg" title={r.roomCode}>
@@ -154,7 +156,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/pvp">, "searchParams"
                   </b>
                   <span className="-mt-1 flex min-w-0 items-center justify-between gap-1">
                     <span className="meta min-w-0 truncate">{a.label}</span>
-                    {rev ? <span className="pill pill-warn h-6 flex-none px-2 text-xs">Chọn lại</span> : miss && allDay ? <span className="pill pill-todo h-6 flex-none px-2 text-xs">Thiếu {miss}</span> : null}
+                    {rev ? <span className="pill pill-warn h-6 flex-none px-2 text-xs">Chọn lại</span> : unordered ? <span className="pill pill-warn h-6 flex-none px-2 text-xs">{allDay ? `Chưa đặt ${miss}` : "Chưa đặt"}</span> : null}
                   </span>
                   {allDay ? (
                     w.slots.map((s, i) => <MealLine key={s.meal} label={SHORT[s.meal]} m={a.meals[i]} locked={s.locked} />)
@@ -162,7 +164,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/pvp">, "searchParams"
                     <>
                       <span className="flex min-w-0 gap-1.5 text-[15px] leading-5 font-semibold">
                         <span className="w-9 flex-none text-xs leading-5 font-bold text-primary-hover">BN</span>
-                        <span className={`line-clamp-2 min-w-0 ${m.patient ? "" : "text-muted"} ${m.patient && !m.patient.onMenu ? "line-through" : ""}`}>
+                        <span className={`line-clamp-2 min-w-0 ${m.patient ? "" : w.slots[mi].locked ? "text-muted" : "font-bold text-d-dtd"} ${m.patient && !m.patient.onMenu ? "line-through" : ""}`}>
                           {m.patient?.name ?? (w.slots[mi].locked ? "Không đặt" : "Chưa đặt")}
                         </span>
                       </span>
@@ -248,7 +250,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/pvp">, "searchParams"
           <div className="flex flex-col gap-1.5 border-t border-line pt-3 text-sm">
             <div className="flex justify-between">
               <span>Phòng chưa đặt</span>
-              <b className="num">{todo}</b>
+              <b className={`num ${todo ? "text-d-dtd" : ""}`}>{todo}</b>
             </div>
             <div className="flex justify-between">
               <span>Có kiêng khem</span>
@@ -271,7 +273,7 @@ function MealLine({ label, m, locked }: { label: string; m: RoomMeal; locked: bo
   return (
     <span className="flex min-w-0 gap-1.5 text-sm leading-5">
       <span className="w-7 flex-none text-xs leading-5 font-bold text-muted">{label}</span>
-      <span className={`min-w-0 flex-1 truncate ${m.patient ? "font-semibold" : "text-muted"} ${m.patient && !m.patient.onMenu ? "line-through" : ""}`}>
+      <span className={`min-w-0 flex-1 truncate ${m.patient ? "font-semibold" : locked ? "text-muted" : "font-bold text-d-dtd"} ${m.patient && !m.patient.onMenu ? "line-through" : ""}`}>
         {m.patient?.name ?? (locked ? "Không đặt" : "Chưa đặt")}
       </span>
       {guests > 0 && <span className="num flex-none text-muted">+{guests}</span>}
