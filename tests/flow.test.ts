@@ -7,7 +7,7 @@ import { openPatientSession, findPatientSession, patientCancel, patientSaveOrder
 import { kitchenBoard, kitchenTickets, pvpSaveRoom, roomTodo, wardMeals } from "@/server/rounds";
 import { dischargeAdmission, saveOrder, upcomingOrders } from "@/server/orders";
 import { rateMeal, saveTray, trayList, weeklyReport } from "@/server/feedback";
-import { DAY, NEXT_DAY, db, expectCode, seedFixture } from "./helpers";
+import { DAY, NEXT_DAY, db, expectCode, seedFixture, P } from "./helpers";
 
 type Fx = Awaited<ReturnType<typeof seedFixture>>;
 let fx: Fx;
@@ -37,8 +37,8 @@ describe("trọn luồng một ngày", () => {
 
   it("1. điều dưỡng nhận bệnh nhân C vào phòng 503 và đưa mã 4 số", async () => {
     const room = await db.room.findUniqueOrThrow({ where: { code: "503" } });
-    await expectCode(admitPatient(db, { roomId: room.id, label: "Nguyễn Văn A", dietCode: "BT" }), "INVALID_LABEL");
-    c = await admitPatient(db, { roomId: room.id, label: "Bệnh nhân C", dietCode: "BT", restrictions: ["KIENG_BO"], now: T.admit });
+    await expectCode(admitPatient(db, { roomId: room.id, label: "Nguyễn Văn A", ...P(1), dietCode: "BT" }), "INVALID_LABEL");
+    c = await admitPatient(db, { roomId: room.id, label: "Bệnh nhân C", ...P(), dietCode: "BT", restrictions: ["KIENG_BO"], now: T.admit });
     expect(c.verifyCode).toMatch(/^\d{4}$/);
   });
 

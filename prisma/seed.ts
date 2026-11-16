@@ -156,6 +156,10 @@ async function main() {
       data: {
         roomId: room.id,
         label: `Bệnh nhân ${letterLabel(i)}`,
+        // Dữ liệu giả: PID mock TEST0001…, ngày sinh rải từ 1950 tới 2000.
+        pid: `TEST${String(i + 1).padStart(4, "0")}`,
+        gender: i % 2 ? "NU" : "NAM",
+        birthDate: new Date(Date.UTC(1950 + ((i * 7) % 51), (i * 5) % 12, 1 + ((i * 11) % 28))),
         dietCode: diets[i % diets.length],
         // Bệnh nhân B có 5 mục kiêng khem để thử giao diện không tràn.
         restrictions:
