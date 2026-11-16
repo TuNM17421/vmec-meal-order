@@ -32,10 +32,12 @@ export async function login(_: LoginState, formData: FormData): Promise<LoginSta
     const field = parsed.error.issues[0].path[0] === "password" ? "password" : "username";
     return { ok: false, message: parsed.error.issues[0].message, field, username };
   }
+  let mustChange = false;
   try {
     const staff = await authenticate(db, parsed.data);
     const { token, expiresAt } = await createSession(db, { staffId: staff.id });
     await setSessionCookie(token, expiresAt);
+    mustChange = !!staff.mustChangePassword;
   } catch (e) {
     if (e instanceof OrderError && e.code === "LOGIN_LOCKED") {
       const until = (e.details as { lockedUntil?: string } | undefined)?.lockedUntil;
@@ -49,7 +51,8 @@ export async function login(_: LoginState, formData: FormData): Promise<LoginSta
     }
     throw e;
   }
-  redirect("/");
+  // Vừa nhận mật khẩu tạm thì vào thẳng màn Đổi mật khẩu.
+  redirect(mustChange ? "/doi-mat-khau" : "/");
 }
 
 export async function logout() {

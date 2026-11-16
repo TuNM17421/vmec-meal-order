@@ -16,6 +16,10 @@ import {
   setStaffActive,
   unlockStaff,
   updateStaff,
+  setCatalogActive,
+  setRoomActive,
+  updateDepartment,
+  updateRoom,
 } from "@/server/admin";
 import { requireStaff } from "@/server/session";
 import { saveSetting } from "@/server/settings";
@@ -25,6 +29,7 @@ import { MEAL_LABEL } from "@/server/menu";
 const id = z.coerce.number().int().positive();
 const role = z.enum(["NURSE", "PVP", "KITCHEN", "ADMIN"]);
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
+const tier = z.enum(["THUONG", "VVIP", "TONG_THONG"]);
 
 // ---------------------------------------------------------------- AD01
 
@@ -32,7 +37,11 @@ export async function createStaffAction(_: ActionState, f: FormData): Promise<Ac
   await requireStaff("admin");
   return runAction(async () => {
     const { staff, password } = await createStaff(db, { username: str(f, "username"), displayName: str(f, "displayName"), role: role.parse(f.get("role")) });
-    return `Đã tạo ${staff.username}. Mật khẩu tạm: ${password} (chỉ hiện một lần, đưa trực tiếp cho người dùng)`;
+    return {
+      message: `Đã tạo tài khoản ${staff.username}`,
+      secret: { username: staff.username, password },
+      href: `/quan-tri/tai-khoan?id=${staff.id}`,
+    };
   });
 }
 
@@ -53,8 +62,8 @@ export async function staffCommandAction(_: ActionState, f: FormData): Promise<A
         await unlockStaff(db, { id: staffId });
         return "Đã mở khóa, người dùng đăng nhập lại được ngay";
       case "reset": {
-        const { password } = await resetStaffPassword(db, { id: staffId });
-        return `Mật khẩu tạm mới: ${password} (chỉ hiện một lần). Các máy đang đăng nhập bằng tài khoản này đã bị đăng xuất.`;
+        const { password, username } = await resetStaffPassword(db, { id: staffId });
+        return { message: "Đã đặt lại mật khẩu. Các máy đang đăng nhập bằng tài khoản này đã bị đăng xuất.", secret: { username, password } };
       }
       case "lock":
         await setStaffActive(db, { id: staffId, active: false, actorId: me.id });
@@ -73,7 +82,7 @@ export async function staffCommandAction(_: ActionState, f: FormData): Promise<A
 export async function addRoomAction(_: ActionState, f: FormData): Promise<ActionState> {
   await requireStaff("admin");
   return runAction(async () => {
-    const r = await addRoom(db, { code: str(f, "code"), departmentId: id.parse(f.get("departmentId")) });
+    const r = await addRoom(db, { code: str(f, "code"), departmentId: id.parse(f.get("departmentId")), tier: tier.parse(f.get("tier") ?? "THUONG") });
     return `Đã thêm phòng ${r.code}. Nhớ in tờ QR dán phòng.`;
   });
 }
@@ -94,7 +103,7 @@ export async function rotateQrAction(_: ActionState, f: FormData): Promise<Actio
   });
 }
 
-/** Ghi nhận đã in tờ QR cho các phòng vừa chọn (gọi ngay trước khi mở hộp in). */
+/** Ghi nhận đã in tờ QR cho các phòng vừa chọn (sau khi hộp in đóng và người dùng xác nhận đã in xong). */
 export async function markPrintedAction(roomIds: number[]): Promise<void> {
   await requireStaff("admin");
   await markQrPrinted(db, { roomIds: z.array(z.number().int().positive()).max(500).parse(roomIds) });
@@ -140,5 +149,40 @@ export async function saveContactAction(_: ActionState, f: FormData): Promise<Ac
   return runAction(async () => {
     await saveSetting(db, "passwordContact", str(f, "passwordContact"));
     return "Đã lưu người liên hệ khi quên mật khẩu";
+  });
+}
+
+export async function updateRoomAction(_: ActionState, f: FormData): Promise<ActionState> {
+  await requireStaff("admin");
+  return runAction(async () => {
+    const r = await updateRoom(db, { id: id.parse(f.get("id")), code: str(f, "code"), tier: tier.parse(f.get("tier")) });
+    return { message: `Đã lưu phòng ${r.code}`, href: `/quan-tri/phong?khoa=${r.departmentId}` };
+  });
+}
+
+export async function updateDepartmentAction(_: ActionState, f: FormData): Promise<ActionState> {
+  await requireStaff("admin");
+  return runAction(async () => {
+    const d = await updateDepartment(db, { id: id.parse(f.get("id")), name: str(f, "name"), floor: Number(f.get("floor")) });
+    return { message: `Đã lưu ${d.name}`, href: `/quan-tri/phong?khoa=${d.id}` };
+  });
+}
+
+export async function setRoomActiveAction(_: ActionState, f: FormData): Promise<ActionState> {
+  await requireStaff("admin");
+  return runAction(async () => {
+    const active = str(f, "active") === "1";
+    const r = await setRoomActive(db, { id: id.parse(f.get("id")), active });
+    return active ? `Đã dùng lại phòng ${r.code}` : `Đã ngừng dùng phòng ${r.code}. Phòng không còn trong danh sách nhận bệnh nhân.`;
+  });
+}
+
+export async function setCatalogActiveAction(_: ActionState, f: FormData): Promise<ActionState> {
+  await requireStaff("admin");
+  return runAction(async () => {
+    const active = str(f, "active") === "1";
+    const kind = z.enum(["diet", "tag"]).parse(f.get("kind"));
+    await setCatalogActive(db, { kind, code: str(f, "code"), active });
+    return active ? "Đã dùng lại" : "Đã ngừng dùng. Mục này không còn trong lựa chọn mới.";
   });
 }

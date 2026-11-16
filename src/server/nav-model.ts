@@ -21,7 +21,7 @@ export type NavKey =
   | "config";
 
 export type NavItem = { key: NavKey; href: string; label: string; short: string; area: Area };
-export type NavGroup = { label: string | null; items: NavItem[] };
+export type NavGroup = { label: string | null; items: NavItem[]; /** Gập được, mặc định gập (Khoa, Bếp của quản trị). */ fold?: boolean };
 
 /** Thứ tự và nhãn theo canvas NV-04. `short` là nhãn dưới icon ở dạng rail (máy tính bảng). */
 export const NAV_GROUPS: NavGroup[] = [

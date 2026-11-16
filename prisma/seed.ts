@@ -40,11 +40,11 @@ async function main() {
 
   await db.dietCode.createMany({
     data: [
-      { code: "BT", name: "Bình thường (mock)" },
-      { code: "GM", name: "Giảm muối (mock)" },
-      { code: "DTD", name: "Kiêng đường (mock)" },
-      { code: "MEM", name: "Ăn mềm (mock)" },
-      { code: "LONG", name: "Ăn lỏng (mock)" },
+      { code: "BT", name: "Bình thường" },
+      { code: "GM", name: "Giảm muối" },
+      { code: "DTD", name: "Kiêng đường" },
+      { code: "MEM", name: "Ăn mềm" },
+      { code: "LONG", name: "Ăn lỏng" },
     ],
   });
 

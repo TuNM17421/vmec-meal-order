@@ -62,7 +62,7 @@ export async function wardMeals(
     track === "CHUNG" ? null : mealOptions(db, { date: params.date, track: "CHUNG" }),
     guestPrices(db),
     db.room.findMany({
-      where: { departmentId: params.departmentId },
+      where: { departmentId: params.departmentId, active: true },
       orderBy: { code: "asc" },
       include: {
         admissions: {

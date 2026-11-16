@@ -58,6 +58,7 @@ export async function admitPatient(
     openByPid(db, info.pid),
   ]);
   if (!room) throw new OrderError("ROOM_NOT_FOUND", "Không tìm thấy phòng");
+  if (!room.active) throw new OrderError("ROOM_INACTIVE", `Phòng ${room.code} đang ngừng dùng`);
   if (!diet) throw new OrderError("DIET_NOT_FOUND", "Không có chế độ ăn này");
   if (sameFile) throw pidBusy(info.pid, sameFile.room.code);
   const restrictions = await checkRestrictions(db, params.restrictions ?? []);
@@ -171,6 +172,7 @@ export async function transferRoom(
     db.room.findUnique({ where: { id: params.toRoomId } }),
   ]);
   if (!to) throw new OrderError("ROOM_NOT_FOUND", "Không tìm thấy phòng");
+  if (!to.active) throw new OrderError("ROOM_INACTIVE", `Phòng ${to.code} đang ngừng dùng`);
   if (to.id === from.id) throw new OrderError("ROOM_OCCUPIED", "Người bệnh đang ở phòng này");
   try {
     return await db.$transaction(async (tx) => {
@@ -227,7 +229,8 @@ export async function wardRooms(db: Db, params: { departmentId?: number; now?: D
   const now = params.now ?? new Date();
   const fromToday = { status: "OPEN" as const, serviceDate: { gte: toServiceDate(vnToday(now)) } };
   const rooms = await db.room.findMany({
-    where: params.departmentId ? { departmentId: params.departmentId } : undefined,
+    // Phòng ngừng dùng không còn trong danh sách nhận bệnh nhân.
+    where: { active: true, ...(params.departmentId ? { departmentId: params.departmentId } : {}) },
     include: {
       department: true,
       admissions: {

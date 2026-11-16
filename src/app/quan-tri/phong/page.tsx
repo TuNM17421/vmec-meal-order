@@ -6,17 +6,20 @@ import { db } from "@/server/db";
 import { listDepartments, listRooms } from "@/server/admin";
 import { qrSvg, roomUrl } from "@/server/qr";
 import { requireStaff } from "@/server/session";
-import { ActionForm, SubmitButton } from "@/app/_components/action-form";
+import { ActionForm, FieldMessage, SubmitButton } from "@/app/_components/action-form";
+import { FadeScroll } from "@/app/_components/fade-scroll";
+import { TIER_LABEL } from "@/app/_components/dept";
 import { CardSkeleton, EmptyState } from "@/app/_components/states";
 import { StaffBarSkeleton } from "@/app/_components/staff-bar";
 import { QrSheet } from "@/app/_components/qr-sheet";
 import { Icon } from "@/app/_components/icons";
 import { AdminShell } from "../shell";
-import { addDepartmentAction, addRoomAction } from "../actions";
+import { addDepartmentAction, setRoomActiveAction, updateDepartmentAction, updateRoomAction } from "../actions";
+import { AddRoomForm } from "./add-room";
 import { RoomPicker } from "./picker";
 import { deptShort } from "@/app/_components/dept";
 
-export const metadata: Metadata = { title: "Khoa, phòng, mã QR · Quản trị" };
+export const metadata: Metadata = { title: "Phòng và mã QR · Quản trị" };
 
 /** AD02: khoa và phòng, chọn phòng để in tờ QR dán phòng, đổi mã QR khi tờ cũ bị lộ. */
 export default function RoomsPage({ searchParams }: PageProps<"/quan-tri/phong">) {
@@ -47,30 +50,45 @@ async function Rooms({ searchParams }: Pick<PageProps<"/quan-tri/phong">, "searc
     ? { code: rooms[0].code, svg: await qrSvg(await roomUrl((await db.room.findUniqueOrThrow({ where: { id: rooms[0].id } })).qrToken)) }
     : null;
   const adding = sp.moi === "khoa";
+  const editDept = sp["sua-khoa"] === "1" && dept;
+  const editRoom = rooms.find((r) => String(r.id) === sp["sua-phong"]);
+  const base = `/quan-tri/phong${dept ? `?khoa=${dept.id}` : ""}`;
 
   return (
     <AdminShell
       aside={
         dept && preview ? (
-          <aside className="flex w-full flex-none flex-col items-center gap-4 bg-soft px-7 py-5 lg:w-[400px] xl:w-[460px]">
-            <span className="meta self-start">Xem trước · khổ A5, mỗi phòng một tờ</span>
-            <QrSheet code={preview.code} department={dept.name} floor={dept.floor} svg={preview.svg} />
+          <aside className="flex w-full flex-none flex-col bg-soft px-7 py-5 lg:w-[400px] xl:w-[460px]">
+            {/* Ghim khung xem trước khi cuộn danh sách phòng dài. */}
+            <div className="flex flex-col items-center gap-4 lg:sticky lg:top-5">
+              <span className="meta self-start">Xem trước · khổ A5, mỗi phòng một tờ</span>
+              <QrSheet code={preview.code} department={dept.name} floor={dept.floor} svg={preview.svg} />
+            </div>
           </aside>
         ) : undefined
       }
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[26px] font-semibold">Khoa, phòng, mã QR</h1>
-        <Link href={`/quan-tri/phong?${dept ? `khoa=${dept.id}&` : ""}moi=khoa`} className="btn btn-ghost btn-sm min-h-12 no-underline">
-          <Icon name="plus" size={20} />
-          Thêm khoa
-        </Link>
+        <h1 className="text-[26px] font-semibold">Phòng và mã QR</h1>
+        <div className="flex flex-wrap gap-2">
+          {dept && (
+            <Link href={`/quan-tri/phong?khoa=${dept.id}&sua-khoa=1`} className="btn btn-ghost btn-sm min-h-12 no-underline">
+              <Icon name="edit" size={20} />
+              Sửa khoa
+            </Link>
+          )}
+          <Link href={`/quan-tri/phong?${dept ? `khoa=${dept.id}&` : ""}moi=khoa`} className="btn btn-ghost btn-sm min-h-12 no-underline">
+            <Icon name="plus" size={20} />
+            Thêm khoa
+          </Link>
+        </div>
       </div>
       {adding && (
         <ActionForm action={addDepartmentAction} className="card flex flex-wrap items-end gap-3 p-4">
           <label className="flex min-w-60 flex-1 flex-col gap-1.5">
             <span className="text-[15px] font-semibold">Tên khoa</span>
             <input name="name" required minLength={2} maxLength={60} placeholder="vd. Khoa Nhi" className="inp" />
+            <FieldMessage name="name" />
           </label>
           <label className="flex w-28 flex-col gap-1.5">
             <span className="text-[15px] font-semibold">Tầng</span>
@@ -83,7 +101,7 @@ async function Rooms({ searchParams }: Pick<PageProps<"/quan-tri/phong">, "searc
         </ActionForm>
       )}
       {departments.length > 0 && (
-        <nav aria-label="Chọn khoa" className="flex max-w-[640px] gap-1 overflow-x-auto rounded-[14px] bg-soft p-1">
+        <FadeScroll label="Chọn khoa" className="flex max-w-[640px] gap-1 rounded-[14px] bg-soft p-1">
           {departments.map((d) => (
             <Link
               key={d.id}
@@ -93,24 +111,110 @@ async function Rooms({ searchParams }: Pick<PageProps<"/quan-tri/phong">, "searc
                 d.id === dept?.id ? "bg-surface text-ink shadow-[0_1px_3px_rgba(28,42,56,.2)]" : "text-muted"
               }`}
             >
-              {deptShort(d.name)} · <span className="num">{d._count.rooms}</span>
+              <span>
+                {deptShort(d.name)} · <span className="num">{d._count.rooms}</span>
+              </span>
             </Link>
           ))}
-        </nav>
+        </FadeScroll>
       )}
       {dept ? (
         <>
-          <ActionForm action={addRoomAction} className="flex flex-wrap items-center gap-2.5">
-            <input type="hidden" name="departmentId" value={dept.id} />
-            <input name="code" required minLength={2} maxLength={12} placeholder="Số phòng, vd. PH3B.16" aria-label="Số phòng mới" className="inp min-h-12 w-52" />
-            <SubmitButton variant="secondary" pendingText="Đang thêm…">
-              <Icon name="plus" size={20} />
-              Thêm phòng
-            </SubmitButton>
-          </ActionForm>
+          {editDept && (
+            <ActionForm action={updateDepartmentAction} className="card flex flex-wrap items-start gap-3 p-4">
+              <input type="hidden" name="id" value={dept.id} />
+              <label className="flex min-w-60 flex-1 flex-col gap-1.5">
+                <span className="text-[15px] font-semibold">Tên khoa</span>
+                <input name="name" required minLength={2} maxLength={60} defaultValue={dept.name} className="inp" />
+                <FieldMessage name="name" />
+              </label>
+              <label className="flex w-28 flex-col gap-1.5">
+                <span className="text-[15px] font-semibold">Tầng</span>
+                <input name="floor" type="number" required min={0} max={99} inputMode="numeric" defaultValue={dept.floor} className="inp num" />
+                <FieldMessage name="floor" />
+              </label>
+              <div className="flex gap-2 self-end">
+                <SubmitButton>Lưu khoa</SubmitButton>
+                <Link href={base} className="btn btn-ghost no-underline">
+                  Hủy
+                </Link>
+              </div>
+            </ActionForm>
+          )}
+          {editRoom && (
+            <div className="card flex flex-col gap-3 p-4">
+              <h2 className="text-lg font-bold">Sửa phòng {editRoom.code}</h2>
+              <ActionForm action={updateRoomAction} className="flex flex-wrap items-start gap-3">
+                <input type="hidden" name="id" value={editRoom.id} />
+                <label className="flex w-56 flex-col gap-1.5">
+                  <span className="text-[15px] font-semibold">Số phòng</span>
+                  <input
+                    name="code"
+                    required
+                    minLength={2}
+                    maxLength={12}
+                    pattern="[A-Za-z0-9.\-]+"
+                    title="Số phòng chỉ gồm chữ, số, dấu chấm hoặc gạch ngang"
+                    defaultValue={editRoom.code}
+                    className="inp min-h-12 uppercase placeholder:normal-case"
+                  />
+                  <FieldMessage name="code" />
+                  <span className="meta">Đổi số phòng thì cần in lại tờ QR (tờ ghi số cũ)</span>
+                </label>
+                <label className="flex w-44 flex-col gap-1.5">
+                  <span className="text-[15px] font-semibold">Hạng phòng</span>
+                  <select name="tier" defaultValue={editRoom.tier} className="inp min-h-12">
+                    {(Object.keys(TIER_LABEL) as (keyof typeof TIER_LABEL)[]).map((t) => (
+                      <option key={t} value={t}>
+                        {TIER_LABEL[t]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="flex gap-2 pt-[30px]">
+                  <SubmitButton>Lưu phòng</SubmitButton>
+                  <Link href={base} className="btn btn-ghost no-underline">
+                    Hủy
+                  </Link>
+                </div>
+              </ActionForm>
+              <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
+                {editRoom.active ? (
+                  editRoom.occupied ? (
+                    <span className="meta">Phòng đang có bệnh nhân: chỉ ngừng dùng được khi phòng trống.</span>
+                  ) : (
+                    <ActionForm
+                      action={setRoomActiveAction}
+                      notice="page"
+                      confirm={{
+                        title: `Ngừng dùng phòng ${editRoom.code}?`,
+                        body: <p className="text-[15px]">Phòng không còn trong danh sách nhận bệnh nhân và chuyển phòng. Phiếu cũ giữ nguyên.</p>,
+                        confirmLabel: "Ngừng dùng",
+                        note: "Dùng lại được bất cứ lúc nào.",
+                      }}
+                    >
+                      <input type="hidden" name="id" value={editRoom.id} />
+                      <input type="hidden" name="active" value="0" />
+                      <SubmitButton variant="secondary" className="!text-danger" pendingText="Đang lưu…">
+                        Ngừng dùng phòng
+                      </SubmitButton>
+                    </ActionForm>
+                  )
+                ) : (
+                  <ActionForm action={setRoomActiveAction} notice="page">
+                    <input type="hidden" name="id" value={editRoom.id} />
+                    <input type="hidden" name="active" value="1" />
+                    <SubmitButton>Dùng lại phòng</SubmitButton>
+                  </ActionForm>
+                )}
+              </div>
+            </div>
+          )}
+          <AddRoomForm key={`add-${dept.id}`} departmentId={dept.id} codes={rooms.map((r) => r.code)} />
           <RoomPicker
-            key={dept.id}
-            rooms={rooms.map((r) => ({ id: r.id, code: r.code, tier: r.tier, occupied: r.occupied, printedAt: r.qrPrintedAt ? `${r.qrPrintedAt.toISOString()}` : null }))}
+            key={`picker-${dept.id}`}
+            khoa={dept.id}
+            rooms={rooms.map((r) => ({ id: r.id, code: r.code, tier: r.tier, active: r.active, occupied: r.occupied, printedAt: r.qrPrintedAt ? `${r.qrPrintedAt.toISOString()}` : null }))}
           />
         </>
       ) : (

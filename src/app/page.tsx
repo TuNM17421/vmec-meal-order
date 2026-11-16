@@ -81,6 +81,8 @@ async function HomeBar({ searchParams }: { searchParams: SP }) {
   await connection();
   const staff = await requireStaff();
   if (staff.role === "KITCHEN") return <StaffBar />;
+  // Quản trị: ô chọn khoa chỉ ở các màn nhóm Khoa; Trang chủ dùng khoa đã chọn lần trước cho thẻ Khoa.
+  if (staff.role === "ADMIN") return <StaffBar title="Trang chủ" />;
   const { dept, departments } = await pickDept(one((await searchParams).khoa));
   return <StaffBar title={dept ? <DeptPicker value={dept.id} departments={departments} /> : "Trang chủ"} />;
 }
@@ -286,30 +288,73 @@ function Fold({ title, sub, children }: { title: string; sub: string; children: 
   );
 }
 
-/** Quản trị: mở đầu bằng số của quản trị kèm lối tắt; số của khoa và bếp nằm trong hai thẻ thu gọn bên dưới. */
+/** Ô lối tắt kèm số: viền cam khi có việc cần làm. */
+function AdminTile({ href, icon, title, value, sub, todo }: { href: string; icon: IconName; title: string; value: React.ReactNode; sub: string; todo: boolean }) {
+  return (
+    <Link
+      href={href}
+      className={`flex min-h-[150px] flex-col gap-2 rounded-2xl bg-surface p-5 text-ink no-underline hover:border-primary ${todo ? "border-2 border-d-dtd" : "border-[1.5px] border-line"}`}
+    >
+      <span className="flex items-center gap-2.5">
+        <span className="text-primary">
+          <Icon name={icon} size={28} />
+        </span>
+        <b className="text-lg">{title}</b>
+      </span>
+      <span className="num text-[17px] leading-7 font-semibold">{value}</span>
+      <span className="meta mt-auto">{sub}</span>
+    </Link>
+  );
+}
+
+/** Quản trị: một hàng ba ô bấm được (số kèm lối tắt); số của khoa và bếp nằm trong hai thẻ thu gọn bên dưới. */
 async function AdminHome() {
-  const [staff, locked, noQr, meals] = await Promise.all([
+  const [staff, locked, unprinted, meals] = await Promise.all([
     db.staffUser.count({ where: { active: true } }),
     db.staffUser.count({ where: { active: true, lockedUntil: { gt: new Date() } } }),
-    db.room.count({ where: { qrPrintedAt: null } }),
+    db.room.count({ where: { qrPrintedAt: null, active: true } }),
     getMealConfig(db),
   ]);
-  const cutoffs = meals.map((m) => `${m.label} ${m.time}${m.dayOffset === -1 ? " hôm trước" : ""}`).join(" · ");
   return (
-    <section className="flex flex-col gap-5" aria-label="Quản trị">
-      <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3">
-        <Kpi label="Tài khoản đang tạm khóa" value={locked} tone={locked ? "warn" : undefined} href="/quan-tri/tai-khoan" />
-        <Kpi label="Phòng chưa có mã QR" value={noQr} tone={noQr ? "warn" : undefined} href="/quan-tri/phong" />
-        <Link href="/quan-tri/cau-hinh" className="flex flex-col gap-1 rounded-[14px] border border-line bg-surface px-4 py-3.5 text-ink no-underline">
-          <span className="meta">Giờ chốt</span>
-          <b className="num text-[17px] leading-6">{cutoffs}</b>
-        </Link>
-      </div>
-      <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3">
-        <Tile href="/quan-tri/tai-khoan" icon="user" title="Tài khoản" sub={`${staff} đang hoạt động${locked ? ` · ${locked} đang tạm khóa` : ""}`} />
-        <Tile href="/quan-tri/phong" icon="qr" title="Phòng và mã QR" sub={noQr ? `${noQr} phòng chưa in tờ QR` : "Mọi phòng đã có tờ QR"} />
-        <Tile href="/quan-tri/cau-hinh" icon="sliders" title="Cấu hình" sub="Giờ chốt, số món, chế độ ăn, kiêng khem, liên hệ quên mật khẩu" />
-      </div>
+    <section className="grid gap-3.5 md:grid-cols-3" aria-label="Quản trị">
+      <AdminTile
+        href={locked ? "/quan-tri/tai-khoan?loc=tam-khoa" : "/quan-tri/tai-khoan"}
+        icon="user"
+        title="Tài khoản"
+        value={
+          <>
+            {staff} đang hoạt động
+            {locked > 0 && <span className="text-d-dtd"> · {locked} tạm khóa</span>}
+          </>
+        }
+        sub={locked ? "Mở để xem tài khoản đang tạm khóa" : "Thêm, sửa vai trò, đặt lại mật khẩu"}
+        todo={locked > 0}
+      />
+      <AdminTile
+        href="/quan-tri/phong"
+        icon="qr"
+        title="Phòng và mã QR"
+        value={unprinted ? <span className="text-d-dtd">{unprinted} phòng chưa in tờ QR</span> : "Mọi phòng đã in tờ QR"}
+        sub="Thêm, sửa phòng và khoa, in tờ QR dán phòng"
+        todo={unprinted > 0}
+      />
+      <AdminTile
+        href="/quan-tri/cau-hinh"
+        icon="sliders"
+        title="Cấu hình"
+        value={
+          <span className="flex flex-col">
+            {meals.map((m) => (
+              <span key={m.meal}>
+                {m.label} chốt {m.time}
+                {m.dayOffset === -1 ? " hôm trước" : ""}
+              </span>
+            ))}
+          </span>
+        }
+        sub="Giờ chốt, số món, chế độ ăn, kiêng khem"
+        todo={false}
+      />
     </section>
   );
 }
