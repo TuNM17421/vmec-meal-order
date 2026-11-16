@@ -10,9 +10,9 @@ import { StaffBar, StaffBarSkeleton } from "@/app/_components/staff-bar";
 import { CardSkeleton, EmptyState } from "@/app/_components/states";
 import { Icon } from "@/app/_components/icons";
 
-export const metadata: Metadata = { title: "Phiếu chờ chọn lại món · Bếp" };
+export const metadata: Metadata = { title: "Phiếu cần chọn lại món · Bếp" };
 
-/** Từ ô "Phiếu chờ chọn lại món" ở Trang chủ bếp: phiếu nào, phòng nào, ai đang xử lý. */
+/** Từ ô "Phiếu cần chọn lại món" ở Trang chủ bếp: phiếu nào, phòng nào, ai đang xử lý. */
 export default function ReviewListPage() {
   return (
     <>
@@ -41,7 +41,7 @@ async function List() {
           <Icon name="left" size={20} />
           Trang chủ
         </Link>
-        <h1 className="text-[26px] font-semibold">Phiếu chờ chọn lại món · {orders.length}</h1>
+        <h1 className="text-[26px] font-semibold">Phiếu cần chọn lại món · {orders.length}</h1>
       </div>
       <p className="note text-[15px]">
         Món đã chọn bị bỏ khỏi thực đơn hoặc chế độ ăn vừa đổi. Phục vụ phòng đang hỏi lại người bệnh ở Đi buồng; điều dưỡng khoa cũng sửa được. Bếp không cần làm gì thêm.
@@ -64,7 +64,7 @@ async function List() {
           ))}
         </div>
       ) : (
-        <EmptyState icon="check" title="Không còn phiếu nào chờ chọn lại" />
+        <EmptyState icon="check" title="Không còn phiếu nào cần chọn lại món" />
       )}
     </main>
   );

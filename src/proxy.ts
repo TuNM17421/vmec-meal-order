@@ -11,7 +11,10 @@ export function proxy(request: NextRequest) {
   if (!request.cookies.has("meal_session")) {
     return NextResponse.redirect(new URL("/dang-nhap", request.url));
   }
-  return NextResponse.next();
+  // Đường dẫn đang mở, để trang báo đúng màn khi tài khoản không có quyền (session.ts, PATH_HEADER).
+  const headers = new Headers(request.headers);
+  headers.set("x-duong-dan", pathname);
+  return NextResponse.next({ request: { headers } });
 }
 
 export const config = {

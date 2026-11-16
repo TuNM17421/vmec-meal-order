@@ -304,7 +304,7 @@ export async function DetailScreen({ ctx }: { ctx: Ctx }) {
                     {o.locked && <LockNote>Đã chốt</LockNote>}
                   </span>
                   {o.needsReview ? (
-                    <span className="pill pill-warn">Xem lại</span>
+                    <span className="pill pill-warn">Chọn lại</span>
                   ) : (
                     <span className="text-primary" aria-label="Đã chọn">
                       <Icon name="check" strokeWidth={2.4} />
@@ -390,7 +390,7 @@ export async function DietScreen({ ctx }: { ctx: Ctx }) {
       {open.length > 0 && (
         <section className="rounded-2xl border-2 border-d-dtd bg-surface px-[18px] py-1">
           <div className="flex flex-wrap items-center justify-between gap-3 pt-3 pb-1">
-            <span className="text-[17px] font-semibold text-d-dtd">Đổi chế độ thì {open.length} phiếu chưa chốt sẽ cần xem lại</span>
+            <span className="text-[17px] font-semibold text-d-dtd">Đổi chế độ thì {open.length} phiếu chưa chốt sẽ cần chọn lại món</span>
             <span className="meta">PVP sẽ hỏi lại món</span>
           </div>
           {open.slice(0, 6).map((o, i) => (
@@ -399,7 +399,7 @@ export async function DietScreen({ ctx }: { ctx: Ctx }) {
                 {MEAL_LABEL[o.meal]} {o.serviceDate.slice(8, 10)}/{o.serviceDate.slice(5, 7)}
               </span>
               <span className="truncate text-[17px]">{o.patientDish}</span>
-              <span className="pill pill-warn">Xem lại</span>
+              <span className="pill pill-warn">Chọn lại</span>
             </Row>
           ))}
           {open.length > 6 && <p className="meta pb-3">và {open.length - 6} phiếu khác</p>}

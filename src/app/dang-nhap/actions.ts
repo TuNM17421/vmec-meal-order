@@ -20,6 +20,8 @@ export type LoginState = {
   field?: "username" | "password";
   /** Giờ mở khóa (giờ Việt Nam, "HH:MM") khi tài khoản đang tạm khóa. */
   lockedUntil?: string;
+  /** Số lần thử còn lại trước khi bị khóa (từ lần sai thứ 3). */
+  remaining?: number;
   username?: string;
 } | null;
 
@@ -37,9 +39,14 @@ export async function login(_: LoginState, formData: FormData): Promise<LoginSta
   } catch (e) {
     if (e instanceof OrderError && e.code === "LOGIN_LOCKED") {
       const until = (e.details as { lockedUntil?: string } | undefined)?.lockedUntil;
-      return { ok: false, message: e.message, lockedUntil: until ? vnTime(new Date(until)) : undefined, username };
+      const at = until ? vnTime(new Date(until)) : undefined;
+      const who = username.trim().toLowerCase();
+      return { ok: false, message: at ? `Tài khoản ${who} tạm khóa tới ${at}` : `Tài khoản ${who} đang tạm khóa`, lockedUntil: at, username };
     }
-    if (e instanceof OrderError) return { ok: false, message: e.message, field: "password", username };
+    if (e instanceof OrderError) {
+      const remaining = (e.details as { remaining?: number } | undefined)?.remaining;
+      return { ok: false, message: e.message, field: "password", username, remaining };
+    }
     throw e;
   }
   redirect("/");

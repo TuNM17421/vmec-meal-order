@@ -324,3 +324,12 @@ model PatientSession {
   @@index([admissionId])
   @@map("patient_session")
 }
+
+// Cấu hình dạng khóa và giá trị do quản trị sửa (vd. người liên hệ khi quên mật khẩu).
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("app_setting")
+}

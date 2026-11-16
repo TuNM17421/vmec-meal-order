@@ -81,7 +81,7 @@ function roomStatus(r: WardRoom): { text: string; cls: string } | null {
   const gone = r.discharged.find((d) => d.upcomingOrders > 0);
   if (!a && gone) return { text: `Đã ra viện · còn ${leftover(r)} phiếu`, cls: "pill-off" };
   if (!a) return null;
-  if (a.needsReview > 0) return { text: "Xem lại", cls: "pill-warn" };
+  if (a.needsReview > 0) return { text: "Chọn lại", cls: "pill-warn" };
   if (gone) return { text: `Còn ${leftover(r)} phiếu cũ`, cls: "pill-off" };
   if (a.locked) return { text: "Khóa mã", cls: "pill-off" };
   if (a.plannedDischargeAt) return { text: `Ra viện ${vnTime(a.plannedDischargeAt)}`, cls: "pill-lock" };
