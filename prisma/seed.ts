@@ -1,7 +1,7 @@
 // Dữ liệu MOCK cho giai đoạn 1. Không có dữ liệu bệnh nhân thật.
 // Chạy: npm run db:seed (xóa sạch dữ liệu cũ rồi sinh lại).
 
-import { randomBytes, randomInt } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { PrismaClient, type Meal, type MenuTrack } from "@prisma/client";
 import { guessCategory } from "../src/app/bep/categories";
 import { normalizeDishName } from "../src/server/menu";
@@ -180,6 +180,8 @@ async function main() {
         label: `Bệnh nhân ${letterLabel(i)}`,
         // Dữ liệu giả: PID mock TEST0001…, ngày sinh rải từ 1950 tới 2000.
         pid: `TEST${String(i + 1).padStart(4, "0")}`,
+        // Mã đặt món ban đầu là 4 số cuối PID, như khi điều dưỡng nhận bệnh nhân.
+        verifyCode: String(i + 1).padStart(4, "0"),
         gender: i % 2 ? "NU" : "NAM",
         birthDate: new Date(Date.UTC(1950 + ((i * 7) % 51), (i * 5) % 12, 1 + ((i * 11) % 28))),
         dietCode: diets[i % diets.length],
@@ -192,7 +194,6 @@ async function main() {
               : i % 5 === 0
                 ? ["KIENG_HAI_SAN", "KHONG_CAY"]
                 : [],
-        verifyCode: String(randomInt(0, 10000)).padStart(4, "0"),
       },
     });
   }

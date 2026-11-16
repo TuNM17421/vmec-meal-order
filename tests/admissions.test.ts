@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { admitPatient, ageOn, checkPatientInfo, resetVerifyCode, searchPatients, setPlannedDischarge, setRestrictions, transferRoom, unlockVerifyCode, wardRooms } from "@/server/admissions";
+import { admitPatient, ageOn, checkPatientInfo, pidVerifyCode, resetVerifyCode, searchPatients, setPlannedDischarge, setRestrictions, transferRoom, unlockVerifyCode, wardRooms } from "@/server/admissions";
 import { cancelUpcomingOrders, changeDiet, dischargeAdmission, saveOrder, upcomingOrders, verifyRoomAccess } from "@/server/orders";
 import { BEFORE_ALL_CUTOFFS, DAY, NEXT_DAY, P, db, expectCode, seedFixture } from "./helpers";
 
@@ -21,7 +21,7 @@ describe("nhập viện", () => {
       await expectCode(admitPatient(db, { roomId: fx.rooms.room501.id, label, ...P(), dietCode: "BT" }), "INVALID_LABEL");
     }
     const r = await admitPatient(db, { roomId: fx.rooms.room501.id, label: "  Bệnh nhân   C ", ...P(), dietCode: "BT" });
-    expect(r.verifyCode).toMatch(/^\d{4}$/);
+    expect(r.verifyCode).toBe("0001");
     const a = await db.admission.findUniqueOrThrow({ where: { id: r.admissionId } });
     expect(a.label).toBe("Bệnh nhân C");
     expect(a.pid).toBe("TEST0001");
@@ -88,6 +88,20 @@ describe("cấp lại mã", () => {
     const { verifyCode } = await resetVerifyCode(db, { admissionId: fx.admissions.a.id });
     const ok = await verifyRoomAccess(db, { qrToken: "token-501", code: verifyCode, now });
     expect(ok.admissionId).toBe(fx.admissions.a.id);
+  });
+});
+
+describe("mã đặt món theo PID", () => {
+  it("mã ban đầu là 4 chữ số cuối PID, cấp mã mới thì ngẫu nhiên và khác mã cũ", async () => {
+    expect([pidVerifyCode("TEST0001"), pidVerifyCode("24A00123B"), pidVerifyCode("AB12C"), pidVerifyCode(null)]).toEqual(["0001", "0123", null, null]);
+    await db.admission.update({ where: { id: fx.admissions.a.id }, data: { dischargedAt: new Date() } });
+    const r = await admitPatient(db, { roomId: fx.rooms.room501.id, label: "Bệnh nhân C", ...P(), pid: "BV25004567", dietCode: "BT" });
+    expect(r.verifyCode).toBe("4567");
+    for (let i = 0; i < 20; i++) {
+      const { verifyCode } = await resetVerifyCode(db, { admissionId: r.admissionId });
+      expect(verifyCode).toMatch(/^\d{4}$/);
+      expect(verifyCode).not.toBe("4567");
+    }
   });
 });
 

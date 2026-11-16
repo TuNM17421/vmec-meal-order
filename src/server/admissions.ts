@@ -14,8 +14,21 @@ type Db = PrismaClient;
  */
 export const MOCK_LABEL_RE = /^Bệnh nhân [A-Z]{1,3}$/u;
 
-export function newVerifyCode(): string {
-  return String(randomInt(0, 10000)).padStart(4, "0");
+/** Mã ngẫu nhiên, khác các mã trong except (mã đang dùng, mã theo PID) để "Cấp mã mới" luôn ra mã khác. */
+export function newVerifyCode(except: (string | null | undefined)[] = []): string {
+  for (;;) {
+    const code = String(randomInt(0, 10000)).padStart(4, "0");
+    if (!except.includes(code)) return code;
+  }
+}
+
+/**
+ * Mã ban đầu khi nhận bệnh nhân: 4 chữ số cuối của PID, để người nhà dễ nhớ (phòng một người, cửa đóng).
+ * PID có ít hơn 4 chữ số thì không có mã theo PID. Cấp mã mới thì chuyển sang mã ngẫu nhiên.
+ */
+export function pidVerifyCode(pid: string | null | undefined): string | null {
+  const digits = (pid ?? "").replace(/\D/g, "");
+  return digits.length >= 4 ? digits.slice(-4) : null;
 }
 
 /**
@@ -63,7 +76,7 @@ export async function admitPatient(
   if (sameFile) throw pidBusy(info.pid, sameFile.room.code);
   const restrictions = await checkRestrictions(db, params.restrictions ?? []);
 
-  const verifyCode = newVerifyCode();
+  const verifyCode = pidVerifyCode(info.pid) ?? newVerifyCode();
   try {
     const admission = await db.admission.create({
       data: {
@@ -191,10 +204,10 @@ export async function transferRoom(
   }
 }
 
-/** Cấp mã mới (ví dụ người nhà quên mã) và mở khóa nếu đang bị khóa vì nhập sai. */
+/** Cấp mã mới ngẫu nhiên, không theo PID nữa (ví dụ người ngoài biết mã), và mở khóa nếu đang bị khóa vì nhập sai. */
 export async function resetVerifyCode(db: Db, params: { admissionId: number }): Promise<{ verifyCode: string }> {
   const admission = await openAdmission(db, params.admissionId);
-  const verifyCode = newVerifyCode();
+  const verifyCode = newVerifyCode([admission.verifyCode, pidVerifyCode(admission.pid)]);
   await db.admission.update({
     where: { id: admission.id },
     data: { verifyCode, codeIssuedAt: new Date(), failedAttempts: 0, lockedUntil: null },
