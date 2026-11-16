@@ -9,6 +9,7 @@ import { Collapse } from "@/app/_components/collapse";
 import { AnimatedCard, AnimatedList } from "@/app/_components/motion";
 import { DishPhoto } from "@/app/_components/dish-photo";
 import { DietBadge, dietStyle } from "@/app/_components/diet";
+import { traitConflicts } from "@/server/traits";
 import { saveRoomAction, type RoomSave, type RoomSaveResult } from "../actions";
 
 type Slot = {
@@ -23,7 +24,7 @@ type Slot = {
   /** Lựa chọn trong mâm (chỉ trưa, tối). */
   choices: { code: string; label: string; instead: string }[];
 };
-type SlotDish = { dishId: number; name: string; kind: "MAM" | "MON"; components: string[]; standing: boolean; diets: string[]; photo: string | null };
+type SlotDish = { dishId: number; name: string; kind: "MAM" | "MON"; components: string[]; standing: boolean; diets: string[]; traits: string[]; tagged: boolean; photo: string | null };
 type Room = Omit<WardRoom, "admission"> & { admission: NonNullable<WardRoom["admission"]>; todo: { missing: number; review: number } };
 type Pick = { dishId: number; tags: string[]; choices: string[]; guests: Record<number, number> };
 type Draft = Record<Meal, Pick>;
@@ -300,6 +301,9 @@ export function Rounds(props: {
   const needsConfirm = failedHere.some((f) => f.code === "NEEDS_CONFIRMATION");
   const asking = askTags === room.roomId;
   const tagNames = shownTags.map((t) => tagLabel.get(t) ?? t);
+  const clash = (d: SlotDish) => traitConflicts(d, shownTags);
+  // Món chưa gắn thẻ thì không cảnh báo được theo món: chỉ những món này mới cần đọc lại kiêng khem trước khi lưu.
+  const untagged = toSave.flatMap(({ s, p }) => s.dishes.filter((d) => d.dishId === p.dishId && !d.tagged).map((d) => d.name));
 
   const tray = slot.dishes.filter((d) => d.kind === "MAM");
   const instead = tray.length ? slot.dishes.filter((d) => d.kind !== "MAM") : [];
@@ -316,13 +320,14 @@ export function Rounds(props: {
         : `Lưu${missingMeals.length && toSave.length ? ` ${toSave.length} bữa` : ""}, ${next ? `sang phòng ${next.roomCode}` : "hết phòng cần hỏi"}`;
   const onSave = () => {
     if (needsConfirm) return save(true);
-    if (toSave.length && shownTags.length && !asking) return setAskTags(room.roomId);
+    if (untagged.length && shownTags.length && !asking) return setAskTags(room.roomId);
     save();
   };
 
   const dishCard = (d: SlotDish, wide = false) => {
     const on = cur.dishId === d.dishId;
-    const bad = unfit(d);
+    const reasons = clash(d);
+    const bad = unfit(d) || reasons.length > 0;
     return (
       <div
         key={d.dishId}
@@ -350,7 +355,7 @@ export function Rounds(props: {
             {bad && (
               <span className="flex items-center gap-1 text-sm font-medium text-danger">
                 <Icon name="warn" size={16} />
-                Không hợp {a.dietName}
+                {[...(unfit(d) ? [`Không hợp ${a.dietName}`] : []), ...reasons].join(" · ")}
               </span>
             )}
           </span>
@@ -384,7 +389,7 @@ export function Rounds(props: {
   const mealState = (s: Slot, i: number) => {
     const p = draft[s.meal];
     const name = s.dishes.find((d) => d.dishId === p.dishId)?.name ?? a.meals[i].patient?.name;
-    const bad = s.dishes.find((d) => d.dishId === p.dishId && unfit(d));
+    const bad = s.dishes.find((d) => d.dishId === p.dishId && (unfit(d) || clash(d).length > 0));
     const pill = s.locked ? (
       <span className="pill pill-lock">
         <Icon name="lock" size={14} />
@@ -436,13 +441,13 @@ export function Rounds(props: {
       <div role="alert" className="flex flex-col gap-1 rounded-xl border-2 border-danger bg-danger-soft px-3 py-2.5 text-[15px]">
         <b className="text-danger">Đọc lại kiêng khem trước khi lưu</b>
         <span>
-          {tagNames.join(", ")}. Hỏi người bệnh các món đã chọn có hợp không.
+          {tagNames.join(", ")}. Bếp chưa gắn thẻ thành phần cho {untagged.join(", ")}: hỏi người bệnh {untagged.length > 1 ? "các món này" : "món này"} có hợp không.
         </span>
       </div>
     </Collapse>
   );
   const saveButton = (
-    <button type="button" className="btn btn-pri min-h-16 w-full text-lg" disabled={pending} onClick={onSave}>
+    <button type="button" className="btn btn-pri min-h-16 w-full text-lg leading-snug whitespace-normal" disabled={pending} onClick={onSave}>
       {saveLabel}
     </button>
   );
@@ -663,7 +668,7 @@ export function Rounds(props: {
         as="aside"
         aria-label={`Phiếu phòng ${room.roomCode}`}
         className="card hidden flex-none p-3.5 lg:sticky lg:top-4 lg:flex lg:h-[calc(100dvh-64px-2rem)] lg:w-[300px]"
-        innerClassName="flex h-full min-h-0 flex-col gap-2.5"
+        innerClassName="flex h-full min-h-0 w-full min-w-0 flex-col gap-2.5"
       >
         <b className="num text-base">Phiếu {room.roomCode}</b>
         {slots.map((s, i) => {

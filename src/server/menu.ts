@@ -7,6 +7,7 @@
 //  - Số món mỗi bữa thường là sáng 3, trưa 6, tối 6 (thành phần mâm): vượt thì chỉ cảnh báo, không chặn.
 //  - Nhập Excel là tất cả hoặc không gì cả: một dòng lỗi thì không áp dụng dòng nào.
 
+import { TRAIT_CODES } from "./traits";
 import ExcelJS from "exceljs";
 import JSZip from "jszip";
 import { Prisma, type Meal, type MealCutoff, type MenuTrack, type PrismaClient } from "@prisma/client";
@@ -105,7 +106,14 @@ const dishSchema = z.object({
   diets: z.array(z.string().min(1).max(20)).max(20).default([]),
   /** Món luôn có ở các bữa này (món gọi thay mâm, cháo, ngũ cốc buổi sáng). */
   standingMeals: z.array(z.enum(["SANG", "TRUA", "TOI"])).max(3).default([]),
+  /** Thẻ thành phần cần báo. Có trường này (kể cả rỗng) là bếp đã gắn thẻ cho món. */
+  traits: z.array(z.enum(TRAIT_CODES)).max(TRAIT_CODES.length).optional(),
 });
+
+function dishData(input: z.output<typeof dishSchema>) {
+  const { traits, ...rest } = input;
+  return traits ? { ...rest, traits: TRAIT_CODES.filter((c) => traits.includes(c)), traitsSet: true } : rest;
+}
 
 export type DishInput = z.input<typeof dishSchema>;
 
@@ -120,7 +128,7 @@ export async function createDish(db: Db, raw: DishInput) {
   if (all.some((d) => normalizeDishName(d.name) === normalizeDishName(input.name))) {
     throw new OrderError("DISH_EXISTS", `Đã có món "${input.name}"`);
   }
-  return db.dish.create({ data: input });
+  return db.dish.create({ data: dishData(input) });
 }
 
 export async function updateDish(db: Db, id: number, raw: DishInput) {
@@ -130,7 +138,7 @@ export async function updateDish(db: Db, id: number, raw: DishInput) {
   if (all.some((d) => d.id !== id && normalizeDishName(d.name) === normalizeDishName(input.name))) {
     throw new OrderError("DISH_EXISTS", `Đã có món "${input.name}"`);
   }
-  return db.dish.update({ where: { id }, data: input });
+  return db.dish.update({ where: { id }, data: dishData(input) });
 }
 
 // ---------------------------------------------------------------- Thực đơn tuần

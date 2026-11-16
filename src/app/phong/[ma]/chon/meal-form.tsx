@@ -7,6 +7,7 @@ import type { PatientContext, PatientDish } from "@/server/patient";
 import { Collapse } from "@/app/_components/collapse";
 import { Icon } from "@/app/_components/icons";
 import { DishPhoto } from "@/app/_components/dish-photo";
+import { traitConflicts } from "@/server/traits";
 import { saveMealAction, type Draft } from "../actions";
 import { PatientHeader, vnd } from "../ui";
 
@@ -273,6 +274,8 @@ export function MealForm(props: {
 
   const radio = (d: Dish) => {
     const on = draft.patientDishId === d.dishId;
+    // Món trùng mục kiêng đang bật: vẫn chọn được, chỉ báo rõ lý do.
+    const reasons = d.unfit ? [] : traitConflicts(d, draft.tags);
     return (
       <button
         key={d.dishId}
@@ -286,12 +289,16 @@ export function MealForm(props: {
           setError(null);
         }}
         className={`flex items-center gap-3 rounded-[14px] border-[1.5px] bg-surface px-4 py-2.5 text-left text-base font-medium transition-[border-color,box-shadow] duration-150 ${
-          on ? "border-primary shadow-[inset_0_0_0_1.5px_var(--color-primary)]" : "border-line"
+          reasons.length
+            ? `border-danger bg-[#FFFBFA] ${on ? "shadow-[inset_0_0_0_2px_var(--color-danger)]" : ""}`
+            : on
+              ? "border-primary shadow-[inset_0_0_0_1.5px_var(--color-primary)]"
+              : "border-line"
         } ${d.unfit ? "cursor-not-allowed" : ""}`}
       >
         <span
           aria-hidden
-          className={`size-[22px] flex-none rounded-full ${on ? "border-[7px] border-primary" : d.unfit ? "border-2 border-danger" : "border-2 border-muted"}`}
+          className={`size-[22px] flex-none rounded-full ${on ? `border-[7px] ${reasons.length ? "border-danger" : "border-primary"}` : d.unfit ? "border-2 border-danger" : "border-2 border-muted"}`}
         />
         {anyPhoto && <DishPhoto src={d.photo} alt={d.name} width={64} plain />}
         <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -308,6 +315,12 @@ export function MealForm(props: {
             <span className="flex items-center gap-1 text-sm font-semibold text-danger">
               <Icon name="warn" size={16} />
               Không hợp {props.dietName}
+            </span>
+          )}
+          {reasons.length > 0 && (
+            <span className="flex items-center gap-1 text-sm font-semibold text-danger">
+              <Icon name="warn" size={16} />
+              {reasons.join(" · ")}
             </span>
           )}
         </span>
