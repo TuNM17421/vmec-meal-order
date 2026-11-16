@@ -64,7 +64,7 @@ describe("AI tóm tắt phản hồi tuần", () => {
     }));
     const row = await createWeekSummary(db, { monday: MONDAY, now: NOW, client: f.client });
     expect(row?.dropped).toBe(1);
-    expect(f.bodies()[0].model).toBe("claude-sonnet-5-5");
+    expect(f.bodies()[0].model).toBe("gpt-4.1");
     const s = await getWeekSummary(db, MONDAY);
     expect(s?.content.bullets).toHaveLength(1);
     expect(s?.content.actions).toHaveLength(1);
