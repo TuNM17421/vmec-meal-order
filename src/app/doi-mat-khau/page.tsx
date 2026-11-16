@@ -30,6 +30,6 @@ async function Form() {
   await connection();
   const me = await requireStaff();
   return (
-    <PasswordForm username={me.username} min={PASSWORD_MIN} />
+    <PasswordForm username={me.username} min={PASSWORD_MIN} forced={me.mustChangePassword} />
   );
 }

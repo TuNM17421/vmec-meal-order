@@ -107,8 +107,9 @@ async function Ward({ searchParams }: { searchParams: SP }) {
 
   const [rooms, diets, tags] = await Promise.all([
     nextOpenMeal(db).then((next) => wardRooms(db, { departmentId: dept.id, next })),
-    db.dietCode.findMany({ orderBy: { code: "asc" } }),
-    db.restrictionTag.findMany({ orderBy: { label: "asc" } }),
+    // Chế độ ăn, mục kiêng đã ngừng dùng không còn trong lựa chọn.
+    db.dietCode.findMany({ where: { active: true }, orderBy: { code: "asc" } }),
+    db.restrictionTag.findMany({ where: { active: true }, orderBy: { label: "asc" } }),
   ]);
   const occupied = rooms.filter((r) => r.admission);
 

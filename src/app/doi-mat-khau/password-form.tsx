@@ -1,6 +1,7 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { FieldError, PasswordInput } from "@/app/_components/password-input";
 import { Icon } from "@/app/_components/icons";
 import { changePasswordAction, type PasswordField, type PasswordState } from "./actions";
@@ -8,12 +9,16 @@ import { changePasswordAction, type PasswordField, type PasswordState } from "./
 const LABEL: Record<PasswordField, string> = { current: "Mật khẩu đang dùng", next: "Mật khẩu mới", confirm: "Nhập lại mật khẩu mới" };
 
 /** Đổi mật khẩu: lỗi hiện ngay dưới ô liên quan và tô đỏ ô đó, mỗi ô có nút hiện mật khẩu. */
-export function PasswordForm({ username, min }: { username: string; min: number }) {
+export function PasswordForm({ username, min, forced }: { username: string; min: number; forced?: boolean }) {
   const [state, formAction, pending] = useActionState<PasswordState, FormData>(changePasswordAction, null);
   const [local, setLocal] = useState<{ field: PasswordField; message: string } | null>(null);
   const [cleared, setCleared] = useState<PasswordState>(null);
   const server = state && !state.ok && state !== cleared && state.field ? { field: state.field, message: state.message } : null;
   const err = local ?? server;
+  const router = useRouter();
+  useEffect(() => {
+    if (state?.ok && state.href) router.replace(state.href);
+  }, [state, router]);
 
   function check(d: FormData): { field: PasswordField; message: string } | null {
     const v = (k: PasswordField) => String(d.get(k) ?? "");
@@ -43,6 +48,16 @@ export function PasswordForm({ username, min }: { username: string; min: number 
       }}
       className="card flex w-full max-w-[440px] flex-col gap-4 self-start p-6"
     >
+      {forced && !state?.ok && (
+        <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-d-dtd bg-warn-soft p-3 text-[15px]">
+          <span className="text-d-dtd">
+            <Icon name="key" size={22} />
+          </span>
+          <span>
+            <b>Bạn đang dùng mật khẩu tạm.</b> Đặt mật khẩu của riêng bạn để vào các màn khác.
+          </span>
+        </div>
+      )}
       {state?.ok && (
         <div role="status" className="flex items-start gap-2 rounded-xl bg-ok-soft p-3 text-[15px] text-ok">
           <Icon name="check" size={22} />
