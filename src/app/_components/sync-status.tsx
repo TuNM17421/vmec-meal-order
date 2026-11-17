@@ -31,13 +31,18 @@ export function SyncStatus({ at }: { at: string }) {
     return (
       <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-danger" role="status">
         <Icon name="wifiOff" size={20} />
-        <span className="hidden sm:inline">Mất mạng · dữ liệu lúc {at}</span>
+        <span className="hidden whitespace-nowrap sm:inline">
+          Mất mạng<span className="hidden min-[1000px]:inline"> · dữ liệu lúc</span> {at}
+        </span>
       </span>
     );
   return (
     <span className="sync" role="status">
-      {/* Màn hẹp chỉ để chấm xanh cho tên màn đủ chỗ. */}
-      <span className="sr-only sm:not-sr-only">Đã đồng bộ {at}</span>
+      {/* Rộng: "Đã đồng bộ 12:15". Dưới 1000px: chấm và giờ. Điện thoại: chỉ chấm, để tên màn đủ chỗ. */}
+      <span className="sr-only whitespace-nowrap sm:not-sr-only">
+        <span className="sr-only min-[1000px]:not-sr-only">Đã đồng bộ </span>
+        {at}
+      </span>
     </span>
   );
 }

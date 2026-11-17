@@ -105,7 +105,7 @@ export function DeptMenu({
     return (
       <span className="flex min-w-0 items-baseline gap-2">
         <span className={`truncate font-semibold ${nameSize}`}>{current.name}</span>
-        {current.aside && <span className="shrink-0 text-sm text-muted">{current.aside}</span>}
+        {current.aside && <span className="hidden shrink-0 text-sm text-muted sm:inline">{current.aside}</span>}
       </span>
     );
   }
@@ -291,7 +291,7 @@ export function DeptMenu({
         }`}
       >
         <span className={`min-w-0 truncate font-semibold ${nameSize}`}>{current.name}</span>
-        {current.aside && <span className="shrink-0 text-sm text-muted">{current.aside}</span>}
+        {current.aside && <span className="hidden shrink-0 text-sm text-muted sm:inline">{current.aside}</span>}
         <span aria-hidden className="ml-auto grid size-7 shrink-0 place-items-center rounded-lg bg-soft text-muted transition-transform group-aria-expanded:rotate-180">
           <Icon name="down" size={18} />
         </span>

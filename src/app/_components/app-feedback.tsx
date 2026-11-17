@@ -13,6 +13,7 @@ import {
   useNotice,
 } from "./action-form";
 import { Icon } from "./icons";
+import { useOnline } from "./sync-status";
 
 type Action = (s: ActionState, f: FormData) => Promise<ActionState>;
 
@@ -206,6 +207,18 @@ function Dialog({
 }
 
 /** Mục "Báo lỗi" trong menu tài khoản của nhân viên: mở hộp báo lỗi. */
+/** Mất mạng vẫn mở được hộp để ghi lại, nhưng phải chờ có mạng mới gửi. */
+function OfflineNote() {
+  const online = useOnline();
+  if (online) return null;
+  return (
+    <p role="status" className="flex items-center gap-2 rounded-xl bg-danger-soft px-3 py-2.5 text-[15px] font-semibold text-danger">
+      <Icon name="wifiOff" size={20} />
+      Cần có mạng để gửi
+    </p>
+  );
+}
+
 export function ReportBugButton({
   action,
   types,
@@ -217,19 +230,18 @@ export function ReportBugButton({
   const [n, setN] = useState(0);
   return (
     <>
+      {/* Thanh trên, giữa trạng thái đồng bộ và tài khoản. Màn hẹp chỉ còn biểu tượng, vùng bấm vẫn 44px. */}
       <button
         type="button"
-        className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-medium text-ink hover:bg-soft"
-        onClick={(e) => {
-          e.currentTarget.closest("details")?.removeAttribute("open");
+        aria-label="Báo lỗi, sự cố"
+        className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-line bg-surface px-2.5 text-[15px] font-semibold whitespace-nowrap text-warn hover:bg-warn-soft min-[1000px]:h-10 min-[1000px]:px-3.5"
+        onClick={() => {
           setN((x) => x + 1);
           ref.current?.showModal();
         }}
       >
-        <span className="shrink-0 text-primary">
-          <Icon name="warn" size={22} />
-        </span>
-        Báo lỗi, sự cố
+        <Icon name="warn" size={20} />
+        <span className="hidden min-[1000px]:inline">Báo sự cố</span>
       </button>
       <Dialog dialogRef={ref} title="Báo lỗi cho quản trị">
         <ActionForm
@@ -240,6 +252,7 @@ export function ReportBugButton({
           onSuccess={() => ref.current?.close()}
         >
           <BugFields types={types} />
+          <OfflineNote />
           <SubmitButton pendingText="Đang gửi…" className="min-h-12 w-full">
             Gửi báo lỗi
           </SubmitButton>
