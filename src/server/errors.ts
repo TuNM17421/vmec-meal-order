@@ -20,6 +20,7 @@ export type OrderErrorCode =
   | "DISH_EXISTS"
   | "IMPORT_INVALID"
   // Nhập viện, ra viện
+  | "INVALID_FEEDBACK"
   | "INVALID_LABEL"
   | "INVALID_PID"
   | "INVALID_PATIENT"

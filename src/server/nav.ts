@@ -6,6 +6,7 @@ import { canAccess, type Area } from "./auth";
 import { NAV_GROUPS, type NavBadges, type NavGroup, type NavKey } from "./nav-model";
 import { nextOpenMeal, wardDashboard } from "./dashboard";
 import { lastServedMeal } from "./feedback";
+import { newBugCount } from "./app-feedback";
 import { cutoffInstant, toServiceDate, vnToday } from "./time";
 
 type Db = PrismaClient;
@@ -78,6 +79,7 @@ export async function navBadges(db: Db, params: { role: StaffRole; now?: Date; d
       }),
     );
   }
+  if (can("admin")) jobs.push(newBugCount(db).then((n) => void (out.appFeedback = n)));
   await Promise.all(jobs);
   for (const k of Object.keys(out) as NavKey[]) if (!out[k]) delete out[k];
   return out;
