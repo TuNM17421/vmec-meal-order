@@ -1,5 +1,5 @@
 // Trang QR của người bệnh và người nhà (BN01–BN07).
-// Người nhà quét QR dán ở phòng, nhập mã 4 số điều dưỡng đưa, rồi đặt món cho 3 bữa và suất khách.
+// Người nhà quét QR dán ở phòng, nhập mã 4 số (mặc định 4 số cuối PID), rồi đặt món cho 3 bữa và suất khách.
 // Phiên lưu trong bảng patient_session (cookie chỉ giữ token ngẫu nhiên). Phiên mất hiệu lực khi:
 //  - điều dưỡng cấp mã mới (phiên tạo trước code_issued_at),
 //  - người bệnh ra viện hoặc chuyển phòng (phiên gắn với phòng của mã QR),
@@ -7,6 +7,7 @@
 
 import { createHash, randomBytes } from "node:crypto";
 import type { Meal, PrismaClient } from "@prisma/client";
+import { isPidCode } from "./admissions";
 import { OrderError } from "./errors";
 import { MEALS } from "./menu";
 import { admissionTrack, guestPrices, mealOptions, type MealOption } from "./options";
@@ -34,7 +35,7 @@ export async function roomGate(db: Db, params: { qrToken: string; now?: Date }) 
   if (admission.lockedUntil && admission.lockedUntil > now) {
     return { kind: "locked" as const, roomCode: room.code, lockedUntil: admission.lockedUntil };
   }
-  return { kind: "code" as const, roomCode: room.code };
+  return { kind: "code" as const, roomCode: room.code, pidCode: isPidCode(admission) };
 }
 
 /** Nhập đúng mã thì mở phiên mới. Sai mã: lỗi WRONG_CODE (còn N lần) hoặc LOCKED. */

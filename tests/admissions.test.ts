@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { admitPatient, ageOn, checkPatientInfo, pidVerifyCode, resetVerifyCode, searchPatients, setPlannedDischarge, setRestrictions, transferRoom, unlockVerifyCode, wardRooms } from "@/server/admissions";
+import { admitPatient, ageOn, checkPatientInfo, isPidCode, pidVerifyCode, resetVerifyCode, searchPatients, setPlannedDischarge, setRestrictions, transferRoom, unlockVerifyCode, wardRooms } from "@/server/admissions";
 import { cancelUpcomingOrders, changeDiet, dischargeAdmission, saveOrder, upcomingOrders, verifyRoomAccess } from "@/server/orders";
 import { BEFORE_ALL_CUTOFFS, DAY, NEXT_DAY, P, db, expectCode, seedFixture } from "./helpers";
 
@@ -92,6 +92,17 @@ describe("cấp lại mã", () => {
 });
 
 describe("mã đặt món theo PID", () => {
+  it("isPidCode cho biết mã đang dùng có phải 4 số cuối PID (màn nhập mã dùng để chọn lời gợi ý)", async () => {
+    expect(isPidCode({ pid: "TEST0001", verifyCode: "0001" })).toBe(true);
+    expect(isPidCode({ pid: "TEST0001", verifyCode: "1234" })).toBe(false);
+    expect(isPidCode({ pid: null, verifyCode: "1234" })).toBe(false);
+    await db.admission.update({ where: { id: fx.admissions.a.id }, data: { dischargedAt: new Date() } });
+    const r = await admitPatient(db, { roomId: fx.rooms.room501.id, label: "Bệnh nhân C", ...P(), dietCode: "BT" });
+    expect(isPidCode(await db.admission.findUniqueOrThrow({ where: { id: r.admissionId } }))).toBe(true);
+    await resetVerifyCode(db, { admissionId: r.admissionId });
+    expect(isPidCode(await db.admission.findUniqueOrThrow({ where: { id: r.admissionId } }))).toBe(false);
+  });
+
   it("mã ban đầu là 4 chữ số cuối PID, cấp mã mới thì ngẫu nhiên và khác mã cũ", async () => {
     expect([pidVerifyCode("TEST0001"), pidVerifyCode("24A00123B"), pidVerifyCode("AB12C"), pidVerifyCode(null)]).toEqual(["0001", "0123", null, null]);
     await db.admission.update({ where: { id: fx.admissions.a.id }, data: { dischargedAt: new Date() } });

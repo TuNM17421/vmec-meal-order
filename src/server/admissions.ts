@@ -31,6 +31,11 @@ export function pidVerifyCode(pid: string | null | undefined): string | null {
   return digits.length >= 4 ? digits.slice(-4) : null;
 }
 
+/** Mã đang dùng có phải 4 số cuối PID không (để màn nhập mã và màn điều dưỡng ghi đúng lời hướng dẫn). */
+export function isPidCode(a: { pid: string | null; verifyCode: string }): boolean {
+  return pidVerifyCode(a.pid) === a.verifyCode;
+}
+
 /**
  * PID nhập tay hoặc quét mã vạch (máy quét gõ như bàn phím): 4–20 chữ in hoa hoặc số.
  * Đây là dữ liệu thật của người bệnh, chỉ nằm trong DB trên máy chạy hệ thống.
