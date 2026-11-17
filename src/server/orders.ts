@@ -447,7 +447,8 @@ export async function kitchenSummary(db: Db, params: { serviceDate: string; meal
 
 /**
  * Bệnh nhân quét QR phòng rồi nhập mã 4 số.
- * Sai quá MAX_CODE_ATTEMPTS lần thì khóa LOCK_MINUTES phút.
+ * Sai MAX_CODE_ATTEMPTS lần liên tiếp thì khóa LOCK_MINUTES phút.
+ * Nhập đúng thì xóa hết số lần sai cũ. Lần sai cách lần sai trước hơn LOCK_MINUTES phút cũng đếm lại từ 1.
  */
 export async function verifyRoomAccess(db: Db, params: { qrToken: string; code: string; now?: Date }) {
   const now = params.now ?? new Date();
@@ -464,21 +465,21 @@ export async function verifyRoomAccess(db: Db, params: { qrToken: string; code: 
   const b = Buffer.from(admission.verifyCode.padEnd(8));
   const ok = a.length === b.length && timingSafeEqual(a, b);
   if (!ok) {
-    const attempts = admission.failedAttempts + 1;
+    const recent = !!admission.lastFailedAt && now.getTime() - admission.lastFailedAt.getTime() < LOCK_MINUTES * 60 * 1000;
+    const attempts = (recent ? admission.failedAttempts : 0) + 1;
     const lock = attempts >= MAX_CODE_ATTEMPTS;
     await db.admission.update({
       where: { id: admission.id },
       data: lock
-        ? { failedAttempts: 0, lockedUntil: new Date(now.getTime() + LOCK_MINUTES * 60 * 1000) }
-        : { failedAttempts: attempts },
+        ? { failedAttempts: 0, lastFailedAt: null, lockedUntil: new Date(now.getTime() + LOCK_MINUTES * 60 * 1000) }
+        : { failedAttempts: attempts, lastFailedAt: now },
     });
     throw new OrderError(lock ? "LOCKED" : "WRONG_CODE", lock ? "Nhập sai quá nhiều lần, vui lòng thử lại sau" : "Mã không đúng", {
       remaining: lock ? 0 : MAX_CODE_ATTEMPTS - attempts,
     });
   }
 
-  if (admission.failedAttempts > 0 || admission.lockedUntil) {
-    await db.admission.update({ where: { id: admission.id }, data: { failedAttempts: 0, lockedUntil: null } });
-  }
+  // Luôn ghi lại (không dựa vào bản đọc ở trên), để lần sai của máy khác chen giữa cũng bị xóa.
+  await db.admission.update({ where: { id: admission.id }, data: { failedAttempts: 0, lastFailedAt: null, lockedUntil: null } });
   return { admissionId: admission.id, label: admission.label, roomCode: room.code, dietCode: admission.dietCode };
 }
