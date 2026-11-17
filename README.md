@@ -179,6 +179,10 @@ docker compose down -v   # xóa hẳn container và dữ liệu
 
 Không dùng Docker thì cài PostgreSQL 16 trực tiếp (`sudo apt install postgresql`), tạo user `meal` có mật khẩu và 2 database `meal_dev`, `meal_test` thuộc user đó, rồi làm tiếp từ bước 4.
 
+Nếu Docker báo `permission denied` khi mở `/var/run/docker.sock`, tài khoản hiện tại chưa có quyền chạy Docker. Dùng `sudo docker compose up -d --wait` hoặc nhờ quản trị viên cấp quyền Docker, rồi chạy lại bước kiểm tra. Không đổi socket sang quyền ghi cho tất cả người dùng.
+
+File `docker/postgres/init.sql` chỉ tạo `meal_test` khi volume được khởi tạo lần đầu. Đổi `POSTGRES_PASSWORD` trong `.env` không đổi mật khẩu trong volume đã tồn tại; cần dùng mật khẩu cũ hoặc đổi mật khẩu role trong PostgreSQL. Không xóa volume để xử lý nếu cần giữ dữ liệu.
+
 `npm run db:seed` xóa sạch dữ liệu rồi sinh lại: 7 khoa, 104 phòng theo bảng phòng của viện, 12 lượt nằm viện mock, thực đơn Chung và Ở cữ đúng ngày 16/11 đến 22/11/2026 theo file thực đơn của viện (`prisma/seed-menu.ts`), món thường trực, 4 tài khoản thử (`bep`, `pvp`, `dieuduong`, `admin`, mật khẩu lấy từ `SEED_STAFF_PASSWORD`). Giờ chốt: sáng 20:00 hôm trước, trưa 08:00, tối 14:00; giá suất khách sáng 60.000 đ, trưa và tối 120.000 đ. Các tuần sau bếp đăng qua màn Đăng từ Excel.
 
 ## Màn hình đã có (tuần 2)
@@ -239,6 +243,7 @@ Bếp (tài khoản `bep`), `/bep/dieu-phoi`: đếm ngược giờ chốt, tổ
 | `npm run typecheck` | Sinh kiểu cho route rồi kiểm tra kiểu TypeScript |
 | `npm run lint` | ESLint |
 | `npm run db:migrate` | Tạo hoặc áp dụng migration khi sửa `prisma/schema.prisma` |
+| `npm run db:deploy` | Áp dụng migration đã có khi setup máy hoặc cập nhật mã nguồn |
 | `npm run db:seed` | Sinh lại dữ liệu mock |
 | `npm run db:seed:phieu` | Thêm phiếu mock hôm nay và ngày mai cho 12 bệnh nhân đầu (chạy sau `db:seed`) |
 | `npm run db:studio` | Xem dữ liệu trong trình duyệt |
