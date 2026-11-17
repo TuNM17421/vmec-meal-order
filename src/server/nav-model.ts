@@ -19,7 +19,8 @@ export type NavKey =
   | "staff"
   | "qr"
   | "config"
-  | "appFeedback";
+  | "appFeedback"
+  | "activity";
 
 export type NavItem = { key: NavKey; href: string; label: string; short: string; area: Area };
 export type NavGroup = { label: string | null; items: NavItem[]; /** Gập được, mặc định gập (Khoa, Bếp của quản trị). */ fold?: boolean };
@@ -53,6 +54,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { key: "qr", href: "/quan-tri/phong", label: "Phòng và mã QR", short: "Mã QR", area: "admin" },
       { key: "config", href: "/quan-tri/cau-hinh", label: "Cấu hình", short: "Cấu hình", area: "admin" },
       { key: "appFeedback", href: "/quan-tri/phan-hoi", label: "Phản hồi app", short: "Góp ý", area: "admin" },
+      { key: "activity", href: "/quan-tri/nhat-ky", label: "Nhật ký hoạt động", short: "Nhật ký", area: "admin" },
     ],
   },
 ];

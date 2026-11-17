@@ -15,6 +15,7 @@ import { TRACK_LABEL, isTrayMeal } from "./options";
 import { guessCategory } from "@/app/bep/categories";
 import { z } from "zod";
 import { OrderError } from "./errors";
+import { audit, auditOp, changed, whoIs, type Actor } from "./audit";
 import { addDays, formatServiceDate, isPastCutoff, labelDay, toServiceDate, weekDays } from "./time";
 
 type Db = PrismaClient;
@@ -122,23 +123,45 @@ export function normalizeDishName(name: string): string {
   return name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase("vi");
 }
 
-export async function createDish(db: Db, raw: DishInput) {
+export async function createDish(db: Db, raw: DishInput, by?: Actor) {
   const input = dishSchema.parse(raw);
   const all = await db.dish.findMany({ select: { name: true } });
   if (all.some((d) => normalizeDishName(d.name) === normalizeDishName(input.name))) {
     throw new OrderError("DISH_EXISTS", `Đã có món "${input.name}"`);
   }
-  return db.dish.create({ data: dishData(input) });
+  const who = await whoIs(db, by);
+  const data = dishData(input);
+  const [dish] = await db.$transaction([
+    db.dish.create({ data }),
+    auditOp(db, who, { category: "MENU", action: "DISH_CREATE", subject: input.name, summary: `Thêm món "${input.name}" vào danh mục`, after: JSON.parse(JSON.stringify(data)) }),
+  ]);
+  return dish;
 }
 
-export async function updateDish(db: Db, id: number, raw: DishInput) {
+export async function updateDish(db: Db, id: number, raw: DishInput, by?: Actor) {
   const input = dishSchema.parse(raw);
   const all = await db.dish.findMany({ select: { id: true, name: true } });
   if (!all.some((d) => d.id === id)) throw new OrderError("DISH_NOT_FOUND", "Không tìm thấy món");
   if (all.some((d) => d.id !== id && normalizeDishName(d.name) === normalizeDishName(input.name))) {
     throw new OrderError("DISH_EXISTS", `Đã có món "${input.name}"`);
   }
-  return db.dish.update({ where: { id }, data: dishData(input) });
+  const old = await db.dish.findUniqueOrThrow({ where: { id } });
+  const data = dishData(input);
+  const diff = changed(old as unknown as Record<string, unknown>, data as Record<string, unknown>);
+  if (!diff.any) return old;
+  const who = await whoIs(db, by);
+  const [dish] = await db.$transaction([
+    db.dish.update({ where: { id }, data }),
+    auditOp(db, who, {
+      category: "MENU",
+      action: "DISH_UPDATE",
+      subject: input.name,
+      summary: `Sửa món "${old.name}"${old.name !== input.name ? ` thành "${input.name}"` : ""}`,
+      before: diff.before,
+      after: diff.after,
+    }),
+  ]);
+  return dish;
 }
 
 // ---------------------------------------------------------------- Thực đơn tuần
@@ -220,15 +243,21 @@ export async function getWeekMenu(db: Db, params: { monday: string; track?: Menu
 }
 
 type SlotParams = { serviceDate: string; meal: Meal; dishId: number; track?: MenuTrack; now?: Date };
+const slotText = (p: { serviceDate: string; meal: Meal; track?: MenuTrack }) =>
+  `bữa ${MEAL_LABEL[p.meal].toLowerCase()} ${p.serviceDate.slice(8, 10)}/${p.serviceDate.slice(5, 7)}${p.track && p.track !== "CHUNG" ? ` (${p.track})` : ""}`;
 
-export async function addMenuItem(db: Db, params: SlotParams) {
+export async function addMenuItem(db: Db, params: SlotParams & { by?: Actor }) {
   const now = params.now ?? new Date();
   assertSlotOpen(await loadRules(db), params.serviceDate, params.meal, now);
   const dish = await db.dish.findUnique({ where: { id: params.dishId } });
   if (!dish || dish.mamTrack) throw new OrderError("DISH_NOT_FOUND", "Không tìm thấy món");
-  await db.menuItem.createMany({
-    data: [{ serviceDate: toServiceDate(params.serviceDate), meal: params.meal, track: params.track ?? "CHUNG", dishId: params.dishId }],
-    skipDuplicates: true,
+  const who = await whoIs(db, params.by);
+  await db.$transaction(async (tx) => {
+    const { count } = await tx.menuItem.createMany({
+      data: [{ serviceDate: toServiceDate(params.serviceDate), meal: params.meal, track: params.track ?? "CHUNG", dishId: params.dishId }],
+      skipDuplicates: true,
+    });
+    if (count) await audit(tx, who, { category: "MENU", action: "MENU_ADD", subject: dish.name, summary: `Thêm "${dish.name}" vào ${slotText(params)}` });
   });
 }
 
@@ -245,6 +274,13 @@ export async function removeMenuItem(db: Db, params: SlotParams & { actorId?: nu
     const remaining = await tx.menuItem.count({ where: slot });
     const flagged = await ordersHitByRemoval(tx, { ...params, track, remaining });
     await flagOrders(tx, flagged, dish.name, params.actorId);
+    await audit(tx, await whoIs(tx, params.actorId ? { channel: "KITCHEN", userId: params.actorId } : null), {
+      category: "MENU",
+      action: "MENU_REMOVE",
+      subject: dish.name,
+      summary: `Bỏ "${dish.name}" khỏi ${slotText(params)}${flagged.length ? `, ${flagged.length} phiếu cần chọn lại` : ""}`,
+      after: { flaggedOrders: flagged },
+    });
     return { flagged };
   });
 }
@@ -255,7 +291,7 @@ export async function removeMenuItem(db: Db, params: SlotParams & { actorId?: nu
  */
 export async function copyWeek(
   db: Db,
-  params: { fromMonday: string; toMonday: string; track?: MenuTrack; now?: Date },
+  params: { fromMonday: string; toMonday: string; track?: MenuTrack; now?: Date; by?: Actor },
 ): Promise<{ added: number; skippedLocked: number }> {
   const track = params.track ?? "CHUNG";
   const now = params.now ?? new Date();
@@ -277,7 +313,17 @@ export async function copyWeek(
     }
     data.push({ serviceDate: toServiceDate(target), meal: item.meal, track, dishId: item.dishId });
   }
-  const { count } = await db.menuItem.createMany({ data, skipDuplicates: true });
+  const who = await whoIs(db, params.by);
+  const count = await db.$transaction(async (tx) => {
+    const { count } = await tx.menuItem.createMany({ data, skipDuplicates: true });
+    await audit(tx, who, {
+      category: "MENU",
+      action: "MENU_COPY_WEEK",
+      summary: `Chép thực đơn tuần ${params.fromMonday} sang tuần ${params.toMonday}: thêm ${count} món${skippedLocked ? `, bỏ qua ${skippedLocked} món ở bữa đã chốt` : ""}`,
+      after: { track, added: count, skippedLocked },
+    });
+    return count;
+  });
   return { added: count, skippedLocked };
 }
 
@@ -670,6 +716,12 @@ export async function importMenu(
           skipDuplicates: true,
         });
       }
+      await audit(tx, await whoIs(tx, params.actorId ? { channel: "KITCHEN", userId: params.actorId } : null), {
+        category: "MENU",
+        action: "MENU_IMPORT",
+        summary: `Nhập thực đơn từ Excel: ${plan.slots.length} bữa, thêm ${plan.added} món, bỏ ${plan.removed} món, ${created.size} món mới vào danh mục${flagged ? `, ${flagged} phiếu cần chọn lại` : ""}`,
+        after: { slots: plan.slots.map((x) => `${x.serviceDate} ${x.meal} ${x.track}`), added: plan.added, removed: plan.removed, newDishes: [...created.keys()], flagged },
+      });
       return { slots: plan.slots.length, added: plan.added, removed: plan.removed, flagged, newDishes: created.size };
     },
     { timeout: 30_000 },

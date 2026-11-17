@@ -35,7 +35,7 @@ async function admissionRoom(admissionId: number) {
 
 /** DD03: nhận bệnh nhân vào phòng trống, xong chuyển sang màn mã đặt món. */
 export async function admitAction(_: ActionState, formData: FormData): Promise<ActionState> {
-  await requireStaff("nurse");
+  const staff = await requireStaff("nurse");
   return runAction(async () => {
     const input = z
       .object({
@@ -47,7 +47,7 @@ export async function admitAction(_: ActionState, formData: FormData): Promise<A
         dietCode: z.string({ message: "Chưa chọn chế độ ăn" }).min(1, "Chưa chọn chế độ ăn"),
       })
       .parse(Object.fromEntries(formData));
-    const { verifyCode } = await admitPatient(db, { ...input, restrictions: formData.getAll("restrictions").map(String) });
+    const { verifyCode } = await admitPatient(db, { by: { channel: "NURSE", userId: staff.id }, ...input, restrictions: formData.getAll("restrictions").map(String) });
     const room = await db.room.findUniqueOrThrow({ where: { id: input.roomId } });
     return {
       message: `Phòng ${room.code}: đã nhận ${input.label.trim().replace(/\s+/g, " ")}. Mã đặt món ${verifyCode}`,
@@ -72,7 +72,7 @@ export async function updateDietAction(_: ActionState, formData: FormData): Prom
     const admission = await admissionRoom(input.admissionId);
     const diet = await db.dietCode.findUnique({ where: { code: input.dietCode } });
     if (!diet) throw new OrderError("DIET_NOT_FOUND", "Không có chế độ ăn này");
-    const { restrictions } = await setRestrictions(db, {
+    const { restrictions } = await setRestrictions(db, { by: { channel: "NURSE", userId: staff.id },
       admissionId: input.admissionId,
       restrictions: formData.getAll("restrictions").map(String),
     });
@@ -103,7 +103,7 @@ export async function dischargeCancelAction(_: ActionState, formData: FormData):
     const time = TIME.test(custom) ? custom : TIME.test(chip) ? chip : null;
     if (!time) throw new OrderError("CANCEL_REASON_REQUIRED", "Chưa chọn giờ ra viện");
     const at = vnInstant(vnToday(), time);
-    await setPlannedDischarge(db, { admissionId, at });
+    await setPlannedDischarge(db, { by: { channel: "NURSE", userId: staff.id }, admissionId, at });
     const orderIds = formData.getAll("orderIds").map((v) => id.parse(v));
     let cancelled = 0;
     let kept = 0;
@@ -157,30 +157,30 @@ export async function cancelUpcomingAction(_: ActionState, formData: FormData): 
 }
 
 export async function resetCodeAction(_: ActionState, formData: FormData): Promise<ActionState> {
-  await requireStaff("nurse");
+  const staff = await requireStaff("nurse");
   return runAction(async () => {
-    const { verifyCode } = await resetVerifyCode(db, { admissionId: id.parse(formData.get("admissionId")) });
+    const { verifyCode } = await resetVerifyCode(db, { by: { channel: "NURSE", userId: staff.id }, admissionId: id.parse(formData.get("admissionId")) });
     return `Đã cấp mã mới ${verifyCode}. Mã cũ hết hiệu lực`;
   });
 }
 
 export async function unlockCodeAction(_: ActionState, formData: FormData): Promise<ActionState> {
-  await requireStaff("nurse");
+  const staff = await requireStaff("nurse");
   return runAction(async () => {
-    await unlockVerifyCode(db, { admissionId: id.parse(formData.get("admissionId")) });
+    await unlockVerifyCode(db, { by: { channel: "NURSE", userId: staff.id }, admissionId: id.parse(formData.get("admissionId")) });
     return "Đã mở khóa, người nhà nhập lại mã cũ được";
   });
 }
 
 /** DD07: chuyển sang phòng trống; phiếu từ hôm nay đi theo người bệnh. */
 export async function transferAction(_: ActionState, formData: FormData): Promise<ActionState> {
-  await requireStaff("nurse");
+  const staff = await requireStaff("nurse");
   return runAction(async () => {
     const input = z
       .object({ admissionId: id, toRoomId: id.or(z.literal("").transform(() => 0)) })
       .parse(Object.fromEntries(formData));
     if (!input.toRoomId) throw new OrderError("ROOM_NOT_FOUND", "Chưa chọn phòng mới");
-    const r = await transferRoom(db, input);
+    const r = await transferRoom(db, { ...input, by: { channel: "NURSE", userId: staff.id } });
     return {
       message: `Đã chuyển ${r.fromCode} sang ${r.toCode}. ${r.movedOrders} phiếu đi theo người bệnh`,
       href: await roomHref(input.toRoomId),

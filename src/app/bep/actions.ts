@@ -31,9 +31,9 @@ const slotSchema = z.object({
 });
 
 export async function addMenuItemAction(_: ActionState, formData: FormData): Promise<ActionState> {
-  await requireStaff("kitchen");
+  const staff = await requireStaff("kitchen");
   return runAction(async () => {
-    await addMenuItem(db, slotSchema.parse(Object.fromEntries(formData)));
+    await addMenuItem(db, { ...slotSchema.parse(Object.fromEntries(formData)), by: { channel: "KITCHEN", userId: staff.id } });
     return "Đã thêm món";
   });
 }
@@ -54,10 +54,10 @@ export async function removeMenuItemAction(_: ActionState, formData: FormData): 
 }
 
 export async function copyPreviousWeekAction(_: ActionState, formData: FormData): Promise<ActionState> {
-  await requireStaff("kitchen");
+  const staff = await requireStaff("kitchen");
   return runAction(async () => {
     const monday = isoDate.parse(formData.get("monday"));
-    const { added, skippedLocked } = await copyWeek(db, { fromMonday: addDays(monday, -7), toMonday: monday, track: track.parse(formData.get("track")) });
+    const { added, skippedLocked } = await copyWeek(db, { by: { channel: "KITCHEN", userId: staff.id }, fromMonday: addDays(monday, -7), toMonday: monday, track: track.parse(formData.get("track")) });
     const locked = skippedLocked ? `, bỏ qua ${skippedLocked} món ở các bữa đã qua giờ chốt` : "";
     return added || skippedLocked
       ? `Đã chép ${added} món từ tuần ${labelDay(addDays(monday, -7))}${locked}`
@@ -170,9 +170,9 @@ async function savePhotoFrom(formData: FormData, dishId: number) {
 }
 
 export async function createDishAction(_: ActionState, formData: FormData): Promise<ActionState> {
-  await requireStaff("kitchen");
+  const staff = await requireStaff("kitchen");
   return runAction(async () => {
-    const dish = await createDish(db, dishInput(formData));
+    const dish = await createDish(db, dishInput(formData), { channel: "KITCHEN", userId: staff.id });
     await savePhotoFrom(formData, dish.id);
     const back = String(formData.get("back") ?? "");
     return { message: `Đã thêm món "${dish.name}"`, href: back.startsWith("/bep/") ? back : undefined };
@@ -180,10 +180,10 @@ export async function createDishAction(_: ActionState, formData: FormData): Prom
 }
 
 export async function updateDishAction(_: ActionState, formData: FormData): Promise<ActionState> {
-  await requireStaff("kitchen");
+  const staff = await requireStaff("kitchen");
   return runAction(async () => {
     const id = z.coerce.number().int().positive().parse(formData.get("id"));
-    const dish = await updateDish(db, id, dishInput(formData));
+    const dish = await updateDish(db, id, dishInput(formData), { channel: "KITCHEN", userId: staff.id });
     await savePhotoFrom(formData, dish.id);
     if (formData.get("removePhoto") === "1") await deleteDishPhoto(db, dish.id);
     const back = String(formData.get("back") ?? "");

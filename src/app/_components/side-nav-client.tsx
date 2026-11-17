@@ -25,6 +25,7 @@ const ICON: Record<NavKey, IconName> = {
   qr: "qr",
   config: "sliders",
   appFeedback: "warn",
+  activity: "list",
 };
 
 function Item({ item, on, badge }: { item: NavItem; on: boolean; badge?: number }) {

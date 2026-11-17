@@ -398,3 +398,34 @@ model AppFeedback {
   @@index([kind, createdAt])
   @@map("app_feedback")
 }
+
+// Nhật ký hoạt động để truy vết sự cố: nhập/ra viện, chuyển phòng, đổi chế độ ăn, mã, thực đơn, món,
+// tài khoản, cấu hình, đăng nhập. Phiếu suất ăn có lịch sử riêng ở order_event.
+// Chỉ thêm dòng: trigger trong migration chặn UPDATE, DELETE, TRUNCATE (kể cả quản trị).
+// Không có khóa ngoại để xóa hay đổi dữ liệu gốc không đụng tới nhật ký; tên người làm lưu lại lúc thao tác.
+// Người bệnh chỉ ghi nhãn mock và phòng, không ghi PID.
+model AuditLog {
+  id          Int      @id @default(autoincrement())
+  createdAt   DateTime @default(now()) @map("created_at")
+  actorId     Int?     @map("actor_id")
+  // "ĐD 07 (dieuduong)" lúc thao tác; người nhà: "Người nhà"; hệ thống: null.
+  actorName   String?  @map("actor_name")
+  // KITCHEN, PVP, NURSE, ADMIN, PATIENT hoặc SYSTEM.
+  actorRole   String   @map("actor_role")
+  // ADMISSION, MENU, ACCOUNT, CONFIG, LOGIN (xem AUDIT_CATEGORY trong src/server/audit.ts).
+  category    String
+  action      String
+  roomCode    String?  @map("room_code")
+  admissionId Int?     @map("admission_id")
+  // Đối tượng: "Bệnh nhân A", "Cơm gà", "dd01", "Phòng 501".
+  subject     String?
+  summary     String
+  before      Json?
+  after       Json?
+
+  @@index([createdAt])
+  @@index([category, createdAt])
+  @@index([roomCode, createdAt])
+  @@index([actorId, createdAt])
+  @@map("audit_log")
+}
