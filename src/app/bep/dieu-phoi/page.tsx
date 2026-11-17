@@ -129,7 +129,7 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
                     <td className="border-b border-line px-3.5 py-3 text-left [overflow-wrap:anywhere]">
                       {d.name}
                       {d.parts && d.parts.length > 0 && (
-                        // Thành phần của mâm trong bữa, kèm số suất phải nấu.
+                        // Thành phần của suất cơm trong bữa, kèm số suất phải nấu.
                         <ul className="mt-1.5 flex flex-col gap-0.5 text-lg text-muted">
                           {d.parts.map((x) => (
                             <li key={x.name} className="flex justify-between gap-3">
@@ -167,7 +167,7 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
             </div>
             {b.choices.length > 0 && (
               <div className="flex flex-col gap-1.5">
-                <b className="text-base">Đổi trong mâm (người bệnh tự chọn)</b>
+                <b className="text-base">Đổi trong suất cơm (người bệnh tự chọn)</b>
                 {b.choices.map((c) => (
                   <div key={c.code} className="flex items-baseline justify-between text-lg">
                     <span>

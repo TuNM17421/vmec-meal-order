@@ -26,9 +26,9 @@ export async function seedFixture() {
   });
   await db.dietCode.create({ data: { code: "BT", name: "Bình thường" } });
   await db.restrictionTag.create({ data: { code: "KIENG_BO", label: "Kiêng bò" } });
-  // Sáng: cháo, phở trong thực đơn ngày. Trưa, tối: "Cơm" là mâm cơm của thực đơn Chung (thành phần: thịt kho, canh rau);
-  // cháo là món gọi thay mâm buổi tối. Lựa chọn vì vậy giống bản cũ: trưa chỉ có Cơm, tối có Cơm và Cháo.
-  const com = await db.dish.create({ data: { name: "Cơm", category: "Mâm cơm", mamTrack: "CHUNG" } });
+  // Sáng: cháo, phở trong thực đơn ngày. Trưa, tối: "Cơm" là suất cơm của thực đơn Chung (thành phần: thịt kho, canh rau);
+  // cháo là món gọi thay suất cơm buổi tối. Lựa chọn vì vậy giống bản cũ: trưa chỉ có Cơm, tối có Cơm và Cháo.
+  const com = await db.dish.create({ data: { name: "Cơm", category: "Suất cơm", mamTrack: "CHUNG" } });
   const [chao, pho, banhmi, thit, canh] = await Promise.all(
     (
       [

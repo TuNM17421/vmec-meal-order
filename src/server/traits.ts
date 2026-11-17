@@ -30,12 +30,12 @@ const RULES: Record<string, { hit: (t: string[]) => boolean; reason: string; nee
   CHAY: { hit: (t) => !t.includes("CHAY"), reason: "Không phải món chay", needsAll: true },
 };
 
-/** Thẻ của một lựa chọn: tagged = bếp đã gắn thẻ cho món (với mâm cơm: mọi món trong mâm đều đã gắn). */
+/** Thẻ của một lựa chọn: tagged = bếp đã gắn thẻ cho món (với suất cơm: mọi món trong suất cơm đều đã gắn). */
 export type DishTraits = { traits: string[]; tagged: boolean };
 
 /**
  * Lý do món trùng với các mục kiêng đang bật. Món chưa gắn thẻ thì không có thẻ nên không cảnh báo;
- * mâm có một phần món đã gắn thẻ vẫn báo theo các thẻ đã biết (vd. có món bò), trừ "không chay".
+ * suất cơm có một phần món đã gắn thẻ vẫn báo theo các thẻ đã biết (vd. có món bò), trừ "không chay".
  */
 export function traitConflicts(dish: DishTraits, restrictions: string[]): string[] {
   return restrictions.flatMap((r) => {
@@ -44,7 +44,7 @@ export function traitConflicts(dish: DishTraits, restrictions: string[]): string
   });
 }
 
-/** Gộp thẻ các món trong mâm: món trong mâm có thẻ nào thì mâm có thẻ đó; Chay được chỉ khi mọi món đều chay. */
+/** Gộp thẻ các món trong suất cơm: món trong suất cơm có thẻ nào thì suất cơm có thẻ đó; Chay được chỉ khi mọi món đều chay. */
 export function mergeTraits(items: DishTraits[]): DishTraits {
   if (!items.length) return { traits: [], tagged: false };
   const all = new Set(items.flatMap((i) => i.traits.filter((t) => t !== "CHAY")));

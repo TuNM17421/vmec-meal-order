@@ -60,7 +60,7 @@ async function main() {
     ],
   });
 
-  // Chế độ ăn hợp với từng nhóm món (mock, để thử cảnh báo "Không hợp Ăn mềm"). Mâm cơm không gắn chế độ: hợp mọi chế độ.
+  // Chế độ ăn hợp với từng nhóm món (mock, để thử cảnh báo "Không hợp Ăn mềm"). Suất cơm không gắn chế độ: hợp mọi chế độ.
   const ALL = ["BT", "GM", "DTD", "MEM", "LONG"];
   const dietsFor: Record<string, string[]> = {
     chao: ALL,
@@ -72,14 +72,14 @@ async function main() {
     com: ["BT", "GM", "DTD"],
     khac: ["BT", "GM", "DTD"],
   };
-  // Mâm cơm của từng loại thực đơn: món trưa, tối của ngày là thành phần của mâm.
+  // Suất cơm của từng loại thực đơn: món trưa, tối của ngày là thành phần của suất cơm.
   await db.dish.createMany({
     data: [
-      { name: "Mâm cơm", category: "Mâm cơm", mamTrack: "CHUNG" },
-      { name: "Mâm cơm ở cữ", category: "Mâm cơm", mamTrack: "O_CU" },
+      { name: "Suất cơm", category: "Suất cơm", mamTrack: "CHUNG" },
+      { name: "Suất cơm ở cữ", category: "Suất cơm", mamTrack: "O_CU" },
     ],
   });
-  // Món thường trực: sáng luôn có cháo thịt lợn và ngũ cốc; trưa, tối gọi thay mâm, không tính thêm phí.
+  // Món thường trực: sáng luôn có cháo thịt lợn và ngũ cốc; trưa, tối gọi thay suất cơm, không tính thêm phí.
   const STANDING: [string, string, Meal[]][] = [
     ["Cháo thịt lợn", "chao", ["SANG", "TRUA", "TOI"]],
     ["Ngũ cốc", "ngucoc", ["SANG"]],

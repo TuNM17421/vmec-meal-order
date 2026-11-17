@@ -3,8 +3,8 @@
 //  - Bữa đã qua giờ chốt thì thực đơn bị khóa (bếp đang nấu theo phiếu đã chốt).
 //  - Bỏ hoặc thay món đang có phiếu chọn thì vẫn cho, nhưng các phiếu đó được đánh dấu "cần chọn lại"
 //    để PVP và người bệnh chọn món khác (giống khi đổi chế độ ăn).
-//  - Có 2 loại thực đơn (Chung, Ở cữ). Sáng: các món để chọn 1. Trưa, tối: các thành phần của mâm cơm.
-//  - Số món mỗi bữa thường là sáng 3, trưa 6, tối 6 (thành phần mâm): vượt thì chỉ cảnh báo, không chặn.
+//  - Có 2 loại thực đơn (Chung, Ở cữ). Sáng: các món để chọn 1. Trưa, tối: các thành phần của suất cơm.
+//  - Số món mỗi bữa thường là sáng 3, trưa 6, tối 6 (thành phần suất cơm): vượt thì chỉ cảnh báo, không chặn.
 //  - Nhập Excel là tất cả hoặc không gì cả: một dòng lỗi thì không áp dụng dòng nào.
 
 import { TRAIT_CODES } from "./traits";
@@ -69,14 +69,14 @@ async function ordersUsingDish(tx: Tx | Db, serviceDate: string, meal: Meal, dis
   return rows.map((r) => r.id);
 }
 
-/** Món "Mâm cơm" của một loại thực đơn. */
+/** Món "Suất cơm" của một loại thực đơn. */
 async function trayDish(tx: Tx | Db, track: MenuTrack) {
   const d = await tx.dish.findUnique({ where: { mamTrack: track } });
-  if (!d) throw new OrderError("DISH_NOT_FOUND", `Chưa có món Mâm cơm cho thực đơn ${TRACK_LABEL[track]}`);
+  if (!d) throw new OrderError("DISH_NOT_FOUND", `Chưa có món Suất cơm cho thực đơn ${TRACK_LABEL[track]}`);
   return d;
 }
 
-/** Phiếu bị ảnh hưởng khi bỏ một món khỏi bữa: bữa sáng là phiếu chọn món đó; trưa, tối chỉ khi mâm hết thành phần. */
+/** Phiếu bị ảnh hưởng khi bỏ một món khỏi bữa: bữa sáng là phiếu chọn món đó; trưa, tối chỉ khi suất cơm hết thành phần. */
 async function ordersHitByRemoval(tx: Tx | Db, p: { serviceDate: string; meal: Meal; track: MenuTrack; dishId: number; remaining: number }) {
   if (!isTrayMeal(p.meal)) return ordersUsingDish(tx, p.serviceDate, p.meal, p.dishId, p.track);
   if (p.remaining > 0) return [];
@@ -104,7 +104,7 @@ const dishSchema = z.object({
   name: z.string().trim().min(2, "Tên món quá ngắn").max(80),
   category: z.string().trim().min(1, "Chưa chọn nhóm món").max(30),
   diets: z.array(z.string().min(1).max(20)).max(20).default([]),
-  /** Món luôn có ở các bữa này (món gọi thay mâm, cháo, ngũ cốc buổi sáng). */
+  /** Món luôn có ở các bữa này (món gọi thay suất cơm, cháo, ngũ cốc buổi sáng). */
   standingMeals: z.array(z.enum(["SANG", "TRUA", "TOI"])).max(3).default([]),
   /** Thẻ thành phần cần báo. Có trường này (kể cả rỗng) là bếp đã gắn thẻ cho món. */
   traits: z.array(z.enum(TRAIT_CODES)).max(TRAIT_CODES.length).optional(),
@@ -154,7 +154,7 @@ export type WeekMenu = {
       label: string;
       locked: boolean;
       usualMax: number;
-      /** Trưa, tối: các món là thành phần mâm; trayOrders = số phiếu chọn mâm. */
+      /** Trưa, tối: các món là thành phần suất cơm; trayOrders = số phiếu chọn suất cơm. */
       tray: boolean;
       trayOrders: number;
       dishes: { dishId: number; name: string; category: string; orders: number }[];
@@ -542,7 +542,7 @@ export type ImportPlan = {
   /** Số món mới sẽ thêm vào danh mục. */
   newDishes: number;
   newDishList: { name: string; meal: Meal }[];
-  /** Số phiếu sẽ phải chọn lại vì món của họ bị rút (hoặc mâm hết thành phần). */
+  /** Số phiếu sẽ phải chọn lại vì món của họ bị rút (hoặc suất cơm hết thành phần). */
   affectedOrders: number;
 };
 
@@ -553,7 +553,8 @@ export async function planMenuImport(db: Db | Tx, params: { rows: MenuRow[]; now
   const rules = await loadRules(db);
   const all = await db.dish.findMany();
   const dishes = all.filter((d) => !d.mamTrack);
-  const trayNames = new Set(all.filter((d) => d.mamTrack).map((d) => normalizeDishName(d.name)));
+  // Nhận cả tên cũ "Mâm cơm…" trong file Excel soạn trước khi đổi tên thành "Suất cơm…".
+  const trayNames = new Set(all.filter((d) => d.mamTrack).flatMap((d) => [d.name, d.name.replace(/^Suất cơm/i, "Mâm cơm")].map(normalizeDishName)));
   const byName = new Map(dishes.map((d) => [normalizeDishName(d.name), d]));
   const nameOf = new Map(dishes.map((d) => [d.id, d.name]));
   const photoOf = new Map(dishes.map((d) => [d.id, d.photoVersion]));
@@ -566,7 +567,7 @@ export async function planMenuImport(db: Db | Tx, params: { rows: MenuRow[]; now
   for (const r of params.rows) {
     const key = `${r.serviceDate}|${r.meal}|${r.track}`;
     if (trayNames.has(normalizeDishName(r.dishName))) {
-      errors.push({ row: r.row, message: `"${r.dishName.trim()}" là cả mâm cơm, không phải một món: ghi các món trong mâm` });
+      errors.push({ row: r.row, message: `"${r.dishName.trim()}" là cả suất cơm, không phải một món: ghi các món trong suất cơm` });
       continue;
     }
     const dish = byName.get(normalizeDishName(r.dishName));
@@ -695,7 +696,7 @@ export async function buildMenuTemplate(db: Db, monday: string): Promise<Uint8Ar
     for (const day of menu.days) {
       const dateText = `${day.date.slice(8, 10)}/${day.date.slice(5, 7)}/${day.date.slice(0, 4)}`;
       for (const m of day.meals) {
-        // Món đang có, thêm dòng trống để bếp điền thêm (trưa, tối là các thành phần mâm).
+        // Món đang có, thêm dòng trống để bếp điền thêm (trưa, tối là các thành phần suất cơm).
         for (const d of m.dishes) ws.addRow({ date: dateText, meal: m.label, dish: d.name });
         for (let i = 0; i < Math.max(2, m.usualMax - m.dishes.length); i++) ws.addRow({ date: dateText, meal: m.label, dish: "" });
       }

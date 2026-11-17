@@ -72,7 +72,7 @@ describe("thực đơn tuần", () => {
     await addMenuItem(db, { serviceDate: DAY, meal: "TRUA", dishId: fx.dishes.banhmi.id, now });
     expect(await slot(DAY, "TRUA")).toEqual(["Bánh mì", "Canh rau", "Thịt kho"]);
     await expectCode(addMenuItem(db, { serviceDate: MONDAY, meal: "TOI", dishId: fx.dishes.thit.id, now }), "MENU_LOCKED");
-    // Mâm cơm là lựa chọn của bữa, không phải một món để thêm vào mâm.
+    // Suất cơm là lựa chọn của bữa, không phải một món để thêm vào suất cơm.
     await expectCode(addMenuItem(db, { serviceDate: DAY, meal: "TOI", dishId: fx.dishes.com.id, now }), "DISH_NOT_FOUND");
   });
 
@@ -206,7 +206,7 @@ describe("nhập thực đơn từ Excel", () => {
         ["30/11/2026", "Tối", "Thịt kho"],
       ]),
     );
-    // Dòng 3 ghi cả mâm cơm thay vì món trong mâm; dòng 4 đổi bữa đã chốt.
+    // Dòng 3 ghi cả suất cơm thay vì món trong suất cơm; dòng 4 đổi bữa đã chốt.
     const err = await expectCode(importMenu(db, { rows, now }), "IMPORT_INVALID");
     const errors = (err.details as { errors: { row: number }[] }).errors;
     expect(errors.map((e) => e.row)).toEqual([3, 4]);

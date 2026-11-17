@@ -10,7 +10,7 @@ const db = new PrismaClient();
 async function guestOptions(date: string, meal: Meal) {
   return (await mealOptions(db, { date, track: "CHUNG", meals: [meal] })).get(meal) ?? [];
 }
-/** Lựa chọn suất bệnh nhân của một bữa theo thực đơn của khoa (mâm cơm trước, món thường trực sau). */
+/** Lựa chọn suất bệnh nhân của một bữa theo thực đơn của khoa (suất cơm trước, món thường trực sau). */
 async function options(admissionId: number, date: string, meal: Meal) {
   const track = await admissionTrack(db, admissionId);
   return (await mealOptions(db, { date, track, meals: [meal] })).get(meal) ?? [];
@@ -26,7 +26,7 @@ async function options(admissionId: number, date: string, meal: Meal) {
         if ((i + n) % 5 === 4) { n++; continue; }
         const items = await options(a.id, day, meal);
         if (!items.length) { n++; continue; }
-        // Trưa, tối phần lớn chọn mâm (vài người gọi món thay mâm, vài người đổi gạo lứt, sữa chua).
+        // Trưa, tối phần lớn chọn suất cơm (vài người gọi món thay suất cơm, vài người đổi gạo lứt, sữa chua).
         const dish = meal === "SANG" || (i + n) % 4 ? items[meal === "SANG" ? (i + n) % items.length : 0] : items[1 + ((i + n) % (items.length - 1))];
         const choices = dish.kind === "MAM" ? [["GAO_LUT"], ["SUA_CHUA"], [], ["GAO_LUT", "SUA_CHUA"], []][(i + n) % 5] : [];
         await saveOrder(db, {
@@ -90,7 +90,7 @@ async function options(admissionId: number, date: string, meal: Meal) {
     where: { status: "OPEN", serviceDate: { gte: new Date(`${mondayOf(today)}T00:00:00Z`), lte: new Date(`${today}T00:00:00Z`) } },
     include: { lines: { where: { kind: "PATIENT" }, include: { dish: true } } },
   })).filter((o) => o.lines.length && isServed(o.serviceDate.toISOString().slice(0, 10), o.meal, new Date()));
-  const reasonsFor: Record<string, string[]> = { "Mâm cơm": ["KHAU_VI"], "Cháo sườn": ["NHAT"], "Cháo thịt lợn": ["NHAT"], "Phở bò": ["IT_THIT"] };
+  const reasonsFor: Record<string, string[]> = { "Suất cơm": ["KHAU_VI"], "Cháo sườn": ["NHAT"], "Cháo thịt lợn": ["NHAT"], "Phở bò": ["IT_THIT"] };
   const comments = ["Cháo hơi nhạt, xin thêm muối riêng", "Cơm mềm, vừa ăn", "Cá nhiều xương, người già khó ăn", "Giao đúng giờ, còn nóng", "Phở ngon", "Canh hơi nguội"];
   let c = 0;
   for (const o of served) {

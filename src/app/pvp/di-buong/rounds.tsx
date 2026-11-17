@@ -21,7 +21,7 @@ type Slot = {
   /** Suất khách theo thực đơn Chung, giá theo bữa. */
   guestDishes: SlotDish[];
   guestPrice: number;
-  /** Lựa chọn trong mâm (chỉ trưa, tối). */
+  /** Lựa chọn trong suất cơm (chỉ trưa, tối). */
   choices: { code: string; label: string; instead: string }[];
 };
 type SlotDish = { dishId: number; name: string; kind: "MAM" | "MON"; components: string[]; standing: boolean; diets: string[]; traits: string[]; tagged: boolean; photo: string | null };
@@ -367,7 +367,7 @@ export function Rounds(props: {
         </button>
         {d.kind === "MAM" && on && slot.choices.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 border-t border-line px-3 py-2.5">
-            <span className="meta mr-1">Đổi trong mâm</span>
+            <span className="meta mr-1">Đổi trong suất cơm</span>
             {slot.choices.map((c) => (
               <button
                 key={c.code}
@@ -619,9 +619,9 @@ export function Rounds(props: {
               {plain.map((d) => dishCard(d))}
             </div>
             {instead.length > 0 && (
-              <section className="flex flex-col gap-2" aria-label="Món gọi thay mâm">
+              <section className="flex flex-col gap-2" aria-label="Món gọi thay suất cơm">
                 <h3 className="text-base font-semibold">
-                  Món gọi thay mâm <span className="meta font-normal">· không tính thêm</span>
+                  Món gọi thay suất cơm <span className="meta font-normal">· không tính thêm</span>
                 </h3>
                 <div className="grid grid-cols-2 gap-2.5">{instead.map((d) => dishCard(d))}</div>
               </section>

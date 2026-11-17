@@ -28,7 +28,7 @@ export type Actor = { channel: Channel; userId?: number };
 const lineSchema = z.object({
   dishId: z.number().int().positive(),
   tags: z.array(z.string().min(1)).max(20).default([]),
-  /** Lựa chọn trong mâm cơm (gạo lứt, sữa chua). Chỉ dùng cho suất bệnh nhân chọn Mâm cơm. */
+  /** Lựa chọn trong suất cơm (gạo lứt, sữa chua). Chỉ dùng cho suất bệnh nhân chọn Suất cơm. */
   choices: z.array(z.string().min(1)).max(5).default([]),
   note: z.string().trim().max(300).optional(),
 });
@@ -123,7 +123,7 @@ export async function saveOrder(db: Db, rawInput: SaveOrderInput): Promise<Order
       const isTray = patientOptions.find((o) => o.dishId === input.patient.dishId)?.kind === "MAM";
       const choices = isTray ? [...new Set(input.patient.choices)] : [];
       const badChoice = choices.filter((c) => !TRAY_CHOICE_CODES.includes(c));
-      if (badChoice.length) throw new OrderError("INVALID_TAG", "Lựa chọn trong mâm không hợp lệ", { choices: badChoice });
+      if (badChoice.length) throw new OrderError("INVALID_TAG", "Lựa chọn trong suất cơm không hợp lệ", { choices: badChoice });
 
       const tagCodes = [...new Set(allLines.flatMap((l) => l.tags))];
       if (tagCodes.length) {
