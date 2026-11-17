@@ -8,6 +8,8 @@ import { logout } from "@/app/dang-nhap/actions";
 import { Icon } from "./icons";
 import { NavToggle } from "./nav-toggle";
 import { OfflineBanner, SyncStatus } from "./sync-status";
+import { LiveRefresh } from "./live-refresh";
+import type { LiveScope } from "@/server/live";
 
 export const ROLE_LABEL = { KITCHEN: "Bếp", PVP: "Phục vụ phòng", NURSE: "Điều dưỡng", ADMIN: "Quản trị" } as const;
 
@@ -25,7 +27,8 @@ function initials(name: string): string {
  * Thanh trên cùng (NV03): tên màn bên trái, chấm đồng bộ và người đăng nhập bên phải.
  * Chuyển màn nằm ở thanh trái (NV-04); menu avatar chỉ còn thông tin tài khoản, Đổi mật khẩu, Đăng xuất.
  */
-export async function StaffBar({ area = "any", title, meta }: { area?: Area; title?: ReactNode; meta?: ReactNode }) {
+/** live: phạm vi dữ liệu để tự tải lại khi máy khác vừa đổi (server/live.ts); bỏ trống thì không theo dõi. */
+export async function StaffBar({ area = "any", title, meta, live }: { area?: Area; title?: ReactNode; meta?: ReactNode; live?: LiveScope[] }) {
   await connection();
   const staff = await requireStaff(area);
   const unit = title ?? (staff.role === "KITCHEN" ? "Bếp trung tâm" : staff.role === "PVP" ? "Phục vụ phòng" : staff.role === "ADMIN" && area === "admin" ? "Quản trị" : "Suất ăn nội trú");
@@ -85,6 +88,7 @@ export async function StaffBar({ area = "any", title, meta }: { area?: Area; tit
       </div>
     </header>
     <OfflineBanner />
+    {live?.length ? <LiveRefresh src={`/api/thay-doi?s=${live.join(",")}`} /> : null}
     </>
   );
 }

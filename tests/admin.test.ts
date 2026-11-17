@@ -11,10 +11,14 @@ import {
   saveDiet,
   saveMealConfig,
   saveTag,
+  setCatalogActive,
+  setRoomActive,
   setStaffActive,
+  updateDepartment,
+  updateRoom,
   updateStaff,
 } from "@/server/admin";
-import { authenticate, createSession, findSession } from "@/server/auth";
+import { authenticate, changeOwnPassword, createSession, findSession } from "@/server/auth";
 import { saveOrder } from "@/server/orders";
 import { openPatientSession, findPatientSession } from "@/server/patient";
 import { DAY, db, expectCode, seedFixture } from "./helpers";
@@ -42,6 +46,21 @@ describe("tài khoản (AD01)", () => {
     expect(await findSession(db, { token })).toBeNull();
     await expectCode(authenticate(db, { username: "pvp05", password }), "LOGIN_FAILED");
     await expect(authenticate(db, { username: "pvp05", password: reset.password })).resolves.toBeTruthy();
+  });
+
+  it("mật khẩu tạm buộc đổi ở lần đăng nhập đầu, đổi xong thì thôi; ghi lần đăng nhập gần nhất", async () => {
+    const { staff, password } = await createStaff(db, { username: "dd20", displayName: "ĐD 20", role: "NURSE" });
+    expect(await authenticate(db, { username: "dd20", password })).toMatchObject({ mustChangePassword: true });
+    const { token } = await createSession(db, { staffId: staff.id });
+    expect(await findSession(db, { token })).toMatchObject({ mustChangePassword: true });
+    expect((await listStaff(db)).find((s) => s.id === staff.id)?.lastLoginAt).toBeInstanceOf(Date);
+
+    await changeOwnPassword(db, { staffId: staff.id, current: password, next: "mat-khau-rieng-1", keepToken: token });
+    expect(await findSession(db, { token })).toMatchObject({ mustChangePassword: false });
+
+    const reset = await resetStaffPassword(db, { id: staff.id });
+    expect(reset.username).toBe("dd20");
+    expect(await authenticate(db, { username: "dd20", password: reset.password })).toMatchObject({ mustChangePassword: true });
   });
 
   it("khóa tài khoản thì không đăng nhập được, không tự khóa hay tự đổi vai trò", async () => {
@@ -73,6 +92,38 @@ describe("phòng và mã QR (AD02)", () => {
     expect(rotated.qrToken).not.toBe("token-501");
     expect(rotated.qrPrintedAt).toBeNull();
     expect(await findPatientSession(db, { qrToken: "token-501", token: s.token })).toBeNull();
+  });
+});
+
+describe("sửa và ngừng dùng (AD02, AD03)", () => {
+  it("sửa phòng, khoa; ngừng dùng phòng trống; trùng số phòng báo ở ô số phòng", async () => {
+    const dep = fx.rooms.room501.departmentId;
+    await markQrPrinted(db, { roomIds: [fx.rooms.room502.id] });
+    const r = await updateRoom(db, { id: fx.rooms.room502.id, code: "502b", tier: "VVIP" });
+    expect(r).toMatchObject({ code: "502B", tier: "VVIP", qrPrintedAt: null });
+    const dup = await expectCode(updateRoom(db, { id: fx.rooms.room502.id, code: "501", tier: "THUONG" }), "ROOM_EXISTS");
+    expect(dup.details).toMatchObject({ field: "code" });
+    expect(await updateDepartment(db, { id: dep, name: "Khoa thử", floor: 5 })).toMatchObject({ name: "Khoa thử", floor: 5 });
+
+    // 501 có người bệnh: chưa ngừng dùng được. 502B trống: ngừng dùng thì không nhận bệnh nhân được, dùng lại thì được.
+    await expectCode(setRoomActive(db, { id: fx.rooms.room501.id, active: false }), "ROOM_OCCUPIED");
+    const empty = await db.room.create({ data: { code: "509", departmentId: dep, qrToken: "token-509" } });
+    await setRoomActive(db, { id: empty.id, active: false });
+    expect((await addRoom(db, { code: "510", departmentId: dep, tier: "TONG_THONG" })).tier).toBe("TONG_THONG");
+    await setRoomActive(db, { id: empty.id, active: true });
+  });
+
+  it("chế độ ăn, mục kiêng chỉ ngừng dùng được khi không còn bệnh nhân nào dùng", async () => {
+    const { a } = fx.admissions;
+    const inUse = await db.admission.findUniqueOrThrow({ where: { id: a.id } });
+    await expectCode(setCatalogActive(db, { kind: "diet", code: inUse.dietCode, active: false }), "IN_USE");
+    const d = await saveDiet(db, { name: "Ăn qua sonde" });
+    expect((await setCatalogActive(db, { kind: "diet", code: d.code, active: false })).active).toBe(false);
+    const t = await saveTag(db, { label: "Dị ứng sữa" });
+    await db.admission.update({ where: { id: a.id }, data: { restrictions: [t.code] } });
+    await expectCode(setCatalogActive(db, { kind: "tag", code: t.code, active: false }), "IN_USE");
+    await db.admission.update({ where: { id: a.id }, data: { restrictions: [] } });
+    expect((await setCatalogActive(db, { kind: "tag", code: t.code, active: false })).active).toBe(false);
   });
 });
 

@@ -10,7 +10,7 @@ export const BEFORE_ALL_CUTOFFS = new Date("2026-11-30T10:00:00Z");
 
 export async function resetDb() {
   await db.$executeRawUnsafe(
-    `TRUNCATE "order_event", "tray_feedback", "meal_rating", "order_line", "meal_order", "menu_item", "admission", "room", "department", "dish", "diet_code", "restriction_tag", "meal_cutoff", "staff_session", "staff_user", "patient_session", "app_setting" RESTART IDENTITY CASCADE`,
+    `TRUNCATE "order_event", "tray_feedback", "meal_rating", "order_line", "meal_order", "menu_item", "admission", "room", "department", "dish", "diet_code", "restriction_tag", "meal_cutoff", "staff_session", "staff_user", "patient_session", "app_setting", "live_change" RESTART IDENTITY CASCADE`,
   );
 }
 
@@ -26,9 +26,9 @@ export async function seedFixture() {
   });
   await db.dietCode.create({ data: { code: "BT", name: "Bình thường" } });
   await db.restrictionTag.create({ data: { code: "KIENG_BO", label: "Kiêng bò" } });
-  // Sáng: cháo, phở trong thực đơn ngày. Trưa, tối: "Cơm" là mâm cơm của thực đơn Chung (thành phần: thịt kho, canh rau);
-  // cháo là món gọi thay mâm buổi tối. Lựa chọn vì vậy giống bản cũ: trưa chỉ có Cơm, tối có Cơm và Cháo.
-  const com = await db.dish.create({ data: { name: "Cơm", category: "Mâm cơm", mamTrack: "CHUNG" } });
+  // Sáng: cháo, phở trong thực đơn ngày. Trưa, tối: "Cơm" là suất cơm của thực đơn Chung (thành phần: thịt kho, canh rau);
+  // cháo là món gọi thay suất cơm buổi tối. Lựa chọn vì vậy giống bản cũ: trưa chỉ có Cơm, tối có Cơm và Cháo.
+  const com = await db.dish.create({ data: { name: "Cơm", category: "Suất cơm", mamTrack: "CHUNG" } });
   const [chao, pho, banhmi, thit, canh] = await Promise.all(
     (
       [

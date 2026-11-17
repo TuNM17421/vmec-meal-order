@@ -31,7 +31,7 @@ export function MealForm(props: {
   /** Món đặt được cho suất khách (thực đơn Chung) và giá một suất của bữa. */
   guestDishes: Dish[];
   guestPrice: number;
-  /** Lựa chọn trong mâm, chỉ có ở bữa trưa, tối. */
+  /** Lựa chọn trong suất cơm, chỉ có ở bữa trưa, tối. */
   trayChoices: { code: string; label: string; instead: string }[];
   tags: { code: string; label: string }[];
   needsReview: boolean;
@@ -52,7 +52,7 @@ export function MealForm(props: {
   // Cả bữa không món nào có ảnh thì ẩn cột ảnh.
   const anyPhoto = dishes.some((d) => d.photo);
   const tray = dishes.find((d) => d.kind === "MAM");
-  // Trưa, tối: món thường trực là món gọi thay mâm, gom vào một mục thu gọn.
+  // Trưa, tối: món thường trực là món gọi thay suất cơm, gom vào một mục thu gọn.
   const instead = tray ? dishes.filter((d) => d.kind !== "MAM") : [];
   const listed = tray ? [tray] : dishes;
   const pickedInstead = instead.some((d) => d.dishId === props.initial.patientDishId);
@@ -245,7 +245,7 @@ export function MealForm(props: {
     );
   }
 
-  // Suất khách bữa trưa, tối: mâm cơm trước, món gọi thay mâm thu gọn.
+  // Suất khách bữa trưa, tối: suất cơm trước, món gọi thay suất cơm thu gọn.
   const guestTray = guestDishes.some((d) => d.kind === "MAM");
   const guestMain = guestTray ? guestDishes.filter((d) => d.kind === "MAM") : guestDishes;
   const guestInstead = guestTray ? guestDishes.filter((d) => d.kind !== "MAM") : [];
@@ -352,7 +352,7 @@ export function MealForm(props: {
             {listed.map((d) => radio(d))}
             {tray && draft.patientDishId === tray.dishId && props.trayChoices.length > 0 && (
               <div className="flex flex-col gap-2 rounded-[14px] bg-soft px-4 py-3">
-                <span className="text-sm text-muted">Đổi trong mâm (không chọn thì bếp làm như thường)</span>
+                <span className="text-sm text-muted">Đổi trong suất cơm (không chọn thì bếp làm như thường)</span>
                 <div className="flex flex-wrap gap-2">
                   {props.trayChoices.map((c) => (
                     <button key={c.code} type="button" aria-pressed={draft.choices.includes(c.code)} onClick={() => toggleChoice(c.code)} className="chip">
@@ -364,7 +364,7 @@ export function MealForm(props: {
             )}
             {instead.length > 0 && (
               <details className="more" open={pickedInstead}>
-                <summary>Gọi món khác thay mâm ({instead.length})</summary>
+                <summary>Gọi món khác thay suất cơm ({instead.length})</summary>
                 <div className="body flex flex-col gap-2.5">{instead.map((d) => radio(d))}</div>
               </details>
             )}
@@ -405,7 +405,7 @@ export function MealForm(props: {
           {guestMain.map(guestRow)}
           {guestInstead.length > 0 && (
             <details className="more" open={guestInstead.some((d) => (props.initial.guests[d.dishId] ?? 0) > 0)}>
-              <summary>Món gọi thay mâm ({guestInstead.length})</summary>
+              <summary>Món gọi thay suất cơm ({guestInstead.length})</summary>
               <div className="body flex flex-col">{guestInstead.map(guestRow)}</div>
             </details>
           )}

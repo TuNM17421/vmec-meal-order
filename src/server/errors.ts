@@ -25,6 +25,8 @@ export type OrderErrorCode =
   | "INVALID_PATIENT"
   | "PATIENT_ADMITTED"
   | "ROOM_OCCUPIED"
+  | "IN_USE"
+  | "ROOM_INACTIVE"
   | "DIET_NOT_FOUND"
   // Đăng nhập
   | "LOGIN_FAILED"

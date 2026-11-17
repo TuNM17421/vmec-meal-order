@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { ActionState } from "@/server/action-result";
 import { ActionForm, SubmitButton } from "@/app/_components/action-form";
+import { DeptMenu, type DeptMenuOption } from "@/app/_components/dept-menu";
 import { Icon } from "@/app/_components/icons";
 import { QrSheet } from "@/app/_components/qr-sheet";
 import { StickyBar } from "./patient-fields";
@@ -79,7 +80,7 @@ export function OrderForm(props: {
               <span className="flex min-w-0 flex-col">
                 <span className="line-clamp-2">
                   {m.name}
-                  {m.standing && <span className="meta font-normal"> · gọi thay mâm</span>}
+                  {m.standing && <span className="meta font-normal"> · gọi thay suất cơm</span>}
                   {m.dishId === props.current && <span className="meta font-normal"> · đang chọn</span>}
                 </span>
                 {m.kind === "MAM" && <span className="meta">{m.components.join(" · ")}</span>}
@@ -116,11 +117,11 @@ export function OrderForm(props: {
   );
 }
 
-/** DD07 chuyển phòng: chọn khoa bằng danh sách thả, nút ghi luôn phòng đích và chỉ sáng khi đã chọn phòng. */
+/** DD07 chuyển phòng: chọn khoa bằng ô chọn khoa chung, nút ghi luôn phòng đích và chỉ sáng khi đã chọn phòng. */
 export function TransferForm(props: {
   action: Action;
   admissionId: number;
-  departments: { id: number; label: string; href: string }[];
+  departments: (DeptMenuOption & { href: string })[];
   deptId: number;
   rooms: { id: number; code: string }[];
   fromCode: string;
@@ -131,24 +132,20 @@ export function TransferForm(props: {
   return (
     <ActionForm action={props.action} notice="page" className="flex flex-1 flex-col gap-4">
       <input type="hidden" name="admissionId" value={props.admissionId} />
-      <label className="flex max-w-[420px] flex-col gap-1.5 text-[17px] font-bold">
-        Khoa
-        <select
+      <div className="flex max-w-[420px] flex-col gap-1.5">
+        <span className="text-[17px] font-bold">Khoa</span>
+        <DeptMenu
+          size="field"
+          label="Chọn khoa chuyển đến"
           value={props.deptId}
-          onChange={(e) => {
+          options={props.departments}
+          onPick={(id) => {
             setTo(null);
-            const d = props.departments.find((x) => String(x.id) === e.target.value);
+            const d = props.departments.find((x) => x.id === id);
             if (d) router.replace(d.href, { scroll: false });
           }}
-          className="inp text-base font-normal"
-        >
-          {props.departments.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.label}
-            </option>
-          ))}
-        </select>
-      </label>
+        />
+      </div>
       <fieldset className="flex flex-col gap-2.5">
         <legend className="mb-2.5 text-[17px] leading-6 font-bold">
           Chọn phòng trống<span className="text-danger"> *</span>

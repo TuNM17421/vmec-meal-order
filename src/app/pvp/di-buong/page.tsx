@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { deptScopes } from "@/server/live";
 import { connection } from "next/server";
 import { db } from "@/server/db";
 import { roomTodo, wardMeals } from "@/server/rounds";
@@ -39,13 +40,13 @@ async function Body({ searchParams }: Pick<PageProps<"/pvp/di-buong">, "searchPa
   await connection();
   await requireStaff("pvp");
   const sp = await searchParams;
-  const { dept, departments } = await pickDept(one(sp.khoa));
+  const { dept, departments, hint } = await pickDept(one(sp.khoa));
   if (!dept) return <p className="p-6">Chưa có khoa nào.</p>;
   const today = vnToday();
   const date = await pickDate(one(sp.ngay));
   const [w, tags] = await Promise.all([
     wardMeals(db, { departmentId: dept.id, date, today }),
-    db.restrictionTag.findMany({ orderBy: { label: "asc" } }),
+    db.restrictionTag.findMany({ where: { active: true }, orderBy: { label: "asc" } }),
   ]);
   const rooms = w.rooms
     .filter((r) => r.admission)
@@ -58,8 +59,9 @@ async function Body({ searchParams }: Pick<PageProps<"/pvp/di-buong">, "searchPa
     <>
       <StaffBar
         area="pvp"
-        title={<DeptPicker value={dept.id} departments={departments.map((d) => ({ id: d.id, name: d.name.replace(" (mock)", "") }))} />}
+        title={<DeptPicker value={dept.id} departments={departments} hint={hint} />}
         meta={`Đi buồng · ${dm} · còn ${left} phòng${review ? ` · ${review} phiếu cần chọn lại` : ""}`}
+        live={deptScopes(dept.id)}
       />
       <Rounds
         key={`${dept.id}-${date}`}

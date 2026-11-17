@@ -10,7 +10,6 @@ import { requireStaff } from "@/server/session";
 import { addDays, labelDay, vnTime, vnToday } from "@/server/time";
 import { MEALS } from "@/server/menu";
 import { StaffBar, StaffBarSkeleton } from "@/app/_components/staff-bar";
-import { AutoRefresh } from "@/app/_components/auto-refresh";
 import { CardSkeleton } from "@/app/_components/states";
 import { DietBadge, dietStyle } from "@/app/_components/diet";
 import { Icon } from "@/app/_components/icons";
@@ -62,8 +61,7 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
 
   return (
     <>
-      <StaffBar area="kitchen" />
-      <AutoRefresh seconds={30} />
+      <StaffBar area="kitchen" live={["tat-ca"]} />
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line bg-surface px-4 py-4 md:px-8">
         <div className="flex flex-wrap items-center gap-5">
           <h1 className="text-[32px] font-bold">
@@ -131,7 +129,7 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
                     <td className="border-b border-line px-3.5 py-3 text-left [overflow-wrap:anywhere]">
                       {d.name}
                       {d.parts && d.parts.length > 0 && (
-                        // Thành phần của mâm trong bữa, kèm số suất phải nấu.
+                        // Thành phần của suất cơm trong bữa, kèm số suất phải nấu.
                         <ul className="mt-1.5 flex flex-col gap-0.5 text-lg text-muted">
                           {d.parts.map((x) => (
                             <li key={x.name} className="flex justify-between gap-3">
@@ -169,7 +167,7 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
             </div>
             {b.choices.length > 0 && (
               <div className="flex flex-col gap-1.5">
-                <b className="text-base">Đổi trong mâm (người bệnh tự chọn)</b>
+                <b className="text-base">Đổi trong suất cơm (người bệnh tự chọn)</b>
                 {b.choices.map((c) => (
                   <div key={c.code} className="flex items-baseline justify-between text-lg">
                     <span>
@@ -203,17 +201,25 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
                 <span className={`num text-lg ${b.notes.length ? "text-danger" : "text-muted"}`}>{b.notes.length} suất</span>
               </div>
               {b.notes.slice(0, 8).map((n) => (
-                <div key={n.roomCode} className="flex flex-wrap items-center gap-2.5 border-b border-line py-3 last:border-0">
-                  <b className="num min-w-14 text-[22px]">{n.roomCode}</b>
-                  <span className="min-w-0 flex-1 text-lg">
-                    {n.dish}
-                    {n.note && <span className="meta block">{n.note}</span>}
-                  </span>
-                  {n.tags.map((t) => (
-                    <span key={t} className="pill pill-warn">
-                      {t}
+                // Hai cột: mã phòng | tên món ở trên, nhãn kiêng ở dưới. Tên món không bị nhãn ép co lại;
+                // nhãn tự xuống dòng và luôn hiện đủ (không gom "+N"), vì đây là thông tin an toàn cho bếp.
+                <div key={n.roomCode} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 border-b border-line py-3 last:border-0">
+                  <b className="num min-w-14 text-[22px] leading-7">{n.roomCode}</b>
+                  <div className="flex min-w-0 flex-col gap-1.5">
+                    <span className="text-lg leading-7 [overflow-wrap:anywhere]">
+                      {n.dish}
+                      {n.note && <span className="meta block">{n.note}</span>}
                     </span>
-                  ))}
+                    {n.tags.length > 0 && (
+                      <span className="flex flex-wrap gap-1.5">
+                        {n.tags.map((t) => (
+                          <span key={t} className="pill pill-warn">
+                            {t}
+                          </span>
+                        ))}
+                      </span>
+                    )}
+                  </div>
                 </div>
               ))}
               {b.notes.length > 8 && <span className="meta pt-2">Còn {b.notes.length - 8} suất nữa trong phiếu tích món</span>}

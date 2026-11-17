@@ -79,7 +79,7 @@ async function Menu({ params, searchParams }: Pick<PageProps<"/phong/[ma]/thuc-d
             hasMenu &&
             d.meals.map((m) => {
               const list = (guest ? m.guestDishes : m.dishes.filter((x) => !x.unfit)).filter((x) => !x.standing);
-              // Mâm cơm hiện các thành phần, mỗi thành phần một dòng.
+              // Suất cơm hiện các thành phần, mỗi thành phần một dòng.
               const lines = list.flatMap((x) => (x.kind === "MAM" ? x.components : [x.name]));
               return (
                 <div key={m.meal} className="grid grid-cols-[52px_minmax(0,1fr)] gap-2 border-t border-line py-2.5">
@@ -139,7 +139,7 @@ async function Menu({ params, searchParams }: Pick<PageProps<"/phong/[ma]/thuc-d
             <h2 className="text-base font-bold">Món luôn có</h2>
             {[...standingBy].map(([label, names]) => (
               <p key={label}>
-                <span className="text-muted">{label === "Sáng" ? "Sáng" : `${label}, gọi thay mâm`}: </span>
+                <span className="text-muted">{label === "Sáng" ? "Sáng" : `${label}, gọi thay suất cơm`}: </span>
                 {[...names].join(", ")}
               </p>
             ))}

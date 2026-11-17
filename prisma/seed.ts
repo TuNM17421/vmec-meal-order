@@ -1,7 +1,7 @@
 // Dữ liệu MOCK cho giai đoạn 1. Không có dữ liệu bệnh nhân thật.
 // Chạy: npm run db:seed (xóa sạch dữ liệu cũ rồi sinh lại).
 
-import { randomBytes, randomInt } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { PrismaClient, type Meal, type MenuTrack } from "@prisma/client";
 import { guessCategory } from "../src/app/bep/categories";
 import { normalizeDishName } from "../src/server/menu";
@@ -40,11 +40,11 @@ async function main() {
 
   await db.dietCode.createMany({
     data: [
-      { code: "BT", name: "Bình thường (mock)" },
-      { code: "GM", name: "Giảm muối (mock)" },
-      { code: "DTD", name: "Kiêng đường (mock)" },
-      { code: "MEM", name: "Ăn mềm (mock)" },
-      { code: "LONG", name: "Ăn lỏng (mock)" },
+      { code: "BT", name: "Bình thường" },
+      { code: "GM", name: "Giảm muối" },
+      { code: "DTD", name: "Kiêng đường" },
+      { code: "MEM", name: "Ăn mềm" },
+      { code: "LONG", name: "Ăn lỏng" },
     ],
   });
 
@@ -60,7 +60,7 @@ async function main() {
     ],
   });
 
-  // Chế độ ăn hợp với từng nhóm món (mock, để thử cảnh báo "Không hợp Ăn mềm"). Mâm cơm không gắn chế độ: hợp mọi chế độ.
+  // Chế độ ăn hợp với từng nhóm món (mock, để thử cảnh báo "Không hợp Ăn mềm"). Suất cơm không gắn chế độ: hợp mọi chế độ.
   const ALL = ["BT", "GM", "DTD", "MEM", "LONG"];
   const dietsFor: Record<string, string[]> = {
     chao: ALL,
@@ -72,14 +72,14 @@ async function main() {
     com: ["BT", "GM", "DTD"],
     khac: ["BT", "GM", "DTD"],
   };
-  // Mâm cơm của từng loại thực đơn: món trưa, tối của ngày là thành phần của mâm.
+  // Suất cơm của từng loại thực đơn: món trưa, tối của ngày là thành phần của suất cơm.
   await db.dish.createMany({
     data: [
-      { name: "Mâm cơm", category: "Mâm cơm", mamTrack: "CHUNG" },
-      { name: "Mâm cơm ở cữ", category: "Mâm cơm", mamTrack: "O_CU" },
+      { name: "Suất cơm", category: "Suất cơm", mamTrack: "CHUNG" },
+      { name: "Suất cơm ở cữ", category: "Suất cơm", mamTrack: "O_CU" },
     ],
   });
-  // Món thường trực: sáng luôn có cháo thịt lợn và ngũ cốc; trưa, tối gọi thay mâm, không tính thêm phí.
+  // Món thường trực: sáng luôn có cháo thịt lợn và ngũ cốc; trưa, tối gọi thay suất cơm, không tính thêm phí.
   const STANDING: [string, string, Meal[]][] = [
     ["Cháo thịt lợn", "chao", ["SANG", "TRUA", "TOI"]],
     ["Ngũ cốc", "ngucoc", ["SANG"]],
@@ -180,6 +180,8 @@ async function main() {
         label: `Bệnh nhân ${letterLabel(i)}`,
         // Dữ liệu giả: PID mock TEST0001…, ngày sinh rải từ 1950 tới 2000.
         pid: `TEST${String(i + 1).padStart(4, "0")}`,
+        // Mã đặt món ban đầu là 4 số cuối PID, như khi điều dưỡng nhận bệnh nhân.
+        verifyCode: String(i + 1).padStart(4, "0"),
         gender: i % 2 ? "NU" : "NAM",
         birthDate: new Date(Date.UTC(1950 + ((i * 7) % 51), (i * 5) % 12, 1 + ((i * 11) % 28))),
         dietCode: diets[i % diets.length],
@@ -192,7 +194,6 @@ async function main() {
               : i % 5 === 0
                 ? ["KIENG_HAI_SAN", "KHONG_CAY"]
                 : [],
-        verifyCode: String(randomInt(0, 10000)).padStart(4, "0"),
       },
     });
   }

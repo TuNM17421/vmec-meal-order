@@ -62,7 +62,7 @@ export async function wardMeals(
     track === "CHUNG" ? null : mealOptions(db, { date: params.date, track: "CHUNG" }),
     guestPrices(db),
     db.room.findMany({
-      where: { departmentId: params.departmentId },
+      where: { departmentId: params.departmentId, active: true },
       orderBy: { code: "asc" },
       include: {
         admissions: {
@@ -108,7 +108,7 @@ export async function wardMeals(
           id: a.id,
           label: a.label,
           dietCode: a.dietCode,
-          dietName: a.diet.name.replace(/\s*\(mock\)$/, ""),
+          dietName: a.diet.name,
           restrictions: a.restrictions,
           today: Object.fromEntries(
             today.map((o) => [o.meal, o.lines.find((l) => l.kind === "PATIENT")?.dishId]).filter(([, d]) => d),
@@ -242,12 +242,12 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
   const dishName = new Map(dishes.map((d) => [d.id, d.name]));
 
   const byDish = new Map<number, { name: string; patient: number; guest: number }>();
-  // Lựa chọn trong mâm (gạo lứt, sữa chua): tổng số suất bệnh nhân chọn, để bếp chuẩn bị.
+  // Lựa chọn trong suất cơm (gạo lứt, sữa chua): tổng số suất bệnh nhân chọn, để bếp chuẩn bị.
   const byChoice = new Map<string, number>();
   const byDiet = new Map<string, number>();
   // Kiêng khem: luôn lấy kiêng khem điều dưỡng khai cho người bệnh, cộng nhãn và ghi chú riêng của phiếu.
   const notes: { roomCode: string; dish: string; tags: string[]; note: string | null }[] = [];
-  // Mâm cơm: số người bệnh đổi trong mâm theo từng mâm (chung, ở cữ).
+  // Suất cơm: số người bệnh đổi trong suất cơm theo từng suất cơm (chung, ở cữ).
   const trayChoices = new Map<number, Map<string, number>>();
   const changed: { roomCode: string; text: string; at: Date; reason: string | null }[] = [];
   for (const o of orders) {
@@ -281,9 +281,9 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
   const ordered = new Set(orders.map((o) => o.admissionId));
   const unordered = admissions
     .filter((a) => !ordered.has(a.id))
-    .map((a) => ({ roomCode: a.room.code, department: a.room.department.name.replace("Khoa ", "").replace(" (mock)", "") }))
+    .map((a) => ({ roomCode: a.room.code, department: a.room.department.name.replace("Khoa ", "") }))
     .sort((a, b) => a.roomCode.localeCompare(b.roomCode));
-  // Thành phần của mỗi mâm trong bữa, kèm số suất bếp phải nấu (cơm trắng và gạo lứt, hoa quả và sữa chua tách riêng).
+  // Thành phần của mỗi suất cơm trong bữa, kèm số suất bếp phải nấu (cơm trắng và gạo lứt, hoa quả và sữa chua tách riêng).
   const trays = new Map<number, { name: string; count: number }[]>();
   if (isTrayMeal(params.meal)) {
     const menus = await Promise.all((["CHUNG", "O_CU"] as const).map((track) => mealOptions(db, { date: params.date, track, meals: [params.meal] })));
@@ -311,7 +311,7 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
     totalGuest: dishRows.reduce((s, d) => s + d.guest, 0),
     dishes: dishRows,
     choices: TRAY_CHOICES.map((c) => ({ code: c.code, label: c.label, instead: c.instead, count: byChoice.get(c.code) ?? 0 })).filter((c) => c.count > 0),
-    diets: diets.map((d) => ({ code: d.code, name: d.name.replace(/\s*\(mock\)$/, ""), count: byDiet.get(d.code) ?? 0 })).filter((d) => d.count > 0),
+    diets: diets.map((d) => ({ code: d.code, name: d.name, count: byDiet.get(d.code) ?? 0 })).filter((d) => d.count > 0),
     notes: notes.sort((a, b) => a.roomCode.localeCompare(b.roomCode)),
     changed: changed.sort((a, b) => b.at.getTime() - a.at.getTime()),
     unordered,
@@ -322,7 +322,7 @@ const RICE = /cơm\s*trắng|gạo\s*lứt/i;
 const FRUIT = /hoa\s*quả|sữa\s*chua/i;
 
 /**
- * Thành phần một mâm kèm số suất: món của bữa mỗi món đủ số mâm; dòng "Cơm trắng/gạo lứt" và "Hoa quả (sữa chua)"
+ * Thành phần một suất cơm kèm số suất: món của bữa mỗi món đủ số suất cơm; dòng "Cơm trắng/gạo lứt" và "Hoa quả (sữa chua)"
  * tách theo lựa chọn của người bệnh (khách luôn ăn cơm trắng, hoa quả).
  */
 export function trayParts(components: string[], total: number, choices: Map<string, number>): { name: string; count: number }[] {
@@ -357,15 +357,15 @@ export async function kitchenTickets(db: Db, params: { date: string; meal: Meal 
     return {
       orderId: o.id,
       roomCode: o.room.code,
-      department: o.room.department.name.replace(" (mock)", ""),
+      department: o.room.department.name,
       label: o.admission.label,
       dietCode: o.admission.dietCode,
-      dietName: o.admission.diet.name.replace(/\s*\(mock\)$/, ""),
+      dietName: o.admission.diet.name,
       floor: o.room.department.floor,
       patient: p
         ? {
             name: p.dish.name,
-            // Lựa chọn trong mâm (in chữ thường, có ô tích) tách khỏi kiêng khem (in đậm "KIÊNG:").
+            // Lựa chọn trong suất cơm (in chữ thường, có ô tích) tách khỏi kiêng khem (in đậm "KIÊNG:").
             choices: p.choices.map((c) => TRAY_CHOICE_LABEL[c] ?? c),
             restrictions: [...new Set([...o.admission.restrictions, ...p.tags])].map((t) => tagLabel.get(t) ?? t),
             note: p.note,

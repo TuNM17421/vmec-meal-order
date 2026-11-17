@@ -34,7 +34,7 @@ export async function wardDashboard(db: Db, params: { departmentId: number; now?
   const endToday = new Date(startToday.getTime() + 24 * 3600_000);
 
   const rooms = await db.room.findMany({
-    where: { departmentId: params.departmentId },
+    where: { departmentId: params.departmentId, active: true },
     include: {
       admissions: {
         where: { OR: [{ dischargedAt: null }, { dischargedAt: { gte: startToday } }, { orders: { some: { status: "OPEN", serviceDate: fromToday } } }] },
@@ -81,4 +81,31 @@ export async function wardDashboard(db: Db, params: { departmentId: number; now?
   }
   todo.push(...unordered);
   return { next, notOrdered, needsReview, empty, leavingToday, total: rooms.length, todo };
+}
+
+export type DeptOption = { id: number; name: string; floor: number; rooms: number; unordered: number };
+
+/**
+ * Danh sách khoa cho ô chọn khoa: tầng, số phòng đang dùng, số phòng có bệnh nhân chưa có phiếu
+ * cho bữa sắp chốt (cùng cách đếm với số trên mục Đi buồng). hint là chữ đi kèm số đó.
+ */
+export async function departmentOptions(db: Db, now: Date = new Date()): Promise<{ options: DeptOption[]; hint: string | null }> {
+  const [departments, rooms, next] = await Promise.all([
+    db.department.findMany({ orderBy: { id: "asc" } }),
+    db.room.groupBy({ by: ["departmentId"], where: { active: true }, _count: { _all: true } }),
+    nextOpenMeal(db, now),
+  ]);
+  const unordered = new Map<number, Set<number>>();
+  if (next) {
+    const adms = await db.admission.findMany({
+      where: { dischargedAt: null, orders: { none: { serviceDate: toServiceDate(next.serviceDate), meal: next.meal, status: "OPEN" } } },
+      select: { roomId: true, room: { select: { departmentId: true } } },
+    });
+    for (const a of adms) unordered.set(a.room.departmentId, (unordered.get(a.room.departmentId) ?? new Set()).add(a.roomId));
+  }
+  const roomCount = new Map(rooms.map((r) => [r.departmentId, r._count._all]));
+  return {
+    options: departments.map((d) => ({ id: d.id, name: d.name, floor: d.floor, rooms: roomCount.get(d.id) ?? 0, unordered: unordered.get(d.id)?.size ?? 0 })),
+    hint: next ? `phòng chưa đặt bữa ${next.label.toLowerCase()}` : null,
+  };
 }

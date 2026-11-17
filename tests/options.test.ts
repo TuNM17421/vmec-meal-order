@@ -19,19 +19,19 @@ afterAll(async () => {
   await db.$disconnect();
 });
 
-/** Khoa ở cữ với một người bệnh, mâm ở cữ có thành phần riêng cho trưa ngày DAY. */
+/** Khoa ở cữ với một người bệnh, suất cơm ở cữ có thành phần riêng cho trưa ngày DAY. */
 async function oCuWard() {
   const dep = await db.department.create({ data: { name: "Nội trú sản", floor: 5, menuTrack: "O_CU" } });
   const room = await db.room.create({ data: { code: "PH5B.01", departmentId: dep.id, qrToken: "token-5b01" } });
   const adm = await db.admission.create({ data: { roomId: room.id, label: "Bệnh nhân C", dietCode: "BT", verifyCode: "1111" } });
-  const tray = await db.dish.create({ data: { name: "Mâm cơm ở cữ", category: "Mâm cơm", mamTrack: "O_CU" } });
+  const tray = await db.dish.create({ data: { name: "Suất cơm ở cữ", category: "Suất cơm", mamTrack: "O_CU" } });
   const soup = await db.dish.create({ data: { name: "Canh rau ngót nấu thịt", category: "canh" } });
   await db.menuItem.create({ data: { serviceDate: toServiceDate(DAY), meal: "TRUA", track: "O_CU", dishId: soup.id } });
   return { adm, tray };
 }
 
 describe("lựa chọn của bữa", () => {
-  it("sáng chọn 1 món; trưa là mâm cơm gồm các món của ngày; tối thêm món gọi thay mâm", async () => {
+  it("sáng chọn 1 món; trưa là suất cơm gồm các món của ngày; tối thêm món gọi thay suất cơm", async () => {
     const m = await mealOptions(db, { date: DAY, track: "CHUNG" });
     expect(m.get("SANG")!.map((o) => [o.name, o.kind])).toEqual([
       ["Cháo", "MON"],
@@ -49,11 +49,11 @@ describe("lựa chọn của bữa", () => {
     expect([...m.values()].every((x) => x.length === 0)).toBe(true);
   });
 
-  it("người bệnh khoa ở cữ đặt mâm ở cữ; suất khách vẫn theo thực đơn chung", async () => {
+  it("người bệnh khoa ở cữ đặt suất cơm ở cữ; suất khách vẫn theo thực đơn chung", async () => {
     const { adm, tray } = await oCuWard();
     const day = await patientDay(db, { admissionId: adm.id, dietCode: "BT", date: DAY, now });
     const trua = day.find((x) => x.meal === "TRUA")!;
-    expect(trua.dishes).toMatchObject([{ name: "Mâm cơm ở cữ", kind: "MAM", components: ["Canh rau ngót nấu thịt"] }]);
+    expect(trua.dishes).toMatchObject([{ name: "Suất cơm ở cữ", kind: "MAM", components: ["Canh rau ngót nấu thịt"] }]);
     expect(trua.guestDishes.map((d) => d.name)).toEqual(["Cơm"]);
     // Bữa tối chưa có thực đơn ở cữ thì chưa đặt được.
     expect(day.find((x) => x.meal === "TOI")!.dishes).toEqual([]);
@@ -62,7 +62,7 @@ describe("lựa chọn của bữa", () => {
       admissionId: adm.id, serviceDate: DAY, meal: "TRUA", expectedVersion: null,
       patient: { dishId: tray.id }, guests: [{ dishId: fx.dishes.com.id, quantity: 1 }], actor: { channel: "QR" }, now,
     });
-    // Mâm chung không phải lựa chọn của người bệnh ở cữ; mâm ở cữ không đặt cho khách.
+    // Suất cơm chung không phải lựa chọn của người bệnh ở cữ; suất cơm ở cữ không đặt cho khách.
     await expectCode(
       saveOrder(db, { admissionId: adm.id, serviceDate: NEXT_DAY, meal: "TRUA", expectedVersion: null, patient: { dishId: fx.dishes.com.id }, actor: { channel: "QR" }, now }),
       "DISH_NOT_ON_MENU",
@@ -74,8 +74,8 @@ describe("lựa chọn của bữa", () => {
   });
 });
 
-describe("lựa chọn trong mâm và giá suất khách", () => {
-  it("gạo lứt, sữa chua chỉ lưu khi chọn mâm; bếp thấy tổng từng lựa chọn", async () => {
+describe("lựa chọn trong suất cơm và giá suất khách", () => {
+  it("gạo lứt, sữa chua chỉ lưu khi chọn suất cơm; bếp thấy tổng từng lựa chọn", async () => {
     const a = fx.admissions.a.id;
     const b = fx.admissions.b.id;
     await saveOrder(db, { admissionId: a, serviceDate: DAY, meal: "TOI", expectedVersion: null, patient: { dishId: fx.dishes.com.id, choices: ["GAO_LUT", "SUA_CHUA"] }, actor: { channel: "QR" }, now });
@@ -89,7 +89,7 @@ describe("lựa chọn trong mâm và giá suất khách", () => {
       { code: "SUA_CHUA", label: "Sữa chua", instead: "Hoa quả", count: 1 },
     ]);
 
-    // Gọi cháo thay mâm thì bỏ lựa chọn trong mâm.
+    // Gọi cháo thay suất cơm thì bỏ lựa chọn trong suất cơm.
     const o = await db.mealOrder.findFirstOrThrow({ where: { admissionId: b, meal: "TOI" } });
     await saveOrder(db, { admissionId: b, serviceDate: DAY, meal: "TOI", expectedVersion: o.version, patient: { dishId: fx.dishes.chao.id, choices: ["GAO_LUT"] }, actor: { channel: "QR" }, now });
     expect((await db.orderLine.findFirstOrThrow({ where: { orderId: o.id, kind: "PATIENT" } })).choices).toEqual([]);

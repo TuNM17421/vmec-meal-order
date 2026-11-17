@@ -12,11 +12,6 @@ export function dietStyle(code: string) {
   return STYLE[code] ?? NEUTRAL;
 }
 
-/** Bỏ hậu tố "(mock)" khi hiển thị cho gọn. */
-export function dietShortName(name: string) {
-  return name.replace(/\s*\(mock\)$/, "");
-}
-
 /** shrink: co lại và cắt chữ khi chỗ hẹp, thay vì đè sang phần bên cạnh. */
 export function DietBadge({ code, name, large, shrink }: { code: string; name: string; large?: boolean; shrink?: boolean }) {
   const s = dietStyle(code);
@@ -27,7 +22,7 @@ export function DietBadge({ code, name, large, shrink }: { code: string; name: s
       }`}
     >
       <span aria-hidden className={`size-2 flex-none rounded-full ${s.bar}`} />
-      <span className={shrink ? "truncate" : undefined}>{dietShortName(name)}</span>
+      <span className={shrink ? "truncate" : undefined}>{name}</span>
     </span>
   );
 }

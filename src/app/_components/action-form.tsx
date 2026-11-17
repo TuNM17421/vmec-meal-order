@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  useCallback,
   startTransition,
   use,
   useActionState,
@@ -20,6 +21,8 @@ import { useOnline } from "./sync-status";
 type Action = (state: ActionState, formData: FormData) => Promise<ActionState>;
 
 const PendingContext = createContext(false);
+/** Lỗi của một ô trong form đang gửi (state.field), để FieldMessage hiện ngay dưới ô đó. */
+const FieldContext = createContext<{ field: string; message: string } | null>(null);
 const NoticeContext = createContext<((s: NonNullable<ActionState>) => void) | null>(null);
 
 /**
@@ -31,7 +34,7 @@ export function NoticeArea({ children, undo }: { children: ReactNode; undo?: Act
   const [notice, setNotice] = useState<NonNullable<ActionState> | null>(null);
   const [undoing, setUndoing] = useState(false);
   useEffect(() => {
-    if (!notice?.ok) return;
+    if (!notice?.ok || notice.secret) return;
     // Có nút Hoàn tác thì để lâu hơn một chút cho kịp bấm.
     const t = setTimeout(() => setNotice(null), notice.undo ? 7000 : 4000);
     return () => clearTimeout(t);
@@ -50,8 +53,9 @@ export function NoticeArea({ children, undo }: { children: ReactNode; undo?: Act
   return (
     <NoticeContext value={setNotice}>
       {children}
+      {notice?.secret && <SecretDialog key={notice.secret.password} secret={notice.secret} onDone={() => setNotice({ ok: true, message: notice.message })} />}
       <AnimatedList as="div" className="pointer-events-none fixed inset-x-4 bottom-5 z-30 mx-auto max-w-xl">
-      {notice && (
+      {notice && !notice.secret && (
         <div
           key={notice.message}
           role={notice.ok ? "status" : "alert"}
@@ -79,6 +83,75 @@ export function NoticeArea({ children, undo }: { children: ReactNode; undo?: Act
       )}
       </AnimatedList>
     </NoticeContext>
+  );
+}
+
+/**
+ * Mật khẩu tạm (tạo tài khoản, đặt lại): hộp thoại giữa màn, chữ to đơn cách, có nút Sao chép.
+ * Không đóng bằng Esc hay bấm ra ngoài, chỉ bằng "Tôi đã ghi lại", vì mật khẩu chỉ hiện một lần.
+ */
+function SecretDialog({ secret, onDone }: { secret: { username: string; password: string }; onDone: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="secret-title"
+      onCancel={(e) => e.preventDefault()}
+      className="m-auto w-[480px] max-w-[calc(100vw-32px)] rounded-[18px] bg-surface p-6 text-ink shadow-[0_12px_32px_rgba(28,42,56,.25)] backdrop:bg-[rgba(28,42,56,.55)]"
+    >
+      <div className="flex flex-col gap-4">
+        <h2 id="secret-title" className="flex items-center gap-2.5 text-xl font-semibold">
+          <span className="text-primary">
+            <Icon name="key" />
+          </span>
+          Mật khẩu tạm
+        </h2>
+        <div className="flex flex-col gap-1">
+          <span className="meta">Tên đăng nhập</span>
+          <b className="font-mono text-xl">{secret.username}</b>
+        </div>
+        <div className="flex flex-col gap-1">
+          <span className="meta">Mật khẩu tạm</span>
+          <div className="flex items-center gap-2.5 rounded-xl border-[1.5px] border-line bg-ground px-4 py-3">
+            <output aria-live="polite" className="flex-1 font-mono text-[30px] leading-9 font-semibold tracking-[0.12em] select-all">
+              {secret.password}
+            </output>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm min-h-11"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(secret.password);
+                  setCopied(true);
+                } catch {
+                  setCopied(false);
+                }
+              }}
+            >
+              {copied ? "Đã sao chép" : "Sao chép"}
+            </button>
+          </div>
+        </div>
+        <p className="text-[15px]">
+          Mật khẩu chỉ hiện <b>một lần</b>. Đưa trực tiếp cho người dùng; lần đăng nhập đầu họ phải đổi sang mật khẩu của mình.
+        </p>
+        <button
+          type="button"
+          className="btn btn-pri min-h-14 w-full"
+          onClick={() => {
+            ref.current?.close();
+            onDone();
+          }}
+        >
+          Tôi đã ghi lại
+        </button>
+      </div>
+    </dialog>
   );
 }
 
@@ -209,14 +282,42 @@ export function ActionForm({
   const router = useRouter();
   // Chuyển trang (state.href) cũng làm ngay trong transition: trang làm mới có thể đã gỡ form này
   // (ví dụ nhận bệnh nhân xong, phòng không còn trống) nên không đợi useEffect được.
+  const formRef = useRef<HTMLFormElement>(null);
+  // Lỗi gắn với một ô (máy chủ trả state.field, hoặc kiểm tra trên máy): tô đỏ, đặt con trỏ vào ô,
+  // hiện lỗi dưới ô nếu có FieldMessage cho ô đó (không thì ở dòng thông báo cuối form); gõ lại thì bỏ.
+  const [fieldErr, setFieldErr] = useState<{ field: string; message: string } | null>(null);
+  const [fieldShown, setFieldShown] = useState(false);
+  const clearRef = useRef<(() => void) | null>(null);
+  const markField = useCallback((f: { field: string; message: string } | null) => {
+    clearRef.current?.();
+    clearRef.current = null;
+    setFieldErr(f);
+    const form = formRef.current;
+    if (!f || !form) return;
+    setFieldShown(!!form.querySelector(`[data-field-msg="${CSS.escape(f.field)}"]`));
+    const els = [...form.querySelectorAll<HTMLInputElement>(`[name="${CSS.escape(f.field)}"]`)];
+    if (!els.length) return;
+    for (const el of els) el.setAttribute("aria-invalid", "true");
+    els[0].focus();
+    const clear = () => {
+      for (const el of els) {
+        el.removeAttribute("aria-invalid");
+        el.removeEventListener("input", clear);
+      }
+      setFieldErr(null);
+    };
+    for (const el of els) el.addEventListener("input", clear);
+    clearRef.current = clear;
+  }, []);
   const run: Action = async (prev, data) => {
     const result = await action(prev, data);
-    if (result && toPage) setNotice(result);
+    markField(result && !result.ok && result.field ? { field: result.field, message: result.message } : null);
+    // Mật khẩu tạm luôn lên hộp thoại chung: form có thể bị gỡ ngay sau đó (chuyển sang tài khoản vừa tạo).
+    if (result && (toPage || (result.secret && setNotice))) setNotice!(result);
     if (result?.ok && result.href) router.replace(result.href, { scroll: false });
     return result;
   };
   const [state, formAction, pending] = useActionState(run, null);
-  const formRef = useRef<HTMLFormElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pendingData = useRef<FormData | null>(null);
   const onSuccessRef = useRef(onSuccess);
@@ -237,10 +338,13 @@ export function ActionForm({
       // (không bao giờ rơi về GET đưa mật khẩu lên URL).
       action={formAction}
       className={className}
-      noValidate={!!validate}
+      // Tự kiểm tra và báo lỗi tiếng Việt ngay dưới ô, không dùng bóng thoại (tiếng Anh) của trình duyệt.
+      noValidate
       onSubmit={(e) => {
         e.preventDefault();
         if (pending) return;
+        const bad = firstInvalid(e.currentTarget);
+        if (bad) return markField(bad);
         // Kèm nút đã bấm (name/value) để action biết người dùng chọn thao tác nào.
         const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
         if (validate && !validate(data)) return;
@@ -262,8 +366,15 @@ export function ActionForm({
           }}
         />
       )}
-      <PendingContext value={pending}>{children}</PendingContext>
-      {state && !toPage && (
+      <PendingContext value={pending}>
+        <FieldContext value={fieldErr}>{children}</FieldContext>
+      </PendingContext>
+      {fieldErr && !fieldShown && (
+        <p role="alert" className="basis-full text-sm text-danger">
+          {fieldErr.message}
+        </p>
+      )}
+      {state && !toPage && !state.secret && !(state.field && !state.ok) && !(fieldErr && !fieldShown) && (
         <div
           role={state.ok ? "status" : "alert"}
           className={`basis-full text-sm ${state.ok ? "text-ok" : "text-danger"}`}
@@ -316,4 +427,52 @@ export function SubmitButton({
       {!online ? "Chờ có mạng" : pending ? pendingText : children}
     </button>
   );
+}
+
+/** Lỗi của ô `name` khi máy chủ trả về lỗi gắn với ô đó (đặt ngay dưới ô, trong ActionForm). */
+export function FieldMessage({ name }: { name: string }) {
+  const err = use(FieldContext);
+  const on = err?.field === name;
+  return (
+    <span data-field-msg={name} role={on ? "alert" : undefined} hidden={!on} className="flex items-center gap-1.5 text-sm font-medium text-danger">
+      {on && <Icon name="warn" size={18} />}
+      {on && err.message}
+    </span>
+  );
+}
+
+/** Nhãn của ô để ghép vào câu lỗi: aria-label, chữ đầu trong <label>, hoặc <legend> của nhóm. */
+function fieldLabel(el: HTMLInputElement): string {
+  const t =
+    el.getAttribute("aria-label") ??
+    el.closest("label")?.querySelector("span")?.textContent ??
+    el.closest("fieldset")?.querySelector("legend")?.textContent ??
+    "";
+  return t.trim();
+}
+
+const lower = (s: string) => s.charAt(0).toLocaleLowerCase("vi") + s.slice(1);
+
+/** Ô sai đầu tiên trong form, kèm câu lỗi tiếng Việt theo kiểu lỗi. */
+function firstInvalid(form: HTMLFormElement): { field: string; message: string } | null {
+  for (const node of Array.from(form.elements)) {
+    const el = node as HTMLInputElement;
+    if (!el.name || !el.validity || el.validity.valid || el.disabled) continue;
+    const label = fieldLabel(el);
+    const v = el.validity;
+    const name = label || "Ô này";
+    const message = v.valueMissing
+      ? `${el.type === "radio" || el.type === "checkbox" || el.tagName === "SELECT" ? "Chưa chọn" : "Chưa nhập"} ${label ? lower(label) : "ô này"}`
+      : v.tooShort
+        ? `${name} cần ít nhất ${el.minLength} ký tự`
+        : v.tooLong
+          ? `${name} tối đa ${el.maxLength} ký tự`
+          : v.patternMismatch
+            ? el.title || `${name} chưa đúng dạng`
+            : v.rangeUnderflow || v.rangeOverflow
+              ? `${name} từ ${el.min} đến ${el.max}`
+              : `${name} chưa đúng`;
+    return { field: el.name, message };
+  }
+  return null;
 }

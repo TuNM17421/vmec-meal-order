@@ -14,17 +14,21 @@ type Db = PrismaClient;
  */
 export const MOCK_LABEL_RE = /^Bệnh nhân [A-Z]{1,3}$/u;
 
-export function newVerifyCode(): string {
-  return String(randomInt(0, 10000)).padStart(4, "0");
+/** Mã ngẫu nhiên, khác các mã trong except (mã đang dùng, mã theo PID) để "Cấp mã mới" luôn ra mã khác. */
+export function newVerifyCode(except: (string | null | undefined)[] = []): string {
+  for (;;) {
+    const code = String(randomInt(0, 10000)).padStart(4, "0");
+    if (!except.includes(code)) return code;
+  }
 }
 
 /**
- * Mã mặc định khi nhận bệnh nhân: 4 số cuối PID, người nhà xem được trên giấy tờ nhập viện.
- * PID không kết thúc bằng 4 chữ số (hoặc không có PID) thì trả null, khi đó dùng mã ngẫu nhiên do điều dưỡng đưa.
+ * Mã ban đầu khi nhận bệnh nhân: 4 chữ số cuối của PID, để người nhà dễ nhớ (phòng một người, cửa đóng).
+ * PID có ít hơn 4 chữ số thì không có mã theo PID. Cấp mã mới thì chuyển sang mã ngẫu nhiên.
  */
 export function pidVerifyCode(pid: string | null | undefined): string | null {
-  const m = pid?.match(/(\d{4})$/);
-  return m ? m[1] : null;
+  const digits = (pid ?? "").replace(/\D/g, "");
+  return digits.length >= 4 ? digits.slice(-4) : null;
 }
 
 /** Mã đang dùng có phải 4 số cuối PID không (để màn nhập mã và màn điều dưỡng ghi đúng lời hướng dẫn). */
@@ -72,6 +76,7 @@ export async function admitPatient(
     openByPid(db, info.pid),
   ]);
   if (!room) throw new OrderError("ROOM_NOT_FOUND", "Không tìm thấy phòng");
+  if (!room.active) throw new OrderError("ROOM_INACTIVE", `Phòng ${room.code} đang ngừng dùng`);
   if (!diet) throw new OrderError("DIET_NOT_FOUND", "Không có chế độ ăn này");
   if (sameFile) throw pidBusy(info.pid, sameFile.room.code);
   const restrictions = await checkRestrictions(db, params.restrictions ?? []);
@@ -185,6 +190,7 @@ export async function transferRoom(
     db.room.findUnique({ where: { id: params.toRoomId } }),
   ]);
   if (!to) throw new OrderError("ROOM_NOT_FOUND", "Không tìm thấy phòng");
+  if (!to.active) throw new OrderError("ROOM_INACTIVE", `Phòng ${to.code} đang ngừng dùng`);
   if (to.id === from.id) throw new OrderError("ROOM_OCCUPIED", "Người bệnh đang ở phòng này");
   try {
     return await db.$transaction(async (tx) => {
@@ -203,10 +209,10 @@ export async function transferRoom(
   }
 }
 
-/** Cấp mã mới (ví dụ người nhà quên mã) và mở khóa nếu đang bị khóa vì nhập sai. */
+/** Cấp mã mới ngẫu nhiên, không theo PID nữa (ví dụ người ngoài biết mã), và mở khóa nếu đang bị khóa vì nhập sai. */
 export async function resetVerifyCode(db: Db, params: { admissionId: number }): Promise<{ verifyCode: string }> {
   const admission = await openAdmission(db, params.admissionId);
-  const verifyCode = newVerifyCode();
+  const verifyCode = newVerifyCode([admission.verifyCode, pidVerifyCode(admission.pid)]);
   await db.admission.update({
     where: { id: admission.id },
     data: { verifyCode, codeIssuedAt: new Date(), failedAttempts: 0, lockedUntil: null },
@@ -241,7 +247,8 @@ export async function wardRooms(db: Db, params: { departmentId?: number; now?: D
   const now = params.now ?? new Date();
   const fromToday = { status: "OPEN" as const, serviceDate: { gte: toServiceDate(vnToday(now)) } };
   const rooms = await db.room.findMany({
-    where: params.departmentId ? { departmentId: params.departmentId } : undefined,
+    // Phòng ngừng dùng không còn trong danh sách nhận bệnh nhân.
+    where: { active: true, ...(params.departmentId ? { departmentId: params.departmentId } : {}) },
     include: {
       department: true,
       admissions: {

@@ -2,40 +2,37 @@
 
 import { useEffect } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { DeptMenu } from "@/app/_components/dept-menu";
+import { deptLines } from "@/app/_components/dept";
+import type { DeptOption } from "@/server/dashboard";
 import { DEPT_COOKIE } from "./dept-cookie";
 
 /**
- * Ô chọn khoa trên thanh trên của các màn Phục vụ phòng. Nhớ khoa đã chọn (cookie) để lần sau mở
- * Tổng quan, Đi buồng hay Thu khay đều vào đúng khoa đó. Đổi khoa thì giữ ngày, bỏ phòng đang chọn.
+ * Ô chọn khoa trên thanh trên (Trang chủ, Điều dưỡng, Phục vụ phòng). Nhớ khoa đã chọn (cookie) để lần sau mở
+ * màn nào cũng vào đúng khoa đó. Đổi khoa thì giữ ngày và bữa, bỏ phòng đang chọn.
+ * Huy hiệu cam: số phòng có bệnh nhân chưa đặt bữa sắp chốt.
  */
-export function DeptPicker({ value, departments }: { value: number; departments: { id: number; name: string }[] }) {
+export function DeptPicker({ value, departments, hint }: { value: number; departments: DeptOption[]; hint?: string | null }) {
   const router = useRouter();
   const path = usePathname();
   const sp = useSearchParams();
   useEffect(() => {
     document.cookie = `${DEPT_COOKIE}=${value}; path=/; max-age=31536000; samesite=lax`;
   }, [value]);
-  if (departments.length < 2) return <span className="truncate">{departments[0]?.name}</span>;
   return (
-    <select
-      aria-label="Chọn khoa"
+    <DeptMenu
       value={value}
-      onChange={(e) => {
+      options={departments.map((d) => ({ id: d.id, name: d.name, ...deptLines(d), count: d.unordered }))}
+      countHint={hint ?? undefined}
+      onPick={(id) => {
         const q = new URLSearchParams();
-        q.set("khoa", e.target.value);
+        q.set("khoa", String(id));
         for (const k of ["ngay", "bua"]) {
           const v = sp.get(k);
           if (v) q.set(k, v);
         }
         router.push(`${path}?${q}`);
       }}
-      className="inp min-h-11 w-auto max-w-[min(60vw,320px)] min-w-[180px] shrink-0 truncate py-0 pr-9 text-lg font-semibold"
-    >
-      {departments.map((d) => (
-        <option key={d.id} value={d.id}>
-          {d.name}
-        </option>
-      ))}
-    </select>
+    />
   );
 }

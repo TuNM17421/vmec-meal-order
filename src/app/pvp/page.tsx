@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { deptScopes } from "@/server/live";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import type { Meal } from "@prisma/client";
@@ -8,7 +9,6 @@ import { wardMeals, type RoomMeal, type WardRoom } from "@/server/rounds";
 import { requireStaff } from "@/server/session";
 import { addDays, vnToday } from "@/server/time";
 import { StaffBar, StaffBarSkeleton } from "@/app/_components/staff-bar";
-import { AutoRefresh } from "@/app/_components/auto-refresh";
 import { CardSkeleton } from "@/app/_components/states";
 import { pickDate, pickDept } from "./date";
 import { DeptPicker } from "./dept-picker";
@@ -65,7 +65,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/pvp">, "searchParams"
   await connection();
   await requireStaff("pvp");
   const sp = await searchParams;
-  const { dept, departments } = await pickDept(one(sp.khoa));
+  const { dept, departments, hint } = await pickDept(one(sp.khoa));
   if (!dept) return <p className="p-6">Chưa có khoa nào.</p>;
   const today = vnToday();
   const date = await pickDate(one(sp.ngay));
@@ -98,8 +98,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/pvp">, "searchParams"
 
   return (
     <>
-      <StaffBar area="pvp" title={<DeptPicker value={dept.id} departments={departments.map((d) => ({ id: d.id, name: d.name.replace(" (mock)", "") }))} />} meta={dm} />
-      <AutoRefresh />
+      <StaffBar area="pvp" title={<DeptPicker value={dept.id} departments={departments} hint={hint} />} meta={dm} live={deptScopes(dept.id)} />
       <div className="flex min-h-0 flex-1 flex-col gap-4 px-5 py-3.5 lg:flex-row">
         <main className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">

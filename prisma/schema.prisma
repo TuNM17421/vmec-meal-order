@@ -88,6 +88,8 @@ model Room {
   qrToken      String      @unique @map("qr_token")
   // Lần cuối in tờ QR dán phòng (AD02). Đổi mã QR thì xóa về null để nhắc in lại.
   qrPrintedAt  DateTime?   @map("qr_printed_at")
+  // Ngừng dùng (chỉ khi phòng trống): ẩn khỏi danh sách nhận bệnh nhân, giữ phiếu cũ; mở lại được.
+  active       Boolean     @default(true)
   admissions   Admission[]
   orders       MealOrder[]
 
@@ -97,14 +99,17 @@ model Room {
 model DietCode {
   code       String      @id
   name       String
+  // Ngừng dùng khi không còn bệnh nhân nào: ẩn khỏi lựa chọn mới, giữ dữ liệu cũ.
+  active     Boolean     @default(true)
   admissions Admission[]
 
   @@map("diet_code")
 }
 
 model RestrictionTag {
-  code  String @id
-  label String
+  code   String  @id
+  label  String
+  active Boolean @default(true)
 
   @@map("restriction_tag")
 }
@@ -292,6 +297,9 @@ model StaffUser {
   active         Boolean        @default(true)
   failedAttempts Int            @default(0) @map("failed_attempts")
   lockedUntil    DateTime?      @map("locked_until")
+  // Nhận mật khẩu tạm (tạo mới, đặt lại) thì phải đổi mật khẩu trước khi vào màn khác.
+  mustChangePassword Boolean    @default(false) @map("must_change_password")
+  lastLoginAt    DateTime?      @map("last_login_at")
   sessions       StaffSession[]
 
   @@map("staff_user")
@@ -332,4 +340,15 @@ model AppSetting {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("app_setting")
+}
+
+// Nhật ký thay đổi cho màn hình tự cập nhật. Trigger trong DB tự ghi (migration 20261116200000_tu_cap_nhat),
+// code ứng dụng chỉ đọc id lớn nhất theo phạm vi và dọn dòng cũ.
+model LiveChange {
+  id    BigInt   @id @default(autoincrement())
+  scope String
+  at    DateTime @default(now())
+
+  @@index([scope, id])
+  @@map("live_change")
 }

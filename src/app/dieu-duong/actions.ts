@@ -77,7 +77,7 @@ export async function updateDietAction(_: ActionState, formData: FormData): Prom
       restrictions: formData.getAll("restrictions").map(String),
     });
     const { flagged } = await changeDiet(db, { ...input, actor: { channel: "NURSE", userId: staff.id } });
-    const name = diet.name.replace(/\s*\(mock\)$/, "");
+    const name = diet.name;
     const head =
       flagged === null
         ? `Phòng ${admission.room.code}: giữ chế độ ${name}, lưu ${restrictions.length} kiêng khem`
@@ -214,7 +214,7 @@ export async function editOrderAction(_: ActionState, formData: FormData): Promi
         serviceDate: formatServiceDate(order.serviceDate),
         meal: order.meal,
         expectedVersion: input.version,
-        // Giữ lựa chọn trong mâm nếu vẫn là mâm (saveOrder tự bỏ khi đổi sang món khác).
+        // Giữ lựa chọn trong suất cơm nếu vẫn là suất cơm (saveOrder tự bỏ khi đổi sang món khác).
         patient: { dishId: input.dishId, tags: patient?.tags ?? [], choices: patient?.choices ?? [], note: patient?.note ?? undefined },
         guests: order.lines
           .filter((l) => l.kind === "GUEST")

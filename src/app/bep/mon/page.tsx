@@ -42,9 +42,9 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
   await requireStaff("kitchen");
   const sp = await searchParams;
   const [dishes, diets] = await Promise.all([
-    // Mâm cơm là dòng hệ thống, không sửa ở danh mục.
+    // Suất cơm là dòng hệ thống, không sửa ở danh mục.
     db.dish.findMany({ where: { mamTrack: null }, orderBy: { name: "asc" } }),
-    db.dietCode.findMany({ orderBy: { code: "asc" } }),
+    db.dietCode.findMany({ where: { active: true }, orderBy: { code: "asc" } }),
   ]);
   const groups = CATEGORIES.map(([code, label]) => ({ code, label, n: dishes.filter((d) => d.category === code).length })).filter(
     (g) => g.n > 0 || g.code === one(sp.nhom),

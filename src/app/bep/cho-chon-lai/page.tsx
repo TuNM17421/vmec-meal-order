@@ -17,7 +17,7 @@ export default function ReviewListPage() {
   return (
     <>
       <Suspense fallback={<StaffBarSkeleton />}>
-        <StaffBar area="kitchen" />
+        <StaffBar area="kitchen" live={["tat-ca"]} />
       </Suspense>
       <Suspense fallback={<div className="p-8"><CardSkeleton rows={3} /></div>}>
         <List />
@@ -55,7 +55,7 @@ async function List() {
                 <span className="text-[15px]">
                   {o.admission.label} · {o.lines[0]?.dish.name ?? "Chưa có món"}
                 </span>
-                <span className="meta">{o.room.department.name.replace(" (mock)", "")}</span>
+                <span className="meta">{o.room.department.name}</span>
               </span>
               <span className="pill pill-warn num">
                 {MEAL_LABEL[o.meal]} {labelDay(formatServiceDate(o.serviceDate))}

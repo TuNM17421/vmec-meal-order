@@ -68,7 +68,7 @@ export type Draft = {
   version: number | null;
   patientDishId: number;
   tags: string[];
-  /** Lựa chọn trong mâm (gạo lứt, sữa chua). */
+  /** Lựa chọn trong suất cơm (gạo lứt, sữa chua). */
   choices: string[];
   note: string;
   guests: Record<number, number>;

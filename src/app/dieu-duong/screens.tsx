@@ -4,14 +4,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Meal } from "@prisma/client";
 import { db } from "@/server/db";
-import { GENDER_LABEL, ageOn, isPidCode, wardRooms } from "@/server/admissions";
+import { GENDER_LABEL, ageOn, pidVerifyCode, wardRooms } from "@/server/admissions";
 import { admissionTrack, mealOptions } from "@/server/options";
 import { upcomingOrders, type UpcomingOrder } from "@/server/orders";
 import { patientDay } from "@/server/patient";
 import { traitConflicts } from "@/server/traits";
 import { addDays, shortDay, toServiceDate, vnDayMonth, vnTime, vnToday } from "@/server/time";
 import { ActionForm, SubmitButton } from "@/app/_components/action-form";
-import { DietBadge, RestrictionPill, dietShortName, dietStyle } from "@/app/_components/diet";
+import { DietBadge, RestrictionPill, dietStyle } from "@/app/_components/diet";
 import { Icon, type IconName } from "@/app/_components/icons";
 import { EmptyState } from "@/app/_components/states";
 import { qrSvg, roomUrl } from "@/server/qr";
@@ -29,7 +29,7 @@ import {
   unlockCodeAction,
   updateDietAction,
 } from "./actions";
-import { TIER_LABEL, deptShort } from "@/app/_components/dept";
+import { TIER_LABEL, deptLines } from "@/app/_components/dept";
 
 type Room = Awaited<ReturnType<typeof wardRooms>>[number];
 type Diet = { code: string; name: string };
@@ -88,7 +88,7 @@ function DietChips({ diets, value }: { diets: Diet[]; value?: string }) {
         <label key={d.code} className="chip">
           <input type="radio" name="dietCode" value={d.code} defaultChecked={d.code === value} required className="sr-only" />
           <span aria-hidden className={`size-3 rounded-[3px] ${dietStyle(d.code).bar}`} />
-          {dietShortName(d.name)}
+          {d.name}
         </label>
       ))}
     </div>
@@ -181,7 +181,7 @@ export async function DetailScreen({ ctx }: { ctx: Ctx }) {
   const review = orders.filter((o) => o.needsReview && !o.locked);
   const later = orders.filter((o) => o.serviceDate > tomorrow);
   const firstOrder = orders.find((o) => o.locked) ?? orders[0];
-  const dietName = dietShortName(a.dietName);
+  const dietName = a.dietName;
 
   return (
     <>
@@ -357,7 +357,7 @@ export function AdmitScreen({ ctx }: { ctx: Ctx }) {
         room={`${ctx.room.roomCode}${ctx.room.tier !== "THUONG" ? ` · ${TIER_LABEL[ctx.room.tier]}` : ""}`}
         suggestedLabel={suggestion}
         today={vnToday()}
-        diets={ctx.diets.map((d) => ({ code: d.code, name: dietShortName(d.name), bar: dietStyle(d.code).bar }))}
+        diets={ctx.diets.map((d) => ({ code: d.code, name: d.name, bar: dietStyle(d.code).bar }))}
         tags={ctx.tags}
       />
     </>
@@ -379,7 +379,7 @@ export async function DietScreen({ ctx }: { ctx: Ctx }) {
   const open = (await upcomingOrders(db, { admissionId: a.id })).filter((o) => !o.locked);
   return (
     <ActionForm action={updateDietAction} notice="page" className="flex flex-1 flex-col gap-4">
-      <Header title={`Đổi chế độ ăn · Phòng ${ctx.room.roomCode}`} meta={`${a.label} · đang ${dietShortName(a.dietName)}`} back={ctx.roomBase} />
+      <Header title={`Đổi chế độ ăn · Phòng ${ctx.room.roomCode}`} meta={`${a.label} · đang ${a.dietName}`} back={ctx.roomBase} />
       <input type="hidden" name="admissionId" value={a.id} />
       <Sec title="Chế độ ăn mới" required>
         <DietChips diets={ctx.diets} value={a.dietCode} />
@@ -425,7 +425,7 @@ async function dishChoices(a: NonNullable<Room["admission"]>, date: string, meal
     kind: m.kind,
     components: m.components,
     standing: m.standing,
-    warn: [...(m.diets.length > 0 && !m.diets.includes(a.dietCode) ? [`Không hợp ${dietShortName(a.dietName)}`] : []), ...traitConflicts(m, a.restrictions)],
+    warn: [...(m.diets.length > 0 && !m.diets.includes(a.dietCode) ? [`Không hợp ${a.dietName}`] : []), ...traitConflicts(m, a.restrictions)],
   }));
 }
 
@@ -557,7 +557,7 @@ export async function CodeScreen({ ctx }: { ctx: Ctx }) {
       )}
       <div className="flex flex-col items-stretch gap-5 sm:flex-row">
         <div className="card flex flex-1 flex-col items-center gap-2.5 border-primary bg-primary-soft p-6 print:border-0">
-          <span className="meta">Phòng {ctx.room.roomCode} · {isPidCode(a) ? "4 số cuối PID" : "mã 4 số đã cấp riêng"}</span>
+          <span className="meta">Phòng {ctx.room.roomCode} · mã 4 số</span>
           <div className="flex gap-3" aria-label={`Mã ${a.verifyCode.split("").join(" ")}`}>
             {a.verifyCode.split("").map((c, i) => (
               <span key={i} className="num flex h-[84px] w-[72px] items-center justify-center rounded-[14px] border-2 border-line bg-surface text-[40px] font-bold">
@@ -566,7 +566,7 @@ export async function CodeScreen({ ctx }: { ctx: Ctx }) {
             ))}
           </div>
           <span className="meta num">
-            Cấp lúc {vnTime(a.codeIssuedAt)} · {dm(a.codeIssuedAt)}
+            {pidVerifyCode(a.pid) === a.verifyCode ? "4 số cuối PID" : "Mã ngẫu nhiên"} · cấp lúc {vnTime(a.codeIssuedAt)} · {dm(a.codeIssuedAt)}
           </span>
           <div className="mt-2 flex items-center gap-4 border-t border-line pt-4">
             <span
@@ -595,9 +595,10 @@ export async function CodeScreen({ ctx }: { ctx: Ctx }) {
             notice="page"
             confirm={{
               title: `Cấp mã mới cho phòng ${ctx.room.roomCode}?`,
-              body: <span className="text-[17px]">Mã cũ hết hiệu lực ngay. Mã mới là số ngẫu nhiên, không còn là 4 số cuối PID, nên phải đưa mã mới cho người nhà.</span>,
+              body: <span className="text-[17px]">Mã mới là 4 số ngẫu nhiên, không theo PID nữa. Mã cũ hết hiệu lực ngay, máy đang dùng mã cũ phải nhập lại. Đưa mã mới cho người nhà.</span>,
               confirmLabel: "Cấp mã mới",
               danger: false,
+              note: "Sau khi cấp, không quay lại được mã theo PID.",
             }}
           >
             <input type="hidden" name="admissionId" value={a.id} />
@@ -608,7 +609,7 @@ export async function CodeScreen({ ctx }: { ctx: Ctx }) {
           </ActionForm>
           <details className="more">
             <summary>Khi nào cấp mã mới?</summary>
-            <div className="body">Khi người khác biết mã. Mã cũ hết hiệu lực ngay.</div>
+            <div className="body">Mã ban đầu là 4 số cuối PID. Khi người ngoài biết mã thì cấp mã mới: mã chuyển sang 4 số ngẫu nhiên, mã cũ hết hiệu lực ngay.</div>
           </details>
         </div>
       </div>
@@ -622,7 +623,7 @@ export async function CodeScreen({ ctx }: { ctx: Ctx }) {
 export async function TransferScreen({ ctx }: { ctx: Ctx }) {
   const a = ctx.room.admission!;
   const empty = await db.room.findMany({
-    where: { admissions: { none: { dischargedAt: null } } },
+    where: { active: true, admissions: { none: { dischargedAt: null } } },
     orderBy: { code: "asc" },
   });
   const byDept = new Map<number, typeof empty>();
@@ -631,7 +632,7 @@ export async function TransferScreen({ ctx }: { ctx: Ctx }) {
   const moving = (await upcomingOrders(db, { admissionId: a.id })).length;
   return (
     <>
-      <Header title={`Chuyển phòng · Phòng ${ctx.room.roomCode}`} meta={`${a.label} · ${dietShortName(a.dietName)}`} back={ctx.roomBase} />
+      <Header title={`Chuyển phòng · Phòng ${ctx.room.roomCode}`} meta={`${a.label} · ${a.dietName}`} back={ctx.roomBase} />
       <TransferForm
         key={den.id}
         action={transferAction}
@@ -639,7 +640,8 @@ export async function TransferScreen({ ctx }: { ctx: Ctx }) {
         deptId={den.id}
         departments={ctx.departments.map((d) => ({
           id: d.id,
-          label: `${deptShort(d.name)} · ${byDept.get(d.id)?.length ?? 0} trống`,
+          name: d.name,
+          ...deptLines({ floor: d.floor, rooms: byDept.get(d.id)?.length ?? 0 }, "phòng trống"),
           href: `${ctx.roomBase}&man=chuyen&den=${d.id}`,
         }))}
         rooms={(byDept.get(den.id) ?? []).map((r) => ({ id: r.id, code: r.code }))}

@@ -12,7 +12,7 @@ export type DishFormValue = {
   id?: number;
   name: string;
   category: string;
-  /** Món luôn có ở các bữa này (món mặc định buổi sáng, món gọi thay mâm trưa, tối). */
+  /** Món luôn có ở các bữa này (món mặc định buổi sáng, món gọi thay suất cơm trưa, tối). */
   standingMeals?: string[];
   diets: string[];
   /** Thẻ thành phần; null = bếp chưa gắn thẻ cho món. */
@@ -176,7 +176,7 @@ export function DishForm({
             </label>
           ))}
         </div>
-        <span className="meta">Không cần thêm vào thực đơn từng ngày. Trưa, tối là món gọi thay mâm, không tính thêm phí</span>
+        <span className="meta">Không cần thêm vào thực đơn từng ngày. Trưa, tối là món gọi thay suất cơm, không tính thêm phí</span>
       </fieldset>
       <fieldset className="flex flex-col gap-1.5">
         <legend className="mb-1.5 text-[15px] font-semibold">Hợp chế độ</legend>
@@ -184,7 +184,7 @@ export function DishForm({
           {diets.map((d) => (
             <label key={d.code} className="chip min-h-11">
               <input type="checkbox" name="diets" value={d.code} defaultChecked={value.diets.includes(d.code)} className="sr-only" />
-              {d.name.replace(/\s*\(mock\)$/, "")}
+              {d.name}
             </label>
           ))}
         </div>

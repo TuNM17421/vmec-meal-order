@@ -12,7 +12,12 @@ type Db = PrismaClient;
 
 /** Chỉ giữ các mục vai trò được vào; nhóm không còn mục nào thì bỏ cả nhóm. */
 export function navGroups(role: StaffRole): NavGroup[] {
-  return NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => canAccess(role, i.area)) })).filter((g) => g.items.length > 0);
+  const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => canAccess(role, i.area)) })).filter((g) => g.items.length > 0);
+  if (role !== "ADMIN") return groups;
+  // Quản trị: nhóm "Quản trị" ngay dưới Trang chủ; Khoa và Bếp gập lại (ít dùng), mở ra khi cần.
+  const admin = groups.filter((g) => g.label === "Quản trị");
+  const rest = groups.filter((g) => g.label !== "Quản trị");
+  return [rest[0], ...admin, ...rest.slice(1).map((g) => (g.label ? { ...g, fold: true } : g))];
 }
 
 /**
