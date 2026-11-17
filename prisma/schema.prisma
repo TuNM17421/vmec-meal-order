@@ -133,6 +133,8 @@ model Admission {
   codeIssuedAt   DateTime    @default(now()) @map("code_issued_at")
   failedAttempts Int         @default(0) @map("failed_attempts")
   lockedUntil    DateTime?   @map("locked_until")
+  // Lần nhập sai gần nhất. Sai cách đây hơn LOCK_MINUTES phút thì đếm lại từ đầu.
+  lastFailedAt   DateTime?   @map("last_failed_at")
   admittedAt     DateTime    @default(now()) @map("admitted_at")
   // Giờ ra viện dự kiến điều dưỡng ghi khi người bệnh nhờ hủy bữa; phòng vẫn mở tới khi xác nhận ra viện.
   plannedDischargeAt DateTime? @map("planned_discharge_at")
