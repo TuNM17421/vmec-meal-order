@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Meal } from "@prisma/client";
 import { db } from "@/server/db";
-import { GENDER_LABEL, ageOn, wardRooms } from "@/server/admissions";
+import { GENDER_LABEL, ageOn, isPidCode, wardRooms } from "@/server/admissions";
 import { admissionTrack, mealOptions } from "@/server/options";
 import { upcomingOrders, type UpcomingOrder } from "@/server/orders";
 import { patientDay } from "@/server/patient";
@@ -557,7 +557,7 @@ export async function CodeScreen({ ctx }: { ctx: Ctx }) {
       )}
       <div className="flex flex-col items-stretch gap-5 sm:flex-row">
         <div className="card flex flex-1 flex-col items-center gap-2.5 border-primary bg-primary-soft p-6 print:border-0">
-          <span className="meta">Phòng {ctx.room.roomCode} · mã 4 số</span>
+          <span className="meta">Phòng {ctx.room.roomCode} · {isPidCode(a) ? "4 số cuối PID" : "mã 4 số đã cấp riêng"}</span>
           <div className="flex gap-3" aria-label={`Mã ${a.verifyCode.split("").join(" ")}`}>
             {a.verifyCode.split("").map((c, i) => (
               <span key={i} className="num flex h-[84px] w-[72px] items-center justify-center rounded-[14px] border-2 border-line bg-surface text-[40px] font-bold">
@@ -595,7 +595,7 @@ export async function CodeScreen({ ctx }: { ctx: Ctx }) {
             notice="page"
             confirm={{
               title: `Cấp mã mới cho phòng ${ctx.room.roomCode}?`,
-              body: <span className="text-[17px]">Mã cũ hết hiệu lực ngay. Đưa mã mới cho người nhà.</span>,
+              body: <span className="text-[17px]">Mã cũ hết hiệu lực ngay. Mã mới là số ngẫu nhiên, không còn là 4 số cuối PID, nên phải đưa mã mới cho người nhà.</span>,
               confirmLabel: "Cấp mã mới",
               danger: false,
             }}

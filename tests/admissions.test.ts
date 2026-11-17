@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { admitPatient, ageOn, checkPatientInfo, resetVerifyCode, searchPatients, setPlannedDischarge, setRestrictions, transferRoom, unlockVerifyCode, wardRooms } from "@/server/admissions";
+import { admitPatient, ageOn, checkPatientInfo, isPidCode, pidVerifyCode, resetVerifyCode, searchPatients, setPlannedDischarge, setRestrictions, transferRoom, unlockVerifyCode, wardRooms } from "@/server/admissions";
 import { cancelUpcomingOrders, changeDiet, dischargeAdmission, saveOrder, upcomingOrders, verifyRoomAccess } from "@/server/orders";
 import { BEFORE_ALL_CUTOFFS, DAY, NEXT_DAY, P, db, expectCode, seedFixture } from "./helpers";
 
@@ -21,12 +21,33 @@ describe("nhập viện", () => {
       await expectCode(admitPatient(db, { roomId: fx.rooms.room501.id, label, ...P(), dietCode: "BT" }), "INVALID_LABEL");
     }
     const r = await admitPatient(db, { roomId: fx.rooms.room501.id, label: "  Bệnh nhân   C ", ...P(), dietCode: "BT" });
-    expect(r.verifyCode).toMatch(/^\d{4}$/);
+    expect(r.verifyCode).toBe("0001");
     const a = await db.admission.findUniqueOrThrow({ where: { id: r.admissionId } });
     expect(a.label).toBe("Bệnh nhân C");
     expect(a.pid).toBe("TEST0001");
     expect(a.gender).toBe("NAM");
     expect(a.birthDate?.toISOString().slice(0, 10)).toBe("1980-05-20");
+  });
+
+  it("mã mặc định là 4 số cuối PID; PID không tận cùng bằng 4 số thì mã ngẫu nhiên", async () => {
+    expect(pidVerifyCode("2400123456")).toBe("3456");
+    expect(pidVerifyCode("AB0012")).toBe("0012");
+    for (const pid of ["ABC123D", "AB12", "A123", null, undefined]) expect(pidVerifyCode(pid)).toBeNull();
+    await db.admission.update({ where: { id: fx.admissions.a.id }, data: { dischargedAt: new Date() } });
+    const r = await admitPatient(db, { roomId: fx.rooms.room501.id, label: "Bệnh nhân C", ...P(), pid: "BN12AB", dietCode: "BT" });
+    expect(r.verifyCode).toMatch(/^\d{4}$/);
+    const a = await db.admission.findUniqueOrThrow({ where: { id: r.admissionId } });
+    expect(isPidCode(a)).toBe(false);
+    expect(isPidCode({ pid: null, verifyCode: "1234" })).toBe(false);
+  });
+
+  it("cấp lại mã thì mã ngẫu nhiên, không còn là 4 số cuối PID (trừ khi trùng tình cờ)", async () => {
+    await db.admission.update({ where: { id: fx.admissions.a.id }, data: { dischargedAt: new Date() } });
+    const r = await admitPatient(db, { roomId: fx.rooms.room501.id, label: "Bệnh nhân C", ...P(), dietCode: "BT" });
+    expect(isPidCode(await db.admission.findUniqueOrThrow({ where: { id: r.admissionId } }))).toBe(true);
+    const { verifyCode } = await resetVerifyCode(db, { admissionId: r.admissionId });
+    const after = await db.admission.findUniqueOrThrow({ where: { id: r.admissionId } });
+    expect(isPidCode(after)).toBe(verifyCode === "0001");
   });
 
   it("PID 4–20 chữ hoặc số; giới tính, ngày sinh phải hợp lệ", () => {

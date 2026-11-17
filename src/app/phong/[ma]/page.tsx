@@ -95,7 +95,7 @@ async function Room({ params, searchParams }: Pick<PageProps<"/phong/[ma]">, "pa
           </div>
           <details className="more">
             <summary>Cần đặt ngay?</summary>
-            <div className="body">Báo điều dưỡng khoa. Điều dưỡng mở khóa hoặc đặt giúp.</div>
+            <div className="body">Hỏi điều dưỡng khoa. Điều dưỡng mở khóa, cho biết mã, hoặc đặt giúp.</div>
           </details>
           <Link href={`/phong/${ma}`} className="btn btn-ghost btn-sm">
             <Icon name="refresh" size={20} />
@@ -108,7 +108,7 @@ async function Room({ params, searchParams }: Pick<PageProps<"/phong/[ma]">, "pa
   return (
     <>
       <PatientHeader title="Suất ăn tại phòng" roomCode={gate.roomCode} />
-      <CodeForm qrToken={ma} />
+      <CodeForm qrToken={ma} pidCode={gate.pidCode} />
     </>
   );
 }

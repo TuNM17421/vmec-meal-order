@@ -6,7 +6,7 @@ import { Icon } from "@/app/_components/icons";
 import { enterCodeAction, type CodeState } from "./actions";
 
 /** BN01, BN01b: bàn phím số lớn, 4 ô mã. Nhập đủ 4 số thì tự gửi. */
-export function CodeForm({ qrToken }: { qrToken: string }) {
+export function CodeForm({ qrToken, pidCode }: { qrToken: string; pidCode: boolean }) {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [state, action, pending] = useActionState(async (prev: CodeState, data: FormData) => {
@@ -59,22 +59,27 @@ export function CodeForm({ qrToken }: { qrToken: string }) {
       <main className="flex flex-1 flex-col gap-6 px-5 pt-7 pb-5">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-2xl font-semibold">Nhập mã đặt món</h1>
-          <p className="meta">Mã 4 số điều dưỡng khoa đưa khi nhận phòng</p>
+          <p className="meta">
+            {pidCode ? "4 số cuối mã người bệnh (PID). Chưa biết mã thì hỏi điều dưỡng khoa" : "Mã 4 số điều dưỡng khoa đã cấp. Chưa có mã thì hỏi điều dưỡng khoa"}
+          </p>
         </div>
         <div className="flex flex-col items-center gap-2.5">
           <div className="flex gap-3" role="group" aria-label={`Đã nhập ${code.length} trên 4 số`}>
             {[0, 1, 2, 3].map(box)}
           </div>
-          <p aria-live="polite" className="flex min-h-6 items-center gap-1.5 text-[15px] font-semibold text-danger">
+          <div aria-live="polite" className="flex min-h-6 flex-col items-center gap-1 text-center">
             {wrong && (
               <>
-                <Icon name="warn" size={18} />
-                {state.message}
-                {typeof state.remaining === "number" && ` · còn ${state.remaining} lần`}
+                <span className="flex items-center gap-1.5 text-[15px] font-semibold text-danger">
+                  <Icon name="warn" size={18} />
+                  {state.message}
+                  {typeof state.remaining === "number" && ` · còn ${state.remaining} lần`}
+                </span>
+                <span className="text-[15px] text-muted">Không vào được thì hỏi điều dưỡng khoa.</span>
               </>
             )}
-            {pending && <span className="font-normal text-muted">Đang kiểm tra…</span>}
-          </p>
+            {pending && <span className="text-[15px] text-muted">Đang kiểm tra…</span>}
+          </div>
         </div>
         <div className="grid grid-cols-3 gap-2.5">
           {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
@@ -91,15 +96,14 @@ export function CodeForm({ qrToken }: { qrToken: string }) {
           </Key>
         </div>
       </main>
-      <footer className="flex flex-none flex-col gap-2 bg-surface px-5 py-4 shadow-[0_-2px_8px_rgba(28,42,56,.06)]">
-        {/* Đủ 4 số là tự gửi nên không cần nút "Vào đặt món"; chỉ hiện "Thử lại" khi sai. */}
-        {wrong && (
+      {/* Đủ 4 số là tự gửi nên không cần nút "Vào đặt món"; chỉ hiện "Thử lại" khi sai. */}
+      {wrong && (
+        <footer className="flex flex-none flex-col gap-2 bg-surface px-5 py-4 shadow-[0_-2px_8px_rgba(28,42,56,.06)]">
           <button type="button" className="btn btn-pri min-h-14 w-full" onClick={() => setCode("")}>
             Thử lại
           </button>
-        )}
-        <p className="meta text-center">Quên mã? Hỏi điều dưỡng khoa để cấp mã mới</p>
-      </footer>
+        </footer>
+      )}
     </>
   );
 }

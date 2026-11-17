@@ -19,6 +19,20 @@ export function newVerifyCode(): string {
 }
 
 /**
+ * Mã mặc định khi nhận bệnh nhân: 4 số cuối PID, người nhà xem được trên giấy tờ nhập viện.
+ * PID không kết thúc bằng 4 chữ số (hoặc không có PID) thì trả null, khi đó dùng mã ngẫu nhiên do điều dưỡng đưa.
+ */
+export function pidVerifyCode(pid: string | null | undefined): string | null {
+  const m = pid?.match(/(\d{4})$/);
+  return m ? m[1] : null;
+}
+
+/** Mã đang dùng có phải 4 số cuối PID không (để màn nhập mã và màn điều dưỡng ghi đúng lời hướng dẫn). */
+export function isPidCode(a: { pid: string | null; verifyCode: string }): boolean {
+  return pidVerifyCode(a.pid) === a.verifyCode;
+}
+
+/**
  * PID nhập tay hoặc quét mã vạch (máy quét gõ như bàn phím): 4–20 chữ in hoa hoặc số.
  * Đây là dữ liệu thật của người bệnh, chỉ nằm trong DB trên máy chạy hệ thống.
  */
@@ -62,7 +76,7 @@ export async function admitPatient(
   if (sameFile) throw pidBusy(info.pid, sameFile.room.code);
   const restrictions = await checkRestrictions(db, params.restrictions ?? []);
 
-  const verifyCode = newVerifyCode();
+  const verifyCode = pidVerifyCode(info.pid) ?? newVerifyCode();
   try {
     const admission = await db.admission.create({
       data: {
