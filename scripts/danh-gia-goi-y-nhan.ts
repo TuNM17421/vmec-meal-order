@@ -1,5 +1,6 @@
 // Đo gợi ý nhãn kiêng khem trên file CSV giả lập (kế hoạch tuần 3): tỉ lệ đúng, số dòng phải sửa, số ca AI gắn cờ.
 // Chạy: npx tsx scripts/danh-gia-goi-y-nhan.ts <file.csv> [bao-cao.md]
+// Máy đi qua proxy thì thêm NODE_USE_ENV_PROXY=1 (Node 22.21 trở lên). AI lỗi ở dòng nào thì tính dòng đó là sai và thoát mã 1.
 // Cần OPENAI_API_KEY. Chỉ gửi cột ghi_chu_tu_do (mỗi ghi chú khác nhau gửi một lần), không gửi cột nào khác.
 import { readFileSync, writeFileSync } from "node:fs";
 import { aiModel } from "../src/server/ai";
@@ -71,6 +72,9 @@ async function main() {
   let flagged = 0;
   let wrongUnflagged = 0;
   let empty = 0;
+  let failed = 0;
+  let withNote = 0;
+  let rightWithNote = 0;
   const perNote = new Map<string, { n: number; truth: string[]; ok: boolean }>();
   for (const r of rows) {
     const truth = toCodes(r.kieng_khem);
@@ -78,9 +82,16 @@ async function main() {
     // Không có ghi chú thì AI không đoán: nhãn để người dùng tự chọn, tính như một dòng phải sửa nếu đáp án có nhãn.
     const s = note ? got.get(note) : null;
     if (!note) empty++;
+    // AI lỗi (mạng, khóa, quá giờ) thì tính là sai, không được tính đúng chỉ vì đáp án không có nhãn.
+    const err = !!note && s == null;
+    if (err) failed++;
     const codes = s?.codes ?? [];
-    const ok = same(codes, truth);
+    const ok = !err && same(codes, truth);
     if (ok) right++;
+    if (note) {
+      withNote++;
+      if (ok) rightWithNote++;
+    }
     if (s?.unsure) flagged++;
     if (!ok && !s?.unsure) wrongUnflagged++;
     if (note) {
@@ -100,7 +111,9 @@ async function main() {
     `- Đúng hoàn toàn: **${right}/${rows.length}** (${pct(right)})`,
     `- Phải sửa: **${rows.length - right}** dòng, trong đó ${wrongUnflagged} dòng sai mà AI không gắn cờ`,
     `- AI gắn cờ "không chắc": ${flagged} dòng`,
+    `- Riêng các dòng có ghi chú: đúng **${rightWithNote}/${withNote}** (${withNote ? Math.round((rightWithNote / withNote) * 1000) / 10 : 0}%)`,
     `- Dòng không có ghi chú (AI không đoán): ${empty}`,
+    ...(failed ? [`- **AI lỗi ở ${failed} dòng** (xem lỗi in ra màn hình). Kết quả lần này không dùng được.`] : []),
     ``,
     `| Ghi chú | Số dòng | Đáp án | AI gợi ý | Cờ | Kết quả | Lý do AI |`,
     `|---|---|---|---|---|---|---|`,
@@ -115,6 +128,7 @@ async function main() {
   const md = lines.join("\n") + "\n";
   if (outFile) writeFileSync(outFile, md);
   console.log(`\n${md}`);
+  if (failed) process.exitCode = 1;
 }
 
 main().catch((e) => {
