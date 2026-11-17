@@ -82,10 +82,10 @@ async function main() {
   // Món thường trực: sáng luôn có cháo thịt lợn và ngũ cốc; trưa, tối gọi thay suất cơm, không tính thêm phí.
   const STANDING: [string, string, Meal[]][] = [
     ["Cháo thịt lợn", "chao", ["SANG", "TRUA", "TOI"]],
-    ["Ngũ cốc", "ngucoc", ["SANG"]],
+    ["Ngũ cốc + sữa nóng", "ngucoc", ["SANG"]],
     ["Gà ác hầm hạt sen thuốc bắc kèm cơm", "com", ["TRUA", "TOI"]],
     ["Mỳ Ý hải sản", "bun", ["TRUA", "TOI"]],
-    ["Mỳ Ý bò bằm", "bun", ["TRUA", "TOI"]],
+    ["Mỳ Ý sốt bò bằm", "bun", ["TRUA", "TOI"]],
     ["Cháo gà", "chao", ["TRUA", "TOI"]],
     ["Cháo bò", "chao", ["TRUA", "TOI"]],
     ["Cháo tôm", "chao", ["TRUA", "TOI"]],
@@ -99,7 +99,18 @@ async function main() {
   });
   // Món trong thực đơn ngày, lấy từ file thực đơn của viện.
   const known = new Map((await db.dish.findMany()).map((d) => [normalizeDishName(d.name), d.id]));
+  // Giữ nguyên tên trong file thực đơn nguồn, gộp tên tương đương khi tạo danh mục.
+  const aliases: Record<string, string> = {
+    "Hoa quả/ Sữa chua": "Hoa quả (sữa chua)",
+    "Canh mùng tơi nấu tôm": "Canh mồng tơi nấu tôm",
+    "Thịt rang cháy cạnh": "Heo rang cháy cạnh",
+    "Heo quay": "Thịt heo quay giòn bì",
+    "Đậu nhồi thịt sốt cà": "Đậu nhồi thịt sốt cà chua",
+    "Thịt heo xào nấm": "Thịt lợn xào nấm",
+    "Đậu phụ sốt thịt": "Đậu hũ sốt thịt",
+  };
   const dishId = async (name: string, meal: Meal) => {
+    name = aliases[name] ?? name;
     const key = normalizeDishName(name);
     let id = known.get(key);
     if (!id) {
