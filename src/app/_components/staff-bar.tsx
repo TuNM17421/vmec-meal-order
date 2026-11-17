@@ -29,7 +29,8 @@ function initials(name: string): string {
 
 /**
  * Thanh trên cùng (NV03): tên màn bên trái, chấm đồng bộ và người đăng nhập bên phải.
- * Chuyển màn nằm ở thanh trái (NV-04); menu avatar chỉ còn thông tin tài khoản, Báo lỗi, Đổi mật khẩu, Đăng xuất.
+ * Bên phải từ trái sang: trạng thái đồng bộ, nút Báo sự cố, tài khoản.
+ * Chuyển màn nằm ở thanh trái (NV-04); menu avatar chỉ còn thông tin tài khoản, Đổi mật khẩu, Đăng xuất.
  */
 /** live: phạm vi dữ liệu để tự tải lại khi máy khác vừa đổi (server/live.ts); bỏ trống thì không theo dõi. */
 export async function StaffBar({ area = "any", title, meta, live }: { area?: Area; title?: ReactNode; meta?: ReactNode; live?: LiveScope[] }) {
@@ -41,21 +42,22 @@ export async function StaffBar({ area = "any", title, meta, live }: { area?: Are
   const unit = title ?? (staff.role === "KITCHEN" ? "Bếp trung tâm" : staff.role === "PVP" ? "Phục vụ phòng" : staff.role === "ADMIN" && area === "admin" ? "Quản trị" : "Suất ăn nội trú");
   return (
     <>
-    <header className="flex h-16 flex-none items-center justify-between gap-4 border-b border-line bg-surface px-5">
+    <header className="flex h-16 flex-none items-center justify-between gap-3 border-b border-line bg-surface px-3 sm:gap-4 sm:px-5">
       <div className="flex min-w-0 items-center gap-3">
         <NavToggle />
         {/* Tên đơn vị (hoặc ô chọn khoa) giữ nguyên, dòng phụ nhường chỗ khi hẹp. */}
-        <span className="max-w-[min(55vw,420px)] shrink-0 truncate text-xl font-semibold">{unit}</span>
+        <span className="max-w-[min(55vw,420px)] min-w-0 shrink truncate text-xl font-semibold sm:shrink-0">{unit}</span>
         {meta && <span className="meta num hidden min-w-0 truncate whitespace-nowrap sm:inline">{meta}</span>}
       </div>
-      <div className="flex shrink-0 items-center gap-4">
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
         <SyncStatus at={vnTime(new Date())} />
+        <ReportBugButton action={reportBugAction} types={BUG_TYPES} />
         <details className="relative">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 rounded-xl px-1.5 text-[15px] text-muted [&::-webkit-details-marker]:hidden">
             <span className="flex size-9 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary-hover">
               {initials(staff.displayName)}
             </span>
-            <span className="hidden flex-col leading-[18px] sm:flex">
+            <span className="hidden flex-col leading-[18px] whitespace-nowrap sm:flex">
               <b className="text-sm text-ink">{staff.displayName}</b>
               <span className="meta">{ROLE_LABEL[staff.role]}</span>
             </span>
@@ -74,7 +76,6 @@ export async function StaffBar({ area = "any", title, meta, live }: { area?: Are
               </span>
             </div>
             <div className="my-1 border-t border-line" />
-            <ReportBugButton action={reportBugAction} types={BUG_TYPES} />
             <Link href="/doi-mat-khau" className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-[15px] font-medium text-ink no-underline hover:bg-soft">
               <span className="shrink-0 text-primary">
                 <Icon name="key" size={22} />
