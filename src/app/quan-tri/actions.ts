@@ -23,6 +23,7 @@ import {
 } from "@/server/admin";
 import { requireStaff } from "@/server/session";
 import { saveSetting } from "@/server/settings";
+import { setFeedbackStatus } from "@/server/app-feedback";
 import { labelDay } from "@/server/time";
 import { MEAL_LABEL } from "@/server/menu";
 
@@ -184,5 +185,16 @@ export async function setCatalogActiveAction(_: ActionState, f: FormData): Promi
     const kind = z.enum(["diet", "tag"]).parse(f.get("kind"));
     await setCatalogActive(db, { kind, code: str(f, "code"), active });
     return active ? "Đã dùng lại" : "Đã ngừng dùng. Mục này không còn trong lựa chọn mới.";
+  });
+}
+
+// ---------------------------------------------------------------- Phản hồi app
+
+export async function feedbackStatusAction(_: ActionState, f: FormData): Promise<ActionState> {
+  await requireStaff("admin");
+  return runAction(async () => {
+    const status = z.enum(["NEW", "SEEN", "DONE"]).parse(f.get("status"));
+    await setFeedbackStatus(db, { id: id.parse(f.get("id")), status });
+    return status === "DONE" ? "Đã đánh dấu đã xử lý" : status === "SEEN" ? "Đã đánh dấu đã xem" : "Đã chuyển về chưa xem";
   });
 }

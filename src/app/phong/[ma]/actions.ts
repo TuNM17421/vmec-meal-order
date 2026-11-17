@@ -17,6 +17,7 @@ import {
 import { patientPath, requirePatient, setPatientCookie } from "@/server/patient-session";
 import { MEAL_LABEL } from "@/server/menu";
 import { rateMeal } from "@/server/feedback";
+import { reportBug, snoozeSurvey, submitSurvey } from "@/server/app-feedback";
 import { vnTime } from "@/server/time";
 
 const token = z.string().min(8).max(64).regex(/^[A-Za-z0-9_-]+$/);
@@ -187,5 +188,43 @@ export async function rateMealAction(qrToken: string, _: ActionState, formData: 
       comment: String(formData.get("comment") ?? ""),
     });
     return { message: "Cảm ơn bạn, bếp đã nhận đánh giá", href: `${patientPath(t)}/danh-gia?xong=1` };
+  });
+}
+
+// ---------- Báo lỗi, góp ý về app (người nhà) ----------
+
+async function patientWho(qrToken: string) {
+  const t = token.parse(qrToken);
+  const p = await requirePatient(t);
+  return { t, who: { kind: "patient" as const, admissionId: p.admissionId, roomCode: p.roomCode } };
+}
+
+export async function patientBugAction(qrToken: string, _: ActionState, f: FormData): Promise<ActionState> {
+  const { t, who } = await patientWho(qrToken);
+  return runAction(async () => {
+    await reportBug(db, who, { choice: String(f.get("choice") ?? ""), comment: String(f.get("comment") ?? ""), page: String(f.get("page") ?? ""), device: String(f.get("device") ?? "") });
+    return { message: "Đã gửi. Cảm ơn bạn, chúng tôi sẽ xem sớm", href: patientPath(t) };
+  });
+}
+
+export async function patientSurveyAction(qrToken: string, _: ActionState, f: FormData): Promise<ActionState> {
+  const { t, who } = await patientWho(qrToken);
+  return runAction(async () => {
+    await submitSurvey(db, who, {
+      stars: Number(f.get("stars") ?? 0),
+      choice: String(f.get("choice") ?? ""),
+      comment: String(f.get("comment") ?? ""),
+      page: String(f.get("page") ?? ""),
+      device: String(f.get("device") ?? ""),
+    });
+    return { message: "Cảm ơn bạn đã góp ý", href: patientPath(t) };
+  });
+}
+
+export async function patientSnoozeAction(qrToken: string): Promise<ActionState> {
+  const { who } = await patientWho(qrToken);
+  return runAction(async () => {
+    await snoozeSurvey(db, who);
+    return "Sẽ hỏi lại vào ngày mai";
   });
 }

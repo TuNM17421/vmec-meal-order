@@ -10,6 +10,10 @@ import { NavToggle } from "./nav-toggle";
 import { OfflineBanner, SyncStatus } from "./sync-status";
 import { LiveRefresh } from "./live-refresh";
 import type { LiveScope } from "@/server/live";
+import { db } from "@/server/db";
+import { BUG_TYPES, surveyDue, surveyFor } from "@/server/app-feedback";
+import { reportBugAction, snoozeSurveyAction, surveyAction } from "@/app/gop-y/actions";
+import { ReportBugButton, SurveyNudge } from "./app-feedback";
 
 export const ROLE_LABEL = { KITCHEN: "Bếp", PVP: "Phục vụ phòng", NURSE: "Điều dưỡng", ADMIN: "Quản trị" } as const;
 
@@ -25,12 +29,15 @@ function initials(name: string): string {
 
 /**
  * Thanh trên cùng (NV03): tên màn bên trái, chấm đồng bộ và người đăng nhập bên phải.
- * Chuyển màn nằm ở thanh trái (NV-04); menu avatar chỉ còn thông tin tài khoản, Đổi mật khẩu, Đăng xuất.
+ * Chuyển màn nằm ở thanh trái (NV-04); menu avatar chỉ còn thông tin tài khoản, Báo lỗi, Đổi mật khẩu, Đăng xuất.
  */
 /** live: phạm vi dữ liệu để tự tải lại khi máy khác vừa đổi (server/live.ts); bỏ trống thì không theo dõi. */
 export async function StaffBar({ area = "any", title, meta, live }: { area?: Area; title?: ReactNode; meta?: ReactNode; live?: LiveScope[] }) {
   await connection();
   const staff = await requireStaff(area);
+  // Mời góp ý định kỳ (không hỏi quản trị, không hỏi khi đang phải đổi mật khẩu).
+  const survey = surveyFor(staff.role);
+  const askSurvey = !!survey && !staff.mustChangePassword && (await surveyDue(db, { kind: "staff", staffUserId: staff.id, role: staff.role }));
   const unit = title ?? (staff.role === "KITCHEN" ? "Bếp trung tâm" : staff.role === "PVP" ? "Phục vụ phòng" : staff.role === "ADMIN" && area === "admin" ? "Quản trị" : "Suất ăn nội trú");
   return (
     <>
@@ -67,6 +74,7 @@ export async function StaffBar({ area = "any", title, meta, live }: { area?: Are
               </span>
             </div>
             <div className="my-1 border-t border-line" />
+            <ReportBugButton action={reportBugAction} types={BUG_TYPES} />
             <Link href="/doi-mat-khau" className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-[15px] font-medium text-ink no-underline hover:bg-soft">
               <span className="shrink-0 text-primary">
                 <Icon name="key" size={22} />
@@ -88,6 +96,8 @@ export async function StaffBar({ area = "any", title, meta, live }: { area?: Are
       </div>
     </header>
     <OfflineBanner />
+    {/* Luôn gắn khi vai trò có khảo sát: gửi xong trang làm mới, thẻ ẩn nhưng thông báo "Cảm ơn" vẫn còn chỗ hiện. */}
+    {survey && <SurveyNudge due={askSurvey} survey={survey} action={surveyAction} snooze={snoozeSurveyAction} />}
     {live?.length ? <LiveRefresh src={`/api/thay-doi?s=${live.join(",")}`} /> : null}
     </>
   );

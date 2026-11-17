@@ -16,7 +16,8 @@ import { Icon } from "@/app/_components/icons";
 import { AnimatedCard, AnimatedGroup } from "@/app/_components/motion";
 import { CardSkeleton } from "@/app/_components/states";
 import { RestrictionPill } from "@/app/_components/diet";
-import { copyTodayAction } from "./actions";
+import { copyTodayAction, patientSnoozeAction } from "./actions";
+import { surveyDue } from "@/server/app-feedback";
 import { CodeForm } from "./code-form";
 import { PatientHeader, PatientShell, StatusScreen, cutoffLabel, vnd } from "./ui";
 
@@ -135,6 +136,8 @@ async function Overview({ qrToken, patient, ngay }: { qrToken: string; patient: 
   const cancellable = (await upcomingOrders(db, { admissionId: patient.admissionId })).filter((o) => !o.locked).length;
   // Bữa vừa phát chưa đánh giá (BN08), mới nhất trước.
   const toRate = (await rateableMeals(db, { admissionId: patient.admissionId })).find((m) => !m.rating);
+  // Mời góp ý về app: chỉ khi không còn bữa chờ đánh giá, để mỗi lần chỉ một thẻ mời.
+  const askSurvey = !toRate && (await surveyDue(db, { kind: "patient", admissionId: patient.admissionId, roomCode: patient.roomCode }, now));
 
   return (
     <>
@@ -170,6 +173,23 @@ async function Overview({ qrToken, patient, ngay }: { qrToken: string; patient: 
             </span>
             <Icon name="right" />
           </Link>
+        )}
+        {askSurvey && (
+          <div className="card flex flex-col gap-3 px-4 py-3">
+            <Link href={`${base}/gop-y`} className="flex min-h-12 items-center gap-3 text-ink no-underline">
+              <Icon name="chat" />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <b className="text-base">Đặt món trên điện thoại có dễ không?</b>
+                <span className="meta">30 giây góp ý · chạm để trả lời</span>
+              </span>
+              <Icon name="right" />
+            </Link>
+            <ActionForm action={patientSnoozeAction.bind(null, qrToken)} notice="page" className="flex justify-end border-t border-line pt-2">
+              <SubmitButton variant="secondary" className="btn-sm min-h-11">
+                Để sau
+              </SubmitButton>
+            </ActionForm>
+          </div>
         )}
         <nav aria-label="Chọn ngày" className="grid grid-cols-4 gap-1 rounded-[14px] bg-soft p-1">
           {days.map((d, i) => {
@@ -217,6 +237,9 @@ async function Overview({ qrToken, patient, ngay }: { qrToken: string; patient: 
             Sắp ra viện? Tự hủy bữa chưa chốt
           </Link>
         )}
+        <Link href={`${base}/gop-y?loai=loi`} className="meta mx-auto min-h-11 content-center text-[15px] text-primary">
+          Trang chạy không đúng? Báo sự cố
+        </Link>
       </main>
       <footer className="flex flex-none justify-center bg-surface px-5 py-3 shadow-[0_-2px_8px_rgba(28,42,56,.06)]">
         <p className="meta text-center">Suất bệnh nhân đã gồm trong viện phí · suất khách tính thêm</p>
