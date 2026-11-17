@@ -341,3 +341,14 @@ model AppSetting {
 
   @@map("app_setting")
 }
+
+// Nhật ký thay đổi cho màn hình tự cập nhật. Trigger trong DB tự ghi (migration 20261116200000_tu_cap_nhat),
+// code ứng dụng chỉ đọc id lớn nhất theo phạm vi và dọn dòng cũ.
+model LiveChange {
+  id    BigInt   @id @default(autoincrement())
+  scope String
+  at    DateTime @default(now())
+
+  @@index([scope, id])
+  @@map("live_change")
+}

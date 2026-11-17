@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { deptScopes } from "@/server/live";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import type { Meal } from "@prisma/client";
@@ -63,6 +64,7 @@ async function Tray({ searchParams }: Pick<PageProps<"/pvp/thu-khay">, "searchPa
         area="pvp"
         title={<DeptPicker value={dept.id} departments={departments} hint={hint} />}
         meta={`Thu khay · ${date.slice(8, 10)}/${date.slice(5, 7)}`}
+        live={deptScopes(dept.id)}
       />
       <main className="mx-auto flex w-full max-w-[1100px] flex-1 flex-col gap-3.5 px-5 py-4">
         <div className="flex flex-wrap items-center gap-2">

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { deptScopes } from "@/server/live";
 import { connection } from "next/server";
 import { db } from "@/server/db";
 import { roomTodo, wardMeals } from "@/server/rounds";
@@ -60,6 +61,7 @@ async function Body({ searchParams }: Pick<PageProps<"/pvp/di-buong">, "searchPa
         area="pvp"
         title={<DeptPicker value={dept.id} departments={departments} hint={hint} />}
         meta={`Đi buồng · ${dm} · còn ${left} phòng${review ? ` · ${review} phiếu cần chọn lại` : ""}`}
+        live={deptScopes(dept.id)}
       />
       <Rounds
         key={`${dept.id}-${date}`}

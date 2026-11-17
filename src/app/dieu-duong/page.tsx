@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { deptScopes } from "@/server/live";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { db } from "@/server/db";
@@ -161,7 +162,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
   if (!selected) {
     return (
       <>
-        <StaffBar area="nurse" title={picker} meta={meta} />
+        <StaffBar area="nurse" title={picker} meta={meta} live={deptScopes(dept.id)} />
         <main className="flex min-h-0 flex-1 flex-col gap-4 px-5 py-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             {filterBar(false)}
@@ -222,7 +223,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
 
   return (
     <>
-      <StaffBar area="nurse" title={picker} meta={meta} />
+      <StaffBar area="nurse" title={picker} meta={meta} live={deptScopes(dept.id)} />
       <div className="flex min-h-0 flex-1 flex-col gap-4 px-5 py-4 md:flex-row">
         <nav aria-label="Danh sách phòng" className="flex flex-none flex-col gap-1.5 md:max-h-[calc(100dvh-96px)] md:w-[260px] md:overflow-y-auto md:pr-1 lg:w-[300px]">
           <Link href={listBase} className="btn btn-ghost min-h-12 justify-start no-underline">

@@ -10,7 +10,6 @@ import { requireStaff } from "@/server/session";
 import { addDays, labelDay, vnTime, vnToday } from "@/server/time";
 import { MEALS } from "@/server/menu";
 import { StaffBar, StaffBarSkeleton } from "@/app/_components/staff-bar";
-import { AutoRefresh } from "@/app/_components/auto-refresh";
 import { CardSkeleton } from "@/app/_components/states";
 import { DietBadge, dietStyle } from "@/app/_components/diet";
 import { Icon } from "@/app/_components/icons";
@@ -62,8 +61,7 @@ async function Board({ searchParams }: Pick<PageProps<"/bep/dieu-phoi">, "search
 
   return (
     <>
-      <StaffBar area="kitchen" />
-      <AutoRefresh seconds={30} />
+      <StaffBar area="kitchen" live={["tat-ca"]} />
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line bg-surface px-4 py-4 md:px-8">
         <div className="flex flex-wrap items-center gap-5">
           <h1 className="text-[32px] font-bold">

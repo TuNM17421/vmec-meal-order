@@ -17,7 +17,7 @@ export default function ReviewListPage() {
   return (
     <>
       <Suspense fallback={<StaffBarSkeleton />}>
-        <StaffBar area="kitchen" />
+        <StaffBar area="kitchen" live={["tat-ca"]} />
       </Suspense>
       <Suspense fallback={<div className="p-8"><CardSkeleton rows={3} /></div>}>
         <List />
