@@ -11,6 +11,7 @@ import {
 } from "@prisma/client";
 import { z } from "zod";
 import { OrderError } from "./errors";
+import { audit, whoIs } from "./audit";
 import { TRAY_CHOICE_CODES, admissionTrack, mealOptions } from "./options";
 import { cutoffInstant, formatServiceDate, isPastCutoff, toServiceDate, vnToday } from "./time";
 
@@ -233,10 +234,19 @@ export async function dischargeAdmission(
 ): Promise<{ openOrders: number[] }> {
   const at = params.at ?? new Date();
   return db.$transaction(async (tx) => {
-    const admission = await tx.admission.findUnique({ where: { id: params.admissionId } });
+    const admission = await tx.admission.findUnique({ where: { id: params.admissionId }, include: { room: { select: { code: true } } } });
     if (!admission) throw new OrderError("ADMISSION_NOT_FOUND", "Không tìm thấy lượt nằm viện");
     if (!admission.dischargedAt) {
       await tx.admission.update({ where: { id: admission.id }, data: { dischargedAt: at } });
+      await audit(tx, await whoIs(tx, params.actor), {
+        category: "ADMISSION",
+        action: "DISCHARGE",
+        summary: `Cho ${admission.label} ra viện, trả phòng ${admission.room.code}`,
+        subject: admission.label,
+        roomCode: admission.room.code,
+        admissionId: admission.id,
+        after: { dischargedAt: at.toISOString() },
+      });
     }
     const open = await tx.mealOrder.findMany({
       where: { admissionId: admission.id, status: "OPEN", serviceDate: { gte: toServiceDate(vnToday(at)) } },
@@ -371,6 +381,17 @@ export async function changeDiet(
     const diet = await tx.dietCode.findUnique({ where: { code: params.dietCode } });
     if (!diet) throw new OrderError("DIET_NOT_FOUND", "Không có chế độ ăn này");
     await tx.admission.update({ where: { id: admission.id }, data: { dietCode: params.dietCode } });
+    const room = await tx.room.findUniqueOrThrow({ where: { id: admission.roomId }, select: { code: true } });
+    await audit(tx, await whoIs(tx, params.actor), {
+      category: "ADMISSION",
+      action: "CHANGE_DIET",
+      summary: `Đổi chế độ ăn của ${admission.label} từ ${admission.dietCode} sang ${params.dietCode}`,
+      subject: admission.label,
+      roomCode: room.code,
+      admissionId: admission.id,
+      before: { dietCode: admission.dietCode },
+      after: { dietCode: params.dietCode },
+    });
 
     const rules = new Map((await tx.mealCutoff.findMany()).map((r) => [r.meal, r]));
     const orders = await tx.mealOrder.findMany({ where: { admissionId: admission.id, status: "OPEN" } });
