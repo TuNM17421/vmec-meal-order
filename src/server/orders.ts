@@ -507,6 +507,6 @@ export async function verifyRoomAccess(db: Db, params: { qrToken: string; code: 
   }
 
   // Luôn ghi lại (không dựa vào bản đọc ở trên), để lần sai của máy khác chen giữa cũng bị xóa.
-  await db.admission.update({ where: { id: admission.id }, data: { failedAttempts: 0, lastFailedAt: null, lockedUntil: null } });
+  await db.$transaction([db.admission.update({ where: { id: admission.id }, data: { failedAttempts: 0, lastFailedAt: null, lockedUntil: null } })]);
   return { admissionId: admission.id, label: admission.label, roomCode: room.code, dietCode: admission.dietCode };
 }

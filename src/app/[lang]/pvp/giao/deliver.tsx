@@ -10,6 +10,7 @@ import { Seg } from "@/app/[lang]/_components/seg";
 import { AnimatedList } from "@/app/[lang]/_components/motion";
 import { useOnline } from "@/app/[lang]/_components/sync-status";
 import { markDeliveryAction, type DeliveryMarkResult } from "../actions";
+import { markLiveSaved } from "@/app/[lang]/_components/live-refresh";
 
 type Reason = { code: string; label: string; short: string };
 type Status = DeliveryRow["status"];
@@ -124,6 +125,7 @@ export function Deliver({ rows, open, opensAt, reasons }: { rows: DeliveryRow[];
           return;
         }
         writeQueue(readQueue().filter((x) => x.id !== item.id));
+        if (r.ok) markLiveSaved();
         apply(item, r);
       }
     } finally {

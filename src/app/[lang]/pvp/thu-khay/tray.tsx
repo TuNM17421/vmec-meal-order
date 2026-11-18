@@ -8,6 +8,7 @@ import { Collapse } from "@/app/[lang]/_components/collapse";
 import { AnimatedList } from "@/app/[lang]/_components/motion";
 import { useExtracted } from "next-intl";
 import { saveTrayAction } from "../actions";
+import { markLiveSaved } from "@/app/[lang]/_components/live-refresh";
 
 type Opt = { level: EatenLevel; label: string };
 type Reason = { code: string; label: string };
@@ -30,6 +31,7 @@ export function TrayRows({ rows, levels, reasons }: { rows: TrayRow[]; levels: O
     setState((s) => ({ ...s, [orderId]: { level, reasons: keep, status: "saving" } }));
     start(async () => {
       const r = await saveTrayAction({ orderId, level, reasons: keep }).catch(() => ({ ok: false as const, message: t("Mất kết nối, bấm lại để lưu") }));
+      if (r.ok) markLiveSaved();
       setState((s) => ({ ...s, [orderId]: { ...s[orderId], status: r.ok ? "saved" : "error", error: r.ok ? undefined : r.message } }));
     });
   }

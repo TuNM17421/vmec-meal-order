@@ -1,4 +1,5 @@
 import { db } from "@/server/db";
+import { currentDevice } from "@/server/device-id";
 import { liveVersion } from "@/server/live";
 import { currentPatient } from "@/server/patient-session";
 
@@ -10,5 +11,5 @@ export async function GET(_: Request, { params }: { params: Promise<{ ma: string
   const { ma } = await params;
   const [patient, room] = await Promise.all([currentPatient(ma), db.room.findUnique({ where: { qrToken: ma }, select: { id: true } })]);
   if (!patient || !room) return new Response(null, { status: 401 });
-  return Response.json({ v: await liveVersion(db, [`phong:${room.id}`, "chung"]) }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json({ v: await liveVersion(db, [`phong:${room.id}`, "chung"], await currentDevice()) }, { headers: { "Cache-Control": "no-store" } });
 }

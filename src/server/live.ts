@@ -16,11 +16,17 @@ export const deptScopes = (departmentId: number): LiveScope[] => [`khoa:${depart
 /** Giữ nhật ký một ngày; dòng cũ hơn không ai cần (màn nào cũng đã tải lại từ lâu). */
 const KEEP = "1 day";
 
-/** Id thay đổi mới nhất trong các phạm vi; "0" khi chưa có. Mỗi phạm vi đọc một dòng theo chỉ mục (scope, id). */
-export async function liveVersion(db: Db, scopes: string[]): Promise<string> {
+/**
+ * Id thay đổi mới nhất của máy khác trong các phạm vi; "0" khi chưa có. Thay đổi do chính máy này lưu (cùng mã máy,
+ * xem server/db.ts) không tính, nên máy vừa lưu không thấy báo "Có thay đổi mới từ máy khác".
+ * Mỗi phạm vi đọc ngược theo chỉ mục (scope, id) đến dòng đầu tiên không phải của mình.
+ */
+export async function liveVersion(db: Db, scopes: string[], device: string | null = null): Promise<string> {
   const rows = await db.$queryRaw<{ v: bigint | null }[]>`
     SELECT max(c.id) AS v FROM unnest(${scopes}::text[]) AS s(scope)
-    CROSS JOIN LATERAL (SELECT id FROM "live_change" WHERE "scope" = s.scope ORDER BY id DESC LIMIT 1) c`;
+    CROSS JOIN LATERAL (
+      SELECT id FROM "live_change" WHERE "scope" = s.scope AND "device" IS DISTINCT FROM ${device ?? ""} ORDER BY id DESC LIMIT 1
+    ) c`;
   // Thỉnh thoảng dọn dòng cũ, khỏi cần lịch chạy riêng. Xóa mất dòng mới nhất của một phạm vi chỉ làm màn tải lại một lần.
   if (Math.random() < 0.01) await db.$executeRawUnsafe(`DELETE FROM "live_change" WHERE "at" < CURRENT_TIMESTAMP - interval '${KEEP}'`);
   return String(rows[0]?.v ?? 0);
