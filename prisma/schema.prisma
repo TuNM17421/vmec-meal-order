@@ -30,6 +30,12 @@ enum OrderStatus {
   CANCELLED
 }
 
+// Giao suất trên xe (PVP-06). Chưa có giá trị là đang đợi phục vụ.
+enum DeliveryStatus {
+  DELIVERED
+  NOT_DELIVERED
+}
+
 enum LineKind {
   PATIENT
   GUEST
@@ -217,6 +223,12 @@ model MealOrder {
   status      OrderStatus   @default(OPEN)
   version     Int           @default(1)
   needsReview Boolean       @default(false) @map("needs_review")
+  // Giao suất (PVP-06): ai giao, lúc nào; chưa giao được thì mã lý do (DELIVERY_REASONS) và ghi chú.
+  deliveryStatus DeliveryStatus? @map("delivery_status")
+  deliveredAt    DateTime?       @map("delivered_at")
+  deliveredById  Int?            @map("delivered_by_id")
+  deliveryReason String?         @map("delivery_reason")
+  deliveryNote   String?         @map("delivery_note")
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime      @updatedAt @map("updated_at")
   lines       OrderLine[]

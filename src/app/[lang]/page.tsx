@@ -292,8 +292,9 @@ async function PvpHome({ khoa }: { khoa?: string }) {
         <Kpi label={t("Phiếu cần chọn lại món")} value={d.needsReview} tone={d.needsReview ? "warn" : undefined} href={`/pvp/di-buong${q}`} />
         <Kpi label={t("Phòng trống")} value={d.empty} href={`/pvp${q}`} />
       </div>
-      <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <Tile href={`/pvp/di-buong${q}`} icon="bed" title={t("Lấy yêu cầu")} sub={t("Hỏi phòng chưa đặt, phiếu cần chọn lại")} />
+        <Tile href={`/pvp/giao${q}`} icon="cart" title={t("Giao suất")} sub={t("Đánh dấu từng phòng đã nhận khay")} />
         <Tile href={`/pvp${q}`} icon="grid" title={t("Tổng quan khoa")} sub={t("Món từng phòng theo bữa")} />
         <Tile href={`/pvp/thu-khay${q}`} icon="check" title={t("Thu khay")} sub={t("Ghi mức ăn từng khay sau bữa")} />
       </div>

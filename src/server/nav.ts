@@ -8,6 +8,7 @@ import { nextOpenMeal, wardDashboard } from "./dashboard";
 import { lastServedMeal } from "./feedback";
 import { newBugCount } from "./app-feedback";
 import { cutoffInstant, toServiceDate, vnToday } from "./time";
+import { lateChangeWhere } from "./delivery";
 
 type Db = PrismaClient;
 
@@ -56,7 +57,7 @@ export async function navBadges(db: Db, params: { role: StaffRole; now?: Date; d
     jobs.push(
       db.mealOrder
         .count({
-          where: { serviceDate: toServiceDate(served.date), meal: served.meal, status: "OPEN", lines: { some: { kind: "PATIENT" } }, feedback: null },
+          where: { serviceDate: toServiceDate(served.date), meal: served.meal, status: "OPEN", deliveryStatus: "DELIVERED", lines: { some: { kind: "PATIENT" } }, feedback: null },
         })
         .then((n) => void (out.trays = n)),
     );
@@ -70,7 +71,7 @@ export async function navBadges(db: Db, params: { role: StaffRole; now?: Date; d
             db.orderEvent.count({
               where: {
                 order: { serviceDate: today, meal: r.meal, status: "OPEN" },
-                OR: [{ action: "UPDATE_AFTER_CUTOFF" }, { createdAt: { gt: cutoffInstant(today, r) }, reason: { not: null }, action: { not: "CANCEL_ON_REQUEST" } }],
+                ...lateChangeWhere(cutoffInstant(today, r)),
               },
             }),
           ),
