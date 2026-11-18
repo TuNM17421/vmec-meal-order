@@ -2497,11 +2497,6 @@ msgid "Phòng sau"
 msgstr "Phòng sau"
 
 #: src/app/[lang]/dieu-duong/page.tsx
-msgctxt "DLJXaO"
-msgid "Xem tổng quan"
-msgstr "Xem tổng quan"
-
-#: src/app/[lang]/dieu-duong/page.tsx
 msgctxt "0siKbV"
 msgid "Phòng trống · sẽ đặt nhãn {label}"
 msgstr "Phòng trống · sẽ đặt nhãn {label}"

@@ -34,6 +34,7 @@ import { Icon } from "@/app/[lang]/_components/icons";
 import { getExtracted, getLocale } from "next-intl/server";
 import { useExtracted, useLocale } from "next-intl";
 import { tr } from "@/i18n/server-text";
+import { ScrollCurrentOnOpen } from "./scroll-current";
 
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -226,7 +227,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
     );
   }
 
-  // ---------------------------------------------------------------- DD10b: đã chọn phòng, lưới thu thành cột trái
+  // ---------------------------------------------------------------- DD10b: đã chọn phòng, đổi phòng trên thanh phòng
   const ctx: Ctx = {
     room: selected,
     base: listBase,
@@ -260,7 +261,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
       : <DetailScreen ctx={ctx} />;
   }
 
-  // Máy tính bảng (dưới 1280px): thanh trái là rail 76px (data-rail). Cột danh sách phòng chỉ hiện từ 1536px, đổi phòng bằng ‹ › và nút chọn trên thanh phòng.
+  // Máy tính bảng (dưới 1280px): thanh trái là rail 76px (data-rail). Ở mọi độ rộng, đổi phòng bằng ‹ › và ô chọn phòng trên thanh phòng.
   const at = shown.findIndex((r) => r.roomId === selected.roomId);
   const prev = at > 0 ? shown[at - 1] : undefined;
   const next = at >= 0 ? shown[at + 1] : shown[0];
@@ -274,7 +275,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
         live={deptScopes(dept.id)}
         back={{ href: listBase, label: t("Về lưới phòng") }}
       />
-      <div data-room-focus className="flex flex-none flex-wrap items-center gap-3 border-b border-line bg-surface px-4 py-3 sm:flex-nowrap sm:gap-3.5">
+      <div data-room-focus className="flex flex-none flex-wrap items-center gap-3 border-b border-line bg-surface px-4 py-3 sm:flex-nowrap sm:gap-3.5 sm:px-6">
         <StepLink r={prev} base={listBase} label={t("Phòng trước")} icon="left" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="num flex flex-wrap items-center gap-2 text-[28px] leading-8 font-bold">
@@ -284,6 +285,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
           <RoomSub r={selected} tagLabel={tagLabel} suggestion={suggestion} />
         </div>
         <details className="relative order-last w-full sm:order-none sm:w-auto">
+          <ScrollCurrentOnOpen />
           <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-xl border-[1.5px] border-line bg-surface px-3.5 text-base font-semibold whitespace-nowrap hover:bg-soft [&::-webkit-details-marker]:hidden">
             {filterLabel[loc]} <span className="num">{shown.length}</span>
             <Icon name="down" size={20} />
@@ -299,20 +301,12 @@ async function Ward({ searchParams }: { searchParams: SP }) {
         </details>
         <StepLink r={next} base={listBase} label={t("Phòng sau")} icon="right" />
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 px-4 py-4 sm:px-6 2xl:flex-row">
-        <nav aria-label={t("Danh sách phòng")} className="hidden flex-none flex-col gap-1.5 2xl:flex 2xl:max-h-[calc(100dvh-180px)] 2xl:w-[300px] 2xl:overflow-y-auto 2xl:pr-1">
-          <Link href={listBase} className="btn btn-ghost min-h-12 justify-start no-underline">
-            <Icon name="grid" />
-            {t("Xem tổng quan")}
-          </Link>
-          {filterBar(true)}
-          <AnimatedList key={loc} as="div" className="list-in flex flex-col gap-1.5 pt-1">
-            {shown.map((r) => (
-              <RoomRow key={r.roomId} r={r} on={r.roomId === selected.roomId} base={listBase} />
-            ))}
-          </AnimatedList>
-        </nav>
-        <main className="card relative flex min-w-0 flex-1 flex-col gap-4 p-5 md:max-h-[calc(100dvh-180px)] md:overflow-y-auto">{screen}</main>
+      {/* Một chỗ đổi phòng: thanh phòng (‹ › và ô chọn phòng), không còn cột danh sách bên trái.
+          Nội dung rộng tối đa 960px, căn trái theo thanh phòng; thanh nút đáy (data-bar) trải hết chiều ngang thẻ. */}
+      <div className="flex min-h-0 flex-1 flex-col px-4 py-4 sm:px-6">
+        <main className="card relative flex min-w-0 flex-1 flex-col gap-4 p-5 md:max-h-[calc(100dvh-180px)] md:overflow-y-auto [&>*:not(form)]:max-w-[960px] [&>form>*:not([data-bar])]:max-w-[960px]">
+          {screen}
+        </main>
       </div>
     </>
   );
