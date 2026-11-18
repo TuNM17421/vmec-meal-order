@@ -2497,11 +2497,6 @@ msgid "Phòng sau"
 msgstr "Next room"
 
 #: src/app/[lang]/dieu-duong/page.tsx
-msgctxt "DLJXaO"
-msgid "Xem tổng quan"
-msgstr "View overview"
-
-#: src/app/[lang]/dieu-duong/page.tsx
 msgctxt "0siKbV"
 msgid "Phòng trống · sẽ đặt nhãn {label}"
 msgstr "Empty room · will be labelled {label}"
