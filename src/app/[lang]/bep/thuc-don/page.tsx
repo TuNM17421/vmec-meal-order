@@ -4,17 +4,22 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { db } from "@/server/db";
 import type { MenuTrack } from "@prisma/client";
-import { MEAL_LABEL, getWeekMenu, type WeekMenu } from "@/server/menu";
+import { getWeekMenu, type WeekMenu } from "@/server/menu";
+import { getExtracted, getLocale } from "next-intl/server";
+import { getMealText } from "@/app/[lang]/_components/meal-text-server";
 import { requireStaff } from "@/server/session";
 import { addDays, mondayOf, shortDay, vnToday } from "@/server/time";
 import { StaffBar, StaffBarSkeleton } from "@/app/[lang]/_components/staff-bar";
 import { ActionForm, NoticeArea, SubmitButton } from "@/app/[lang]/_components/action-form";
 import { Icon } from "@/app/[lang]/_components/icons";
 import { CardSkeleton } from "@/app/[lang]/_components/states";
-import { CATEGORY_LABEL } from "../categories";
+import { categoryText } from "../categories";
 import { addMenuItemAction, copyPreviousWeekAction, removeMenuItemAction } from "../actions";
 
-export const metadata: Metadata = { title: "Thực đơn tuần · Bếp" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getExtracted();
+  return { title: t("Thực đơn tuần · Bếp") };
+}
 
 /** BEP03: sửa tay thực đơn tuần. Hàng là ngày, cột là bữa; bữa đã chốt không sửa được. */
 export default function MenuPage({ searchParams }: PageProps<"/[lang]/bep/thuc-don">) {
@@ -37,6 +42,7 @@ const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 async function Week({ searchParams }: { searchParams: PageProps<"/[lang]/bep/thuc-don">["searchParams"] }) {
   await connection();
   await requireStaff("kitchen");
+  const t = await getExtracted();
   const { tuan, loai } = await searchParams;
   const track: MenuTrack = loai === "o-cu" ? "O_CU" : "CHUNG";
   const q = track === "O_CU" ? "&loai=o-cu" : "";
@@ -48,63 +54,63 @@ async function Week({ searchParams }: { searchParams: PageProps<"/[lang]/bep/thu
     db.dish.findMany({ where: { mamTrack: null }, orderBy: [{ category: "asc" }, { name: "asc" }] }),
     db.dish.findMany({ where: { standingMeals: { isEmpty: false } }, orderBy: { name: "asc" } }),
   ]);
-  const when = monday === thisMonday ? "Tuần này" : monday > thisMonday ? "Tuần tới" : "Tuần đã qua";
+  const when = monday === thisMonday ? t("Tuần này") : monday > thisMonday ? t("Tuần tới") : t("Tuần đã qua");
 
   return (
     <div className="flex flex-1 flex-col">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-8 py-4">
         <div className="flex flex-col gap-0.5">
-          <h1 className="text-[26px] font-semibold">Thực đơn tuần</h1>
-          <span className="meta">{when} · sáng chọn 1 món, trưa và tối là thành phần của suất cơm · sửa xong lưu ngay</span>
+          <h1 className="text-[26px] font-semibold">{t("Thực đơn tuần")}</h1>
+          <span className="meta">{when} · {t("sáng chọn 1 món, trưa và tối là thành phần của suất cơm · sửa xong lưu ngay")}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <nav aria-label="Loại thực đơn" className="flex gap-1 rounded-xl bg-soft p-1">
+          <nav aria-label={t("Loại thực đơn")} className="flex gap-1 rounded-xl bg-soft p-1">
             {(
               [
-                ["CHUNG", "Chung", ""],
-                ["O_CU", "Ở cữ", "&loai=o-cu"],
+                ["CHUNG", t("Chung"), ""],
+                ["O_CU", t("Ở cữ"), "&loai=o-cu"],
               ] as const
-            ).map(([t, label, qs]) => (
+            ).map(([k, label, qs]) => (
               <Link
-                key={t}
+                key={k}
                 href={`/bep/thuc-don?tuan=${monday}${qs}`}
-                aria-current={t === track ? "page" : undefined}
-                className={`flex min-h-10 items-center rounded-lg px-3.5 text-[15px] font-semibold no-underline ${t === track ? "bg-surface text-ink shadow-[0_1px_3px_rgba(28,42,56,.2)]" : "text-muted"}`}
+                aria-current={k === track ? "page" : undefined}
+                className={`flex min-h-10 items-center rounded-lg px-3.5 text-[15px] font-semibold no-underline ${k === track ? "bg-surface text-ink shadow-[0_1px_3px_rgba(28,42,56,.2)]" : "text-muted"}`}
               >
                 {label}
               </Link>
             ))}
           </nav>
-          <Link href={`/bep/thuc-don?tuan=${addDays(monday, -7)}${q}`} aria-label="Tuần trước" className="btn btn-ghost min-h-12 w-12 px-0">
+          <Link href={`/bep/thuc-don?tuan=${addDays(monday, -7)}${q}`} aria-label={t("Tuần trước")} className="btn btn-ghost min-h-12 w-12 px-0">
             <Icon name="left" />
           </Link>
           <span className="num min-w-[140px] text-center text-[17px] font-semibold">
-            {dm(monday)} đến {dm(addDays(monday, 6))}
+            {t("{from} đến {to}", { from: dm(monday), to: dm(addDays(monday, 6)) })}
           </span>
-          <Link href={`/bep/thuc-don?tuan=${addDays(monday, 7)}${q}`} aria-label="Tuần sau" className="btn btn-ghost min-h-12 w-12 px-0">
+          <Link href={`/bep/thuc-don?tuan=${addDays(monday, 7)}${q}`} aria-label={t("Tuần sau")} className="btn btn-ghost min-h-12 w-12 px-0">
             <Icon name="right" />
           </Link>
           {monday !== thisMonday && (
             <Link href={`/bep/thuc-don?tuan=${thisMonday}${q}`} className="btn btn-ghost btn-sm min-h-12 no-underline">
-              Tuần này
+              {t("Tuần này")}
             </Link>
           )}
           <ActionForm action={copyPreviousWeekAction} notice="page">
             <input type="hidden" name="monday" value={monday} />
             <input type="hidden" name="track" value={track} />
-            <SubmitButton variant="secondary" pendingText="Đang chép…" className="btn-sm min-h-12">
-              Chép tuần trước
+            <SubmitButton variant="secondary" pendingText={t("Đang chép…")} className="btn-sm min-h-12">
+              {t("Chép tuần trước")}
             </SubmitButton>
           </ActionForm>
           <Link href={`/bep/thuc-don/dang?tuan=${monday}`} className="btn btn-pri btn-sm min-h-12 no-underline">
             <Icon name="upload" size={20} />
-            Đăng từ Excel
+            {t("Đăng từ Excel")}
           </Link>
         </div>
       </div>
       <div className="overflow-x-auto px-[26px] pt-3 pb-5">
         <Grid menu={menu} dishes={dishes} />
-        <p className="meta px-2 pt-1.5">Bữa đã chốt không sửa được · bỏ món đã có người chọn thì phiếu đó được đánh dấu để chọn lại</p>
+        <p className="meta px-2 pt-1.5">{t("Bữa đã chốt không sửa được · bỏ món đã có người chọn thì phiếu đó được đánh dấu để chọn lại")}</p>
         {standing.length > 0 && <StandingList standing={standing} />}
       </div>
     </div>
@@ -113,7 +119,10 @@ async function Week({ searchParams }: { searchParams: PageProps<"/[lang]/bep/thu
 
 type Dish = { id: number; name: string; category: string };
 
-function Grid({ menu, dishes }: { menu: WeekMenu; dishes: Dish[] }) {
+async function Grid({ menu, dishes }: { menu: WeekMenu; dishes: Dish[] }) {
+  const t = await getExtracted();
+  const locale = await getLocale();
+  const mt = await getMealText();
   return (
     <table className="w-full min-w-[960px] border-separate border-spacing-1.5">
       <thead>
@@ -121,7 +130,7 @@ function Grid({ menu, dishes }: { menu: WeekMenu; dishes: Dish[] }) {
           <th className="w-24" />
           {menu.days[0].meals.map((m) => (
             <th key={m.meal} scope="col" className="px-2 text-left text-[13px] font-semibold text-muted">
-              {m.label}
+              {mt.name(m.meal)}
             </th>
           ))}
         </tr>
@@ -130,7 +139,7 @@ function Grid({ menu, dishes }: { menu: WeekMenu; dishes: Dish[] }) {
         {menu.days.map((day) => (
           <tr key={day.date}>
             <th scope="row" className="num w-24 px-1.5 py-2.5 text-left align-top text-[15px] font-bold">
-              {shortDay(day.date)}
+              {shortDay(day.date, locale)}
             </th>
             {day.meals.map((slot) => {
               const over = slot.dishes.length > slot.usualMax;
@@ -142,7 +151,7 @@ function Grid({ menu, dishes }: { menu: WeekMenu; dishes: Dish[] }) {
                   }`}
                 >
                   {slot.tray && (slot.dishes.length > 0 || slot.trayOrders > 0) && (
-                    <span className="meta mb-1 block text-xs">Suất cơm{slot.trayOrders ? ` · ${slot.trayOrders} phiếu` : ""}</span>
+                    <span className="meta mb-1 block text-xs">{t("Suất cơm")}{slot.trayOrders ? ` · ${t("{n, plural, other {# phiếu}}", { n: slot.trayOrders })}` : ""}</span>
                   )}
                   <div className="flex flex-col gap-1">
                     {slot.dishes.map((d) =>
@@ -158,9 +167,9 @@ function Grid({ menu, dishes }: { menu: WeekMenu; dishes: Dish[] }) {
                           confirm={
                             d.orders
                               ? {
-                                  title: `Bỏ ${d.name} khỏi bữa ${slot.label.toLowerCase()} ${dm(day.date)}?`,
-                                  body: <span className="text-[17px]">{d.orders} phiếu đã chọn món này sẽ được đánh dấu để PVP hỏi lại.</span>,
-                                  confirmLabel: "Bỏ món",
+                                  title: t("Bỏ {dish} khỏi {meal} {date}?", { dish: d.name, meal: mt.title(slot.meal).toLowerCase(), date: dm(day.date) }),
+                                  body: <span className="text-[17px]">{t("{n, plural, other {# phiếu}} đã chọn món này sẽ được đánh dấu để PVP hỏi lại.", { n: d.orders })}</span>,
+                                  confirmLabel: t("Bỏ món"),
                                 }
                               : undefined
                           }
@@ -172,9 +181,9 @@ function Grid({ menu, dishes }: { menu: WeekMenu; dishes: Dish[] }) {
                           <input type="hidden" name="dishId" value={d.dishId} />
                           <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                             {d.name}
-                            {d.orders > 0 && <span className="num text-muted"> · {d.orders} phiếu</span>}
+                            {d.orders > 0 && <span className="num text-muted"> · {t("{n, plural, other {# phiếu}}", { n: d.orders })}</span>}
                           </span>
-                          <button type="submit" aria-label={`Bỏ ${d.name}`} className="flex size-11 flex-none items-center justify-center rounded-md text-xl text-muted hover:bg-line">
+                          <button type="submit" aria-label={t("Bỏ {name}", { name: d.name })} className="flex size-11 flex-none items-center justify-center rounded-md text-xl text-muted hover:bg-line">
                             ×
                           </button>
                         </ActionForm>
@@ -185,15 +194,15 @@ function Grid({ menu, dishes }: { menu: WeekMenu; dishes: Dish[] }) {
                   {slot.locked && (
                     <span className="mt-1 inline-flex items-center gap-1 text-[13px]">
                       <Icon name="lock" size={14} />
-                      Đã chốt
+                      {t("Đã chốt")}
                     </span>
                   )}
                   {over && (
                     <span className="pill pill-warn num mt-1 h-6 text-xs">
-                      {slot.dishes.length}/{slot.usualMax} món · nhiều hơn thường lệ
+                      {t("{n, number}/{max, number} món · nhiều hơn thường lệ", { n: slot.dishes.length, max: slot.usualMax })}
                     </span>
                   )}
-                  {!slot.dishes.length && !slot.locked && <span className="meta block pt-1">Chưa có món</span>}
+                  {!slot.dishes.length && !slot.locked && <span className="meta block pt-1">{t("Chưa có món")}</span>}
                 </td>
               );
             })}
@@ -205,12 +214,14 @@ function Grid({ menu, dishes }: { menu: WeekMenu; dishes: Dish[] }) {
 }
 
 
-function AddDish({ date, meal, track, dishes }: { date: string; meal: string; track: MenuTrack; dishes: Dish[] }) {
+async function AddDish({ date, meal, track, dishes }: { date: string; meal: string; track: MenuTrack; dishes: Dish[] }) {
   if (!dishes.length) return null;
+  const t = await getExtracted();
+  const locale = await getLocale();
   return (
     <details className="relative">
       <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-lg border-[1.5px] border-dashed border-primary bg-surface px-2.5 text-[14px] font-semibold text-primary-hover [&::-webkit-details-marker]:hidden">
-        + Thêm món
+        + {t("Thêm món")}
       </summary>
       <ActionForm
         action={addMenuItemAction}
@@ -229,7 +240,7 @@ function AddDish({ date, meal, track, dishes }: { date: string; meal: string; tr
             className="flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-left text-[15px] hover:bg-soft"
           >
             {d.name}
-            <span className="meta text-xs">{CATEGORY_LABEL[d.category] ?? d.category}</span>
+            <span className="meta text-xs">{categoryText(locale, d.category)}</span>
           </button>
         ))}
       </ActionForm>
@@ -238,19 +249,21 @@ function AddDish({ date, meal, track, dishes }: { date: string; meal: string; tr
 }
 
 /** Món luôn có: danh sách ngắn theo bữa, mở ra xem đủ. Trưa và tối giống nhau thì gộp một dòng. */
-function StandingList({ standing }: { standing: { id: number; name: string; standingMeals: string[] }[] }) {
+async function StandingList({ standing }: { standing: { id: number; name: string; standingMeals: string[] }[] }) {
+  const t = await getExtracted();
+  const mt = await getMealText();
   const rows: { label: string; names: string[] }[] = [];
   for (const m of ["SANG", "TRUA", "TOI"] as const) {
     const names = standing.filter((d) => d.standingMeals.includes(m)).map((d) => d.name);
     if (!names.length) continue;
     const same = rows.find((r) => r.names.join("|") === names.join("|"));
-    if (same) same.label += `, ${MEAL_LABEL[m].toLowerCase()}`;
-    else rows.push({ label: MEAL_LABEL[m], names });
+    if (same) same.label += `, ${mt.name(m).toLowerCase()}`;
+    else rows.push({ label: mt.name(m), names });
   }
   return (
     <details className="more px-2 pt-3">
       <summary>
-        Món luôn có · {rows.map((r) => `${r.label} ${r.names.length} món`).join(" · ")} <span className="meta font-normal">(sửa ở Danh mục món)</span>
+        {t("Món luôn có")} · {rows.map((r) => `${r.label} ${t("{n, plural, other {# món}}", { n: r.names.length })}`).join(" · ")} <span className="meta font-normal">({t("sửa ở Danh mục món")})</span>
       </summary>
       <div className="body flex flex-col gap-1.5">
         {rows.map((r) => (

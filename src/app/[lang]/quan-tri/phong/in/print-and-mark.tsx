@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/app/[lang]/_components/icons";
 import { markPrintedAction } from "../../actions";
+import { useExtracted } from "next-intl";
 
 /**
  * Mở hộp in của trình duyệt. Không ghi "đã in" khi bấm In (người dùng có thể hủy hộp in hay máy in kẹt giấy):
@@ -13,6 +14,7 @@ export function PrintAndMark({ roomIds, back }: { roomIds: number[]; back: strin
   const [busy, setBusy] = useState(false);
   const ask = useRef<HTMLDialogElement>(null);
   const router = useRouter();
+  const t = useExtracted();
   const n = roomIds.length;
   return (
     <>
@@ -27,7 +29,7 @@ export function PrintAndMark({ roomIds, back }: { roomIds: number[]; back: strin
         className="btn btn-pri w-full"
       >
         <Icon name="print" />
-        In {n} tờ
+        {t("In {n, plural, other {# tờ}}", { n })}
       </button>
       <dialog
         ref={ask}
@@ -36,12 +38,14 @@ export function PrintAndMark({ roomIds, back }: { roomIds: number[]; back: strin
       >
         <div className="flex flex-col gap-3.5">
           <h2 id="printed-title" className="text-xl font-semibold">
-            Đã in xong {n} tờ chưa?
+            {t("Đã in xong {n, plural, other {# tờ}} chưa?", { n })}
           </h2>
-          <p className="text-[15px]">Chọn &quot;Đã in xong&quot; để ghi ngày in cho {n} phòng. Hủy in hoặc máy in lỗi thì chọn &quot;Chưa, để sau&quot;, các phòng vẫn ghi là chưa in.</p>
+          <p className="text-[15px]">
+            {t("Chọn “Đã in xong” để ghi ngày in cho {n, plural, other {# phòng}}. Hủy in hoặc máy in lỗi thì chọn “Chưa, để sau”, các phòng vẫn ghi là chưa in.", { n })}
+          </p>
           <div className="flex flex-wrap justify-end gap-2.5">
             <button type="button" className="btn btn-ghost" onClick={() => ask.current?.close()}>
-              Chưa, để sau
+              {t("Chưa, để sau")}
             </button>
             <button
               type="button"
@@ -58,7 +62,7 @@ export function PrintAndMark({ roomIds, back }: { roomIds: number[]; back: strin
                 router.push(back);
               }}
             >
-              {busy ? "Đang ghi…" : "Đã in xong"}
+              {busy ? t("Đang ghi…") : t("Đã in xong")}
             </button>
           </div>
         </div>

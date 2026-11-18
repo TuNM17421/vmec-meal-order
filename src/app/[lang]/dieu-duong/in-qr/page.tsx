@@ -9,8 +9,12 @@ import { Icon } from "@/app/[lang]/_components/icons";
 import { CardSkeleton } from "@/app/[lang]/_components/states";
 import { PrintButton } from "../print-button";
 import { QrPicker } from "../forms";
+import { getExtracted } from "next-intl/server";
 
-export const metadata: Metadata = { title: "In mã QR dán phòng" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getExtracted();
+  return { title: t("In mã QR dán phòng") };
+}
 
 /**
  * Tờ QR dán phòng, khổ A5, mỗi phòng một tờ (theo AD02). ?phong= một phòng, không có thì cả khoa.
@@ -27,6 +31,7 @@ export default function PrintQrPage({ searchParams }: PageProps<"/[lang]/dieu-du
 async function Sheets({ searchParams }: Pick<PageProps<"/[lang]/dieu-duong/in-qr">, "searchParams">) {
   await connection();
   await requireStaff("nurse");
+  const t = await getExtracted();
   const sp = await searchParams;
   const one = typeof sp.phong === "string" ? Number(sp.phong) : NaN;
   const khoa = typeof sp.khoa === "string" ? Number(sp.khoa) : NaN;
@@ -46,16 +51,16 @@ async function Sheets({ searchParams }: Pick<PageProps<"/[lang]/dieu-duong/in-qr
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         <Link href={back} className="btn btn-ghost btn-sm">
           <Icon name="left" size={20} />
-          Quay lại
+          {t("Quay lại")}
         </Link>
-        <h1 className="flex-1 text-xl font-semibold">In mã QR dán phòng · khổ A5, mỗi phòng một tờ</h1>
+        <h1 className="flex-1 text-xl font-semibold">{t("In mã QR dán phòng · khổ A5, mỗi phòng một tờ")}</h1>
         {Number.isInteger(one) && Number.isInteger(khoa) && (
           <Link href={`/dieu-duong/in-qr?khoa=${khoa}`} className="btn btn-ghost btn-sm">
-            Cả khoa
+            {t("Cả khoa")}
           </Link>
         )}
         <div className="w-48">
-          <PrintButton label="In" />
+          <PrintButton label={t("In")} />
         </div>
       </div>
       <QrPicker rooms={sheets.map((r) => ({ id: r.id, code: r.code, department: r.department.name, floor: r.department.floor, svg: r.svg }))} />

@@ -6,6 +6,7 @@ import type { TrayRow } from "@/server/feedback";
 import { Icon } from "@/app/[lang]/_components/icons";
 import { Collapse } from "@/app/[lang]/_components/collapse";
 import { AnimatedList } from "@/app/[lang]/_components/motion";
+import { useExtracted } from "next-intl";
 import { saveTrayAction } from "../actions";
 
 type Opt = { level: EatenLevel; label: string };
@@ -21,26 +22,27 @@ export function TrayRows({ rows, levels, reasons }: { rows: TrayRow[]; levels: O
     Object.fromEntries(rows.map((r) => [r.orderId, { level: r.level, reasons: r.reasons, status: "idle" }])),
   );
   const [, start] = useTransition();
+  const t = useExtracted();
   const [filter, setFilter] = useState<"todo" | "all">("all");
 
   function save(orderId: number, level: EatenLevel, reasonCodes: string[]) {
     const keep = level === "ALL" ? [] : reasonCodes;
     setState((s) => ({ ...s, [orderId]: { level, reasons: keep, status: "saving" } }));
     start(async () => {
-      const r = await saveTrayAction({ orderId, level, reasons: keep }).catch(() => ({ ok: false as const, message: "Mất kết nối, bấm lại để lưu" }));
+      const r = await saveTrayAction({ orderId, level, reasons: keep }).catch(() => ({ ok: false as const, message: t("Mất kết nối, bấm lại để lưu") }));
       setState((s) => ({ ...s, [orderId]: { ...s[orderId], status: r.ok ? "saved" : "error", error: r.ok ? undefined : r.message } }));
     });
   }
 
   const shown = rows.filter((r) => filter === "all" || !state[r.orderId].level);
   return (
-    <section className="flex flex-col gap-2" aria-label="Danh sách khay">
+    <section className="flex flex-col gap-2" aria-label={t("Danh sách khay")}>
       <div className="flex gap-2">
         <button type="button" className={`chip min-h-10 ${filter === "all" ? "on" : ""}`} onClick={() => setFilter("all")}>
-          Tất cả
+          {t("Tất cả")}
         </button>
         <button type="button" className={`chip min-h-10 ${filter === "todo" ? "on" : ""}`} onClick={() => setFilter("todo")}>
-          Chưa thu · {rows.filter((r) => !state[r.orderId].level).length}
+          {t("Chưa thu · {n, number}", { n: rows.filter((r) => !state[r.orderId].level).length })}
         </button>
       </div>
       {/* Lọc "Chưa thu": khay vừa ghi mức ăn trượt ra khỏi danh sách thay vì biến mất đột ngột. Đổi bộ lọc thì dựng lại, chỉ mờ dần vào. */}
@@ -61,16 +63,16 @@ export function TrayRows({ rows, levels, reasons }: { rows: TrayRow[]; levels: O
                 </span>
                 <span className="meta flex items-center gap-1.5">
                   {r.label}
-                  {r.guests > 0 && <span>· {r.guests} suất khách</span>}
-                  {st.status === "saving" && <span>· Đang lưu…</span>}
+                  {r.guests > 0 && <span>· {t("{n, plural, other {# suất khách}}", { n: r.guests })}</span>}
+                  {st.status === "saving" && <span>· {t("Đang lưu…")}</span>}
                   {st.status === "saved" && (
                     <span className="inline-flex items-center gap-1 text-ok">
-                      · <Icon name="check" size={16} /> Đã lưu
+                      · <Icon name="check" size={16} /> {t("Đã lưu")}
                     </span>
                   )}
                 </span>
               </span>
-              <div role="radiogroup" aria-label={`Mức ăn phòng ${r.roomCode}`} className="col-span-2 grid grid-cols-3 gap-1 rounded-[14px] bg-soft p-1 md:col-span-1">
+              <div role="radiogroup" aria-label={t("Mức ăn phòng {code}", { code: r.roomCode })} className="col-span-2 grid grid-cols-3 gap-1 rounded-[14px] bg-soft p-1 md:col-span-1">
                 {levels.map((l) => {
                   const on = st.level === l.level;
                   return (
@@ -92,7 +94,7 @@ export function TrayRows({ rows, levels, reasons }: { rows: TrayRow[]; levels: O
             </div>
             <Collapse open={waste} gap={10}>
               <div className="flex flex-wrap items-center gap-2 md:pl-0">
-                <span className="meta">Lý do:</span>
+                <span className="meta">{t("Lý do:")}</span>
                 {reasons.map((x) => {
                   const on = st.reasons.includes(x.code);
                   return (
@@ -118,7 +120,7 @@ export function TrayRows({ rows, levels, reasons }: { rows: TrayRow[]; levels: O
         );
       })}
       </AnimatedList>
-      {!shown.length && <p className="meta py-6 text-center">Đã thu hết khay bữa này</p>}
+      {!shown.length && <p className="meta py-6 text-center">{t("Đã thu hết khay bữa này")}</p>}
     </section>
   );
 }

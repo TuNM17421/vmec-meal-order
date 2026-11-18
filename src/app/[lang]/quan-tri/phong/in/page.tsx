@@ -9,8 +9,12 @@ import { Icon } from "@/app/[lang]/_components/icons";
 import { CardSkeleton } from "@/app/[lang]/_components/states";
 import { QrSheet } from "@/app/[lang]/_components/qr-sheet";
 import { PrintAndMark } from "./print-and-mark";
+import { getExtracted } from "next-intl/server";
 
-export const metadata: Metadata = { title: "In mã QR · Quản trị" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getExtracted();
+  return { title: t("In mã QR · Quản trị") };
+}
 
 /** In tờ QR cho các phòng quản trị đã chọn ở AD02. ?ids=1,2,3 */
 export default function AdminPrintQr({ searchParams }: PageProps<"/[lang]/quan-tri/phong/in">) {
@@ -24,6 +28,7 @@ export default function AdminPrintQr({ searchParams }: PageProps<"/[lang]/quan-t
 async function Sheets({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/phong/in">, "searchParams">) {
   await connection();
   await requireStaff("admin");
+  const t = await getExtracted();
   const sp = await searchParams;
   const ids = (typeof sp.ids === "string" ? sp.ids : "").split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 500);
   const rooms = await db.room.findMany({ where: { id: { in: ids } }, include: { department: true }, orderBy: { code: "asc" } });
@@ -35,9 +40,9 @@ async function Sheets({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/phong/i
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         <Link href={back} className="btn btn-ghost btn-sm no-underline">
           <Icon name="left" size={20} />
-          Quay lại
+          {t("Quay lại")}
         </Link>
-        <h1 className="flex-1 text-xl font-semibold">In mã QR · {sheets.length} phòng · khổ A5, mỗi phòng một tờ</h1>
+        <h1 className="flex-1 text-xl font-semibold">{t("In mã QR · {n, plural, other {# phòng}} · khổ A5, mỗi phòng một tờ", { n: sheets.length })}</h1>
         <div className="w-48">
           <PrintAndMark roomIds={rooms.map((r) => r.id)} back={back} />
         </div>

@@ -6,20 +6,14 @@ import type { Meal, MenuTrack } from "@prisma/client";
 import { Icon } from "@/app/[lang]/_components/icons";
 import { importMenuAction, type ImportState } from "../actions";
 import { DishForm } from "../dish-form";
+import { useExtracted, useLocale } from "next-intl";
+import { useMealText } from "@/app/[lang]/_components/meal-text";
+import { weekdayShort } from "@/server/time";
 
-const MEALS: { meal: Meal; label: string }[] = [
-  { meal: "SANG", label: "Sáng" },
-  { meal: "TRUA", label: "Trưa" },
-  { meal: "TOI", label: "Tối" },
-];
+const MEALS: Meal[] = ["SANG", "TRUA", "TOI"];
 const USUAL: Record<Meal, number> = { SANG: 3, TRUA: 6, TOI: 6 };
-const TRACKS: { track: MenuTrack; label: string }[] = [
-  { track: "CHUNG", label: "Thực đơn chung" },
-  { track: "O_CU", label: "Thực đơn ở cữ" },
-];
-const WEEKDAY = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+const TRACKS: MenuTrack[] = ["CHUNG", "O_CU"];
 const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
-const wd = (iso: string) => WEEKDAY[new Date(`${iso}T00:00:00Z`).getUTCDay()];
 
 type Plan = NonNullable<NonNullable<ImportState>["plan"]>;
 type Slot = Plan["slots"][number];
@@ -35,16 +29,17 @@ function Step({ n, label, state }: { n: number; label: string; state: "done" | "
 }
 
 function Photo({ dishId, version, name, w = 56 }: { dishId: number; version: number | null; name: string; w?: number }) {
+  const t = useExtracted();
   const h = Math.round((w * 3) / 4);
   if (!version) {
     return (
-      <span role="img" aria-label={`Chưa có ảnh ${name}`} className="im-no flex flex-none items-center justify-center rounded-lg" style={{ width: w, height: h }}>
+      <span role="img" aria-label={name ? t("Chưa có ảnh {name}", { name }) : t("Chưa có ảnh")} className="im-no flex flex-none items-center justify-center rounded-lg" style={{ width: w, height: h }}>
         <Icon name="camera" size={Math.round(h * 0.5)} />
       </span>
     );
   }
   // eslint-disable-next-line @next/next/no-img-element -- ảnh đã cắt sẵn ở máy chủ
-  return <img src={`/anh-mon/${dishId}?w=160&v=${version}`} alt={`Ảnh ${name}`} className="flex-none rounded-lg object-cover" style={{ width: w, height: h }} />;
+  return <img src={`/anh-mon/${dishId}?w=160&v=${version}`} alt={t("Ảnh {name}", { name })} className="flex-none rounded-lg object-cover" style={{ width: w, height: h }} />;
 }
 
 /** Đăng thực đơn từ Excel (BEP02): 1 tải file kèm ảnh, 2 kiểm tra theo từng bữa, 3 đăng. */
@@ -58,6 +53,12 @@ export function ImportPanel({
   diets: { code: string; name: string }[];
 }) {
   const [state, action, pending] = useActionState<ImportState, FormData>(importMenuAction, null);
+  const t = useExtracted();
+  const locale = useLocale();
+  const mt = useMealText();
+  const wd = (iso: string) => weekdayShort(iso, locale);
+  const trackLabel = (k: MenuTrack) => (k === "O_CU" ? t("Thực đơn ở cữ") : t("Thực đơn chung"));
+  const rowLabel = (row: number) => (row > 0 ? t("Dòng {row, number}: ", { row }) : "");
   const formRef = useRef<HTMLFormElement>(null);
   const uploadRef = useRef<HTMLInputElement>(null);
   const photosRef = useRef<HTMLInputElement>(null);
@@ -86,16 +87,16 @@ export function ImportPanel({
 
   const days = plan ? [...new Set(plan.slots.map((s) => s.serviceDate))].sort() : [];
   const week = days.length ? { from: days[0], to: days[days.length - 1] } : defaultWeek;
-  const tracks = TRACKS.filter((t) => plan?.slots.some((s) => s.track === t.track));
-  const curTrack = trackTab ?? tracks[0]?.track ?? "CHUNG";
+  const tracks = TRACKS.filter((k) => plan?.slots.some((s) => s.track === k));
+  const curTrack = trackTab ?? tracks[0] ?? "CHUNG";
   const trackSlots = plan?.slots.filter((s) => s.track === curTrack) ?? [];
   const newBy = (meal: Meal) => trackSlots.filter((s) => s.meal === meal).reduce((n, s) => n + s.dishes.filter((d) => d.unknown).length, 0);
   const current = tab ?? "SANG";
   const allDishes = plan?.slots.flatMap((s) => s.dishes) ?? [];
-  const unknown = [...new Map(plan?.slots.flatMap((s) => s.dishes.filter((d) => d.unknown).map((d) => [d.name.toLowerCase(), { name: d.name, where: `${wd(s.serviceDate)} ${dm(s.serviceDate)} ${MEALS.find((m) => m.meal === s.meal)!.label.toLowerCase()}` }] as const)) ?? []).values()];
+  const unknown = [...new Map(plan?.slots.flatMap((s) => s.dishes.filter((d) => d.unknown).map((d) => [d.name.toLowerCase(), { name: d.name, where: `${wd(s.serviceDate)} ${dm(s.serviceDate)} ${mt.name(s.meal).toLowerCase()}` }] as const)) ?? []).values()];
   const noPhoto = new Set(allDishes.filter((d) => !d.unknown && !d.hasPhoto).map((d) => d.dishId)).size;
   const affectedSlots = plan?.slots.filter((s) => s.removed.some((r) => r.orders.length)).length ?? 0;
-  const otherErrors = (shown?.rows ?? []).filter((r) => !/^Chưa có món/.test(r.message));
+  const otherErrors = (shown?.rows ?? []).filter((r) => !/^(Chưa có món|No rice tray dish)/.test(r.message));
   const canPublish = !!plan && !shown?.rows?.length && !pending;
 
   return (
@@ -103,14 +104,14 @@ export function ImportPanel({
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line bg-surface px-8 py-4">
         <div className="flex flex-col gap-0.5">
           <h1 className="num text-[26px] font-semibold">
-            Đăng thực đơn tuần {dm(week.from)} đến {dm(week.to)}
+            {t("Đăng thực đơn tuần {from} đến {to}", { from: dm(week.from), to: dm(week.to) })}
           </h1>
-          <span className="meta">Bữa có trong file được thay bằng đúng các món trong file; bữa không có giữ nguyên</span>
+          <span className="meta">{t("Bữa có trong file được thay bằng đúng các món trong file; bữa không có giữ nguyên")}</span>
         </div>
         <div className="flex items-center gap-6">
-          <Step n={1} label="Tải file" state={step > 1 ? "done" : "cur"} />
-          <Step n={2} label="Kiểm tra" state={step > 2 ? "done" : step === 2 ? "cur" : "todo"} />
-          <Step n={3} label="Đăng" state={step === 3 ? "done" : "todo"} />
+          <Step n={1} label={t("Tải file")} state={step > 1 ? "done" : "cur"} />
+          <Step n={2} label={t("Kiểm tra")} state={step > 2 ? "done" : step === 2 ? "cur" : "todo"} />
+          <Step n={3} label={t("Đăng")} state={step === 3 ? "done" : "todo"} />
         </div>
       </div>
 
@@ -130,10 +131,10 @@ export function ImportPanel({
           accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/*"
           className="sr-only"
           tabIndex={-1}
-          aria-label="Chọn file Excel và ảnh món"
+          aria-label={t("Chọn file Excel và ảnh món")}
           onChange={() => submit("check")}
         />
-        <input ref={photosRef} type="file" name="photos" multiple accept="image/*" className="sr-only" tabIndex={-1} aria-label="Thêm ảnh món" onChange={() => submit("check")} />
+        <input ref={photosRef} type="file" name="photos" multiple accept="image/*" className="sr-only" tabIndex={-1} aria-label={t("Thêm ảnh món")} onChange={() => submit("check")} />
       </form>
 
       {step === 1 && (
@@ -162,10 +163,10 @@ export function ImportPanel({
               <span className="text-primary">
                 <Icon name="upload" size={56} />
               </span>
-              <span className="text-[26px] font-semibold">Kéo file Excel và ảnh món vào đây</span>
-              <span className="meta">.xlsx kèm ảnh .jpg, .png · đặt tên ảnh theo tên món, ví dụ &quot;Cơm gà luộc.jpg&quot;</span>
+              <span className="text-[26px] font-semibold">{t("Kéo file Excel và ảnh món vào đây")}</span>
+              <span className="meta">{t("{xlsx} kèm ảnh {img} · đặt tên ảnh theo tên món, ví dụ “Cơm gà luộc.jpg”", { xlsx: ".xlsx", img: ".jpg, .png" })}</span>
               <button type="button" disabled={pending} onClick={() => uploadRef.current?.click()} className="btn btn-pri min-h-14">
-                {pending ? "Đang kiểm tra…" : "Chọn file"}
+                {pending ? t("Đang kiểm tra…") : t("Chọn file")}
               </button>
             </div>
             {shown && !shown.ok && (
@@ -173,7 +174,7 @@ export function ImportPanel({
                 <b className="text-[17px]">{shown.message}</b>
                 {shown.rows?.slice(0, 8).map((r, i) => (
                   <span key={i} className="text-[15px]">
-                    {r.row > 0 ? `Dòng ${r.row}: ` : ""}
+                    {rowLabel(r.row)}
                     {r.message}
                   </span>
                 ))}
@@ -182,22 +183,22 @@ export function ImportPanel({
           </div>
           <aside className="flex w-full flex-none flex-col gap-3.5 lg:w-[340px]">
             <div className="card flex flex-col gap-2.5 p-[18px]">
-              <span className="text-[17px] font-semibold">Chưa có file?</span>
+              <span className="text-[17px] font-semibold">{t("Chưa có file?")}</span>
               <a href={templateHref} className="btn btn-ghost justify-start no-underline">
                 <Icon name="file" />
-                Tải file mẫu
+                {t("Tải file mẫu")}
               </a>
               <Link href="/bep/thuc-don" className="btn btn-ghost justify-start no-underline">
                 <Icon name="edit" />
-                Sửa tay trên lưới
+                {t("Sửa tay trên lưới")}
               </Link>
             </div>
             <details className="more card px-[18px] py-1">
-              <summary>File mẫu gồm gì?</summary>
+              <summary>{t("File mẫu gồm gì?")}</summary>
               <div className="body">
-                Nhận thẳng file thực đơn của viện: dòng Ngày ghi các ngày theo cột, cột đầu ghi bữa. Mỗi trang tính là một loại thực đơn;
-                trang có chữ &quot;ở cữ&quot; là thực đơn ở cữ. Cũng nhận file mẫu ba cột Ngày, Bữa, Món. Món chưa có trong danh mục được thêm
-                khi đăng. Ảnh đặt tên trùng tên món; món đã có ảnh thì không cần gửi lại.
+                {t(
+                  "Nhận thẳng file thực đơn của viện: dòng Ngày ghi các ngày theo cột, cột đầu ghi bữa. Mỗi trang tính là một loại thực đơn; trang có chữ “ở cữ” là thực đơn ở cữ. Cũng nhận file mẫu ba cột Ngày, Bữa, Món. Món chưa có trong danh mục được thêm khi đăng. Ảnh đặt tên trùng tên món; món đã có ảnh thì không cần gửi lại.",
+                )}
               </div>
             </details>
           </aside>
@@ -209,37 +210,37 @@ export function ImportPanel({
           <main className="flex min-w-0 flex-1 flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-[17px]">
-                <b>{shown?.fileName}</b> <span className="meta num">· {shown?.dishCount} dòng trong file, {allDishes.length} món khác nhau</span>
+                <b>{shown?.fileName}</b> <span className="meta num">· {t("{rows, plural, other {# dòng}} trong file, {n, plural, other {# món}} khác nhau", { rows: shown?.dishCount ?? 0, n: allDishes.length })}</span>
               </span>
-              <span className="meta">Mỗi hàng một món, đọc dọc để so các ngày</span>
+              <span className="meta">{t("Mỗi hàng một món, đọc dọc để so các ngày")}</span>
             </div>
             {tracks.length > 1 && (
-              <div role="tablist" aria-label="Loại thực đơn" className="flex gap-2">
-                {tracks.map((t) => (
-                  <button key={t.track} role="tab" type="button" aria-selected={t.track === curTrack} onClick={() => setTrackTab(t.track)} className={`chip ${t.track === curTrack ? "on" : ""}`}>
-                    {t.label}
+              <div role="tablist" aria-label={t("Loại thực đơn")} className="flex gap-2">
+                {tracks.map((k) => (
+                  <button key={k} role="tab" type="button" aria-selected={k === curTrack} onClick={() => setTrackTab(k)} className={`chip ${k === curTrack ? "on" : ""}`}>
+                    {trackLabel(k)}
                   </button>
                 ))}
               </div>
             )}
             <div role="tablist" className="grid grid-cols-3 gap-1 rounded-[14px] bg-soft p-1">
               {MEALS.map((m) => {
-                const n = newBy(m.meal);
-                const perDay = Math.max(0, ...trackSlots.filter((s) => s.meal === m.meal).map((s) => s.dishes.length));
-                const on = m.meal === current;
+                const n = newBy(m);
+                const perDay = Math.max(0, ...trackSlots.filter((s) => s.meal === m).map((s) => s.dishes.length));
+                const on = m === current;
                 return (
                   <button
-                    key={m.meal}
+                    key={m}
                     role="tab"
                     type="button"
                     aria-selected={on}
-                    onClick={() => setTab(m.meal)}
+                    onClick={() => setTab(m)}
                     className={`flex min-h-14 items-center gap-2.5 rounded-[11px] px-4 text-base ${on ? "bg-surface shadow-[0_1px_3px_rgba(28,42,56,.2)]" : ""}`}
                   >
-                    <b className="text-lg">{m.label}</b>
-                    <span className="meta num">{perDay ? `${perDay} món/ngày` : "không đổi"}</span>
+                    <b className="text-lg">{mt.name(m)}</b>
+                    <span className="meta num">{perDay ? t("{n, number} món/ngày", { n: perDay }) : t("không đổi")}</span>
                     {n ? (
-                      <span className="ml-auto flex h-[26px] items-center rounded-full bg-ink px-2.5 text-[13px] font-bold text-white">{n} mới</span>
+                      <span className="ml-auto flex h-[26px] items-center rounded-full bg-ink px-2.5 text-[13px] font-bold text-white">{t("{n, number} mới", { n })}</span>
                     ) : (
                       <span className="ml-auto flex size-[26px] items-center justify-center rounded-full bg-primary text-sm font-bold text-white">✓</span>
                     )}
@@ -249,25 +250,26 @@ export function ImportPanel({
             </div>
             <Matrix days={days} slots={trackSlots.filter((s) => s.meal === current)} meal={current} />
             <div className="flex flex-wrap items-center gap-[18px] pt-0.5">
-              <Legend cls="shadow-[inset_0_0_0_2px_var(--color-primary)] bg-primary-soft">Món mới, thêm vào danh mục khi đăng</Legend>
-              <Legend cls="shadow-[inset_0_0_0_2px_var(--color-ink)] bg-soft">Đổi so với bản đã đăng</Legend>
-              <Legend cls="im-no">Chưa có ảnh · vẫn đăng được</Legend>
+              <Legend cls="shadow-[inset_0_0_0_2px_var(--color-primary)] bg-primary-soft">{t("Món mới, thêm vào danh mục khi đăng")}</Legend>
+              <Legend cls="shadow-[inset_0_0_0_2px_var(--color-ink)] bg-soft">{t("Đổi so với bản đã đăng")}</Legend>
+              <Legend cls="im-no">{t("Chưa có ảnh · vẫn đăng được")}</Legend>
             </div>
           </main>
 
           <aside className="flex w-full flex-none flex-col gap-3.5 lg:w-[340px]">
             <div className="card flex flex-col gap-3 p-[18px]">
-              <span className="text-[17px] font-semibold">Kết quả kiểm tra</span>
-              <Stat label="Món có trong danh mục" value={allDishes.filter((d) => !d.unknown).length} cls="text-primary" />
-              <Stat label="Món mới thêm vào danh mục" value={plan.newDishes} cls="text-ink" />
-              <Stat label="Lỗi cần sửa" value={shown?.rows?.length ?? 0} cls="text-danger" />
-              <Stat label="Bữa đổi ảnh hưởng phòng" value={affectedSlots} cls="text-ink" />
-              <Stat label="Món chưa có ảnh" value={noPhoto} cls="text-muted" />
+              <span className="text-[17px] font-semibold">{t("Kết quả kiểm tra")}</span>
+              <Stat label={t("Món có trong danh mục")} value={allDishes.filter((d) => !d.unknown).length} cls="text-primary" />
+              <Stat label={t("Món mới thêm vào danh mục")} value={plan.newDishes} cls="text-ink" />
+              <Stat label={t("Lỗi cần sửa")} value={shown?.rows?.length ?? 0} cls="text-danger" />
+              <Stat label={t("Bữa đổi ảnh hưởng phòng")} value={affectedSlots} cls="text-ink" />
+              <Stat label={t("Món chưa có ảnh")} value={noPhoto} cls="text-muted" />
             </div>
             {shown?.photos && (
               <p className="note text-sm">
-                Đã gắn {shown.photos.saved.length} ảnh
-                {shown.photos.unmatched.length > 0 && `; ${shown.photos.unmatched.length} ảnh không khớp tên món nào: ${shown.photos.unmatched.slice(0, 3).join(", ")}`}
+                {t("Đã gắn {n, plural, other {# ảnh}}", { n: shown.photos.saved.length })}
+                {shown.photos.unmatched.length > 0 &&
+                  `; ${t("{n, plural, other {# ảnh}} không khớp tên món nào: {names}", { n: shown.photos.unmatched.length, names: shown.photos.unmatched.slice(0, 3).join(", ") })}`}
               </p>
             )}
             {shown?.skipped?.map((x) => (
@@ -277,9 +279,9 @@ export function ImportPanel({
             ))}
             {unknown.length > 0 && (
               <details className="more card px-4 py-1">
-                <summary>{unknown.length} món mới sẽ vào danh mục</summary>
+                <summary>{t("{n, plural, other {# món mới}} sẽ vào danh mục", { n: unknown.length })}</summary>
                 <div className="body flex flex-col gap-2">
-                  <span className="meta">Nhóm món đoán theo tên, chưa gắn chế độ ăn. Muốn chọn trước thì bấm tên món; sửa sau ở Danh mục món cũng được.</span>
+                  <span className="meta">{t("Nhóm món đoán theo tên, chưa gắn chế độ ăn. Muốn chọn trước thì bấm tên món; sửa sau ở Danh mục món cũng được.")}</span>
                   {unknown.map((u) => (
                     <button
                       key={u.name}
@@ -301,7 +303,7 @@ export function ImportPanel({
               <div role="alert" className="alert-danger flex-col gap-1">
                 {otherErrors.slice(0, 5).map((r, i) => (
                   <span key={i} className="text-[15px]">
-                    {r.row > 0 ? `Dòng ${r.row}: ` : ""}
+                    {rowLabel(r.row)}
                     {r.message}
                   </span>
                 ))}
@@ -312,13 +314,13 @@ export function ImportPanel({
                 <div className="flex items-center gap-2.5">
                   <Photo dishId={0} version={null} name="" w={40} />
                   <span className="text-[15px]">
-                    <b>{noPhoto} món chưa có ảnh</b>
+                    <b>{t("{n, plural, other {# món}} chưa có ảnh", { n: noPhoto })}</b>
                     <br />
-                    <span className="meta">Điện thoại người nhà hiện khung trống</span>
+                    <span className="meta">{t("Điện thoại người nhà hiện khung trống")}</span>
                   </span>
                 </div>
                 <button type="button" disabled={pending} onClick={() => photosRef.current?.click()} className="btn btn-ghost btn-sm">
-                  Thêm ảnh hàng loạt
+                  {t("Thêm ảnh hàng loạt")}
                 </button>
               </div>
             )}
@@ -332,12 +334,12 @@ export function ImportPanel({
                 }}
                 className="btn btn-ghost"
               >
-                Tải file khác
+                {t("Tải file khác")}
               </button>
               <button type="button" disabled={!canPublish} onClick={() => submit("publish")} className="btn btn-pri min-h-[60px]">
-                {pending ? "Đang xử lý…" : "Đăng thực đơn"}
+                {pending ? t("Đang xử lý…") : t("Đăng thực đơn")}
               </button>
-              {!!shown?.rows?.length && <p className="meta text-center text-xs">Sửa hết lỗi để đăng</p>}
+              {!!shown?.rows?.length && <p className="meta text-center text-xs">{t("Sửa hết lỗi để đăng")}</p>}
             </div>
           </aside>
         </div>
@@ -348,11 +350,11 @@ export function ImportPanel({
           <span className="flex size-[88px] items-center justify-center rounded-full bg-primary text-white">
             <Icon name="check" size={48} strokeWidth={2.6} />
           </span>
-          <h2 className="text-[26px] font-semibold">Đã đăng · bệnh nhân đặt được ngay</h2>
+          <h2 className="text-[26px] font-semibold">{t("Đã đăng · bệnh nhân đặt được ngay")}</h2>
           <div className="grid grid-cols-3 gap-3.5">
-            <BigStat label={published.newDishes ? `Món thêm vào thực đơn · ${published.newDishes} món mới vào danh mục` : "Món thêm vào thực đơn"} value={`+${published.added}`} cls="text-primary" />
-            <BigStat label="Món bỏ" value={`−${published.removed}`} />
-            <BigStat label="Phiếu phải chọn lại" value={String(published.flagged)} cls="text-d-dtd" warn={published.flagged > 0} />
+            <BigStat label={published.newDishes ? t("Món thêm vào thực đơn · {n, plural, other {# món mới}} vào danh mục", { n: published.newDishes }) : t("Món thêm vào thực đơn")} value={`+${published.added}`} cls="text-primary" />
+            <BigStat label={t("Món bỏ")} value={`−${published.removed}`} />
+            <BigStat label={t("Phiếu phải chọn lại")} value={String(published.flagged)} cls="text-d-dtd" warn={published.flagged > 0} />
           </div>
           {plan.slots.some((s) => s.removed.length) && (
             <div className="card w-[688px] max-w-full px-5 py-1">
@@ -362,19 +364,19 @@ export function ImportPanel({
                 .map(({ s, r }, i, arr) => (
                   <div key={`${s.serviceDate}${s.meal}${r.dishId}`} className={`grid grid-cols-[120px_minmax(0,1fr)_auto] items-center gap-3 py-3.5 ${i < arr.length - 1 ? "border-b border-line" : ""}`}>
                     <span className="text-[15px] text-muted">
-                      {wd(s.serviceDate)} {dm(s.serviceDate)} {MEALS.find((m) => m.meal === s.meal)!.label.toLowerCase()}
+                      {wd(s.serviceDate)} {dm(s.serviceDate)} {mt.name(s.meal).toLowerCase()}
                     </span>
                     <span className="truncate text-[17px]">
-                      Bỏ {r.name} · {r.orders.length ? `${r.orders.length} phiếu đã chọn` : "chưa ai chọn"}
+                      {t("Bỏ {name}", { name: r.name })} · {r.orders.length ? t("{n, plural, other {# phiếu}} đã chọn", { n: r.orders.length }) : t("chưa ai chọn")}
                     </span>
-                    {r.orders.length ? <span className="pill pill-todo">PVP hỏi lại</span> : <span className="meta">Không ảnh hưởng</span>}
+                    {r.orders.length ? <span className="pill pill-todo">{t("PVP hỏi lại")}</span> : <span className="meta">{t("Không ảnh hưởng")}</span>}
                   </div>
                 ))}
             </div>
           )}
           <div className="flex gap-3">
             <Link href="/bep/thuc-don" className="btn btn-pri no-underline">
-              Xem thực đơn tuần
+              {t("Xem thực đơn tuần")}
             </Link>
             <button
               type="button"
@@ -384,7 +386,7 @@ export function ImportPanel({
               }}
               className="btn btn-ghost"
             >
-              Đăng file khác
+              {t("Đăng file khác")}
             </button>
           </div>
         </div>
@@ -392,12 +394,12 @@ export function ImportPanel({
 
       <dialog
         ref={dialogRef}
-        aria-label="Thêm món vào danh mục"
+        aria-label={t("Thêm món vào danh mục")}
         className="m-auto max-h-[calc(100vh-32px)] w-[440px] max-w-[calc(100vw-32px)] rounded-[18px] bg-surface p-6 text-ink shadow-[0_12px_32px_rgba(28,42,56,.25)] backdrop:bg-[rgba(28,42,56,.45)]"
       >
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xl font-semibold">Thêm món mới</h2>
-          <button type="button" aria-label="Đóng" onClick={() => dialogRef.current?.close()} className="flex size-11 items-center justify-center rounded-xl text-muted hover:bg-soft">
+          <h2 className="text-xl font-semibold">{t("Thêm món mới")}</h2>
+          <button type="button" aria-label={t("Đóng")} onClick={() => dialogRef.current?.close()} className="flex size-11 items-center justify-center rounded-xl text-muted hover:bg-soft">
             <Icon name="close" />
           </button>
         </div>
@@ -406,8 +408,8 @@ export function ImportPanel({
             key={newDish}
             diets={diets}
             value={{ name: newDish, category: "com", diets: ["BT"] }}
-            note="Món mới trong file thực đơn"
-            submitLabel="Lưu và kiểm tra lại file"
+            note={t("Món mới trong file thực đơn")}
+            submitLabel={t("Lưu và kiểm tra lại file")}
             onSaved={() => {
               dialogRef.current?.close();
               setNewDish(null);
@@ -452,6 +454,8 @@ function Matrix({ days, slots, meal }: { days: string[]; slots: Slot[]; meal: Me
   // Chỉ đủ hàng cho ngày nhiều món nhất: không để hàng trống chiếm chỗ.
   const rows = Math.max(1, ...slots.map((s) => s.dishes.length));
   const removed = slots.some((s) => s.removed.length);
+  const t = useExtracted();
+  const locale = useLocale();
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[640px] table-fixed border-separate border-spacing-1">
@@ -460,7 +464,7 @@ function Matrix({ days, slots, meal }: { days: string[]; slots: Slot[]; meal: Me
             <th className="w-[52px]" />
             {days.map((d) => (
               <th key={d} scope="col" className="px-1.5 pb-0.5 text-left text-sm font-medium text-muted">
-                <b className="text-base text-ink">{wd(d)}</b> <span className="num">{dm(d)}</span>
+                <b className="text-base text-ink">{weekdayShort(d, locale)}</b> <span className="num">{dm(d)}</span>
               </th>
             ))}
           </tr>
@@ -477,7 +481,7 @@ function Matrix({ days, slots, meal }: { days: string[]; slots: Slot[]; meal: Me
                 if (!s) {
                   return (
                     <td key={day} className="rounded-xl bg-soft p-2 align-top text-[13px] text-muted">
-                      {i === 0 ? "Không đổi" : ""}
+                      {i === 0 ? t("Không đổi") : ""}
                     </td>
                   );
                 }
@@ -497,13 +501,13 @@ function Matrix({ days, slots, meal }: { days: string[]; slots: Slot[]; meal: Me
                         {d.name}
                       </span>
                     </span>
-                    {d.unknown && <span className="mt-1.5 inline-flex max-w-full items-center rounded-xl bg-surface px-2 py-0.5 text-xs leading-4 font-semibold text-primary">Món mới</span>}
+                    {d.unknown && <span className="mt-1.5 inline-flex max-w-full items-center rounded-xl bg-surface px-2 py-0.5 text-xs leading-4 font-semibold text-primary">{t("Món mới")}</span>}
                     {firstNew && (
                       <span
                         className="mt-1.5 inline-flex h-[22px] max-w-full items-center truncate rounded-full bg-surface px-2 text-xs font-semibold"
-                        title={s.removed.length ? `Thay ${s.removed.map((r) => r.name).join(", ")}` : "Món mới"}
+                        title={s.removed.length ? t("Thay {names}", { names: s.removed.map((r) => r.name).join(", ") }) : t("Món mới")}
                       >
-                        {s.removed.length ? `Thay món${replaced ? ` · ${replaced} phiếu` : ""}` : "Món mới"}
+                        {s.removed.length ? `${t("Thay món")}${replaced ? ` · ${t("{n, plural, other {# phiếu}}", { n: replaced })}` : ""}` : t("Món mới")}
                       </span>
                     )}
                   </td>
@@ -514,7 +518,7 @@ function Matrix({ days, slots, meal }: { days: string[]; slots: Slot[]; meal: Me
           {removed && (
             <tr>
               <th scope="row" className="px-1.5 text-left align-top text-[13px] font-bold text-muted">
-                Bỏ
+                {t("Bỏ")}
               </th>
               {days.map((day) => {
                 const s = bySlot.get(day);
@@ -523,7 +527,7 @@ function Matrix({ days, slots, meal }: { days: string[]; slots: Slot[]; meal: Me
                     {s?.removed.map((r) => (
                       <span key={r.dishId} className="block line-through">
                         {r.name}
-                        {r.orders.length > 0 && <span className="no-underline"> · {r.orders.length} phiếu</span>}
+                        {r.orders.length > 0 && <span className="no-underline"> · {t("{n, plural, other {# phiếu}}", { n: r.orders.length })}</span>}
                       </span>
                     ))}
                   </td>
@@ -533,7 +537,7 @@ function Matrix({ days, slots, meal }: { days: string[]; slots: Slot[]; meal: Me
           )}
         </tbody>
       </table>
-      {slots.some((s) => s.overLimit) && <p className="meta px-1.5">Có ngày nhiều món hơn thường lệ ({USUAL[meal]} món); vẫn đăng được</p>}
+      {slots.some((s) => s.overLimit) && <p className="meta px-1.5">{t("Có ngày nhiều món hơn thường lệ ({n, number} món); vẫn đăng được", { n: USUAL[meal] })}</p>}
     </div>
   );
 }

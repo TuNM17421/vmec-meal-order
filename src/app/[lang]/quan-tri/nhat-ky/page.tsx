@@ -11,8 +11,13 @@ import { CardSkeleton, EmptyState } from "@/app/[lang]/_components/states";
 import { StaffBarSkeleton } from "@/app/[lang]/_components/staff-bar";
 import { AdminShell } from "../shell";
 import { filterQuery, readFilter } from "./filters";
+import { getExtracted, getLocale } from "next-intl/server";
+import { tr } from "@/i18n/server-text";
 
-export const metadata: Metadata = { title: "Nhật ký hoạt động · Quản trị" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getExtracted();
+  return { title: t("Nhật ký hoạt động · Quản trị") };
+}
 
 /** Nhật ký hoạt động: xem lại ai làm gì, lúc nào, để truy vết khi có sự cố. Chỉ xem, không sửa được. */
 export default function ActivityPage({ searchParams }: PageProps<"/[lang]/quan-tri/nhat-ky">) {
@@ -37,6 +42,8 @@ const CAT_PILL: Record<string, string> = { ADMISSION: "pill-todo", ORDER: "pill-
 async function Body({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/nhat-ky">, "searchParams">) {
   await connection();
   await requireStaff("admin");
+  const t = await getExtracted();
+  const locale = await getLocale();
   const f = readFilter(await searchParams);
   const [{ rows, truncated }, actors, rooms] = await Promise.all([
     listActivity(db, f),
@@ -54,39 +61,39 @@ async function Body({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/nhat-ky">
     <AdminShell>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col">
-          <h1 className="text-2xl font-semibold">Nhật ký hoạt động</h1>
-          <span className="meta">Ai làm gì, lúc nào. Nhật ký chỉ ghi thêm, không ai sửa hay xóa được.</span>
+          <h1 className="text-2xl font-semibold">{t("Nhật ký hoạt động")}</h1>
+          <span className="meta">{t("Ai làm gì, lúc nào. Nhật ký chỉ ghi thêm, không ai sửa hay xóa được.")}</span>
         </div>
         <a href={`/quan-tri/nhat-ky/xuat?${filterQuery(f)}`} className="btn btn-ghost no-underline">
           <Icon name="file" />
-          Xuất Excel
+          {t("Xuất Excel")}
         </a>
       </div>
 
       <form method="get" className="card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
         <label className="flex flex-col gap-1">
-          <span className="meta">Từ ngày</span>
+          <span className="meta">{t("Từ ngày")}</span>
           <input type="date" name="tu" defaultValue={f.from} className="inp" />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="meta">Đến ngày</span>
+          <span className="meta">{t("Đến ngày")}</span>
           <input type="date" name="den" defaultValue={f.to} className="inp" />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="meta">Loại việc</span>
+          <span className="meta">{t("Loại việc")}</span>
           <select name="loai" defaultValue={f.category ?? ""} className="inp">
-            <option value="">Tất cả</option>
+            <option value="">{t("Tất cả")}</option>
             {Object.entries(AUDIT_CATEGORY).map(([k, v]) => (
               <option key={k} value={k}>
-                {v}
+                {tr(locale, v)}
               </option>
             ))}
           </select>
         </label>
         <label className="flex flex-col gap-1">
-          <span className="meta">Phòng</span>
+          <span className="meta">{t("Phòng")}</span>
           <select name="phong" defaultValue={f.roomCode ?? ""} className="inp">
-            <option value="">Tất cả</option>
+            <option value="">{t("Tất cả")}</option>
             {rooms.map((r) => (
               <option key={r.code} value={r.code}>
                 {r.code}
@@ -95,9 +102,9 @@ async function Body({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/nhat-ky">
           </select>
         </label>
         <label className="flex flex-col gap-1">
-          <span className="meta">Người làm</span>
+          <span className="meta">{t("Người làm")}</span>
           <select name="nguoi" defaultValue={f.actorId ?? ""} className="inp">
-            <option value="">Tất cả</option>
+            <option value="">{t("Tất cả")}</option>
             {actors.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.displayName} ({a.username})
@@ -106,24 +113,26 @@ async function Body({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/nhat-ky">
           </select>
         </label>
         <label className="flex flex-col gap-1 lg:col-span-2">
-          <span className="meta">Tìm</span>
-          <input name="q" defaultValue={f.q ?? ""} placeholder="vd. Bệnh nhân A, Cơm gà, dd01" className="inp" />
+          <span className="meta">{t("Tìm")}</span>
+          <input name="q" defaultValue={f.q ?? ""} placeholder={t("vd. Bệnh nhân A, Cơm gà, dd01")} className="inp" />
         </label>
         <button type="submit" className="btn btn-pri self-end">
           <Icon name="search" />
-          Lọc
+          {t("Lọc")}
         </button>
       </form>
 
       <p className="meta">
-        {rows.length ? `${rows.length} thao tác` : "Không có thao tác nào"} từ {labelDay(f.from)} đến {labelDay(f.to)}.
-        {truncated && ` Chỉ hiện ${ACTIVITY_LIMIT} thao tác mới nhất, hãy thu hẹp bộ lọc hoặc xuất Excel.`}
+        {rows.length
+          ? t("{n, plural, other {# thao tác}} từ {from} đến {to}.", { n: rows.length, from: labelDay(f.from, locale), to: labelDay(f.to, locale) })
+          : t("Không có thao tác nào từ {from} đến {to}.", { from: labelDay(f.from, locale), to: labelDay(f.to, locale) })}
+        {truncated && ` ${t("Chỉ hiện {n, number} thao tác mới nhất, hãy thu hẹp bộ lọc hoặc xuất Excel.", { n: ACTIVITY_LIMIT })}`}
       </p>
 
       {rows.length ? (
         [...days].map(([day, list]) => (
-          <section key={day} className="flex flex-col gap-2" aria-label={labelDay(day)}>
-            <h2 className="text-[15px] font-semibold text-muted">{labelDay(day)}</h2>
+          <section key={day} className="flex flex-col gap-2" aria-label={labelDay(day, locale)}>
+            <h2 className="text-[15px] font-semibold text-muted">{labelDay(day, locale)}</h2>
             <ul className="card flex flex-col divide-y divide-line p-0">
               {list.map((r) => (
                 <Row key={r.key} r={r} />
@@ -132,25 +141,29 @@ async function Body({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/nhat-ky">
           </section>
         ))
       ) : (
-        <EmptyState icon="list" title="Không có thao tác nào khớp bộ lọc" />
+        <EmptyState icon="list" title={t("Không có thao tác nào khớp bộ lọc")} />
       )}
     </AdminShell>
   );
 }
 
-function Row({ r }: { r: ActivityRow }) {
+async function Row({ r }: { r: ActivityRow }) {
+  const t = await getExtracted();
+  const locale = await getLocale();
+  const x = (s: string) => tr(locale, s);
+  const role = ACTOR_ROLE_LABEL[r.actorRole] ? x(ACTOR_ROLE_LABEL[r.actorRole]) : r.actorRole;
   const head = (
     <>
       <span className="num w-12 flex-none pt-0.5 text-[15px] text-muted">{vnTime(r.at)}</span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <span className={`pill ${CAT_PILL[r.category] ?? "pill-lock"}`}>{r.categoryLabel}</span>
-          <span className="text-[15px]">{r.summary}</span>
+          <span className={`pill ${CAT_PILL[r.category] ?? "pill-lock"}`}>{x(r.categoryLabel)}</span>
+          <span className="text-[15px]">{x(r.summary)}</span>
         </span>
         <span className="meta">
-          {r.actorName ?? ACTOR_ROLE_LABEL[r.actorRole] ?? r.actorRole}
-          {r.actorName && r.actorName !== ACTOR_ROLE_LABEL[r.actorRole] && ` · ${ACTOR_ROLE_LABEL[r.actorRole] ?? r.actorRole}`}
-          {r.roomCode && ` · Phòng ${r.roomCode}`}
+          {r.actorName ? x(r.actorName) : role}
+          {r.actorName && r.actorName !== ACTOR_ROLE_LABEL[r.actorRole] && ` · ${role}`}
+          {r.roomCode && ` · ${t("Phòng {code}", { code: r.roomCode })}`}
         </span>
       </span>
     </>
@@ -168,7 +181,7 @@ function Row({ r }: { r: ActivityRow }) {
         <ul className="mx-4 mb-3 ml-[76px] flex flex-col gap-1 rounded-xl bg-soft px-3 py-2 text-[14px]">
           {r.details.map((d, i) => (
             <li key={i} className="break-words">
-              {d}
+              {x(d)}
             </li>
           ))}
         </ul>

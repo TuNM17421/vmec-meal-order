@@ -9,13 +9,12 @@ import { ActionForm, SubmitButton } from "@/app/[lang]/_components/action-form";
 import { Icon } from "@/app/[lang]/_components/icons";
 import { admitAction, searchPatientsAction } from "./actions";
 import type { PatientHit } from "@/server/admissions";
+import { useExtracted } from "next-intl";
+
 
 const PID_RE = /^[A-Z0-9]{4,20}$/;
 const LABEL_RE = /^Bệnh nhân [A-Z]{1,3}$/;
-const GENDERS = [
-  { value: "NAM", label: "Nam" },
-  { value: "NU", label: "Nữ" },
-] as const;
+const GENDERS = [{ value: "NAM" }, { value: "NU" }] as const;
 
 type Errors = Partial<Record<"pid" | "label" | "gender" | "birthDate" | "dietCode", string>>;
 
@@ -30,14 +29,16 @@ function FieldError({ id, children }: { id: string; children?: string }) {
 }
 
 /** Ngày sinh "dd", "mm", "yyyy" → "yyyy-mm-dd", hoặc lý do sai. */
-function checkBirth(d: string, m: string, y: string, today: string): { value?: string; error?: string } {
-  if (!d && !m && !y) return { error: "Chưa nhập ngày sinh" };
-  if (!d || !m || y.length !== 4) return { error: "Nhập đủ ngày, tháng và năm (4 số)" };
+type BirthError = "empty" | "partial" | "invalid" | "future" | "old";
+
+function checkBirth(d: string, m: string, y: string, today: string): { value?: string; error?: BirthError } {
+  if (!d && !m && !y) return { error: "empty" };
+  if (!d || !m || y.length !== 4) return { error: "partial" };
   const iso = `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
   const t = new Date(`${iso}T00:00:00Z`);
-  if (Number.isNaN(t.getTime()) || t.toISOString().slice(0, 10) !== iso) return { error: "Ngày sinh không có thật, xem lại ngày và tháng" };
-  if (iso > today) return { error: "Ngày sinh ở tương lai" };
-  if (Number(y) < Number(today.slice(0, 4)) - 120) return { error: "Năm sinh quá xa, xem lại năm" };
+  if (Number.isNaN(t.getTime()) || t.toISOString().slice(0, 10) !== iso) return { error: "invalid" };
+  if (iso > today) return { error: "future" };
+  if (Number(y) < Number(today.slice(0, 4)) - 120) return { error: "old" };
   return { value: iso };
 }
 
@@ -53,6 +54,8 @@ export function AdmitForm(props: {
   tags: { code: string; label: string }[];
 }) {
   const { today } = props;
+  const tx = useExtracted();
+  const genderLabel = { NAM: tx("Nam"), NU: tx("Nữ") };
   const [pid, setPid] = useState("");
   const [hits, setHits] = useState<PatientHit[]>([]);
   const [picked, setPicked] = useState<string | null>(null);
@@ -73,7 +76,15 @@ export function AdmitForm(props: {
   const videoRef = useRef<HTMLVideoElement>(null);
   const scanner = useRef<Scanner | null>(null);
 
-  const birth = checkBirth(day, month, year, today);
+  const birthError: Record<BirthError, string> = {
+    empty: tx("Chưa nhập ngày sinh"),
+    partial: tx("Nhập đủ ngày, tháng và năm (4 số)"),
+    invalid: tx("Ngày sinh không có thật, xem lại ngày và tháng"),
+    future: tx("Ngày sinh ở tương lai"),
+    old: tx("Năm sinh quá xa, xem lại năm"),
+  };
+  const checked = checkBirth(day, month, year, today);
+  const birth = { value: checked.value, error: checked.error && birthError[checked.error] };
   const exact = hits.find((h) => h.pid === pid);
 
   function fill(h: PatientHit) {
@@ -156,13 +167,13 @@ export function AdmitForm(props: {
 
   function validate(): boolean {
     const e: Errors = {};
-    if (!pid) e.pid = "Chưa nhập PID";
-    else if (!PID_RE.test(pid)) e.pid = "PID gồm 4 đến 20 chữ hoặc số, không dấu cách";
-    else if (exact?.roomCode) e.pid = `PID này đang nằm phòng ${exact.roomCode}`;
-    if (!LABEL_RE.test(label.trim().replace(/\s+/g, " "))) e.label = 'Nhãn có dạng "Bệnh nhân A", không nhập họ tên';
-    if (!gender) e.gender = "Chưa chọn giới tính";
+    if (!pid) e.pid = tx("Chưa nhập PID");
+    else if (!PID_RE.test(pid)) e.pid = tx("PID gồm 4 đến 20 chữ hoặc số, không dấu cách");
+    else if (exact?.roomCode) e.pid = tx("PID này đang nằm phòng {code}", { code: exact.roomCode });
+    if (!LABEL_RE.test(label.trim().replace(/\s+/g, " "))) e.label = tx("Nhãn có dạng \"Bệnh nhân A\", không nhập họ tên");
+    if (!gender) e.gender = tx("Chưa chọn giới tính");
     if (birth.error) e.birthDate = birth.error;
-    if (!diet) e.dietCode = "Chưa chọn chế độ ăn";
+    if (!diet) e.dietCode = tx("Chưa chọn chế độ ăn");
     setErrors(e);
     const first = Object.keys(e)[0];
     if (first) document.getElementById(`f-${first}`)?.focus();
@@ -179,8 +190,8 @@ export function AdmitForm(props: {
       <input type="hidden" name="birthDate" value={birth.value ?? ""} />
       {/* Khoa và phòng lấy theo phòng đang chọn, không sửa ở đây. Mỗi phòng một người nên không có ô giường. */}
       <div className="grid max-w-[720px] gap-4 sm:grid-cols-2">
-        <ReadOnly label="Khoa" value={props.department} />
-        <ReadOnly label="Phòng" value={props.room} />
+        <ReadOnly label={tx("Khoa")} value={props.department} />
+        <ReadOnly label={tx("Phòng")} value={props.room} />
       </div>
 
       <div className="grid max-w-[720px] gap-4 sm:grid-cols-2">
@@ -195,7 +206,7 @@ export function AdmitForm(props: {
               autoFocus
               autoComplete="off"
               inputMode="text"
-              placeholder="Gõ hoặc quét mã vạch trên hồ sơ"
+              placeholder={tx("Gõ hoặc quét mã vạch trên hồ sơ")}
               onChange={(e) => {
                 setPid(e.target.value.replace(/\s+/g, "").toUpperCase());
                 setPicked(null);
@@ -210,19 +221,19 @@ export function AdmitForm(props: {
             />
             <button type="button" onClick={scan} className="btn btn-ghost min-h-14 shrink-0">
               <Icon name="camera" />
-              Quét
+              {tx("Quét")}
             </button>
           </div>
           <FieldError id="e-pid">{errors.pid}</FieldError>
-          {scanHint && !pid && <span className="meta font-normal">Máy này không mở được camera: đưa mã vạch vào máy quét cầm tay, PID sẽ tự vào ô.</span>}
+          {scanHint && !pid && <span className="meta font-normal">{tx("Máy này không mở được camera: đưa mã vạch vào máy quét cầm tay, PID sẽ tự vào ô.")}</span>}
           {picked && picked === pid ? (
             <span className="flex items-center gap-1.5 text-sm font-normal text-ok">
               <Icon name="check" size={16} />
-              PID đã có: điền sẵn nhãn, giới tính, ngày sinh từ lượt nằm viện trước. Sửa được nếu sai.
+              {tx("PID đã có: điền sẵn nhãn, giới tính, ngày sinh từ lượt nằm viện trước. Sửa được nếu sai.")}
             </span>
           ) : (
             hits.length > 0 && (
-              <ul className="flex flex-col overflow-hidden rounded-xl border border-line font-normal" aria-label="PID đã có">
+              <ul className="flex flex-col overflow-hidden rounded-xl border border-line font-normal" aria-label={tx("PID đã có")}>
                 {hits.map((h) => (
                   <li key={h.pid} className="border-b border-line last:border-0">
                     <button
@@ -234,9 +245,9 @@ export function AdmitForm(props: {
                       <span className="num font-semibold">{h.pid}</span>
                       <span>{h.label}</span>
                       <span className="meta num">
-                        {h.gender === "NU" ? "Nữ" : "Nam"} · {h.birthDate.split("-").reverse().join("/")}
+                        {h.gender === "NU" ? genderLabel.NU : genderLabel.NAM} · {h.birthDate.split("-").reverse().join("/")}
                       </span>
-                      <span className="ml-auto text-sm font-semibold text-primary">{h.roomCode ? <span className="pill pill-warn">Đang nằm {h.roomCode}</span> : "Dùng thông tin này"}</span>
+                      <span className="ml-auto text-sm font-semibold text-primary">{h.roomCode ? <span className="pill pill-warn">{tx("Đang nằm {code}", { code: h.roomCode })}</span> : tx("Dùng thông tin này")}</span>
                     </button>
                   </li>
                 ))}
@@ -246,7 +257,7 @@ export function AdmitForm(props: {
         </div>
 
         <div className="flex flex-col gap-1.5 text-[15px] font-semibold">
-          <label htmlFor="f-label">Nhãn bệnh nhân</label>
+          <label htmlFor="f-label">{tx("Nhãn bệnh nhân")}</label>
           <input
             id="f-label"
             name="label"
@@ -262,7 +273,7 @@ export function AdmitForm(props: {
         </div>
 
         <fieldset className="flex flex-col gap-1.5 text-[15px] font-semibold" {...inv("gender")}>
-          <legend className="mb-1.5">Giới tính</legend>
+          <legend className="mb-1.5">{tx("Giới tính")}</legend>
           <div className="flex gap-2">
             {GENDERS.map((g, i) => (
               <label key={g.value} className="chip min-w-24 justify-center">
@@ -278,7 +289,7 @@ export function AdmitForm(props: {
                   }}
                   className="sr-only"
                 />
-                {g.label}
+                {genderLabel[g.value]}
               </label>
             ))}
           </div>
@@ -286,13 +297,13 @@ export function AdmitForm(props: {
         </fieldset>
 
         <fieldset className="flex flex-col gap-1.5 text-[15px] font-semibold sm:col-span-2" {...inv("birthDate")}>
-          <legend className="mb-1.5">Ngày sinh</legend>
+          <legend className="mb-1.5">{tx("Ngày sinh")}</legend>
           <div className="flex items-center gap-2">
             {(
               [
-                ["f-birthDate", "Ngày", "dd", day, 2, setDay, monthRef, "w-20"],
-                ["f-month", "Tháng", "mm", month, 2, setMonth, yearRef, "w-20"],
-                ["f-year", "Năm", "yyyy", year, 4, setYear, null, "w-28"],
+                ["f-birthDate", tx("Ngày"), "dd", day, 2, setDay, monthRef, "w-20"],
+                ["f-month", tx("Tháng"), "mm", month, 2, setMonth, yearRef, "w-20"],
+                ["f-year", tx("Năm"), "yyyy", year, 4, setYear, null, "w-28"],
               ] as const
             ).map(([id, aria, ph, v, n, set, next, w], i) => (
               <span key={id} className="flex items-center gap-2">
@@ -322,7 +333,7 @@ export function AdmitForm(props: {
 
       <fieldset className="flex flex-col gap-2.5" {...inv("dietCode")}>
         <legend className="mb-2.5 text-[17px] leading-6 font-bold">
-          Chế độ ăn<span className="text-danger"> *</span>
+          {tx("Chế độ ăn")}<span className="text-danger"> *</span>
         </legend>
         <div className="flex flex-wrap gap-2">
           {props.diets.map((d, i) => (
@@ -347,7 +358,7 @@ export function AdmitForm(props: {
         <FieldError id="e-dietCode">{errors.dietCode}</FieldError>
       </fieldset>
       <fieldset className="flex flex-col gap-2.5">
-        <legend className="mb-2.5 text-[17px] leading-6 font-bold">Kiêng khem, dị ứng</legend>
+        <legend className="mb-2.5 text-[17px] leading-6 font-bold">{tx("Kiêng khem, dị ứng")}</legend>
         <div className="flex flex-wrap gap-2">
           {props.tags.map((t) => (
             <label key={t.code} className="chip chip-danger">
@@ -357,19 +368,19 @@ export function AdmitForm(props: {
           ))}
         </div>
       </fieldset>
-      <p className="meta">Nhãn vẫn dùng dạng &quot;Bệnh nhân A&quot;, không nhập họ tên. PID, giới tính, ngày sinh nhập theo hồ sơ.</p>
+      <p className="meta">{tx("Nhãn vẫn dùng dạng \"Bệnh nhân A\", không nhập họ tên. PID, giới tính, ngày sinh nhập theo hồ sơ.")}</p>
 
       <StickyBar>
-        <span className="meta">Mã đặt món là 4 số cuối PID, lưu xong sẽ hiện để đưa người nhà</span>
-        <SubmitButton className="min-h-[60px] px-8">Lưu và lấy mã</SubmitButton>
+        <span className="meta">{tx("Mã đặt món là 4 số cuối PID, lưu xong sẽ hiện để đưa người nhà")}</span>
+        <SubmitButton className="min-h-[60px] px-8">{tx("Lưu và lấy mã")}</SubmitButton>
       </StickyBar>
 
       {scanning && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black/80 p-6" role="dialog" aria-label="Quét mã vạch PID">
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black/80 p-6" role="dialog" aria-label={tx("Quét mã vạch PID")}>
           <video ref={videoRef} muted playsInline className="max-h-[60vh] w-full max-w-[560px] rounded-2xl bg-black" />
-          <span className="text-lg text-white">Đưa mã vạch PID vào giữa khung</span>
+          <span className="text-lg text-white">{tx("Đưa mã vạch PID vào giữa khung")}</span>
           <button type="button" onClick={() => scanner.current?.stop()} className="btn btn-ghost min-h-12 bg-surface">
-            Thôi, gõ tay
+            {tx("Thôi, gõ tay")}
           </button>
         </div>
       )}

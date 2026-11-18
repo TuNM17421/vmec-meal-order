@@ -14,8 +14,14 @@ import { pickDate, pickDept } from "./date";
 import { DeptPicker } from "./dept-picker";
 import { DietBadge, dietStyle } from "@/app/[lang]/_components/diet";
 import { Icon } from "@/app/[lang]/_components/icons";
+import { getExtracted } from "next-intl/server";
+import { useExtracted } from "next-intl";
+import { getMealText } from "@/app/[lang]/_components/meal-text-server";
 
-export const metadata: Metadata = { title: "Tổng quan khoa · Phục vụ phòng" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getExtracted();
+  return { title: t("Tổng quan khoa · Phục vụ phòng") };
+}
 
 /** PVP04: lưới phòng của một khoa cho một bữa (hoặc cả ngày), xem nhanh phòng nào đã đặt món gì, phòng nào chưa. */
 export default function PvpOverview({ searchParams }: PageProps<"/[lang]/pvp">) {
@@ -36,7 +42,6 @@ export default function PvpOverview({ searchParams }: PageProps<"/[lang]/pvp">) 
 }
 
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
-const SHORT: Record<Meal, string> = { SANG: "S", TRUA: "T", TOI: "Tối" };
 
 type Occupied = WardRoom & { admission: NonNullable<WardRoom["admission"]> };
 
@@ -64,9 +69,12 @@ function totals(rooms: Occupied[], idx: number[]) {
 async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "searchParams">) {
   await connection();
   await requireStaff("pvp");
+  const tx = await getExtracted();
+  const mt = await getMealText();
+  const SHORT: Record<Meal, string> = { SANG: tx("S"), TRUA: tx("T"), TOI: tx("Tối") };
   const sp = await searchParams;
   const { dept, departments, hint } = await pickDept(one(sp.khoa));
-  if (!dept) return <p className="p-6">Chưa có khoa nào.</p>;
+  if (!dept) return <p className="p-6">{tx("Chưa có khoa nào.")}</p>;
   const today = vnToday();
   const date = await pickDate(one(sp.ngay));
   const w = await wardMeals(db, { departmentId: dept.id, date });
@@ -91,9 +99,9 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
     ...w.slots.map((s, i) => {
       const x = totals(occupied, [i]);
       const rooms = occupied.filter((r) => r.admission.meals[i].patient).length;
-      return { key: s.meal as string, label: s.label, locked: s.locked, on: !allDay && s.meal === meal, portions: x.bn + x.g, rooms };
+      return { key: s.meal as string, label: mt.name(s.meal), locked: s.locked, on: !allDay && s.meal === meal, portions: x.bn + x.g, rooms };
     }),
-    { key: "NGAY", label: "Cả ngày", locked: false, on: allDay, portions: day.bn + day.g, rooms: null as number | null },
+    { key: "NGAY", label: tx("Cả ngày"), locked: false, on: allDay, portions: day.bn + day.g, rooms: null as number | null },
   ];
 
   return (
@@ -104,15 +112,15 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
           <div className="flex flex-wrap items-center gap-2">
             {[today, addDays(today, 1)].map((d, i) => (
               <Link key={d} href={`/pvp?khoa=${dept.id}&ngay=${d}&bua=${allDay ? "NGAY" : meal}`} className={`chip min-h-10 no-underline ${d === date ? "on" : ""}`}>
-                {i === 0 ? "Hôm nay" : "Ngày mai"}
+                {i === 0 ? tx("Hôm nay") : tx("Ngày mai")}
               </Link>
             ))}
             <Link href={`/pvp/di-buong?khoa=${dept.id}&ngay=${date}`} className="btn btn-pri btn-sm ml-auto min-h-12 no-underline">
               <Icon name="bed" size={20} />
-              Đi buồng
+              {tx("Đi buồng")}
             </Link>
           </div>
-          <nav aria-label="Chọn bữa" className="grid grid-cols-4 gap-1 rounded-2xl border border-line bg-surface p-1">
+          <nav aria-label={tx("Chọn bữa")} className="grid grid-cols-4 gap-1 rounded-2xl border border-line bg-surface p-1">
             {tabs.map((s) => (
               <Link
                 key={s.key}
@@ -125,12 +133,13 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
                   {s.locked && <Icon name="lock" size={16} />}
                 </span>
                 <small className={`num text-[13px] leading-4 font-medium ${s.on ? "" : "text-muted"}`}>
-                  {s.portions} suất{s.rooms !== null ? ` · ${s.rooms}/${occupied.length} phòng` : ""}
+                  {tx("{n, plural, other {# suất}}", { n: s.portions })}
+                  {s.rooms !== null ? ` · ${tx("{rooms}/{total} phòng", { rooms: String(s.rooms), total: String(occupied.length) })}` : ""}
                 </small>
               </Link>
             ))}
           </nav>
-          {occupied.length === 0 && <p className="note">Khoa chưa có người bệnh nào.</p>}
+          {occupied.length === 0 && <p className="note">{tx("Khoa chưa có người bệnh nào.")}</p>}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
             {occupied.map((r) => {
               const a = r.admission;
@@ -146,7 +155,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
                 <Link
                   key={r.roomId}
                   href={`/pvp/di-buong?khoa=${dept.id}&ngay=${date}&phong=${r.roomId}${allDay ? "" : `&bua=${meal}`}`}
-                  aria-label={`Phòng ${r.roomCode}, ${a.label}, ${rev ? "cần chọn lại" : unordered ? "chưa đặt" : "đã đặt"}`}
+                  aria-label={`${tx("Phòng {code}", { code: r.roomCode })}, ${a.label}, ${rev ? tx("cần chọn lại") : unordered ? tx("chưa đặt") : tx("đã đặt")}`}
                   className={`relative flex min-h-[150px] min-w-0 flex-col gap-1 overflow-hidden rounded-[14px] p-2.5 pl-4 text-sm text-ink no-underline hover:border-primary ${cls}`}
                 >
                   <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${dietStyle(a.dietCode).bar}`} />
@@ -155,26 +164,26 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
                   </b>
                   <span className="-mt-1 flex min-w-0 items-center justify-between gap-1">
                     <span className="meta min-w-0 truncate">{a.label}</span>
-                    {rev ? <span className="pill pill-warn h-6 flex-none px-2 text-xs">Chọn lại</span> : unordered ? <span className="pill pill-warn h-6 flex-none px-2 text-xs">{allDay ? `Chưa đặt ${miss}` : "Chưa đặt"}</span> : null}
+                    {rev ? <span className="pill pill-warn h-6 flex-none px-2 text-xs">{tx("Chọn lại")}</span> : unordered ? <span className="pill pill-warn h-6 flex-none px-2 text-xs">{allDay ? tx("Chưa đặt {n, number}", { n: miss }) : tx("Chưa đặt")}</span> : null}
                   </span>
                   {allDay ? (
                     w.slots.map((s, i) => <MealLine key={s.meal} label={SHORT[s.meal]} m={a.meals[i]} locked={s.locked} />)
                   ) : (
                     <>
                       <span className="flex min-w-0 gap-1.5 text-[15px] leading-5 font-semibold">
-                        <span className="w-9 flex-none text-xs leading-5 font-bold text-primary-hover">BN</span>
+                        <span className="w-9 flex-none text-xs leading-5 font-bold text-primary-hover">{tx("BN")}</span>
                         <span className={`line-clamp-2 min-w-0 ${m.patient ? "" : w.slots[mi].locked ? "text-muted" : "font-bold text-d-dtd"} ${m.patient && !m.patient.onMenu ? "line-through" : ""}`}>
-                          {m.patient?.name ?? (w.slots[mi].locked ? "Không đặt" : "Chưa đặt")}
+                          {m.patient?.name ?? (w.slots[mi].locked ? tx("Không đặt") : tx("Chưa đặt"))}
                         </span>
                       </span>
                       {m.guests.slice(0, 2).map((g) => (
                         <span key={g.dishId} className="flex min-w-0 gap-1.5 text-sm leading-5">
-                          <span className="w-9 flex-none text-xs leading-5 font-bold text-muted">Khách</span>
+                          <span className="w-9 flex-none text-xs leading-5 font-bold text-muted">{tx("Khách")}</span>
                           <span className="min-w-0 flex-1 truncate">{g.name}</span>
                           <b className="num">×{g.quantity}</b>
                         </span>
                       ))}
-                      {m.guests.length > 2 && <span className="pl-[42px] text-xs text-muted">+{m.guests.length - 2} món</span>}
+                      {m.guests.length > 2 && <span className="pl-[42px] text-xs text-muted">{tx("+{n, plural, other {# món}}", { n: m.guests.length - 2 })}</span>}
                     </>
                   )}
                   <span className="mt-auto flex flex-wrap items-center gap-1 pt-1">
@@ -192,7 +201,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
           </div>
           {empty.length > 0 && (
             <details className="more card px-4 py-1">
-              <summary className="num">{`${empty.length} phòng trống`}</summary>
+              <summary className="num">{tx("{n, plural, other {# phòng trống}}", { n: empty.length })}</summary>
               <div className="body flex flex-wrap gap-1.5">
                 {empty.map((r) => (
                   <span key={r.roomId} className="num rounded-lg border border-dashed border-line bg-soft px-2.5 py-1 text-sm text-muted">
@@ -204,25 +213,25 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
           )}
         </main>
         <aside className="card flex flex-none flex-col gap-2 self-start p-4 lg:w-[280px]">
-          <b className="text-base">{allDay ? "Tổng cả ngày" : `Tổng bữa ${w.slots[mi].label.toLowerCase()}`}</b>
+          <b className="text-base">{allDay ? tx("Tổng cả ngày") : tx("Tổng {meal}", { meal: mt.title(meal).toLowerCase() })}</b>
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded-xl bg-primary-soft px-3 py-2.5">
-              <span className="meta">Bệnh nhân</span>
+              <span className="meta">{tx("Bệnh nhân")}</span>
               <div className="num text-2xl font-semibold text-primary-hover">{t.bn}</div>
             </div>
             <div className="rounded-xl bg-soft px-3 py-2.5">
-              <span className="meta">Khách</span>
+              <span className="meta">{tx("Khách")}</span>
               <div className="num text-2xl font-semibold">{t.g}</div>
             </div>
           </div>
           <details className="more" open>
-            <summary>Theo món ({t.rows.length})</summary>
+            <summary>{tx("Theo món ({n, number})", { n: t.rows.length })}</summary>
             <div className="body flex flex-col">
               <div className="grid grid-cols-[minmax(0,1fr)_34px_44px_40px] gap-1.5 text-[13px] font-semibold text-muted">
-                <span>Món</span>
-                <span className="text-right">BN</span>
-                <span className="text-right">Khách</span>
-                <span className="text-right">Tổng</span>
+                <span>{tx("Món")}</span>
+                <span className="text-right">{tx("BN")}</span>
+                <span className="text-right">{tx("Khách")}</span>
+                <span className="text-right">{tx("Tổng")}</span>
               </div>
               {t.rows.map((d) => (
                 <div key={d.name} className="num grid grid-cols-[minmax(0,1fr)_34px_44px_40px] gap-1.5 border-b border-line py-2 text-[15px]">
@@ -236,27 +245,27 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
               ))}
               {t.rows.length > 0 ? (
                 <div className="num grid grid-cols-[minmax(0,1fr)_34px_44px_40px] gap-1.5 border-t-2 border-ink py-2 text-[15px] font-bold">
-                  <span>Cộng</span>
+                  <span>{tx("Cộng")}</span>
                   <span className="text-right">{t.bn}</span>
                   <span className="text-right">{t.g}</span>
                   <span className="text-right">{t.bn + t.g}</span>
                 </div>
               ) : (
-                <span className="meta">Chưa có phiếu nào</span>
+                <span className="meta">{tx("Chưa có phiếu nào")}</span>
               )}
             </div>
           </details>
           <div className="flex flex-col gap-1.5 border-t border-line pt-3 text-sm">
             <div className="flex justify-between">
-              <span>Phòng chưa đặt</span>
+              <span>{tx("Phòng chưa đặt")}</span>
               <b className={`num ${todo ? "text-d-dtd" : ""}`}>{todo}</b>
             </div>
             <div className="flex justify-between">
-              <span>Có kiêng khem</span>
+              <span>{tx("Có kiêng khem")}</span>
               <b className="num text-danger">{alg}</b>
             </div>
             <div className="flex justify-between">
-              <span>Phòng trống</span>
+              <span>{tx("Phòng trống")}</span>
               <b className="num">{empty.length}</b>
             </div>
           </div>
@@ -268,12 +277,13 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
 
 /** Một dòng bữa trong ô phòng ở chế độ Cả ngày. */
 function MealLine({ label, m, locked }: { label: string; m: RoomMeal; locked: boolean }) {
+  const t = useExtracted();
   const guests = m.guests.reduce((n, g) => n + g.quantity, 0);
   return (
     <span className="flex min-w-0 gap-1.5 text-sm leading-5">
       <span className="w-7 flex-none text-xs leading-5 font-bold text-muted">{label}</span>
       <span className={`min-w-0 flex-1 truncate ${m.patient ? "font-semibold" : locked ? "text-muted" : "font-bold text-d-dtd"} ${m.patient && !m.patient.onMenu ? "line-through" : ""}`}>
-        {m.patient?.name ?? (locked ? "Không đặt" : "Chưa đặt")}
+        {m.patient?.name ?? (locked ? t("Không đặt") : t("Chưa đặt"))}
       </span>
       {guests > 0 && <span className="num flex-none text-muted">+{guests}</span>}
     </span>

@@ -1,0 +1,15 @@
+{
+ "Đã ra viện · còn {n, plural, other {# phiếu}}": "Discharged · {n, plural, one {# order} other {# orders}} left",
+ "Ra viện · {n, plural, other {# phiếu}}": "Discharged · {n, plural, one {# order} other {# orders}}",
+ "Còn {n, plural, other {# phiếu}} cũ": "{n, plural, one {# old order} other {# old orders}} left",
+ "Khóa mã": "Code locked",
+ "Ra viện {at}": "Discharge {at}",
+ "Chưa đặt bữa {meal}": "No {meal} order",
+ "Chưa đặt {meal}": "No {meal}",
+ "Nhập đủ ngày, tháng và năm (4 số)": "Enter the day, month and 4-digit year",
+ "Ngày sinh không có thật, xem lại ngày và tháng": "That date doesn't exist, check the day and month",
+ "Ngày sinh ở tương lai": "The date of birth is in the future",
+ "Năm sinh quá xa, xem lại năm": "The birth year is too far back, check the year",
+ "hôm nay {date}": "today {date}",
+ "{n, plural, other {# tuổi}}": "{n, plural, one {# yr} other {# yrs}}"
+}

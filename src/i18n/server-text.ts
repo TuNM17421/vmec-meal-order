@@ -14,6 +14,8 @@ export function tr(locale: Locale | string, s: string | null | undefined) {
     const m = s.match(re);
     if (m) return en.replace(/\$(\d)/g, (_, i: string) => tr(locale, m[Number(i)] ?? ""));
   }
+  // Danh sách nối bằng "; " (vd. tóm tắt đổi giờ chốt): dịch từng phần.
+  if (s.includes("; ")) return s.split("; ").map((x) => tr(locale, x)).join("; ");
   return s;
 }
 

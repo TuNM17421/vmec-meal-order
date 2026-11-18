@@ -7,6 +7,8 @@ import { pvpSaveRoom } from "@/server/rounds";
 import { saveTray } from "@/server/feedback";
 import { OrderError } from "@/server/errors";
 import { requireStaff } from "@/server/session";
+import { getLocale } from "next-intl/server";
+import { tr } from "@/i18n/server-text";
 
 const input = z.object({
   admissionId: z.number().int().positive(),
@@ -37,7 +39,8 @@ export type RoomSaveResult =
 export async function saveRoomAction(raw: RoomSave): Promise<RoomSaveResult> {
   const staff = await requireStaff("pvp");
   const parsed = input.safeParse(raw);
-  if (!parsed.success) return { ok: false, message: parsed.error.issues.map((i) => i.message).join("; ") };
+  const locale = await getLocale();
+  if (!parsed.success) return { ok: false, message: parsed.error.issues.map((i) => tr(locale, i.message)).join("; ") };
   const r = await pvpSaveRoom(db, {
     admissionId: parsed.data.admissionId,
     date: parsed.data.date,
@@ -46,7 +49,7 @@ export async function saveRoomAction(raw: RoomSave): Promise<RoomSaveResult> {
     actor: { channel: "PVP", userId: staff.id },
   });
   refresh();
-  return { ok: true, ...r };
+  return { ok: true, saved: r.saved, failed: r.failed.map((f) => ({ ...f, message: tr(locale, f.message) })) };
 }
 
 const trayInput = z.object({
@@ -61,11 +64,12 @@ export type TraySaveResult = { ok: true } | { ok: false; message: string };
 export async function saveTrayAction(raw: z.input<typeof trayInput>): Promise<TraySaveResult> {
   const staff = await requireStaff("pvp");
   const parsed = trayInput.safeParse(raw);
-  if (!parsed.success) return { ok: false, message: "Dữ liệu không hợp lệ" };
+  const locale = await getLocale();
+  if (!parsed.success) return { ok: false, message: tr(locale, "Dữ liệu không hợp lệ") };
   try {
     await saveTray(db, { ...parsed.data, actorId: staff.id });
   } catch (e) {
-    if (e instanceof OrderError) return { ok: false, message: e.message };
+    if (e instanceof OrderError) return { ok: false, message: tr(locale, e.message) };
     throw e;
   }
   return { ok: true };
