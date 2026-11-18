@@ -424,7 +424,7 @@ export async function listCatalogs(db: Db) {
   for (const a of usage) for (const t of a.restrictions) tagUse.set(t, (tagUse.get(t) ?? 0) + 1);
   return {
     diets: diets.map((d) => ({ code: d.code, name: d.name, active: d.active, inUse: d._count.admissions })),
-    tags: tags.map((t) => ({ code: t.code, label: t.label, active: t.active, inUse: tagUse.get(t.code) ?? 0 })),
+    tags: tags.map((t) => ({ code: t.code, label: t.label, active: t.active, patientSelectable: t.patientSelectable, inUse: tagUse.get(t.code) ?? 0 })),
   };
 }
 
@@ -461,6 +461,26 @@ export async function saveTag(db: Db, params: { code?: string; label: string; by
   const code = codeFromLabel(label);
   if (!code || (await db.restrictionTag.findUnique({ where: { code } }))) throw new OrderError("CODE_TAKEN", `Đã có mục kiêng khem mã ${code}`);
   return logged(db, params.by, { category: "CONFIG", action: "TAG_CREATE", subject: code, summary: `Thêm mục kiêng "${label}" (${code})` }, db.restrictionTag.create({ data: { code, label } }));
+}
+
+/** Cho hay không cho người nhà tự chọn mục kiêng ở trang QR (BN-03: chỉ mục y tế, tôn giáo). */
+export async function setTagPatientSelectable(db: Db, params: { code: string; value: boolean; by?: Actor }) {
+  const t = await db.restrictionTag.findUnique({ where: { code: params.code } });
+  if (!t) throw new OrderError("INVALID_TAG", "Không tìm thấy mục kiêng khem");
+  if (t.patientSelectable === params.value) return t;
+  return logged(
+    db,
+    params.by,
+    {
+      category: "CONFIG",
+      action: "TAG_PATIENT_SELECTABLE",
+      subject: t.code,
+      summary: `${params.value ? "Cho" : "Không cho"} người nhà tự chọn mục kiêng "${t.label}"`,
+      before: { patientSelectable: t.patientSelectable },
+      after: { patientSelectable: params.value },
+    },
+    db.restrictionTag.update({ where: { code: t.code }, data: { patientSelectable: params.value } }),
+  );
 }
 
 /** Ngừng dùng chế độ ăn hoặc mục kiêng khi không còn bệnh nhân nào dùng: ẩn khỏi lựa chọn mới, giữ dữ liệu cũ. */

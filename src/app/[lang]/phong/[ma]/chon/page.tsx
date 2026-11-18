@@ -42,7 +42,7 @@ async function Choose({ params, searchParams }: Pick<PageProps<"/[lang]/phong/[m
   const base = `/phong/${ma}`;
   const [meals, tags] = await Promise.all([
     patientDay(db, { admissionId: patient.admissionId, dietCode: patient.dietCode, date }),
-    db.restrictionTag.findMany({ where: { active: true }, orderBy: { label: "asc" } }),
+    db.restrictionTag.findMany({ orderBy: { label: "asc" } }),
   ]);
   const m = meals.find((x) => x.meal === sp.bua) ?? meals.find((x) => !x.locked) ?? meals[0];
   const dm = `${date.slice(8, 10)}/${date.slice(5, 7)}`;
@@ -82,7 +82,8 @@ async function Choose({ params, searchParams }: Pick<PageProps<"/[lang]/phong/[m
       guestDishes={m.guestDishes.map(withPhoto)}
       guestPrice={m.guestPrice}
       trayChoices={isTrayMeal(m.meal) ? TRAY_CHOICES.map((c) => ({ ...c })) : []}
-      tags={tags.map((g) => ({ code: g.code, label: g.label }))}
+      tags={tags.filter((g) => g.active && g.patientSelectable).map((g) => ({ code: g.code, label: g.label }))}
+      nurseTags={tags.filter((g) => patient.restrictions.includes(g.code)).map((g) => ({ code: g.code, label: g.label }))}
       needsReview={!!o?.needsReview && !o.cancelled}
       initial={{
         version: o?.version ?? null,

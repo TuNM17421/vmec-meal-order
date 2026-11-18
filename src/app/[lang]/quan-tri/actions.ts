@@ -17,6 +17,7 @@ import {
   unlockStaff,
   updateStaff,
   setCatalogActive,
+  setTagPatientSelectable,
   setRoomActive,
   updateDepartment,
   updateRoom,
@@ -202,6 +203,16 @@ export async function setCatalogActiveAction(_: ActionState, f: FormData): Promi
     const kind = z.enum(["diet", "tag"]).parse(f.get("kind"));
     await setCatalogActive(db, { by: { channel: "SYSTEM", userId: me.id }, kind, code: str(f, "code"), active });
     return active ? t("Đã dùng lại") : t("Đã ngừng dùng. Mục này không còn trong lựa chọn mới.");
+  });
+}
+
+export async function setTagFamilyAction(_: ActionState, f: FormData): Promise<ActionState> {
+  const me = await requireStaff("admin");
+  const t = await getExtracted();
+  return runAction(async () => {
+    const value = str(f, "value") === "1";
+    await setTagPatientSelectable(db, { by: { channel: "SYSTEM", userId: me.id }, code: str(f, "code"), value });
+    return value ? t("Người nhà đã chọn được mục này") : t("Người nhà không còn tự chọn mục này");
   });
 }
 

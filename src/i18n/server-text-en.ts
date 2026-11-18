@@ -248,6 +248,9 @@ export const EXACT: Record<string, string> = {
   "Chưa chọn món": "No dish selected",
   "Ảnh món phải là file ảnh (jpg, png, webp)": "The dish photo must be an image file (jpg, png, webp)",
   "không kiêng": "no restrictions",
+  // kiêng khem người nhà (BN-03)
+  "Dị ứng": "Allergy",
+  "Mục kiêng này do điều dưỡng ghi, người nhà báo điều dưỡng khoa": "Only the nurse can record this restriction, please tell the ward nurse",
   // giao suất (PVP-06)
   "Đã giao suất": "Meal delivered",
   "Chưa giao được suất": "Meal not delivered",
@@ -359,6 +362,8 @@ export const PATTERNS: [RegExp, string][] = [
   [/^Phòng (.+)$/, "Room $1"],
 
   // quản trị
+  [/^Cho người nhà tự chọn mục kiêng "(.+)"$/, "Families can choose restriction \"$1\""],
+  [/^Không cho người nhà tự chọn mục kiêng "(.+)"$/, "Families can no longer choose restriction \"$1\""],
   [/^Đã có tài khoản (.+), chọn tên khác$/, "Account $1 already exists, choose another name"],
   [/^Đã có phòng (.+)$/, "Room $1 already exists"],
   [/^Đã có khoa "(.+)"$/, "Ward \"$1\" already exists"],

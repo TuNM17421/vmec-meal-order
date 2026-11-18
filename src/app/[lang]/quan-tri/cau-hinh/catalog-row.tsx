@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { ActionForm, FieldMessage, SubmitButton } from "@/app/[lang]/_components/action-form";
-import { saveDietAction, saveTagAction, setCatalogActiveAction } from "../actions";
+import { saveDietAction, saveTagAction, setCatalogActiveAction, setTagFamilyAction } from "../actions";
 import { useExtracted } from "next-intl";
 
 // Các dòng đang sửa dở trên trang (để hỏi lại khi rời trang).
@@ -36,6 +36,7 @@ export function CatalogRow({
   inUse,
   active,
   badge,
+  family,
 }: {
   kind: "diet" | "tag";
   code: string;
@@ -43,6 +44,8 @@ export function CatalogRow({
   inUse: number;
   active: boolean;
   badge?: ReactNode;
+  /** Mục kiêng: người nhà tự chọn được ở trang QR. */
+  family?: boolean;
 }) {
   const [text, setText] = useState(value);
   const t = useExtracted();
@@ -109,7 +112,18 @@ export function CatalogRow({
           <span />
         )}
       </ActionForm>
-      {!changed && (active ? inUse === 0 : true) && (
+      {!changed && (kind === "tag" || (active ? inUse === 0 : true)) && (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+        {kind === "tag" && active && (
+          <ActionForm action={setTagFamilyAction} notice="page" className="mr-auto">
+            <input type="hidden" name="code" value={code} />
+            <input type="hidden" name="value" value={family ? "0" : "1"} />
+            <SubmitButton variant="secondary" className="btn-sm min-h-9" pendingText="…">
+              {family ? `✓ ${t("Người nhà chọn được")}` : t("Chỉ điều dưỡng, PVP ghi")}
+            </SubmitButton>
+          </ActionForm>
+        )}
+        {(active ? inUse === 0 : true) && (
         <ActionForm action={setCatalogActiveAction} notice="page" className="flex justify-end">
           <input type="hidden" name="kind" value={kind} />
           <input type="hidden" name="code" value={code} />
@@ -118,6 +132,8 @@ export function CatalogRow({
             {active ? t("Ngừng dùng") : t("Dùng lại")}
           </SubmitButton>
         </ActionForm>
+        )}
+        </div>
       )}
     </div>
   );
