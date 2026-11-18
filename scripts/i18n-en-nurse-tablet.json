@@ -1,0 +1,20 @@
+{
+  "Về lưới phòng": "Back to room grid",
+  "Phòng trước": "Previous room",
+  "Phòng sau": "Next room",
+  "Phòng trống · sẽ đặt nhãn {label}": "Empty room · will be labelled {label}",
+  "{label} đã ra viện": "{label} discharged",
+  "KIÊNG: {x}": "AVOID: {x}",
+  "Gõ hoặc quét mã vạch": "Type or scan the barcode",
+  "Quét mã vạch vòng tay": "Scan wristband barcode",
+  "PID đã có: dùng lại nhãn {label}, điền sẵn giới tính, ngày sinh từ lượt nằm viện trước. Sửa được nếu sai.": "Known PID: reusing label {label} and filling gender and date of birth from the previous stay. Edit if wrong.",
+  "Mã đặt món là 4 số cuối PID, hiện sau khi lưu để đưa người nhà.": "The order code is the last 4 digits of the PID, shown after saving to give to the family.",
+  "Ngày mai {date}": "Tomorrow {date}",
+  "Hôm nay {date}": "Today {date}",
+  "Chưa đặt · đã chốt": "Not ordered · closed",
+  "Chưa đặt · chốt {at}": "Not ordered · closes {at}",
+  "Việc khác": "Other tasks",
+  "Đổi chế độ ăn, kiêng khem": "Change diet, restrictions",
+  "Mã đặt món người nhà": "Family order code",
+  "Báo ra viện, hủy giúp": "Discharge, cancel meals"
+}

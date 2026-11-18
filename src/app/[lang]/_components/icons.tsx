@@ -39,6 +39,7 @@ const PATHS = {
   close: <path d="M6 6l12 12M18 6L6 18" />,
   left: <path d="M15 5l-7 7 7 7" />,
   right: <path d="M9 5l7 7-7 7" />,
+  barcode: <path d="M4 6v12M7.5 6v12M10 6v12M13.5 6v12M16 6v12M20 6v12" />,
   down: <path d="M6 9l6 6 6-6" />,
   backspace: (
     <>

@@ -36,7 +36,20 @@ function initials(name: string): string {
  * Chuyển màn nằm ở thanh trái (NV-04); menu avatar chỉ còn thông tin tài khoản, Đổi mật khẩu, Đăng xuất.
  */
 /** live: phạm vi dữ liệu để tự tải lại khi máy khác vừa đổi (server/live.ts); bỏ trống thì không theo dõi. */
-export async function StaffBar({ area = "any", title, meta, live }: { area?: Area; title?: ReactNode; meta?: ReactNode; live?: LiveScope[] }) {
+/** back: màn tập trung một việc (máy tính bảng): nút ‹ quay lại thay cho menu, nút Báo sự cố chỉ còn biểu tượng. */
+export async function StaffBar({
+  area = "any",
+  title,
+  meta,
+  live,
+  back,
+}: {
+  area?: Area;
+  title?: ReactNode;
+  meta?: ReactNode;
+  live?: LiveScope[];
+  back?: { href: string; label: string };
+}) {
   await connection();
   const staff = await requireStaff(area);
   // Mời góp ý định kỳ (không hỏi quản trị, không hỏi khi đang phải đổi mật khẩu).
@@ -49,14 +62,20 @@ export async function StaffBar({ area = "any", title, meta, live }: { area?: Are
     <>
     <header className="flex h-16 flex-none items-center justify-between gap-3 border-b border-line bg-surface px-3 sm:gap-4 sm:px-5">
       <div className="flex min-w-0 items-center gap-3">
-        <NavToggle />
+        {back ? (
+          <Link href={back.href} aria-label={back.label} title={back.label} className="flex size-12 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-line bg-surface text-ink hover:bg-soft">
+            <Icon name="left" size={22} />
+          </Link>
+        ) : (
+          <NavToggle />
+        )}
         {/* Tên đơn vị (hoặc ô chọn khoa) giữ nguyên, dòng phụ nhường chỗ khi hẹp. */}
         <span className="max-w-[min(55vw,420px)] min-w-0 shrink truncate text-xl font-semibold sm:shrink-0">{unit}</span>
         {meta && <span className="meta num hidden min-w-0 truncate whitespace-nowrap sm:inline">{meta}</span>}
       </div>
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
         <SyncStatus at={vnTime(new Date())} />
-        <ReportBugButton action={reportBugAction} types={BUG_TYPES} />
+        <ReportBugButton action={reportBugAction} types={BUG_TYPES} compact={!!back} />
         <details className="relative">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 rounded-xl px-1.5 text-[15px] text-muted [&::-webkit-details-marker]:hidden">
             <span className="flex size-9 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary-hover">

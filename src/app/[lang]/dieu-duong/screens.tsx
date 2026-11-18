@@ -11,7 +11,7 @@ import { patientDay } from "@/server/patient";
 import { traitConflicts } from "@/server/traits";
 import { addDays, shortDay, toServiceDate, vnDayMonth, vnTime, vnToday } from "@/server/time";
 import { ActionForm, SubmitButton } from "@/app/[lang]/_components/action-form";
-import { DietBadge, RestrictionPill, dietStyle } from "@/app/[lang]/_components/diet";
+import { dietStyle } from "@/app/[lang]/_components/diet";
 import { Icon, type IconName } from "@/app/[lang]/_components/icons";
 import { EmptyState } from "@/app/[lang]/_components/states";
 import { qrSvg, roomUrl } from "@/server/qr";
@@ -29,7 +29,7 @@ import {
   unlockCodeAction,
   updateDietAction,
 } from "./actions";
-import { TIER_LABEL, deptLines } from "@/app/[lang]/_components/dept";
+import { deptLines } from "@/app/[lang]/_components/dept";
 import { getExtracted, getLocale } from "next-intl/server";
 import { useExtracted, useLocale } from "next-intl";
 import { getMealText } from "@/app/[lang]/_components/meal-text-server";
@@ -132,7 +132,7 @@ function LockNote({ children }: { children: ReactNode }) {
 }
 
 function ActBtn({ href, icon, children, danger, disabled }: { href: string; icon: IconName; children: ReactNode; danger?: boolean; disabled?: boolean }) {
-  const cls = `flex min-h-[60px] w-full items-center gap-3 rounded-[14px] whitespace-nowrap border-[1.5px] px-4 text-[17px] font-semibold no-underline ${
+  const cls = `flex min-h-[60px] w-full items-center gap-3 rounded-[14px] border-[1.5px] px-4 py-2 text-left text-[17px] font-semibold no-underline ${
     danger ? "border-danger text-danger" : "border-line text-ink"
   } bg-surface hover:bg-soft`;
   if (disabled) {
@@ -160,7 +160,7 @@ function dm(d: Date) {
 }
 
 /** Nhãn mock chưa dùng: "Bệnh nhân A", "Bệnh nhân B"… */
-function nextLabel(used: Set<string>): string {
+export function nextLabel(used: Set<string>): string {
   for (let i = 1; i < 26 * 27; i++) {
     let s = "";
     let n = i;
@@ -178,7 +178,6 @@ function nextLabel(used: Set<string>): string {
 export async function DetailScreen({ ctx }: { ctx: Ctx }) {
   const a = ctx.room.admission!;
   const t = await getExtracted();
-  const locale = await getLocale();
   const mt = await getMealText();
   const today = vnToday();
   const tomorrow = addDays(today, 1);
@@ -189,182 +188,175 @@ export async function DetailScreen({ ctx }: { ctx: Ctx }) {
   ]);
   const review = orders.filter((o) => o.needsReview && !o.locked);
   const later = orders.filter((o) => o.serviceDate > tomorrow);
-  const firstOrder = orders.find((o) => o.locked) ?? orders[0];
   const dietName = a.dietName;
 
+  // Một ngày một lúc (Hôm nay / Ngày mai), ba thẻ bữa; việc khác ở cột phải (DD-11b).
+  const di = ctx.sp.ngay === tomorrow ? 1 : 0;
+  const date = di ? tomorrow : today;
+  const dayHref = (i: number) => (i ? `${ctx.roomBase}&ngay=${tomorrow}` : ctx.roomBase);
+
   return (
-    <>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <h1 className="num flex flex-wrap items-center gap-2 text-[26px] leading-8 font-semibold">
-            {t("Phòng {code}", { code: ctx.room.roomCode })}
-            {ctx.room.tier !== "THUONG" && <span className="pill pill-lock text-[13px]">{tr(locale, TIER_LABEL[ctx.room.tier])}</span>}
-          </h1>
-          <span className="meta num">
-            {await patientLine(a)} · {t("vào viện {date}", { date: dm(a.admittedAt) })}
-            {a.plannedDischargeAt && <> · {t("ra viện dự kiến {at}", { at: vnTime(a.plannedDischargeAt) })}</>}
-          </span>
-        </div>
-        <DietBadge code={a.dietCode} name={a.dietName} large />
-      </div>
+    <div className="grid flex-1 gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="flex min-w-0 flex-col gap-3">
+        <span className="meta num">
+          {await patientLine(a)} · {t("vào viện {date}", { date: dm(a.admittedAt) })}
+          {a.plannedDischargeAt && <> · {t("ra viện dự kiến {at}", { at: vnTime(a.plannedDischargeAt) })}</>}
+        </span>
 
-      {review.length > 0 && (
-        <div className="note flex flex-col gap-1 border border-d-dtd/40 bg-d-dtd-soft">
-          <b className="flex items-center gap-2 text-[17px] text-d-dtd">
-            <Icon name="warn" size={20} />
-            {t("{n, plural, other {# phiếu}} cần chọn lại món", { n: review.length })}
-          </b>
-          <span className="text-[15px]">
-            {t("Bếp đổi thực đơn hoặc chế độ ăn vừa đổi nên món đã chọn không còn hợp. Phục vụ phòng sẽ hỏi lại khi đi lấy yêu cầu; điều dưỡng cũng có thể bấm vào bữa để chọn giúp:")}{" "}
-            {review.slice(0, 4).map((o, i) => (
-              <span key={o.orderId}>
-                {i > 0 && ", "}
-                <Link href={`${ctx.roomBase}&man=sua&phieu=${o.orderId}`} className="font-semibold">
-                  {mt.name(o.meal).toLowerCase()} {o.serviceDate === today ? t("hôm nay") : o.serviceDate === tomorrow ? t("mai") : `${o.serviceDate.slice(8, 10)}/${o.serviceDate.slice(5, 7)}`}
-                </Link>
-              </span>
-            ))}
-            {review.length > 4 && ` ${t("và {n, plural, other {# phiếu khác}}", { n: review.length - 4 })}`}
-          </span>
-        </div>
-      )}
+        {review.length > 0 && (
+          <div className="note flex flex-col gap-1 border border-d-dtd/40 bg-d-dtd-soft">
+            <b className="flex items-center gap-2 text-[17px] text-d-dtd">
+              <Icon name="warn" size={20} />
+              {t("{n, plural, other {# phiếu}} cần chọn lại món", { n: review.length })}
+            </b>
+            <span className="text-[15px]">
+              {t("Bếp đổi thực đơn hoặc chế độ ăn vừa đổi nên món đã chọn không còn hợp. Phục vụ phòng sẽ hỏi lại khi đi lấy yêu cầu; điều dưỡng cũng có thể bấm vào bữa để chọn giúp:")}{" "}
+              {review.slice(0, 4).map((o, i) => (
+                <span key={o.orderId}>
+                  {i > 0 && ", "}
+                  <Link href={`${ctx.roomBase}&man=sua&phieu=${o.orderId}`} className="font-semibold">
+                    {mt.name(o.meal).toLowerCase()} {o.serviceDate === today ? t("hôm nay") : o.serviceDate === tomorrow ? t("mai") : `${o.serviceDate.slice(8, 10)}/${o.serviceDate.slice(5, 7)}`}
+                  </Link>
+                </span>
+              ))}
+              {review.length > 4 && ` ${t("và {n, plural, other {# phiếu khác}}", { n: review.length - 4 })}`}
+            </span>
+          </div>
+        )}
 
-      {a.restrictions.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          {a.restrictions.map((c) => (
-            <RestrictionPill key={c} label={ctx.tagLabel.get(c) ?? c} />
+        {a.plannedDischargeAt && (
+          <ActionForm
+            action={confirmDischargeAction}
+            notice="page"
+            confirm={{
+              title: t("Xác nhận {name} đã rời phòng {code}?", { name: a.label, code: ctx.room.roomCode }),
+              body: <span className="text-[17px]">{t("Phòng sẽ trống để nhận người mới. Phiếu chưa hủy vẫn nấu và tính phí.")}</span>,
+              confirmLabel: t("Đã ra viện"),
+              danger: false,
+            }}
+            className="note flex flex-wrap items-center justify-between gap-3"
+          >
+            <input type="hidden" name="admissionId" value={a.id} />
+            <span className="text-[15px]">
+              {t.rich("Người bệnh báo ra viện lúc <b>{at}</b>. Khi đã rời phòng, xác nhận để nhận người mới.", { at: vnTime(a.plannedDischargeAt), b: (c) => <b className="num">{c}</b> })}
+            </span>
+            <SubmitButton variant="secondary" className="btn-sm">
+              {t("Xác nhận đã ra viện")}
+            </SubmitButton>
+          </ActionForm>
+        )}
+
+        <div className="flex gap-1 self-start rounded-[14px] bg-soft p-1" role="tablist" aria-label={t("Ngày")}>
+          {[today, tomorrow].map((d, i) => (
+            <Link
+              key={d}
+              role="tab"
+              aria-selected={i === di}
+              href={dayHref(i)}
+              className={`num flex min-h-12 items-center rounded-[11px] px-5 text-base font-semibold whitespace-nowrap no-underline ${i === di ? "bg-surface text-ink shadow-[0_1px_3px_rgba(28,42,56,.2)]" : "text-muted"}`}
+            >
+              {i ? t("Ngày mai {date}", { date: dm(toServiceDate(d)) }) : t("Hôm nay {date}", { date: dm(toServiceDate(d)) })}
+            </Link>
           ))}
         </div>
-      )}
 
-      {a.plannedDischargeAt && (
-        <ActionForm
-          action={confirmDischargeAction}
-          notice="page"
-          confirm={{
-            title: t("Xác nhận {name} đã rời phòng {code}?", { name: a.label, code: ctx.room.roomCode }),
-            body: <span className="text-[17px]">{t("Phòng sẽ trống để nhận người mới. Phiếu chưa hủy vẫn nấu và tính phí.")}</span>,
-            confirmLabel: t("Đã ra viện"),
-            danger: false,
-          }}
-          className="note flex flex-wrap items-center justify-between gap-3"
-        >
-          <input type="hidden" name="admissionId" value={a.id} />
-          <span className="text-[15px]">
-            {t.rich("Người bệnh báo ra viện lúc <b>{at}</b>. Khi đã rời phòng, xác nhận để nhận người mới.", { at: vnTime(a.plannedDischargeAt), b: (c) => <b className="num">{c}</b> })}
-          </span>
-          <SubmitButton variant="secondary" className="btn-sm">
-            {t("Xác nhận đã ra viện")}
-          </SubmitButton>
-        </ActionForm>
-      )}
-
-      {[today, tomorrow].map((date, di) => (
-        <div key={date} className="flex flex-col">
-          <span className="num pb-1 text-[17px] font-semibold">
-            {di === 0 ? t("Phiếu hôm nay") : t("Phiếu ngày mai")} · {dm(toServiceDate(date))}
-          </span>
-          {MEALS.map((meal, i) => {
-            const o = orders.find((x) => x.serviceDate === date && x.meal === meal);
-            const slot = days[di].find((x) => x.meal === meal);
-            const last = i === MEALS.length - 1;
-            if (!o) {
-              const canPlace = slot && !slot.locked && slot.dishes.length > 0;
-              return (
-                <Row key={meal} last={last}>
-                  <span className="text-[15px] text-muted">{mt.name(meal)}</span>
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="text-[17px] text-muted">{t("Chưa đặt")}</span>
-                    {slot?.locked ? (
-                      <LockNote>{t("Đã chốt")}</LockNote>
-                    ) : slot && !slot.dishes.length ? (
-                      <span className="meta">{t("Bếp chưa đăng thực đơn")}</span>
-                    ) : (
-                      slot && <span className="meta num">{t("Chốt {at}", { at: vnTime(slot.cutoffAt) })}</span>
-                    )}
-                  </span>
-                  {canPlace ? (
-                    <Link href={`${ctx.roomBase}&man=dat&ngay=${date}&bua=${meal}`} className="btn btn-ghost btn-sm min-h-11 no-underline">
-                      {t("Đặt giúp")}
-                    </Link>
-                  ) : (
-                    <span />
-                  )}
-                </Row>
-              );
-            }
-            const bad = !suits(o, a.dietCode);
+        {MEALS.map((meal) => {
+          const o = orders.find((x) => x.serviceDate === date && x.meal === meal);
+          const slot = days[di].find((x) => x.meal === meal);
+          if (!o) {
+            const canPlace = slot && !slot.locked && slot.dishes.length > 0;
             return (
-              <Link key={meal} href={`${ctx.roomBase}&man=sua&phieu=${o.orderId}`} className="text-ink no-underline hover:bg-soft">
-                <Row last={last}>
-                  <span className="text-[15px] text-muted">{mt.name(meal)}</span>
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="truncate text-[17px]" title={o.patientDish}>
-                      {o.patientDish}
-                      {o.guests > 0 && <span className="meta"> · {t("khách × {n, number}", { n: o.guests })}</span>}
-                    </span>
-                    {bad && (
-                      <span className="flex items-center gap-1.5 text-sm font-semibold text-d-dtd">
-                        <Icon name="warn" size={18} />
-                        {t("Không hợp {diet}", { diet: dietName })}
-                      </span>
-                    )}
-                    {o.locked && <LockNote>{t("Đã chốt")}</LockNote>}
-                  </span>
-                  {o.needsReview ? (
-                    <span className="pill pill-warn">{t("Chọn lại")}</span>
+              <div
+                key={meal}
+                className={`flex flex-col gap-2 rounded-[14px] px-4 py-3.5 ${canPlace ? "border-2 border-dashed border-d-dtd bg-d-dtd-soft/50" : "border-[1.5px] border-line bg-surface"}`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <b className="text-[17px]">{mt.name(meal)}</b>
+                  {slot?.locked ? (
+                    <LockNote>{t("Chưa đặt · đã chốt")}</LockNote>
+                  ) : slot && !slot.dishes.length ? (
+                    <span className="meta">{t("Bếp chưa đăng thực đơn")}</span>
                   ) : (
-                    <span className="text-primary" aria-label={t("Đã chọn")}>
-                      <Icon name="check" strokeWidth={2.4} />
-                    </span>
+                    slot && <span className="num font-bold text-d-dtd">{t("Chưa đặt · chốt {at}", { at: vnTime(slot.cutoffAt) })}</span>
                   )}
-                </Row>
-              </Link>
+                </div>
+                {canPlace && (
+                  <Link href={`${ctx.roomBase}&man=dat&ngay=${date}&bua=${meal}`} className="btn btn-pri min-h-12 self-start px-6 no-underline">
+                    {t("Đặt giúp")}
+                  </Link>
+                )}
+              </div>
             );
-          })}
-        </div>
-      ))}
-      {later.length > 0 && (
-        <p className="meta">
-          {t("Các ngày sau: {n, plural, other {# bữa}} đã đặt", { n: later.length })}
-          {later.some((o) => o.needsReview) && `, ${t("{n, number} cần chọn lại", { n: later.filter((o) => o.needsReview).length })}`}
-        </p>
-      )}
+          }
+          const bad = !suits(o, a.dietCode);
+          return (
+            <Link
+              key={meal}
+              href={`${ctx.roomBase}&man=sua&phieu=${o.orderId}`}
+              className={`flex flex-col gap-2 rounded-[14px] border-[1.5px] bg-surface px-4 py-3.5 text-ink no-underline hover:border-primary ${o.needsReview ? "border-d-dtd" : "border-line"}`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <b className="text-[17px]">{mt.name(meal)}</b>
+                {o.needsReview ? (
+                  <span className="pill pill-warn">{t("Chọn lại")}</span>
+                ) : o.locked ? (
+                  <LockNote>{t("Đã chốt")}</LockNote>
+                ) : (
+                  <span className="flex items-center gap-1 text-sm font-semibold text-primary">
+                    <Icon name="check" size={18} strokeWidth={2.4} />
+                    {t("Đã chọn")}
+                  </span>
+                )}
+              </div>
+              <span className="text-base">
+                {o.patientDish}
+                {o.guests > 0 && <span className="meta"> · {t("khách × {n, number}", { n: o.guests })}</span>}
+              </span>
+              {bad && (
+                <span className="flex items-center gap-1.5 text-sm font-semibold text-d-dtd">
+                  <Icon name="warn" size={18} />
+                  {t("Không hợp {diet}", { diet: dietName })}
+                </span>
+              )}
+            </Link>
+          );
+        })}
+        {later.length > 0 && (
+          <p className="meta">
+            {t("Các ngày sau: {n, plural, other {# bữa}} đã đặt", { n: later.length })}
+            {later.some((o) => o.needsReview) && `, ${t("{n, number} cần chọn lại", { n: later.filter((o) => o.needsReview).length })}`}
+          </p>
+        )}
+      </div>
 
-      <div className="mt-auto grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <div className="flex flex-col gap-2.5">
+        <span className="text-[13px] font-bold tracking-[.04em] text-muted uppercase">{t("Việc khác")}</span>
         <ActBtn href={`${ctx.roomBase}&man=che-do`} icon="edit">
-          {t("Đổi chế độ ăn")}
+          {t("Đổi chế độ ăn, kiêng khem")}
         </ActBtn>
-        <ActBtn href={firstOrder ? `${ctx.roomBase}&man=sua&phieu=${firstOrder.orderId}` : "#"} icon="list" disabled={!firstOrder}>
-          {t("Sửa phiếu")}
+        <ActBtn href={`${ctx.roomBase}&man=ma`} icon="key">
+          {t("Mã đặt món người nhà")} {a.locked && <span className="pill pill-off ml-auto">{t("Đang khóa")}</span>}
         </ActBtn>
         <ActBtn href={`${ctx.roomBase}&man=chuyen`} icon="swap">
           {t("Chuyển phòng")}
         </ActBtn>
-        <ActBtn href={`${ctx.roomBase}&man=ma`} icon="key">
-          {t("Mã đặt món")} {a.locked && <span className="pill pill-off ml-auto">{t("Đang khóa")}</span>}
-        </ActBtn>
         <ActBtn href={`${ctx.roomBase}&man=huy`} icon="exit" danger>
-          {t("Hủy giúp khi ra viện")}
+          {t("Báo ra viện, hủy giúp")}
         </ActBtn>
       </div>
-    </>
+    </div>
   );
 }
 
 // ------------------------------------------------------------------ DD03 nhận bệnh nhân
 
-export function AdmitScreen({ ctx }: { ctx: Ctx }) {
-  const suggestion = nextLabel(new Set(ctx.usedLabels));
-  const t = useExtracted();
-  const locale = useLocale();
+/** Tiêu đề "Nhận bệnh nhân", mã phòng và nhãn sẽ đặt đã ở thanh trên và thanh phòng (DD-11a). */
+export function AdmitScreen({ ctx, suggestion }: { ctx: Ctx; suggestion: string }) {
   return (
     <>
-      <Header title={t("Nhận bệnh nhân · Phòng {code}", { code: ctx.room.roomCode })} meta={t("Phòng đang trống")} back={ctx.base} />
       <AdmitForm
         roomId={ctx.room.roomId}
-        department={ctx.room.department}
-        room={`${ctx.room.roomCode}${ctx.room.tier !== "THUONG" ? ` · ${tr(locale, TIER_LABEL[ctx.room.tier])}` : ""}`}
+        cancelHref={ctx.base}
         suggestedLabel={suggestion}
         today={vnToday()}
         diets={ctx.diets.map((d) => ({ code: d.code, name: d.name, bar: dietStyle(d.code).bar }))}

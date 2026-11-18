@@ -449,7 +449,6 @@ msgstr "Danh sách phòng"
 
 #: src/app/[lang]/_components/side-nav-client.tsx
 #: src/app/[lang]/bep/dieu-phoi/in/page.tsx
-#: src/app/[lang]/dieu-duong/patient-fields.tsx
 #: src/app/[lang]/quan-tri/nhat-ky/page.tsx
 #: src/app/[lang]/quan-tri/nhat-ky/xuat/route.ts
 msgctxt "ELrqHH"
@@ -592,7 +591,6 @@ msgstr "Nhật ký"
 
 #: src/app/[lang]/_components/side-nav-client.tsx
 #: src/app/[lang]/dieu-duong/forms.tsx
-#: src/app/[lang]/dieu-duong/patient-fields.tsx
 #: src/app/[lang]/page.tsx
 msgctxt "pI8Jac"
 msgid "Khoa"
@@ -1159,7 +1157,6 @@ msgid "Chưa có phiếu nào đổi sau giờ chốt"
 msgstr "Chưa có phiếu nào đổi sau giờ chốt"
 
 #: src/app/[lang]/bep/dieu-phoi/page.tsx
-#: src/app/[lang]/dieu-duong/screens.tsx
 #: src/app/[lang]/phong/[ma]/page.tsx
 #: src/app/[lang]/pvp/page.tsx
 msgctxt "ypz6_-"
@@ -2460,9 +2457,45 @@ msgid "Giai đoạn thử: chỉ nhãn \"Bệnh nhân A\"…, không nhập tên
 msgstr "Giai đoạn thử: chỉ nhãn \"Bệnh nhân A\"…, không nhập tên hay chẩn đoán thật."
 
 #: src/app/[lang]/dieu-duong/page.tsx
+#: src/app/[lang]/page.tsx
+msgctxt "hc0SJD"
+msgid "Nhận bệnh nhân"
+msgstr "Nhận bệnh nhân"
+
+#: src/app/[lang]/dieu-duong/page.tsx
+msgctxt "Qhi3iP"
+msgid "Về lưới phòng"
+msgstr "Về lưới phòng"
+
+#: src/app/[lang]/dieu-duong/page.tsx
+msgctxt "JQyo1x"
+msgid "Phòng trước"
+msgstr "Phòng trước"
+
+#: src/app/[lang]/dieu-duong/page.tsx
+msgctxt "351C18"
+msgid "Phòng sau"
+msgstr "Phòng sau"
+
+#: src/app/[lang]/dieu-duong/page.tsx
 msgctxt "DLJXaO"
 msgid "Xem tổng quan"
 msgstr "Xem tổng quan"
+
+#: src/app/[lang]/dieu-duong/page.tsx
+msgctxt "0siKbV"
+msgid "Phòng trống · sẽ đặt nhãn {label}"
+msgstr "Phòng trống · sẽ đặt nhãn {label}"
+
+#: src/app/[lang]/dieu-duong/page.tsx
+msgctxt "mDyeYI"
+msgid "{label} đã ra viện"
+msgstr "{label} đã ra viện"
+
+#: src/app/[lang]/dieu-duong/page.tsx
+msgctxt "wL9VHp"
+msgid "KIÊNG: {x}"
+msgstr "KIÊNG: {x}"
 
 #: src/app/[lang]/dieu-duong/page.tsx
 msgctxt "r3XtR2"
@@ -2538,9 +2571,14 @@ msgid "Nhãn có dạng \"Bệnh nhân A\", không nhập họ tên"
 msgstr "Nhãn có dạng \"Bệnh nhân A\", không nhập họ tên"
 
 #: src/app/[lang]/dieu-duong/patient-fields.tsx
-msgctxt "IH2eXd"
-msgid "Gõ hoặc quét mã vạch trên hồ sơ"
-msgstr "Gõ hoặc quét mã vạch trên hồ sơ"
+msgctxt "uWhqB3"
+msgid "Gõ hoặc quét mã vạch"
+msgstr "Gõ hoặc quét mã vạch"
+
+#: src/app/[lang]/dieu-duong/patient-fields.tsx
+msgctxt "9GdwKd"
+msgid "Quét mã vạch vòng tay"
+msgstr "Quét mã vạch vòng tay"
 
 #: src/app/[lang]/dieu-duong/patient-fields.tsx
 msgctxt "ELXPj1"
@@ -2553,9 +2591,9 @@ msgid "Máy này không mở được camera: đưa mã vạch vào máy quét c
 msgstr "Máy này không mở được camera: đưa mã vạch vào máy quét cầm tay, PID sẽ tự vào ô."
 
 #: src/app/[lang]/dieu-duong/patient-fields.tsx
-msgctxt "M1uZWa"
-msgid "PID đã có: điền sẵn nhãn, giới tính, ngày sinh từ lượt nằm viện trước. Sửa được nếu sai."
-msgstr "PID đã có: điền sẵn nhãn, giới tính, ngày sinh từ lượt nằm viện trước. Sửa được nếu sai."
+msgctxt "g-4-He"
+msgid "PID đã có: dùng lại nhãn {label}, điền sẵn giới tính, ngày sinh từ lượt nằm viện trước. Sửa được nếu sai."
+msgstr "PID đã có: dùng lại nhãn {label}, điền sẵn giới tính, ngày sinh từ lượt nằm viện trước. Sửa được nếu sai."
 
 #: src/app/[lang]/dieu-duong/patient-fields.tsx
 msgctxt "PYkG8Y"
@@ -2573,21 +2611,12 @@ msgid "Dùng thông tin này"
 msgstr "Dùng thông tin này"
 
 #: src/app/[lang]/dieu-duong/patient-fields.tsx
-msgctxt "WYw4by"
-msgid "Nhãn bệnh nhân"
-msgstr "Nhãn bệnh nhân"
-
-#: src/app/[lang]/dieu-duong/patient-fields.tsx
-msgctxt "rVCyCp"
-msgid "Giới tính"
-msgstr "Giới tính"
-
-#: src/app/[lang]/dieu-duong/patient-fields.tsx
 msgctxt "VmmDsO"
 msgid "Ngày sinh"
 msgstr "Ngày sinh"
 
 #: src/app/[lang]/dieu-duong/patient-fields.tsx
+#: src/app/[lang]/dieu-duong/screens.tsx
 #: src/app/[lang]/quan-tri/nhat-ky/xuat/route.ts
 msgctxt "6TAmbO"
 msgid "Ngày"
@@ -2604,6 +2633,11 @@ msgid "Năm"
 msgstr "Năm"
 
 #: src/app/[lang]/dieu-duong/patient-fields.tsx
+msgctxt "rVCyCp"
+msgid "Giới tính"
+msgstr "Giới tính"
+
+#: src/app/[lang]/dieu-duong/patient-fields.tsx
 #: src/app/[lang]/quan-tri/cau-hinh/page.tsx
 msgctxt "URQliJ"
 msgid "Chế độ ăn"
@@ -2617,14 +2651,15 @@ msgid "Kiêng khem, dị ứng"
 msgstr "Kiêng khem, dị ứng"
 
 #: src/app/[lang]/dieu-duong/patient-fields.tsx
-msgctxt "0tSStU"
-msgid "Nhãn vẫn dùng dạng \"Bệnh nhân A\", không nhập họ tên. PID, giới tính, ngày sinh nhập theo hồ sơ."
-msgstr "Nhãn vẫn dùng dạng \"Bệnh nhân A\", không nhập họ tên. PID, giới tính, ngày sinh nhập theo hồ sơ."
+msgctxt "nwhzwd"
+msgid "Mã đặt món là 4 số cuối PID, hiện sau khi lưu để đưa người nhà."
+msgstr "Mã đặt món là 4 số cuối PID, hiện sau khi lưu để đưa người nhà."
 
 #: src/app/[lang]/dieu-duong/patient-fields.tsx
-msgctxt "A9Bk7_"
-msgid "Mã đặt món là 4 số cuối PID, lưu xong sẽ hiện để đưa người nhà"
-msgstr "Mã đặt món là 4 số cuối PID, lưu xong sẽ hiện để đưa người nhà"
+#: src/app/[lang]/dieu-duong/screens.tsx
+msgctxt "W4A2tA"
+msgid "Hủy bỏ"
+msgstr "Hủy bỏ"
 
 #: src/app/[lang]/dieu-duong/patient-fields.tsx
 msgctxt "QcehZl"
@@ -2650,20 +2685,6 @@ msgstr "Thôi, gõ tay"
 msgctxt "nmh9B-"
 msgid "In phiếu mã"
 msgstr "In phiếu mã"
-
-#: src/app/[lang]/dieu-duong/screens.tsx
-msgctxt "W4A2tA"
-msgid "Hủy bỏ"
-msgstr "Hủy bỏ"
-
-#: src/app/[lang]/dieu-duong/screens.tsx
-#: src/app/[lang]/phong/[ma]/ui.tsx
-#: src/app/[lang]/pvp/di-buong/rounds.tsx
-#: src/app/[lang]/pvp/page.tsx
-#: src/app/[lang]/quan-tri/nhat-ky/page.tsx
-msgctxt "ZXox1n"
-msgid "Phòng {code}"
-msgstr "Phòng {code}"
 
 #: src/app/[lang]/dieu-duong/screens.tsx
 msgctxt "8jlGoT"
@@ -2726,14 +2747,19 @@ msgid "Xác nhận đã ra viện"
 msgstr "Xác nhận đã ra viện"
 
 #: src/app/[lang]/dieu-duong/screens.tsx
-msgctxt "eW7dE0"
-msgid "Phiếu hôm nay"
-msgstr "Phiếu hôm nay"
+msgctxt "oMkByc"
+msgid "Ngày mai {date}"
+msgstr "Ngày mai {date}"
 
 #: src/app/[lang]/dieu-duong/screens.tsx
-msgctxt "MmHBqI"
-msgid "Phiếu ngày mai"
-msgstr "Phiếu ngày mai"
+msgctxt "I4IAww"
+msgid "Hôm nay {date}"
+msgstr "Hôm nay {date}"
+
+#: src/app/[lang]/dieu-duong/screens.tsx
+msgctxt "moyYgy"
+msgid "Chưa đặt · đã chốt"
+msgstr "Chưa đặt · đã chốt"
 
 #: src/app/[lang]/dieu-duong/screens.tsx
 #: src/app/[lang]/phong/[ma]/page.tsx
@@ -2742,15 +2768,19 @@ msgid "Bếp chưa đăng thực đơn"
 msgstr "Bếp chưa đăng thực đơn"
 
 #: src/app/[lang]/dieu-duong/screens.tsx
-#: src/app/[lang]/phong/[ma]/page.tsx
-msgctxt "EHiOzq"
-msgid "Chốt {at}"
-msgstr "Chốt {at}"
+msgctxt "hWRBHL"
+msgid "Chưa đặt · chốt {at}"
+msgstr "Chưa đặt · chốt {at}"
 
 #: src/app/[lang]/dieu-duong/screens.tsx
 msgctxt "K0XuZd"
 msgid "Đặt giúp"
 msgstr "Đặt giúp"
+
+#: src/app/[lang]/dieu-duong/screens.tsx
+msgctxt "qwBhqU"
+msgid "Đã chọn"
+msgstr "Đã chọn"
 
 #: src/app/[lang]/dieu-duong/screens.tsx
 msgctxt "n5by3F"
@@ -2765,11 +2795,6 @@ msgid "Không hợp {diet}"
 msgstr "Không hợp {diet}"
 
 #: src/app/[lang]/dieu-duong/screens.tsx
-msgctxt "qwBhqU"
-msgid "Đã chọn"
-msgstr "Đã chọn"
-
-#: src/app/[lang]/dieu-duong/screens.tsx
 msgctxt "WJbpr4"
 msgid "Các ngày sau: {n, plural, other {# bữa}} đã đặt"
 msgstr "Các ngày sau: {n, plural, other {# bữa}} đã đặt"
@@ -2780,25 +2805,19 @@ msgid "{n, number} cần chọn lại"
 msgstr "{n, number} cần chọn lại"
 
 #: src/app/[lang]/dieu-duong/screens.tsx
-msgctxt "T3PRRa"
-msgid "Đổi chế độ ăn"
-msgstr "Đổi chế độ ăn"
+msgctxt "JW1dOa"
+msgid "Việc khác"
+msgstr "Việc khác"
 
 #: src/app/[lang]/dieu-duong/screens.tsx
-msgctxt "I5VAkS"
-msgid "Sửa phiếu"
-msgstr "Sửa phiếu"
+msgctxt "ocuj2B"
+msgid "Đổi chế độ ăn, kiêng khem"
+msgstr "Đổi chế độ ăn, kiêng khem"
 
 #: src/app/[lang]/dieu-duong/screens.tsx
-msgctxt "yrDjGb"
-msgid "Chuyển phòng"
-msgstr "Chuyển phòng"
-
-#: src/app/[lang]/dieu-duong/screens.tsx
-#: src/app/[lang]/page.tsx
-msgctxt "FQTSka"
-msgid "Mã đặt món"
-msgstr "Mã đặt món"
+msgctxt "JUn3NS"
+msgid "Mã đặt món người nhà"
+msgstr "Mã đặt món người nhà"
 
 #: src/app/[lang]/dieu-duong/screens.tsx
 msgctxt "b4dr8_"
@@ -2806,20 +2825,14 @@ msgid "Đang khóa"
 msgstr "Đang khóa"
 
 #: src/app/[lang]/dieu-duong/screens.tsx
-#: src/app/[lang]/page.tsx
-msgctxt "Lgzwsr"
-msgid "Hủy giúp khi ra viện"
-msgstr "Hủy giúp khi ra viện"
+msgctxt "yrDjGb"
+msgid "Chuyển phòng"
+msgstr "Chuyển phòng"
 
 #: src/app/[lang]/dieu-duong/screens.tsx
-msgctxt "D5lPs8"
-msgid "Nhận bệnh nhân · Phòng {code}"
-msgstr "Nhận bệnh nhân · Phòng {code}"
-
-#: src/app/[lang]/dieu-duong/screens.tsx
-msgctxt "w4HMSz"
-msgid "Phòng đang trống"
-msgstr "Phòng đang trống"
+msgctxt "SBx83V"
+msgid "Báo ra viện, hủy giúp"
+msgstr "Báo ra viện, hủy giúp"
 
 #: src/app/[lang]/dieu-duong/screens.tsx
 msgctxt "MshETo"
@@ -3099,6 +3112,12 @@ msgid "Đã chốt · tính phí"
 msgstr "Đã chốt · tính phí"
 
 #: src/app/[lang]/dieu-duong/screens.tsx
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "EHiOzq"
+msgid "Chốt {at}"
+msgstr "Chốt {at}"
+
+#: src/app/[lang]/dieu-duong/screens.tsx
 msgctxt "ENJY4X"
 msgid "Giữ"
 msgstr "Giữ"
@@ -3374,11 +3393,6 @@ msgid "{n, number} BN · {empty, number} trống"
 msgstr "{n, number} BN · {empty, number} trống"
 
 #: src/app/[lang]/page.tsx
-msgctxt "hc0SJD"
-msgid "Nhận bệnh nhân"
-msgstr "Nhận bệnh nhân"
-
-#: src/app/[lang]/page.tsx
 msgctxt "uB-LID"
 msgid "Phòng trống gần nhất {code}"
 msgstr "Phòng trống gần nhất {code}"
@@ -3389,9 +3403,19 @@ msgid "Khoa đã đủ người"
 msgstr "Khoa đã đủ người"
 
 #: src/app/[lang]/page.tsx
+msgctxt "FQTSka"
+msgid "Mã đặt món"
+msgstr "Mã đặt món"
+
+#: src/app/[lang]/page.tsx
 msgctxt "k9K_Ed"
 msgid "Xem, in, cấp lại mã 4 số"
 msgstr "Xem, in, cấp lại mã 4 số"
+
+#: src/app/[lang]/page.tsx
+msgctxt "Lgzwsr"
+msgid "Hủy giúp khi ra viện"
+msgstr "Hủy giúp khi ra viện"
 
 #: src/app/[lang]/page.tsx
 msgctxt "s8Lbr_"
@@ -4359,6 +4383,14 @@ msgstr "Chưa mở đặt"
 msgctxt "f7QeDf"
 msgid "{meal}, gọi thay suất cơm"
 msgstr "{meal}, gọi thay suất cơm"
+
+#: src/app/[lang]/phong/[ma]/ui.tsx
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+#: src/app/[lang]/pvp/page.tsx
+#: src/app/[lang]/quan-tri/nhat-ky/page.tsx
+msgctxt "ZXox1n"
+msgid "Phòng {code}"
+msgstr "Phòng {code}"
 
 #: src/app/[lang]/pvp/di-buong/page.tsx
 msgctxt "8aWIHB"
