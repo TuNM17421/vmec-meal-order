@@ -3,7 +3,8 @@
 import { useEffect } from "react";
 import { useLocale } from "next-intl";
 import { tr } from "@/i18n/server-text";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { usePath } from "@/app/[lang]/_components/use-path";
 import { DeptMenu } from "@/app/[lang]/_components/dept-menu";
 import { deptLines } from "@/app/[lang]/_components/dept";
 import type { DeptOption } from "@/server/dashboard";
@@ -17,7 +18,7 @@ import { DEPT_COOKIE } from "./dept-cookie";
 export function DeptPicker({ value, departments, hint }: { value: number; departments: DeptOption[]; hint?: string | null }) {
   const router = useRouter();
   const locale = useLocale();
-  const path = usePathname();
+  const path = usePath();
   const sp = useSearchParams();
   useEffect(() => {
     document.cookie = `${DEPT_COOKIE}=${value}; path=/; max-age=31536000; samesite=lax`;
