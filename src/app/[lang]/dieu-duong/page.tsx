@@ -1,3 +1,4 @@
+import { Seg } from "@/app/[lang]/_components/seg";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { deptScopes } from "@/server/live";
@@ -172,7 +173,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
   const meta = t("{n, plural, other {# bệnh nhân}} · {empty, plural, other {# phòng trống}}", { n: occupied.length, empty: rooms.length - occupied.length });
 
   const filterBar = (compact: boolean) => (
-    <div className={`flex gap-1 rounded-[14px] bg-soft p-1 ${compact ? "flex-wrap" : "w-full max-w-[640px]"}`} role="tablist" aria-label={t("Lọc phòng")}>
+    <Seg className={`flex gap-1 rounded-[14px] bg-soft p-1 ${compact ? "flex-wrap" : "w-full max-w-[640px]"}`} role="tablist" aria-label={t("Lọc phòng")}>
       {FILTERS.map((f) => {
         const n = rooms.filter((r) => matches(r, f.key)).length;
         const on = f.key === loc;
@@ -191,7 +192,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
           </Link>
         );
       })}
-    </div>
+    </Seg>
   );
 
   // ---------------------------------------------------------------- DD10a: chưa chọn phòng, lưới cả màn

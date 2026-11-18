@@ -1,3 +1,4 @@
+import { Seg } from "@/app/[lang]/_components/seg";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/app/[lang]/_components/icons";
@@ -61,7 +62,7 @@ async function Menu({ params, searchParams }: Pick<PageProps<"/[lang]/phong/[ma]
         <span className="meta num">
           {t("{from} đến {to}", { from: dm(dates[0]), to: dm(dates[6]) })}
         </span>
-        <nav className="grid grid-cols-2 gap-1 rounded-[14px] bg-soft p-1" aria-label={t("Loại suất")}>
+        <Seg as="nav" className="grid grid-cols-2 gap-1 rounded-[14px] bg-soft p-1" aria-label={t("Loại suất")}>
           {[
             { on: !guest, href: `${base}/thuc-don`, label: t("Suất bệnh nhân") },
             { on: guest, href: `${base}/thuc-don?xem=khach`, label: t("Suất khách, có giá") },
@@ -77,7 +78,7 @@ async function Menu({ params, searchParams }: Pick<PageProps<"/[lang]/phong/[ma]
               {tab.label}
             </Link>
           ))}
-        </nav>
+        </Seg>
 
         {shown.map((d, i) => {
           const hasMenu = d.meals.some((m) => m.dishes.length);

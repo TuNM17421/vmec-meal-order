@@ -1,5 +1,6 @@
 "use client";
 
+import { Seg } from "@/app/[lang]/_components/seg";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Meal } from "@prisma/client";
@@ -508,7 +509,7 @@ export function Rounds(props: {
           <>
             <button type="button" aria-label={tx("Đóng")} onClick={() => setPicker(false)} className="fixed inset-0 z-30 cursor-default bg-[rgba(28,42,56,.45)]" />
             <div className="card absolute top-[calc(100%+8px)] right-4 z-40 flex max-h-[70dvh] w-[min(520px,calc(100vw-32px))] flex-col gap-2.5 overflow-y-auto rounded-[18px] p-4 shadow-[0_12px_32px_rgba(28,42,56,.3)]">
-              <div className="flex gap-1 self-start rounded-xl bg-soft p-1">
+              <Seg className="flex gap-1 self-start rounded-xl bg-soft p-1" thumbClassName="bg-surface shadow-[0_1px_2px_rgba(28,42,56,.15)]">
                 {(["todo", "all"] as const).map((f) => (
                   <button
                     key={f}
@@ -520,7 +521,7 @@ export function Rounds(props: {
                     {f === "todo" ? tx("Cần hỏi · {n, number}", { n: askCount }) : tx("Tất cả · {n, number}", { n: rooms.length })}
                   </button>
                 ))}
-              </div>
+              </Seg>
               {listed.map((r) => {
                 const st = roomState(r);
                 const on = r.roomId === room.roomId;

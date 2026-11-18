@@ -1,5 +1,6 @@
 // Các màn bên phải của trang điều dưỡng, theo canvas DD01–DD08.
 
+import { Seg } from "@/app/[lang]/_components/seg";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Meal } from "@prisma/client";
@@ -246,7 +247,7 @@ export async function DetailScreen({ ctx }: { ctx: Ctx }) {
           </ActionForm>
         )}
 
-        <div className="flex gap-1 self-start rounded-[14px] bg-soft p-1" role="tablist" aria-label={t("Ngày")}>
+        <Seg className="flex gap-1 self-start rounded-[14px] bg-soft p-1" role="tablist" aria-label={t("Ngày")}>
           {[today, tomorrow].map((d, i) => (
             <Link
               key={d}
@@ -258,7 +259,7 @@ export async function DetailScreen({ ctx }: { ctx: Ctx }) {
               {i ? t("Ngày mai {date}", { date: dm(toServiceDate(d)) }) : t("Hôm nay {date}", { date: dm(toServiceDate(d)) })}
             </Link>
           ))}
-        </div>
+        </Seg>
 
         {MEALS.map((meal) => {
           const o = orders.find((x) => x.serviceDate === date && x.meal === meal);

@@ -1,3 +1,4 @@
+import { Seg } from "@/app/[lang]/_components/seg";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -208,7 +209,7 @@ async function Overview({ qrToken, patient, ngay }: { qrToken: string; patient: 
             </ActionForm>
           </div>
         )}
-        <nav aria-label={t("Chọn ngày")} className="grid grid-cols-4 gap-1 rounded-[14px] bg-soft p-1">
+        <Seg as="nav" aria-label={t("Chọn ngày")} className="grid grid-cols-4 gap-1 rounded-[14px] bg-soft p-1">
           {days.map((d, i) => {
             const on = d.date === date;
             const text = i === 0 ? t("Hôm nay") : i === 1 && locale !== "en" ? t("Mai") : shortDay(d.date, locale).split(" ")[0];
@@ -231,7 +232,7 @@ async function Overview({ qrToken, patient, ngay }: { qrToken: string; patient: 
               </span>
             );
           })}
-        </nav>
+        </Seg>
 
         <AnimatedGroup>
           {meals.map((m) => (

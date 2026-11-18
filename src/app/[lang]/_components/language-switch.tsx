@@ -1,5 +1,6 @@
 "use client";
 
+import { Seg } from "@/app/[lang]/_components/seg";
 import { useLocale, useExtracted } from "next-intl";
 import { useTransition } from "react";
 import { setLocaleAction } from "@/app/[lang]/ngon-ngu/actions";
@@ -35,7 +36,7 @@ export function LanguageToggle({ className = "", small }: { className?: string; 
   const current = useLocale();
   const [pending, start] = useTransition();
   return (
-    <div role="group" aria-label={t("Ngôn ngữ")} className={`flex rounded-[10px] border-[1.5px] border-line bg-surface p-0.5 ${small && pending ? "opacity-50" : ""} ${className}`}>
+    <Seg role="group" aria-label={t("Ngôn ngữ")} thumbClassName="bg-primary" className={`flex rounded-[10px] border-[1.5px] border-line bg-surface p-0.5 transition-opacity ${small && pending ? "opacity-50" : ""} ${className}`}>
       {LOCALES.map((l) => (
         <button
           key={l}
@@ -50,7 +51,7 @@ export function LanguageToggle({ className = "", small }: { className?: string; 
           {SHORT[l]}
         </button>
       ))}
-    </div>
+    </Seg>
   );
 }
 
