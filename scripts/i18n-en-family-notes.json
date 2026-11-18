@@ -1,0 +1,15 @@
+{
+  "Ghi rõ dị ứng gì trong ô ghi chú để bếp tránh": "Write what the allergy is in the note so the kitchen can avoid it",
+  "Kiêng khem điều dưỡng đã ghi": "Restrictions recorded by the nurse",
+  "Đã báo bếp: {list}": "Told the kitchen: {list}",
+  "Có dị ứng, hoặc phải kiêng vì bệnh, tôn giáo?": "Any allergy, or foods to avoid for medical or religious reasons?",
+  "Báo bếp": "Tell the kitchen",
+  "Báo bếp lưu ý": "Notes for the kitchen",
+  "Chỉ chọn khi dị ứng, theo chỉ định của bác sĩ hoặc vì tôn giáo. Bếp không đổi món theo sở thích.": "Only for allergies, a doctor's instructions or religion. The kitchen doesn't change dishes for personal taste.",
+  "Ghi chú dị ứng cho bếp": "Allergy note for the kitchen",
+  "Người nhà đã chọn được mục này": "Families can now choose this item",
+  "Người nhà không còn tự chọn mục này": "Families can no longer choose this item",
+  "Người nhà chọn được": "Families can choose",
+  "Chỉ điều dưỡng, PVP ghi": "Nurse and room service only",
+  "Hiện thành chip cho điều dưỡng và PVP chọn. Người nhà chỉ thấy mục đánh dấu \"Người nhà chọn được\" (dị ứng, theo chỉ định, tôn giáo). Mục đã ngừng dùng không hiện trong lựa chọn mới.": "Shown as chips for nurses and room service. Families only see items marked \"Families can choose\" (allergies, medical instructions, religion). Items no longer in use don't appear as new choices."
+}
