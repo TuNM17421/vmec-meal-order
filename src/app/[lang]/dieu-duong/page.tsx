@@ -1,0 +1,322 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { deptScopes } from "@/server/live";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { db } from "@/server/db";
+import { wardRooms } from "@/server/admissions";
+import { nextOpenMeal } from "@/server/dashboard";
+import { requireStaff } from "@/server/session";
+import { StaffBar, StaffBarSkeleton } from "@/app/[lang]/_components/staff-bar";
+import { NoticeArea } from "@/app/[lang]/_components/action-form";
+import { CardSkeleton } from "@/app/[lang]/_components/states";
+import { AnimatedList } from "@/app/[lang]/_components/motion";
+import { DietBadge, dietStyle } from "@/app/[lang]/_components/diet";
+import { vnTime } from "@/server/time";
+import {
+  AdmitScreen,
+  CodeScreen,
+  DetailScreen,
+  DietScreen,
+  DischargeScreen,
+  EditOrderScreen,
+  LateCancelScreen,
+  PlaceOrderScreen,
+  TransferScreen,
+  type Ctx,
+} from "./screens";
+import { DeptPicker } from "@/app/[lang]/pvp/dept-picker";
+import { pickDept } from "@/app/[lang]/pvp/date";
+import { Icon } from "@/app/[lang]/_components/icons";
+
+export const metadata: Metadata = { title: "Điều dưỡng · Suất ăn nội trú" };
+
+type SP = PageProps<"/[lang]/dieu-duong">["searchParams"];
+const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
+
+/**
+ * Màn điều dưỡng (DD10a, DD10b, DD01–DD08). Chưa chọn phòng: lưới phòng chiếm cả màn, có bộ lọc.
+ * Chọn phòng: lưới thu thành cột trái, bên phải là chi tiết hoặc màn thao tác.
+ * ?khoa= khoa (nhớ bằng cookie như Phục vụ phòng), ?loc= bộ lọc, ?phong= phòng đang chọn,
+ * ?man= màn thao tác (nhan, che-do, sua, dat, ma, chuyen, huy).
+ */
+export default function NursePage({ searchParams }: PageProps<"/[lang]/dieu-duong">) {
+  return (
+    <NoticeArea>
+      <Suspense
+        fallback={
+          <>
+            <StaffBarSkeleton />
+            <div className="flex flex-1 gap-4 px-5 py-4">
+              <div className="w-[400px]">
+                <CardSkeleton rows={4} />
+              </div>
+              <div className="flex-1">
+                <CardSkeleton rows={2} />
+              </div>
+            </div>
+          </>
+        }
+      >
+        <Ward searchParams={searchParams} />
+      </Suspense>
+    </NoticeArea>
+  );
+}
+
+type WardRoom = Awaited<ReturnType<typeof wardRooms>>[number];
+
+const FILTERS = [
+  { key: "tat-ca", label: "Tất cả" },
+  { key: "co-bn", label: "Có bệnh nhân" },
+  { key: "trong", label: "Trống" },
+  { key: "xu-ly", label: "Cần xử lý" },
+] as const;
+type Filter = (typeof FILTERS)[number]["key"];
+
+const leftover = (r: WardRoom) => r.discharged.reduce((n, d) => n + d.upcomingOrders, 0);
+
+/** Một nhãn trạng thái duy nhất cho mỗi phòng: việc cần làm quan trọng nhất (cùng thứ tự với "Cần xử lý" ở Trang chủ). */
+/** short: chữ gọn cho dòng ở cột trái màn chia đôi, để nhãn không phải cắt chữ. */
+function roomStatus(r: WardRoom): { text: string; short?: string; cls: string } | null {
+  const a = r.admission;
+  const gone = r.discharged.find((d) => d.upcomingOrders > 0);
+  if (!a && gone) return { text: `Đã ra viện · còn ${leftover(r)} phiếu`, short: `Ra viện · ${leftover(r)} phiếu`, cls: "pill-off" };
+  if (!a) return null;
+  if (a.needsReview > 0) return { text: "Chọn lại", cls: "pill-warn" };
+  if (gone) return { text: `Còn ${leftover(r)} phiếu cũ`, cls: "pill-off" };
+  if (a.locked) return { text: "Khóa mã", cls: "pill-off" };
+  if (a.plannedDischargeAt) return { text: `Ra viện ${vnTime(a.plannedDischargeAt)}`, cls: "pill-lock" };
+  // Ưu tiên thấp nhất: bếp không nấu suất mặc định cho người chưa đặt.
+  if (a.unorderedNext) return { text: `Chưa đặt bữa ${a.unorderedNext}`, short: `Chưa đặt ${a.unorderedNext}`, cls: "pill-warn" };
+  return null;
+}
+
+function matches(r: WardRoom, f: Filter) {
+  if (f === "co-bn") return !!r.admission;
+  if (f === "trong") return !r.admission;
+  if (f === "xu-ly") return !!roomStatus(r);
+  return true;
+}
+
+async function Ward({ searchParams }: { searchParams: SP }) {
+  await connection();
+  const staff = await requireStaff("nurse");
+  const sp = await searchParams;
+  const man = one(sp.man);
+  const { dept, departments, hint } = await pickDept(one(sp.khoa));
+  if (!dept) return <p className="p-6">Chưa có khoa nào.</p>;
+
+  const [rooms, diets, tags] = await Promise.all([
+    nextOpenMeal(db).then((next) => wardRooms(db, { departmentId: dept.id, next })),
+    // Chế độ ăn, mục kiêng đã ngừng dùng không còn trong lựa chọn.
+    db.dietCode.findMany({ where: { active: true }, orderBy: { code: "asc" } }),
+    db.restrictionTag.findMany({ where: { active: true }, orderBy: { label: "asc" } }),
+  ]);
+  const occupied = rooms.filter((r) => r.admission);
+
+  // Phòng mặc định theo màn (đi từ Trang chủ không kèm phòng): nhận BN → phòng trống đầu tiên; hủy → phòng đang có việc hủy.
+  const fallback = !man
+    ? undefined
+    : (man === "nhan" && rooms.find((r) => !r.admission)) ||
+      (man === "huy" && rooms.find((r) => leftover(r) > 0 || r.admission?.plannedDischargeAt)) ||
+      occupied[0] ||
+      rooms[0];
+  const selected = rooms.find((r) => String(r.roomId) === one(sp.phong)) ?? fallback;
+
+  const loc: Filter = FILTERS.some((f) => f.key === one(sp.loc)) ? (one(sp.loc) as Filter) : "tat-ca";
+  const base = `/dieu-duong?khoa=${dept.id}`;
+  const listBase = `${base}${loc === "tat-ca" ? "" : `&loc=${loc}`}`;
+  const shown = rooms.filter((r) => matches(r, loc));
+  const dietCounts = diets
+    .map((d) => ({ ...d, n: occupied.filter((r) => r.admission!.dietCode === d.code).length }))
+    .filter((d) => d.n > 0);
+  const tagLabel = new Map(tags.map((t) => [t.code, t.label]));
+  const picker = <DeptPicker value={dept.id} departments={departments} hint={hint} />;
+  const meta = `${occupied.length} bệnh nhân · ${rooms.length - occupied.length} phòng trống`;
+
+  const filterBar = (compact: boolean) => (
+    <div className={`flex gap-1 rounded-[14px] bg-soft p-1 ${compact ? "flex-wrap" : "w-full max-w-[640px]"}`} role="tablist" aria-label="Lọc phòng">
+      {FILTERS.map((f) => {
+        const n = rooms.filter((r) => matches(r, f.key)).length;
+        const on = f.key === loc;
+        return (
+          <Link
+            key={f.key}
+            role="tab"
+            aria-selected={on}
+            href={`${base}${f.key === "tat-ca" ? "" : `&loc=${f.key}`}${compact && selected ? `&phong=${selected.roomId}${man ? `&man=${man}` : ""}` : ""}`}
+            className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[11px] px-3 text-[15px] font-semibold whitespace-nowrap no-underline ${
+              on ? "bg-surface text-ink shadow-[0_1px_3px_rgba(28,42,56,.2)]" : "text-muted"
+            }`}
+          >
+            {f.label}
+            <span className={`num text-sm ${f.key === "xu-ly" && n > 0 ? "text-d-dtd" : ""}`}>{n}</span>
+          </Link>
+        );
+      })}
+    </div>
+  );
+
+  // ---------------------------------------------------------------- DD10a: chưa chọn phòng, lưới cả màn
+  if (!selected) {
+    return (
+      <>
+        <StaffBar area="nurse" title={picker} meta={meta} live={deptScopes(dept.id)} />
+        <main className="flex min-h-0 flex-1 flex-col gap-4 px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {filterBar(false)}
+            <div className="flex flex-wrap gap-1.5">
+              {dietCounts.map((d) => (
+                <DietBadge key={d.code} code={d.code} name={`${d.name} ${d.n}`} />
+              ))}
+            </div>
+          </div>
+          {shown.length ? (
+            // Đổi tab lọc thì dựng lưới mới và chỉ mờ dần vào; hiệu ứng bố cục chỉ dành cho thay đổi từng phòng.
+            // content-start: hàng không bao giờ giãn theo chiều cao khung, card không bị kéo dài.
+            <AnimatedList key={loc} as="div" className="list-in grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] content-start gap-3">
+              {shown.map((r) => (
+                <RoomCard key={r.roomId} r={r} base={listBase} />
+              ))}
+            </AnimatedList>
+          ) : (
+            <p className="meta py-8 text-center">Không có phòng nào trong mục này.</p>
+          )}
+          <p className="meta">Giai đoạn thử: chỉ nhãn &quot;Bệnh nhân A&quot;…, không nhập tên hay chẩn đoán thật.</p>
+        </main>
+      </>
+    );
+  }
+
+  // ---------------------------------------------------------------- DD10b: đã chọn phòng, lưới thu thành cột trái
+  const ctx: Ctx = {
+    room: selected,
+    base: listBase,
+    roomBase: `${listBase}&phong=${selected.roomId}`,
+    diets,
+    tags,
+    tagLabel,
+    departments,
+    deptId: dept.id,
+    staffId: staff.id,
+    sp: { phieu: one(sp.phieu), den: one(sp.den), lan: one(sp.lan), ngay: one(sp.ngay), bua: one(sp.bua) },
+    usedLabels: rooms.flatMap((r) => [...(r.admission ? [r.admission.label] : []), ...r.discharged.map((d) => d.label)]),
+  };
+  const a = selected.admission;
+  const hasLeftover = selected.discharged.some((d) => d.upcomingOrders > 0);
+  let screen: React.ReactNode;
+  if (!a) {
+    screen = hasLeftover && man !== "nhan" ? <LateCancelScreen ctx={ctx} /> : <AdmitScreen ctx={ctx} />;
+  } else if (man === "huy" && hasLeftover && one(sp.lan)) {
+    screen = <LateCancelScreen ctx={ctx} />;
+  } else {
+    screen =
+      man === "che-do" ? <DietScreen ctx={ctx} />
+      : man === "sua" ? <EditOrderScreen ctx={ctx} />
+      : man === "dat" ? <PlaceOrderScreen ctx={ctx} />
+      : man === "ma" ? <CodeScreen ctx={ctx} />
+      : man === "chuyen" ? <TransferScreen ctx={ctx} />
+      : man === "huy" ? <DischargeScreen ctx={ctx} />
+      : <DetailScreen ctx={ctx} />;
+  }
+
+  return (
+    <>
+      <StaffBar area="nurse" title={picker} meta={meta} live={deptScopes(dept.id)} />
+      <div className="flex min-h-0 flex-1 flex-col gap-4 px-5 py-4 md:flex-row">
+        <nav aria-label="Danh sách phòng" className="flex flex-none flex-col gap-1.5 md:max-h-[calc(100dvh-96px)] md:w-[260px] md:overflow-y-auto md:pr-1 lg:w-[300px]">
+          <Link href={listBase} className="btn btn-ghost min-h-12 justify-start no-underline">
+            <Icon name="grid" />
+            Xem tổng quan
+          </Link>
+          {filterBar(true)}
+          <AnimatedList key={loc} as="div" className="list-in flex flex-col gap-1.5 pt-1">
+            {shown.map((r) => (
+              <RoomRow key={r.roomId} r={r} on={r.roomId === selected.roomId} base={listBase} />
+            ))}
+          </AnimatedList>
+        </nav>
+        <main className="card relative flex min-w-0 flex-1 flex-col gap-4 p-5 md:max-h-[calc(100dvh-96px)] md:overflow-y-auto">{screen}</main>
+      </div>
+    </>
+  );
+}
+
+function roomHref(r: WardRoom, base: string) {
+  const gone = r.discharged.find((d) => d.upcomingOrders > 0);
+  return r.admission ? `${base}&phong=${r.roomId}` : gone ? `${base}&phong=${r.roomId}&man=huy` : `${base}&phong=${r.roomId}&man=nhan`;
+}
+
+/** Ô phòng ở lưới cả màn (DD10a). */
+function RoomCard({ r, base }: { r: WardRoom; base: string }) {
+  const a = r.admission;
+  const gone = r.discharged.find((d) => d.upcomingOrders > 0);
+  const who = a ?? gone;
+  const st = roomStatus(r);
+  const stripe = who ? dietStyle(who.dietCode).bar : "";
+  return (
+    <Link
+      href={roomHref(r, base)}
+      className={`relative flex min-h-[132px] flex-col gap-1.5 overflow-hidden rounded-[14px] border-[1.5px] py-3 pr-3.5 pl-[18px] text-ink no-underline hover:border-primary ${
+        who ? "border-line bg-surface" : "border-dashed border-line bg-soft text-muted"
+      }`}
+    >
+      {stripe && <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${stripe}`} />}
+      {/* Không đủ chỗ thì nhãn xuống dòng dưới mã phòng, không bao giờ bị cắt. */}
+      <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <span className="num text-xl font-semibold text-ink">{r.roomCode}</span>
+        {st && <span className={`pill num shrink-0 ${st.cls}`}>{st.text}</span>}
+      </span>
+      {who ? (
+        <>
+          <span className="meta truncate">{who.label}</span>
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <DietBadge code={who.dietCode} name={who.dietName} />
+            {a && a.restrictions.length > 0 && <span className="text-sm font-semibold text-danger">{a.restrictions.length} kiêng khem</span>}
+          </span>
+        </>
+      ) : (
+        <>
+          <span className="text-[15px]">Phòng trống</span>
+          <span className="mt-auto font-bold text-primary">+ Nhận bệnh nhân</span>
+        </>
+      )}
+    </Link>
+  );
+}
+
+/** Dòng phòng ở cột trái khi đã chọn phòng (DD10b): tối đa một nhãn trạng thái. */
+function RoomRow({ r, on, base }: { r: WardRoom; on: boolean; base: string }) {
+  const a = r.admission;
+  const gone = r.discharged.find((d) => d.upcomingOrders > 0);
+  const who = a ?? gone;
+  const st = roomStatus(r);
+  const stripe = who ? dietStyle(who.dietCode).bar : "";
+  return (
+    <Link
+      href={roomHref(r, base)}
+      aria-current={on ? "true" : undefined}
+      className={`relative flex min-h-[60px] flex-col justify-center gap-0.5 overflow-hidden rounded-xl border-[1.5px] py-2 pr-3 pl-[18px] text-[15px] text-ink no-underline ${
+        who ? "bg-surface" : "border-dashed bg-soft text-muted"
+      } ${on ? "border-primary shadow-[inset_0_0_0_1.5px_var(--color-primary)]" : "border-line"}`}
+    >
+      {stripe && <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${stripe}`} />}
+      <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <span className="num text-lg font-semibold text-ink">{r.roomCode}</span>
+        {st ? <span className={`pill num shrink-0 ${st.cls}`} title={st.text}>{st.short ?? st.text}</span> : !who && <span className="text-sm font-bold text-ink">+ Nhận BN</span>}
+      </span>
+      {who ? (
+        <span className="meta flex min-w-0 items-center gap-1.5">
+          <span className="truncate">{who.label}</span>
+          {/* Màn hẹp: chế độ ăn đã có ở vạch màu bên trái, bỏ chữ để nhãn không bị cắt. */}
+          <span aria-hidden className="hidden lg:inline">·</span>
+          <span className="hidden truncate lg:inline">{who.dietName}</span>
+          {a && a.restrictions.length > 0 && <span className="shrink-0 font-semibold text-danger">· {a.restrictions.length} kiêng</span>}
+        </span>
+      ) : (
+        <span className="meta">Phòng trống</span>
+      )}
+    </Link>
+  );
+}

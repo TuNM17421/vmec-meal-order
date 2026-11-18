@@ -1,0 +1,197 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { db } from "@/server/db";
+import { RATING_TAGS, weeklyReport } from "@/server/feedback";
+import { MEALS } from "@/server/menu";
+import { requireStaff } from "@/server/session";
+import { addDays, mondayOf, vnToday } from "@/server/time";
+import { StaffBar, StaffBarSkeleton } from "@/app/[lang]/_components/staff-bar";
+import { CardSkeleton, EmptyState } from "@/app/[lang]/_components/states";
+import { Icon } from "@/app/[lang]/_components/icons";
+import { PrintButton } from "@/app/[lang]/dieu-duong/print-button";
+
+export const metadata: Metadata = { title: "Thu khay và phản hồi · Bếp" };
+
+/** BEP05: báo cáo thu khay tuần cho bếp trưởng, kèm đánh giá của người bệnh và người nhà. */
+export default function TrayReportPage({ searchParams }: PageProps<"/[lang]/bep/thu-khay">) {
+  return (
+    <Suspense
+      fallback={
+        <>
+          <StaffBarSkeleton />
+          <div className="p-6">
+            <CardSkeleton rows={4} />
+          </div>
+        </>
+      }
+    >
+      <Report searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+const dm = (iso: string) => `${Number(iso.slice(8, 10))}/${Number(iso.slice(5, 7))}`;
+const mealLabel = Object.fromEntries(MEALS.map((m) => [m.meal, m.label]));
+
+function Kpi({ label, value, tone }: { label: string; value: string; tone?: "pri" | "warn" }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-[14px] border border-line bg-surface px-4 py-3.5 print:border-ink">
+      <span className="meta">{label}</span>
+      <b className={`num text-[32px] leading-[38px] ${tone === "pri" ? "text-primary" : tone === "warn" ? "text-d-dtd" : ""}`}>{value}</b>
+    </div>
+  );
+}
+
+async function Report({ searchParams }: Pick<PageProps<"/[lang]/bep/thu-khay">, "searchParams">) {
+  await connection();
+  await requireStaff("kitchen");
+  const sp = await searchParams;
+  const thisWeek = mondayOf(vnToday());
+  const raw = typeof sp.tuan === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.tuan) ? mondayOf(sp.tuan) : thisWeek;
+  const monday = raw > thisWeek ? thisWeek : raw;
+  const r = await weeklyReport(db, { monday });
+  // Món dưới 5 khay: ít dữ liệu, hiện mờ và xếp sau để không đứng đầu bảng vì một hai khay.
+  const FEW = 5;
+  const dishes = [...r.dishes].sort((a, b) => Number(a.collected < FEW) - Number(b.collected < FEW));
+  const max = Math.max(1, ...dishes.filter((d) => d.collected >= FEW).map((d) => d.pctWaste));
+  const tagLabel = new Map<string, boolean>(RATING_TAGS.map((t) => [t.code, t.good]));
+
+  return (
+    <>
+      <div className="print:hidden">
+        <StaffBar area="kitchen" live={["tat-ca"]} />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-8 py-4 print:px-0">
+        <div className="flex flex-col gap-0.5">
+          <h1 className="text-[26px] font-semibold">
+            Thu khay tuần {dm(r.monday)} đến {dm(r.sunday)}
+          </h1>
+          <span className="meta">Tỷ lệ suất bệnh nhân bị bỏ thừa từ một nửa trở lên, tính trên các bữa đã phát</span>
+        </div>
+        <div className="flex gap-2.5 print:hidden">
+          <Link href={`/bep/thu-khay?tuan=${addDays(monday, -7)}`} className="btn btn-ghost btn-sm min-h-12 no-underline">
+            <Icon name="left" size={20} />
+            Tuần trước
+          </Link>
+          {monday < thisWeek && (
+            <Link href={`/bep/thu-khay?tuan=${addDays(monday, 7)}`} className="btn btn-ghost btn-sm min-h-12 no-underline">
+              Tuần sau
+              <Icon name="right" size={20} />
+            </Link>
+          )}
+          <div className="w-44">
+            <PrintButton label="In báo cáo" />
+          </div>
+        </div>
+      </div>
+      <main className="flex min-w-0 flex-1 flex-col gap-5 px-4 pb-8 md:px-8 print:px-0">
+        <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
+          <Kpi label="Khay đã thu" value={`${r.collected.toLocaleString("vi-VN")}/${r.served.toLocaleString("vi-VN")}`} />
+          <Kpi label="Ăn hết" value={`${r.pctAll}%`} tone="pri" />
+          <Kpi label="Bỏ một nửa trở lên" value={`${r.pctWaste}%`} tone={r.pctWaste >= 20 ? "warn" : undefined} />
+          <Kpi label="Chưa ghi mức ăn" value={`${r.pctMissing}%`} />
+        </div>
+
+        <section className="card px-4 pt-2 pb-3 md:px-6 print:border-ink">
+          <div className="hidden gap-4 border-b md:grid md:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] print:grid print:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] border-line py-2.5 text-[13px] font-semibold text-muted">
+            <span>Món</span>
+            <span>Tỷ lệ bỏ thừa</span>
+            <span className="text-right">%</span>
+            <span>Lý do hay gặp</span>
+          </div>
+          {dishes.map((d) => (
+            <div key={d.name} className={`${d.collected < FEW ? "opacity-55" : ""} grid grid-cols-[minmax(0,1fr)_56px] items-center gap-x-4 gap-y-2 md:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] print:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] md:gap-4 border-b border-line py-3.5 last:border-0 break-inside-avoid`}>
+              <span className="flex min-w-0 flex-col">
+                <b className="truncate text-[16px]" title={d.name}>
+                  {d.name}
+                </b>
+                <span className="meta num">
+                  {d.waste}/{d.collected} khay{d.collected < FEW && " · ít dữ liệu"}
+                </span>
+              </span>
+              <div className="order-3 col-span-2 h-3.5 overflow-hidden rounded-full bg-soft md:order-none md:col-span-1 print:order-none print:col-span-1 print:border print:border-ink">
+                <div className={`h-full rounded-full ${d.collected < FEW ? "bg-muted" : d.pctWaste >= 30 ? "bg-d-dtd" : "bg-primary"}`} style={{ width: `${Math.min(100, (d.pctWaste / max) * 100)}%` }} />
+              </div>
+              <b className="num order-2 text-right md:order-none print:order-none">{d.pctWaste}%</b>
+              <span className="order-4 col-span-2 flex min-w-0 flex-wrap gap-1.5 md:order-none md:col-span-1 print:order-none print:col-span-1">
+                {d.reasons.length ? (
+                  d.reasons.map((x) => (
+                    <span key={x.label} className="pill pill-lock max-w-full truncate" title={x.label}>
+                      {x.label} · {x.count}
+                    </span>
+                  ))
+                ) : (
+                  <span className="meta">{d.waste ? "Không ghi lý do" : "Ăn hết"}</span>
+                )}
+              </span>
+            </div>
+          ))}
+          {!r.dishes.length && (
+            <EmptyState icon="list" title="Chưa có khay nào được thu trong tuần">
+              PVP ghi mức ăn ở màn Thu khay khi đi thu khay sau bữa
+            </EmptyState>
+          )}
+        </section>
+
+        <section className="grid gap-5 lg:grid-cols-[320px_minmax(0,1fr)] break-before-page">
+          <div className="card flex flex-col gap-3 p-5 print:border-ink">
+            <h2 className="text-lg font-bold">Đánh giá của người nhà</h2>
+            {!r.ratings.count && <p className="meta">Chưa có đánh giá</p>}
+            {r.ratings.count > 0 && (
+            <div className="flex items-baseline gap-2">
+              <b className="num text-[40px] leading-none">{r.ratings.average?.toLocaleString("vi-VN") ?? "–"}</b>
+              <span className="meta">/ 5 sao · {r.ratings.count} lượt</span>
+            </div>
+            )}
+            {r.ratings.count > 0 && [5, 4, 3, 2, 1].map((s) => {
+              const n = r.ratings.stars[s - 1];
+              return (
+                <div key={s} className="grid grid-cols-[44px_minmax(0,1fr)_32px] items-center gap-2 text-sm">
+                  <span className="num">{s} sao</span>
+                  <div className="h-2.5 overflow-hidden rounded-full bg-soft">
+                    <div className="h-full rounded-full bg-primary" style={{ width: `${r.ratings.count ? (n / r.ratings.count) * 100 : 0}%` }} />
+                  </div>
+                  <span className="num text-right">{n}</span>
+                </div>
+              );
+            })}
+            {r.ratings.tags.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {r.ratings.tags.map((t) => (
+                  <span key={t.code} className={`pill ${tagLabel.get(t.code) ? "" : "pill-warn"}`}>
+                    {t.label} · {t.count}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="card flex flex-col p-5 print:border-ink">
+            <h2 className="text-lg font-bold">Nhận xét gần đây</h2>
+            {r.ratings.comments.length ? (
+              <ul className="flex flex-col">
+                {r.ratings.comments.map((c, i) => (
+                  <li key={i} className="grid grid-cols-[minmax(64px,auto)_minmax(0,1fr)] gap-3 border-b border-line py-3 last:border-0 break-inside-avoid">
+                    <b className="num text-lg">{c.roomCode}</b>
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="text-[15px]">{c.comment}</span>
+                      <span className="meta">
+                        {"★".repeat(c.stars)}
+                        {"☆".repeat(5 - c.stars)} · {c.dish} · {mealLabel[c.meal]} {dm(c.date)}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState icon="list" title="Chưa có nhận xét">
+                Người nhà đánh giá bữa ăn qua mã QR tại phòng
+              </EmptyState>
+            )}
+          </div>
+        </section>
+      </main>
+    </>
+  );
+}

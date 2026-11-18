@@ -1,0 +1,2053 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @eloqnt/format-po\n"
+"X-Message-Key: msgctxt\n"
+
+#: src/app/[lang]/_components/action-form.tsx
+msgctxt "_zdiM8"
+msgid "Đã hoàn tác"
+msgstr "Undone"
+
+#: src/app/[lang]/_components/action-form.tsx
+msgctxt "b1BPQT"
+msgid "Đang hoàn tác…"
+msgstr "Undoing…"
+
+#: src/app/[lang]/_components/action-form.tsx
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "GgHw40"
+msgid "Hoàn tác"
+msgstr "Undo"
+
+#: src/app/[lang]/_components/action-form.tsx
+#: src/app/[lang]/_components/app-feedback.tsx
+#: src/app/[lang]/_components/dept-menu.tsx
+#: src/app/[lang]/phong/[ma]/ui.tsx
+msgctxt "CDts98"
+msgid "Đóng"
+msgstr "Close"
+
+#: src/app/[lang]/_components/action-form.tsx
+msgctxt "60yZDU"
+msgid "Mật khẩu tạm"
+msgstr "Temporary password"
+
+#: src/app/[lang]/_components/action-form.tsx
+#: src/app/[lang]/dang-nhap/login-form.tsx
+msgctxt "aGNmKy"
+msgid "Tên đăng nhập"
+msgstr "Username"
+
+#: src/app/[lang]/_components/action-form.tsx
+msgctxt "p1WhTq"
+msgid "Đã sao chép"
+msgstr "Copied"
+
+#: src/app/[lang]/_components/action-form.tsx
+msgctxt "5M-KEd"
+msgid "Sao chép"
+msgstr "Copy"
+
+#: src/app/[lang]/_components/action-form.tsx
+msgctxt "7-rFf_"
+msgid "Mật khẩu chỉ hiện <b>một lần</b>. Đưa trực tiếp cho người dùng; lần đăng nhập đầu họ phải đổi sang mật khẩu của mình."
+msgstr "The password is shown <b>only once</b>. Give it to the user in person; they must change it on first sign-in."
+
+#: src/app/[lang]/_components/action-form.tsx
+msgctxt "QIagEo"
+msgid "Tôi đã ghi lại"
+msgstr "I've noted it"
+
+#: src/app/[lang]/_components/action-form.tsx
+msgctxt "GZ60IJ"
+msgid "Không hoàn tác được. Bếp nhận ngay."
+msgstr "This can't be undone. The kitchen is notified right away."
+
+#: src/app/[lang]/_components/action-form.tsx
+msgctxt "8F1jfY"
+msgid "Giữ lại"
+msgstr "Keep"
+
+#: src/app/[lang]/_components/action-form.tsx
+msgctxt "p6Slak"
+msgid "Chưa chọn {label}"
+msgstr "{label} not selected"
+
+#: src/app/[lang]/_components/action-form.tsx
+msgctxt "kMjD9B"
+msgid "Chưa chọn ô này"
+msgstr "This field is not selected"
+
+#: src/app/[lang]/_components/action-form.tsx
+msgctxt "JMGQeI"
+msgid "Chưa nhập {label}"
+msgstr "{label} is empty"
+
+#: src/app/[lang]/_components/action-form.tsx
+msgctxt "KvB7l-"
+msgid "Chưa nhập ô này"
+msgstr "This field is empty"
+
+#: src/app/[lang]/_components/action-form.tsx
+msgctxt "-R3jN6"
+msgid "{name} cần ít nhất {n, number} ký tự"
+msgstr "{name} needs at least {n, number} characters"
+
+#: src/app/[lang]/_components/action-form.tsx
+msgctxt "_ZjXqa"
+msgid "{name} tối đa {n, number} ký tự"
+msgstr "{name} allows at most {n, number} characters"
+
+#: src/app/[lang]/_components/action-form.tsx
+msgctxt "mwZFFx"
+msgid "{name} chưa đúng dạng"
+msgstr "{name} has the wrong format"
+
+#: src/app/[lang]/_components/action-form.tsx
+msgctxt "aNQjuO"
+msgid "{name} từ {min} đến {max}"
+msgstr "{name} must be from {min} to {max}"
+
+#: src/app/[lang]/_components/action-form.tsx
+msgctxt "Yhvch3"
+msgid "{name} chưa đúng"
+msgstr "{name} is not valid"
+
+#: src/app/[lang]/_components/action-form.tsx
+msgctxt "Egrc_W"
+msgid "Ô này"
+msgstr "This field"
+
+#: src/app/[lang]/_components/action-form.tsx
+msgctxt "4CehD0"
+msgid "Dòng {n}"
+msgstr "Row {n}"
+
+#: src/app/[lang]/_components/action-form.tsx
+msgctxt "yMUWd7"
+msgid "…và {n, number} lỗi khác"
+msgstr "…and {n, number} more errors"
+
+#: src/app/[lang]/_components/action-form.tsx
+msgctxt "tUQdgU"
+msgid "Chờ có mạng"
+msgstr "Waiting for network"
+
+#: src/app/[lang]/_components/action-form.tsx
+#: src/app/[lang]/doi-mat-khau/password-form.tsx
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "EmmtFI"
+msgid "Đang lưu…"
+msgstr "Saving…"
+
+#: src/app/[lang]/_components/app-feedback.tsx
+msgctxt "mLcdcb"
+msgid "Rất khó dùng"
+msgstr "Very hard to use"
+
+#: src/app/[lang]/_components/app-feedback.tsx
+msgctxt "e8ziCS"
+msgid "Khó dùng"
+msgstr "Hard to use"
+
+#: src/app/[lang]/_components/app-feedback.tsx
+msgctxt "1nDO8O"
+msgid "Tạm được"
+msgstr "OK"
+
+#: src/app/[lang]/_components/app-feedback.tsx
+msgctxt "otNeZZ"
+msgid "Dễ dùng"
+msgstr "Easy to use"
+
+#: src/app/[lang]/_components/app-feedback.tsx
+msgctxt "SQRfuJ"
+msgid "Rất dễ dùng"
+msgstr "Very easy to use"
+
+#: src/app/[lang]/_components/app-feedback.tsx
+msgctxt "yjqxqn"
+msgid "không bắt buộc"
+msgstr "optional"
+
+#: src/app/[lang]/_components/app-feedback.tsx
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+msgctxt "NNQkei"
+msgid "Không ghi họ tên, số điện thoại hay bệnh của người bệnh."
+msgstr "Don't write the patient's name, phone number or illness."
+
+#: src/app/[lang]/_components/app-feedback.tsx
+msgctxt "mEYEMb"
+msgid "Chuyện gì xảy ra?"
+msgstr "What happened?"
+
+#: src/app/[lang]/_components/app-feedback.tsx
+msgctxt "7bxfvY"
+msgid "Mô tả thêm"
+msgstr "More details"
+
+#: src/app/[lang]/_components/app-feedback.tsx
+msgctxt "zhGv-a"
+msgid "Ví dụ: bấm Lưu ở phòng 501 thì báo lỗi, đã thử 2 lần"
+msgstr "For example: tapping Save in room 501 shows an error, tried twice"
+
+#: src/app/[lang]/_components/app-feedback.tsx
+msgctxt "NidanY"
+msgid "Bạn thấy app dùng thế nào?"
+msgstr "How easy is the app to use?"
+
+#: src/app/[lang]/_components/app-feedback.tsx
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+msgctxt "mBEyTb"
+msgid "{n, plural, other {# sao}}"
+msgstr "{n, plural, one {# star} other {# stars}}"
+
+#: src/app/[lang]/_components/app-feedback.tsx
+msgctxt "OuAwy6"
+msgid "1 sao: rất khó dùng · 5 sao: rất dễ dùng"
+msgstr "1 star: very hard to use · 5 stars: very easy to use"
+
+#: src/app/[lang]/_components/app-feedback.tsx
+msgctxt "UljsqX"
+msgid "Cần có mạng để gửi"
+msgstr "You need a network connection to send"
+
+#: src/app/[lang]/_components/app-feedback.tsx
+msgctxt "tE1x8G"
+msgid "Báo lỗi, sự cố"
+msgstr "Report a bug or problem"
+
+#: src/app/[lang]/_components/app-feedback.tsx
+#: src/app/[lang]/phong/[ma]/gop-y/page.tsx
+msgctxt "2T26hg"
+msgid "Báo sự cố"
+msgstr "Report a problem"
+
+#: src/app/[lang]/_components/app-feedback.tsx
+msgctxt "rl889h"
+msgid "Báo lỗi cho quản trị"
+msgstr "Report a bug to the admin"
+
+#: src/app/[lang]/_components/app-feedback.tsx
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+#: src/app/[lang]/phong/[ma]/gop-y/page.tsx
+msgctxt "gl6m1w"
+msgid "Đang gửi…"
+msgstr "Sending…"
+
+#: src/app/[lang]/_components/app-feedback.tsx
+msgctxt "xyqp4t"
+msgid "Gửi báo lỗi"
+msgstr "Send report"
+
+#: src/app/[lang]/_components/app-feedback.tsx
+msgctxt "Do6Gr5"
+msgid "Mời góp ý về app"
+msgstr "Share feedback about the app"
+
+#: src/app/[lang]/_components/app-feedback.tsx
+msgctxt "Mpqeex"
+msgid "Dành 30 giây góp ý về app?"
+msgstr "Have 30 seconds for app feedback?"
+
+#: src/app/[lang]/_components/app-feedback.tsx
+msgctxt "dhoSuy"
+msgid "Giúp đội làm app sửa đúng chỗ còn bất tiện."
+msgstr "Help the app team fix what's still inconvenient."
+
+#: src/app/[lang]/_components/app-feedback.tsx
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "oDIcfi"
+msgid "Góp ý"
+msgstr "Give feedback"
+
+#: src/app/[lang]/_components/app-feedback.tsx
+#: src/app/[lang]/_components/live-refresh.tsx
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "AvymKU"
+msgid "Để sau"
+msgstr "Later"
+
+#: src/app/[lang]/_components/app-feedback.tsx
+#: src/app/[lang]/phong/[ma]/gop-y/page.tsx
+msgctxt "4-75wk"
+msgid "Góp ý về app"
+msgstr "App feedback"
+
+#: src/app/[lang]/_components/app-feedback.tsx
+#: src/app/[lang]/phong/[ma]/gop-y/page.tsx
+msgctxt "l3tBc3"
+msgid "Gửi góp ý"
+msgstr "Send feedback"
+
+#: src/app/[lang]/_components/dept-menu.tsx
+msgctxt "rqXvir"
+msgid "Chọn khoa"
+msgstr "Choose ward"
+
+#: src/app/[lang]/_components/dept-menu.tsx
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "iqs8vj"
+msgid "việc cần xử lý"
+msgstr "tasks to handle"
+
+#: src/app/[lang]/_components/dept-menu.tsx
+msgctxt "QaWX3J"
+msgid "Tìm khoa"
+msgstr "Search wards"
+
+#: src/app/[lang]/_components/dept-menu.tsx
+msgctxt "So4wB_"
+msgid "Không có khoa nào khớp “{q}”."
+msgstr "No ward matches “{q}”."
+
+#: src/app/[lang]/_components/dish-photo.tsx
+msgctxt "NiNQd8"
+msgid "Chưa có ảnh {name}"
+msgstr "No photo of {name} yet"
+
+#: src/app/[lang]/_components/dish-photo.tsx
+msgctxt "YLpvuL"
+msgid "Ảnh {name}"
+msgstr "Photo of {name}"
+
+#: src/app/[lang]/_components/language-switch.tsx
+msgctxt "54AFkb"
+msgid "Ngôn ngữ"
+msgstr "Language"
+
+#: src/app/[lang]/_components/language-switch.tsx
+msgctxt "M_ipq2"
+msgid "Đổi ngôn ngữ: {name}"
+msgstr "Change language: {name}"
+
+#: src/app/[lang]/_components/live-refresh.tsx
+msgctxt "eIIKyJ"
+msgid "Có thay đổi mới từ máy khác"
+msgstr "There are new changes from another device"
+
+#: src/app/[lang]/_components/live-refresh.tsx
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "GRZjYT"
+msgid "Tải lại"
+msgstr "Reload"
+
+#: src/app/[lang]/_components/meal-text-server.ts
+#: src/app/[lang]/_components/meal-text.ts
+msgctxt "xv_i3O"
+msgid "Sáng"
+msgstr "Breakfast"
+
+#: src/app/[lang]/_components/meal-text-server.ts
+#: src/app/[lang]/_components/meal-text.ts
+msgctxt "Yo3D8Q"
+msgid "Trưa"
+msgstr "Lunch"
+
+#: src/app/[lang]/_components/meal-text-server.ts
+#: src/app/[lang]/_components/meal-text.ts
+msgctxt "dlyhDf"
+msgid "Tối"
+msgstr "Dinner"
+
+#: src/app/[lang]/_components/meal-text-server.ts
+#: src/app/[lang]/_components/meal-text.ts
+msgctxt "9MAEqL"
+msgid "Bữa sáng"
+msgstr "Breakfast"
+
+#: src/app/[lang]/_components/meal-text-server.ts
+#: src/app/[lang]/_components/meal-text.ts
+msgctxt "WYRpag"
+msgid "Bữa trưa"
+msgstr "Lunch"
+
+#: src/app/[lang]/_components/meal-text-server.ts
+#: src/app/[lang]/_components/meal-text.ts
+msgctxt "wFO3_Z"
+msgid "Bữa tối"
+msgstr "Dinner"
+
+#: src/app/[lang]/_components/nav-toggle.tsx
+msgctxt "dNxJ51"
+msgid "Mở menu điều hướng"
+msgstr "Open navigation menu"
+
+#: src/app/[lang]/_components/password-input.tsx
+msgctxt "VGlP6j"
+msgid "Ẩn mật khẩu"
+msgstr "Hide password"
+
+#: src/app/[lang]/_components/password-input.tsx
+msgctxt "Qy9uFB"
+msgid "Hiện mật khẩu"
+msgstr "Show password"
+
+#: src/app/[lang]/_components/qr-sheet.tsx
+msgctxt "5-JQZF"
+msgid "Kết nối Wi-Fi bệnh viện"
+msgstr "Connect to the hospital Wi-Fi"
+
+#: src/app/[lang]/_components/qr-sheet.tsx
+msgctxt "9u81YM"
+msgid "Quét mã bằng camera điện thoại"
+msgstr "Scan the code with your phone camera"
+
+#: src/app/[lang]/_components/qr-sheet.tsx
+msgctxt "KXhSkY"
+msgid "Nhập 4 số cuối mã người bệnh (PID). Chưa biết mã thì hỏi điều dưỡng"
+msgstr "Enter the last 4 digits of the patient ID (PID). Ask a nurse if you don't know it"
+
+#: src/app/[lang]/_components/qr-sheet.tsx
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "PKbRq5"
+msgid "Suất ăn tại phòng"
+msgstr "In-room meals"
+
+#: src/app/[lang]/_components/qr-sheet.tsx
+msgctxt "3b4kw_"
+msgid "Mã QR phòng {code}"
+msgstr "QR code for room {code}"
+
+#: src/app/[lang]/_components/qr-sheet.tsx
+msgctxt "SgZqYF"
+msgid "Quét để đặt suất ăn"
+msgstr "Scan to order meals"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+#: src/app/[lang]/page.tsx
+msgctxt "NsTsMH"
+msgid "Trang chủ"
+msgstr "Home"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+#: src/app/[lang]/page.tsx
+msgctxt "AsmLEu"
+msgid "Danh sách phòng"
+msgstr "Room list"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "ELrqHH"
+msgid "Phòng"
+msgstr "Rooms"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+#: src/app/[lang]/page.tsx
+msgctxt "GgrsJJ"
+msgid "Tổng quan khoa"
+msgstr "Ward overview"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "_Pd11r"
+msgid "Tổng quan"
+msgstr "Overview"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+#: src/app/[lang]/page.tsx
+msgctxt "ZlbNc2"
+msgid "Đi buồng"
+msgstr "Rounds"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+#: src/app/[lang]/page.tsx
+msgctxt "Qn4GKV"
+msgid "Thu khay"
+msgstr "Trays"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+#: src/app/[lang]/page.tsx
+msgctxt "5qSLVj"
+msgid "Bảng điều phối"
+msgstr "Dispatch board"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "ThuB01"
+msgid "Điều phối"
+msgstr "Dispatch"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+#: src/app/[lang]/page.tsx
+#: src/app/[lang]/phong/[ma]/page.tsx
+#: src/app/[lang]/phong/[ma]/thuc-don/page.tsx
+msgctxt "NDfwUV"
+msgid "Thực đơn tuần"
+msgstr "Weekly menu"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "3Fbo3U"
+msgid "Thực đơn"
+msgstr "Menu"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+#: src/app/[lang]/page.tsx
+msgctxt "xoK5Mr"
+msgid "Đăng thực đơn"
+msgstr "Publish menu"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "U_ZOEh"
+msgid "Đăng"
+msgstr "Publish"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+#: src/app/[lang]/page.tsx
+msgctxt "flwQP7"
+msgid "Danh mục món"
+msgstr "Dish catalog"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "3rHHn-"
+msgid "Món"
+msgstr "Dishes"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+#: src/app/[lang]/page.tsx
+msgctxt "KHh5MM"
+msgid "Thu khay và phản hồi"
+msgstr "Trays and feedback"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "uHdDOM"
+msgid "Phản hồi"
+msgstr "Feedback"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+#: src/app/[lang]/page.tsx
+msgctxt "NeCpSY"
+msgid "Tài khoản"
+msgstr "Accounts"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+#: src/app/[lang]/page.tsx
+msgctxt "BttilG"
+msgid "Phòng và mã QR"
+msgstr "Rooms and QR codes"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "tR7VEP"
+msgid "Mã QR"
+msgstr "QR codes"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+#: src/app/[lang]/page.tsx
+msgctxt "HtT_-n"
+msgid "Cấu hình"
+msgstr "Settings"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "PuCiYS"
+msgid "Phản hồi app"
+msgstr "App feedback"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "RPvgB_"
+msgid "Nhật ký hoạt động"
+msgstr "Activity log"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "kFxkb4"
+msgid "Nhật ký"
+msgstr "Log"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+#: src/app/[lang]/page.tsx
+msgctxt "pI8Jac"
+msgid "Khoa"
+msgstr "Ward"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+#: src/app/[lang]/page.tsx
+msgctxt "1wzxjY"
+msgid "Bếp"
+msgstr "Kitchen"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+#: src/app/[lang]/_components/staff-bar.tsx
+#: src/app/[lang]/page.tsx
+msgctxt "Xa2exe"
+msgid "Quản trị"
+msgstr "Admin"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "aVV2T3"
+msgid "việc cần xử lý của khoa"
+msgstr "ward tasks to handle"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "wj-4Fo"
+msgid "phòng chưa đặt bữa sắp tới"
+msgstr "rooms without an order for the next meal"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "b0eXY7"
+msgid "khay chưa thu của bữa vừa phát"
+msgstr "trays not yet collected from the last meal"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "B-7LHU"
+msgid "phiếu đổi sau giờ chốt hôm nay"
+msgstr "orders changed after cutoff today"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "Z-DF-k"
+msgid "báo lỗi chưa xem"
+msgstr "unread bug reports"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+#: src/app/[lang]/_components/staff-bar.tsx
+#: src/app/[lang]/dang-nhap/login-form.tsx
+msgctxt "YTZrAl"
+msgid "Suất ăn nội trú"
+msgstr "Inpatient Meals"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "1qAsW7"
+msgid "Điều hướng chính"
+msgstr "Main navigation"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "kJ5_S3"
+msgid "Mở rộng thanh điều hướng"
+msgstr "Expand navigation"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "Schhux"
+msgid "Thu gọn thanh điều hướng"
+msgstr "Collapse navigation"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "aS4619"
+msgid "Thu gọn"
+msgstr "Collapse"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "qmbKAt"
+msgid "Đóng menu"
+msgstr "Close menu"
+
+#: src/app/[lang]/_components/staff-bar.tsx
+msgctxt "5AYHJ9"
+msgid "Bếp trung tâm"
+msgstr "Central kitchen"
+
+#: src/app/[lang]/_components/staff-bar.tsx
+#: src/app/[lang]/page.tsx
+msgctxt "BCUBJz"
+msgid "Phục vụ phòng"
+msgstr "Room service"
+
+#: src/app/[lang]/_components/staff-bar.tsx
+#: src/app/[lang]/doi-mat-khau/page.tsx
+#: src/app/[lang]/doi-mat-khau/password-form.tsx
+msgctxt "NV_K6R"
+msgid "Đổi mật khẩu"
+msgstr "Change password"
+
+#: src/app/[lang]/_components/staff-bar.tsx
+msgctxt "BUTJBx"
+msgid "Đăng xuất"
+msgstr "Sign out"
+
+#: src/app/[lang]/_components/states.tsx
+msgctxt "Aav6Zf"
+msgid "Đang tải"
+msgstr "Loading"
+
+#: src/app/[lang]/_components/status-page.tsx
+msgctxt "NeWjk4"
+msgid "Về trang chủ"
+msgstr "Go to home"
+
+#: src/app/[lang]/_components/sync-status.tsx
+msgctxt "u2LgkI"
+msgid "Mất mạng"
+msgstr "Offline"
+
+#: src/app/[lang]/_components/sync-status.tsx
+msgctxt "_vx9fg"
+msgid "dữ liệu lúc"
+msgstr "data from"
+
+#: src/app/[lang]/_components/sync-status.tsx
+msgctxt "CqakJE"
+msgid "Đã đồng bộ"
+msgstr "Synced"
+
+#: src/app/[lang]/_components/sync-status.tsx
+msgctxt "-P388M"
+msgid "Mất kết nối mạng. Màn đang hiện dữ liệu cũ; nút Lưu sẽ chờ có mạng. Kiểm tra Wi-Fi của máy."
+msgstr "No network connection. This screen shows older data; Save will wait for the network. Check this device's Wi-Fi."
+
+#: src/app/[lang]/dang-nhap/actions.ts
+msgctxt "_7yDpf"
+msgid "Tài khoản {who} tạm khóa tới {at}"
+msgstr "Account {who} is locked until {at}"
+
+#: src/app/[lang]/dang-nhap/actions.ts
+msgctxt "93gaq-"
+msgid "Tài khoản {who} đang tạm khóa"
+msgstr "Account {who} is temporarily locked"
+
+#: src/app/[lang]/dang-nhap/login-form.tsx
+msgctxt "FkG_2F"
+msgid "Chưa nhập tên đăng nhập"
+msgstr "Username is empty"
+
+#: src/app/[lang]/dang-nhap/login-form.tsx
+msgctxt "HmrvKs"
+msgid "Chưa nhập mật khẩu"
+msgstr "Password is empty"
+
+#: src/app/[lang]/dang-nhap/login-form.tsx
+msgctxt "vC3ETN"
+msgid "Nhập sai nhiều lần. Đăng nhập tài khoản khác thì sửa ô Tên đăng nhập."
+msgstr "Too many wrong attempts. To sign in with another account, change the Username field."
+
+#: src/app/[lang]/dang-nhap/login-form.tsx
+msgctxt "w7y3kr"
+msgid "Mật khẩu"
+msgstr "Password"
+
+#: src/app/[lang]/dang-nhap/login-form.tsx
+msgctxt "F6RCuA"
+msgid "còn {n, number} lần thử"
+msgstr "{n, number} attempts left"
+
+#: src/app/[lang]/dang-nhap/login-form.tsx
+msgctxt "srQNQ5"
+msgid "sai 5 lần sẽ khóa 15 phút"
+msgstr "5 wrong attempts lock the account for 15 minutes"
+
+#: src/app/[lang]/dang-nhap/login-form.tsx
+msgctxt "MxYFT9"
+msgid "Đang đăng nhập…"
+msgstr "Signing in…"
+
+#: src/app/[lang]/dang-nhap/login-form.tsx
+msgctxt "SPgXZ8"
+msgid "Đăng nhập"
+msgstr "Sign in"
+
+#: src/app/[lang]/dang-nhap/login-form.tsx
+msgctxt "kisi1B"
+msgid "Quên mật khẩu?"
+msgstr "Forgot password?"
+
+#: src/app/[lang]/dang-nhap/login-form.tsx
+msgctxt "hGzAM5"
+msgid "Liên hệ {contact} để đặt lại mật khẩu."
+msgstr "Contact {contact} to reset your password."
+
+#: src/app/[lang]/dang-nhap/page.tsx
+msgctxt "Ko8pEC"
+msgid "Đăng nhập · Suất ăn nội trú"
+msgstr "Sign in · Inpatient Meals"
+
+#: src/app/[lang]/dang-nhap/page.tsx
+msgctxt "jxpPyi"
+msgid "Chỉ dùng trên mạng nội bộ bệnh viện"
+msgstr "For use on the hospital network only"
+
+#: src/app/[lang]/doi-mat-khau/actions.ts
+#: src/app/[lang]/doi-mat-khau/password-form.tsx
+msgctxt "KeCJKG"
+msgid "Hai ô mật khẩu mới chưa giống nhau"
+msgstr "The two new passwords don't match"
+
+#: src/app/[lang]/doi-mat-khau/actions.ts
+msgctxt "AgnPtV"
+msgid "Đã đổi mật khẩu. Các máy khác đang đăng nhập tài khoản này đã bị đăng xuất."
+msgstr "Password changed. Other devices signed in to this account have been signed out."
+
+#: src/app/[lang]/doi-mat-khau/page.tsx
+msgctxt "P381hP"
+msgid "Đổi mật khẩu · Suất ăn nội trú"
+msgstr "Change password · Inpatient Meals"
+
+#: src/app/[lang]/doi-mat-khau/password-form.tsx
+msgctxt "UDbrjh"
+msgid "Mật khẩu đang dùng"
+msgstr "Current password"
+
+#: src/app/[lang]/doi-mat-khau/password-form.tsx
+msgctxt "ZoDLzT"
+msgid "Mật khẩu mới"
+msgstr "New password"
+
+#: src/app/[lang]/doi-mat-khau/password-form.tsx
+msgctxt "z7PvT_"
+msgid "Nhập lại mật khẩu mới"
+msgstr "Repeat new password"
+
+#: src/app/[lang]/doi-mat-khau/password-form.tsx
+msgctxt "vRe8OB"
+msgid "Chưa nhập mật khẩu đang dùng"
+msgstr "Current password is empty"
+
+#: src/app/[lang]/doi-mat-khau/password-form.tsx
+msgctxt "4cA3zf"
+msgid "Chưa nhập mật khẩu mới"
+msgstr "New password is empty"
+
+#: src/app/[lang]/doi-mat-khau/password-form.tsx
+msgctxt "bl4L7t"
+msgid "Mật khẩu mới cần ít nhất {n, number} ký tự"
+msgstr "New password needs at least {n, number} characters"
+
+#: src/app/[lang]/doi-mat-khau/password-form.tsx
+msgctxt "i_H7Jr"
+msgid "Mật khẩu mới phải khác mật khẩu đang dùng"
+msgstr "New password must differ from the current one"
+
+#: src/app/[lang]/doi-mat-khau/password-form.tsx
+msgctxt "gsE2mB"
+msgid "Bạn đang dùng mật khẩu tạm."
+msgstr "You're using a temporary password."
+
+#: src/app/[lang]/doi-mat-khau/password-form.tsx
+msgctxt "tq9jQp"
+msgid "Đặt mật khẩu của riêng bạn để vào các màn khác."
+msgstr "Set your own password to open other screens."
+
+#: src/app/[lang]/doi-mat-khau/password-form.tsx
+msgctxt "M4eyBE"
+msgid "Ít nhất {n, number} ký tự, khác mật khẩu đang dùng"
+msgstr "At least {n, number} characters, different from the current one"
+
+#: src/app/[lang]/doi-mat-khau/password-form.tsx
+msgctxt "kRamUh"
+msgid "Đổi xong, các máy khác đang đăng nhập bằng tài khoản này sẽ bị đăng xuất. Máy này vẫn giữ đăng nhập."
+msgstr "After the change, other devices signed in to this account will be signed out. This device stays signed in."
+
+#: src/app/[lang]/error.tsx
+msgctxt "4FvsIT"
+msgid "Màn này đang gặp lỗi"
+msgstr "This screen ran into an error"
+
+#: src/app/[lang]/error.tsx
+#: src/app/[lang]/phong/[ma]/code-form.tsx
+msgctxt "BrQc72"
+msgid "Thử lại"
+msgstr "Try again"
+
+#: src/app/[lang]/error.tsx
+msgctxt "Dyf75k"
+msgid "Dữ liệu đã lưu không bị mất. Bấm Thử lại; nếu vẫn lỗi, báo quản trị hệ thống."
+msgstr "Saved data is not lost. Tap Try again; if it still fails, tell the system admin."
+
+#: src/app/[lang]/error.tsx
+msgctxt "PAttSK"
+msgid "Mã lỗi {code}"
+msgstr "Error code {code}"
+
+#: src/app/[lang]/gop-y/actions.ts
+msgctxt "yEl6OC"
+msgid "Đã gửi báo lỗi cho quản trị. Cảm ơn bạn"
+msgstr "Report sent to the admin. Thank you"
+
+#: src/app/[lang]/gop-y/actions.ts
+#: src/app/[lang]/phong/[ma]/actions.ts
+msgctxt "-JjtsB"
+msgid "Cảm ơn bạn đã góp ý"
+msgstr "Thanks for your feedback"
+
+#: src/app/[lang]/gop-y/actions.ts
+msgctxt "J5VgNx"
+msgid "Sẽ hỏi lại sau vài ngày"
+msgstr "We'll ask again in a few days"
+
+#: src/app/[lang]/layout.tsx
+msgctxt "1M2SKH"
+msgid "Đặt suất ăn"
+msgstr "Meal ordering"
+
+#: src/app/[lang]/layout.tsx
+msgctxt "LlLj9e"
+msgid "Hệ thống đặt suất ăn bệnh nhân nội trú, phòng Bếp"
+msgstr "Inpatient meal ordering system, Kitchen department"
+
+#: src/app/[lang]/not-found.tsx
+msgctxt "54hZMp"
+msgid "Không tìm thấy trang · Suất ăn nội trú"
+msgstr "Page not found · Inpatient Meals"
+
+#: src/app/[lang]/not-found.tsx
+msgctxt "VCUcpw"
+msgid "Không tìm thấy trang"
+msgstr "Page not found"
+
+#: src/app/[lang]/not-found.tsx
+msgctxt "q9FTMJ"
+msgid "Đường dẫn có thể đã cũ hoặc gõ nhầm. Mở lại từ Trang chủ hoặc thanh bên trái."
+msgstr "The link may be outdated or mistyped. Open it again from Home or the left sidebar."
+
+#: src/app/[lang]/page.tsx
+msgctxt "5YRfP0"
+msgid "Trang chủ · Suất ăn nội trú"
+msgstr "Home · Inpatient Meals"
+
+#: src/app/[lang]/page.tsx
+msgctxt "7mTpuH"
+msgid "Tài khoản {role} không mở được màn <b>{screen}</b>. Cần dùng màn này thì nhờ quản trị đổi vai trò."
+msgstr "{role} accounts can't open <b>{screen}</b>. If you need this screen, ask the admin to change your role."
+
+#: src/app/[lang]/page.tsx
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+#: src/app/[lang]/phong/[ma]/page.tsx
+#: src/app/[lang]/phong/[ma]/thuc-don/page.tsx
+msgctxt "HUjcIB"
+msgid "Hôm nay"
+msgstr "Today"
+
+#: src/app/[lang]/page.tsx
+msgctxt "5gQUna"
+msgid "Chốt {meal} lúc <b>{time}</b>"
+msgstr "{meal} cutoff at <b>{time}</b>"
+
+#: src/app/[lang]/page.tsx
+msgctxt "YhXrRV"
+msgid "Phòng chưa đặt, phiếu cần chọn lại món, phòng trống"
+msgstr "Rooms without orders, orders needing new choices, empty rooms"
+
+#: src/app/[lang]/page.tsx
+msgctxt "uCoJlR"
+msgid "Suất bữa sắp chốt, thực đơn, danh mục món"
+msgstr "Meals near cutoff, menus, dish catalog"
+
+#: src/app/[lang]/page.tsx
+msgctxt "-VtjDB"
+msgid "Điều dưỡng"
+msgstr "Nurse"
+
+#: src/app/[lang]/page.tsx
+msgctxt "Y1Rw_x"
+msgid "Phòng chưa đặt {meal}"
+msgstr "Rooms without {meal} order"
+
+#: src/app/[lang]/page.tsx
+msgctxt "EBtIOi"
+msgid "Phòng chưa đặt"
+msgstr "Rooms without orders"
+
+#: src/app/[lang]/page.tsx
+msgctxt "NRurvB"
+msgid "Phiếu cần chọn lại món"
+msgstr "Orders needing new choices"
+
+#: src/app/[lang]/page.tsx
+msgctxt "qUZIpW"
+msgid "Phòng trống"
+msgstr "Empty rooms"
+
+#: src/app/[lang]/page.tsx
+msgctxt "fMZuJa"
+msgid "Ra viện hôm nay"
+msgstr "Discharged today"
+
+#: src/app/[lang]/page.tsx
+msgctxt "KxNAxJ"
+msgid "{n, number} BN · {empty, number} trống"
+msgstr "{n, number} patients · {empty, number} empty"
+
+#: src/app/[lang]/page.tsx
+msgctxt "hc0SJD"
+msgid "Nhận bệnh nhân"
+msgstr "Admit patient"
+
+#: src/app/[lang]/page.tsx
+msgctxt "uB-LID"
+msgid "Phòng trống gần nhất {code}"
+msgstr "Nearest empty room {code}"
+
+#: src/app/[lang]/page.tsx
+msgctxt "uSVrhz"
+msgid "Khoa đã đủ người"
+msgstr "Ward is full"
+
+#: src/app/[lang]/page.tsx
+msgctxt "FQTSka"
+msgid "Mã đặt món"
+msgstr "Order codes"
+
+#: src/app/[lang]/page.tsx
+msgctxt "k9K_Ed"
+msgid "Xem, in, cấp lại mã 4 số"
+msgstr "View, print, reissue 4-digit codes"
+
+#: src/app/[lang]/page.tsx
+msgctxt "Lgzwsr"
+msgid "Hủy giúp khi ra viện"
+msgstr "Cancel on discharge"
+
+#: src/app/[lang]/page.tsx
+msgctxt "s8Lbr_"
+msgid "Khi người bệnh nhờ hủy bữa"
+msgstr "When a patient asks to cancel meals"
+
+#: src/app/[lang]/page.tsx
+msgctxt "24nXDg"
+msgid "Cần xử lý"
+msgstr "To handle"
+
+#: src/app/[lang]/page.tsx
+msgctxt "tuFW6u"
+msgid "Không có việc tồn"
+msgstr "Nothing pending"
+
+#: src/app/[lang]/page.tsx
+msgctxt "I79Bez"
+msgid "Không phiếu nào cần chọn lại món, không mã nào bị khóa"
+msgstr "No orders need new choices, no codes are locked"
+
+#: src/app/[lang]/page.tsx
+msgctxt "XOAxfH"
+msgid "Phòng đã đặt {meal}"
+msgstr "Rooms with {meal} ordered"
+
+#: src/app/[lang]/page.tsx
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+#: src/app/[lang]/phong/[ma]/thuc-don/page.tsx
+msgctxt "8rfu6_"
+msgid "Suất bệnh nhân"
+msgstr "Patient meals"
+
+#: src/app/[lang]/page.tsx
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "kx-fJl"
+msgid "Suất khách"
+msgstr "Guest meals"
+
+#: src/app/[lang]/page.tsx
+msgctxt "CvkoS5"
+msgid "Tổng suất, kiêng khem, in phiếu · số trên thanh trái là phiếu đổi sau giờ chốt"
+msgstr "Meal totals, restrictions, printing · the sidebar number is orders changed after cutoff"
+
+#: src/app/[lang]/page.tsx
+msgctxt "0r2Zg8"
+msgid "Sửa tay từng bữa"
+msgstr "Edit each meal by hand"
+
+#: src/app/[lang]/page.tsx
+msgctxt "cUcNZp"
+msgid "Từ file Excel, kèm ảnh món"
+msgstr "From an Excel file, with dish photos"
+
+#: src/app/[lang]/page.tsx
+msgctxt "Cpx9oS"
+msgid "Tên, ảnh, chế độ ăn, thành phần"
+msgstr "Names, photos, diets, ingredients"
+
+#: src/app/[lang]/page.tsx
+msgctxt "tYFsTO"
+msgid "Món bị bỏ thừa, đánh giá của người nhà"
+msgstr "Leftover dishes, family ratings"
+
+#: src/app/[lang]/page.tsx
+msgctxt "2PKvO1"
+msgid "Hỏi phòng chưa đặt, phiếu cần chọn lại"
+msgstr "Check rooms without orders, orders needing new choices"
+
+#: src/app/[lang]/page.tsx
+msgctxt "EUlGIu"
+msgid "Món từng phòng theo bữa"
+msgstr "Dishes per room by meal"
+
+#: src/app/[lang]/page.tsx
+msgctxt "loqmCk"
+msgid "Ghi mức ăn từng khay sau bữa"
+msgstr "Record how much was eaten from each tray"
+
+#: src/app/[lang]/page.tsx
+msgctxt "W12sue"
+msgid "{n, number} đang hoạt động"
+msgstr "{n, number} active"
+
+#: src/app/[lang]/page.tsx
+msgctxt "VtwmmY"
+msgid "{n, number} tạm khóa"
+msgstr "{n, number} locked"
+
+#: src/app/[lang]/page.tsx
+msgctxt "RCWHoO"
+msgid "Mở để xem tài khoản đang tạm khóa"
+msgstr "Open to see locked accounts"
+
+#: src/app/[lang]/page.tsx
+msgctxt "kprwH6"
+msgid "Thêm, sửa vai trò, đặt lại mật khẩu"
+msgstr "Add, change roles, reset passwords"
+
+#: src/app/[lang]/page.tsx
+msgctxt "tIHnXF"
+msgid "{n, plural, other {# phòng}} chưa in tờ QR"
+msgstr "{n, plural, one {# room} other {# rooms}} without a printed QR sheet"
+
+#: src/app/[lang]/page.tsx
+msgctxt "F1edbz"
+msgid "Mọi phòng đã in tờ QR"
+msgstr "All rooms have printed QR sheets"
+
+#: src/app/[lang]/page.tsx
+msgctxt "stF1Xf"
+msgid "Thêm, sửa phòng và khoa, in tờ QR dán phòng"
+msgstr "Add and edit rooms and wards, print room QR sheets"
+
+#: src/app/[lang]/page.tsx
+msgctxt "aCY1XU"
+msgid "{meal} chốt {time} hôm trước"
+msgstr "{meal} cutoff {time} the day before"
+
+#: src/app/[lang]/page.tsx
+msgctxt "eIP8Xu"
+msgid "{meal} chốt {time}"
+msgstr "{meal} cutoff {time}"
+
+#: src/app/[lang]/page.tsx
+msgctxt "kq3qcP"
+msgid "Giờ chốt, số món, chế độ ăn, kiêng khem"
+msgstr "Cutoffs, dishes per meal, diets, restrictions"
+
+#: src/app/[lang]/phong/[ma]/actions.ts
+msgctxt "_4hib6"
+msgid "Đã vào"
+msgstr "Signed in"
+
+#: src/app/[lang]/phong/[ma]/actions.ts
+msgctxt "JNWHUF"
+msgid "Mã chưa đúng"
+msgstr "Incorrect code"
+
+#: src/app/[lang]/phong/[ma]/actions.ts
+msgctxt "8irwWd"
+msgid "Phiếu vừa thay đổi, tải lại trang để xem bản mới"
+msgstr "The order just changed, reload the page to see the latest version"
+
+#: src/app/[lang]/phong/[ma]/actions.ts
+msgctxt "aUSpCS"
+msgid "Người khác"
+msgstr "Someone else"
+
+#: src/app/[lang]/phong/[ma]/actions.ts
+msgctxt "jLSWLW"
+msgid "Bữa này vừa qua giờ chốt. Cần đổi thì báo điều dưỡng khoa"
+msgstr "This meal just passed its cutoff. For changes, tell the ward nurse"
+
+#: src/app/[lang]/phong/[ma]/actions.ts
+msgctxt "FG8MQm"
+msgid "Không có bữa nào đặt giống được, chọn món từng bữa nhé"
+msgstr "No meals could be copied, please choose for each meal"
+
+#: src/app/[lang]/phong/[ma]/actions.ts
+msgctxt "5AFzNK"
+msgid "Đã đặt bữa {meals} giống hôm nay"
+msgstr "Ordered {meals} the same as today"
+
+#: src/app/[lang]/phong/[ma]/actions.ts
+msgctxt "PRecs9"
+msgid "Bữa {meals} không có món đó, chọn riêng nhé"
+msgstr "{meals} doesn't have that dish, please choose separately"
+
+#: src/app/[lang]/phong/[ma]/actions.ts
+msgctxt "9uCemt"
+msgid "Đã hủy {n, plural, other {# bữa}}, bếp đã nhận"
+msgstr "Cancelled {n, plural, one {# meal} other {# meals}}, the kitchen has been notified"
+
+#: src/app/[lang]/phong/[ma]/actions.ts
+msgctxt "iJe8J2"
+msgid "{n, plural, other {# bữa}} vừa qua giờ chốt nên vẫn giữ"
+msgstr "{n, plural, one {# meal} other {# meals}} just passed cutoff and stay ordered"
+
+#: src/app/[lang]/phong/[ma]/actions.ts
+msgctxt "xZr0NW"
+msgid "Đã đặt lại bữa này"
+msgstr "This meal is ordered again"
+
+#: src/app/[lang]/phong/[ma]/actions.ts
+msgctxt "7Hj-MI"
+msgid "Cảm ơn bạn, bếp đã nhận đánh giá"
+msgstr "Thank you, the kitchen received your rating"
+
+#: src/app/[lang]/phong/[ma]/actions.ts
+msgctxt "qYjzp7"
+msgid "Đã gửi. Cảm ơn bạn, chúng tôi sẽ xem sớm"
+msgstr "Sent. Thank you, we'll look at it soon"
+
+#: src/app/[lang]/phong/[ma]/actions.ts
+msgctxt "UDsJhv"
+msgid "Sẽ hỏi lại vào ngày mai"
+msgstr "We'll ask again tomorrow"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "0M8CXj"
+msgid "Xác nhận số suất khách"
+msgstr "Confirm guest meals"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "1QmCuu"
+msgid "Đặt {n, plural, other {# suất khách}}?"
+msgstr "Order {n, plural, one {# guest meal} other {# guest meals}}?"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "XmOo9_"
+msgid "Cộng viện phí"
+msgstr "Added to the hospital bill"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "wYkUYh"
+msgid "Đúng, đặt {n, plural, other {# suất}}"
+msgstr "Yes, order {n, plural, one {# meal} other {# meals}}"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "QMjOM8"
+msgid "Sửa số lượng"
+msgstr "Change quantity"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "oLweIC"
+msgid "1 suất bệnh nhân + {n, plural, other {# suất khách}}"
+msgstr "1 patient meal + {n, plural, one {# guest meal} other {# guest meals}}"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "eee_xU"
+msgid "1 suất bệnh nhân"
+msgstr "1 patient meal"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "MhYalf"
+msgid "Món khác"
+msgstr "Other dishes"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "5jOJXF"
+msgid "Bản của PVP"
+msgstr "Room service's version"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "tbFP_C"
+msgid "Bản của {who}"
+msgstr "{who}'s version"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "WOV4gj"
+msgid "{who} vừa sửa phiếu"
+msgstr "{who} just edited this order"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "xHDf8T"
+msgid "{n, plural, other {# chỗ khác}}, chọn bản giữ lại bên dưới"
+msgstr "{n, plural, one {# difference} other {# differences}}, choose which version to keep below"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "_rPkvf"
+msgid "Giống bản của bạn, lưu lại là xong"
+msgstr "Same as yours, just save"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "mgO0Lx"
+msgid "Bạn vừa chọn"
+msgstr "Your choice"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "erOVI1"
+msgid "Lưu với {n, plural, other {# suất khách}}"
+msgstr "Save with {n, plural, one {# guest meal} other {# guest meals}}"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "qBhs9A"
+msgid "Lưu phiếu"
+msgstr "Save order"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "K2aXbA"
+msgid "Bớt một suất {dish}"
+msgstr "One less {dish}"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "9a6TVs"
+msgid "Thêm một suất {dish}"
+msgstr "One more {dish}"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+#: src/app/[lang]/phong/[ma]/thuc-don/page.tsx
+msgctxt "sPO4o9"
+msgid "Món luôn có"
+msgstr "Always available"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "WvmuO8"
+msgid "Không hợp {diet}"
+msgstr "Not suitable for {diet}"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "OK4zFC"
+msgid "Bếp vừa đổi thực đơn hoặc chế độ ăn vừa đổi. Chọn lại món cho người bệnh giúp bếp nhé."
+msgstr "The kitchen changed the menu or the diet changed. Please choose again for the patient."
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "isBN-y"
+msgid "Sửa đến {at}"
+msgstr "Editable until {at}"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "xKiV7m"
+msgid "Đổi trong suất cơm (không chọn thì bếp làm như thường)"
+msgstr "Swaps in the rice tray (leave empty for the usual tray)"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "4bxt96"
+msgid "{choice} thay {instead}"
+msgstr "{choice} instead of {instead}"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "-uG5gE"
+msgid "Gọi món khác thay suất cơm ({n, number})"
+msgstr "Order another dish instead of the rice tray ({n, number})"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "aePf33"
+msgid "Lưu ý cho bếp"
+msgstr "Notes for the kitchen"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "hsNXgf"
+msgid "Thêm ghi chú"
+msgstr "Add a note"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "t1YDKJ"
+msgid "Ghi chú cho bếp"
+msgstr "Note for the kitchen"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "cHESZ6"
+msgid "Ví dụ: cắt nhỏ thịt, ít cơm"
+msgstr "For example: cut the meat small, less rice"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "ALkhW2"
+msgid "Có phí"
+msgstr "Paid"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "16ByKx"
+msgid "{price} một suất, chọn món nào cũng vậy"
+msgstr "{price} per meal, whichever dish you choose"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "NWzV33"
+msgid "Món gọi thay suất cơm ({n, number})"
+msgstr "Dishes instead of the rice tray ({n, number})"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "2tkEUq"
+msgid "Trên 10 suất, kiểm tra lại"
+msgstr "More than 10 meals, please check"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "ZvWVX_"
+msgid "Lưu phiếu {meal}"
+msgstr "Save {meal} order"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "fiVJTE"
+msgid "Chưa chọn món cho người bệnh"
+msgstr "No dish chosen for the patient"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "HgDsvf"
+msgid "Giống nhau"
+msgstr "Same"
+
+#: src/app/[lang]/phong/[ma]/chon/page.tsx
+msgctxt "HY4aKG"
+msgid "Chọn món · Suất ăn tại phòng"
+msgstr "Choose dishes · In-room meals"
+
+#: src/app/[lang]/phong/[ma]/chon/page.tsx
+msgctxt "9tkAFl"
+msgid "Bữa này đã qua giờ chốt, bếp đang chuẩn bị. Cần đổi thì báo điều dưỡng khoa."
+msgstr "This meal is past cutoff and the kitchen is preparing it. For changes, tell the ward nurse."
+
+#: src/app/[lang]/phong/[ma]/chon/page.tsx
+msgctxt "4GPku0"
+msgid "Bếp chưa đăng thực đơn bữa này."
+msgstr "The kitchen hasn't published this meal's menu yet."
+
+#: src/app/[lang]/phong/[ma]/chon/page.tsx
+#: src/app/[lang]/phong/[ma]/da-luu/page.tsx
+msgctxt "voDrsa"
+msgid "Xem cả ngày"
+msgstr "See the whole day"
+
+#: src/app/[lang]/phong/[ma]/code-form.tsx
+msgctxt "eqEIQ6"
+msgid "Nhập mã đặt món"
+msgstr "Enter the order code"
+
+#: src/app/[lang]/phong/[ma]/code-form.tsx
+msgctxt "YRU5N3"
+msgid "4 số cuối mã người bệnh (PID). Chưa biết mã thì hỏi điều dưỡng khoa"
+msgstr "Last 4 digits of the patient ID (PID). Ask the ward nurse if you don't know it"
+
+#: src/app/[lang]/phong/[ma]/code-form.tsx
+msgctxt "vo227a"
+msgid "Mã 4 số điều dưỡng khoa đã cấp. Chưa có mã thì hỏi điều dưỡng khoa"
+msgstr "The 4-digit code from the ward nurse. Ask the ward nurse if you don't have one"
+
+#: src/app/[lang]/phong/[ma]/code-form.tsx
+msgctxt "UHAvAg"
+msgid "Đã nhập {n, number} trên 4 số"
+msgstr "{n, number} of 4 digits entered"
+
+#: src/app/[lang]/phong/[ma]/code-form.tsx
+msgctxt "aE0MJp"
+msgid "còn {n, number} lần"
+msgstr "{n, number} attempts left"
+
+#: src/app/[lang]/phong/[ma]/code-form.tsx
+msgctxt "wcf0hZ"
+msgid "Không vào được thì hỏi điều dưỡng khoa."
+msgstr "If you can't get in, ask the ward nurse."
+
+#: src/app/[lang]/phong/[ma]/code-form.tsx
+msgctxt "PPua0t"
+msgid "Đang kiểm tra…"
+msgstr "Checking…"
+
+#: src/app/[lang]/phong/[ma]/code-form.tsx
+msgctxt "tzawmM"
+msgid "Xóa hết"
+msgstr "Clear all"
+
+#: src/app/[lang]/phong/[ma]/code-form.tsx
+msgctxt "MXKhpg"
+msgid "Xóa một số"
+msgstr "Delete one digit"
+
+#: src/app/[lang]/phong/[ma]/da-luu/page.tsx
+msgctxt "bB1P30"
+msgid "Đã lưu · Suất ăn tại phòng"
+msgstr "Saved · In-room meals"
+
+#: src/app/[lang]/phong/[ma]/da-luu/page.tsx
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "3IBiGE"
+msgid "Suất ăn của bạn"
+msgstr "Your meals"
+
+#: src/app/[lang]/phong/[ma]/da-luu/page.tsx
+msgctxt "NyPOBP"
+msgid "Đã lưu phiếu {meal}"
+msgstr "{meal} order saved"
+
+#: src/app/[lang]/phong/[ma]/da-luu/page.tsx
+msgctxt "Os8-2o"
+msgid "Sửa được đến {at}"
+msgstr "Can be edited until {at}"
+
+#: src/app/[lang]/phong/[ma]/da-luu/page.tsx
+msgctxt "p_dSK9"
+msgid "Phiếu {meal}"
+msgstr "{meal} order"
+
+#: src/app/[lang]/phong/[ma]/da-luu/page.tsx
+msgctxt "XZ6UE1"
+msgid "Bệnh nhân"
+msgstr "Patient"
+
+#: src/app/[lang]/phong/[ma]/da-luu/page.tsx
+msgctxt "5LGn5y"
+msgid "Đổi trong suất cơm"
+msgstr "Rice tray swaps"
+
+#: src/app/[lang]/phong/[ma]/da-luu/page.tsx
+msgctxt "dbWnqp"
+msgid "Ghi chú"
+msgstr "Note"
+
+#: src/app/[lang]/phong/[ma]/da-luu/page.tsx
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "Z1HY31"
+msgid "Khách"
+msgstr "Guest"
+
+#: src/app/[lang]/phong/[ma]/da-luu/page.tsx
+msgctxt "Q-IDyL"
+msgid "Không đặt suất khách"
+msgstr "No guest meals"
+
+#: src/app/[lang]/phong/[ma]/da-luu/page.tsx
+msgctxt "nueJFZ"
+msgid "Cộng vào viện phí"
+msgstr "Added to the hospital bill"
+
+#: src/app/[lang]/phong/[ma]/da-luu/page.tsx
+msgctxt "vPm5wH"
+msgid "Nếu ra viện"
+msgstr "If discharged"
+
+#: src/app/[lang]/phong/[ma]/da-luu/page.tsx
+msgctxt "61j7CS"
+msgid "Tự hủy bữa chưa chốt ở mục Hủy bữa. Không hủy thì bếp vẫn nấu và tính phí."
+msgstr "Cancel meals before cutoff under Cancel meals. Otherwise the kitchen still cooks and charges for them."
+
+#: src/app/[lang]/phong/[ma]/da-luu/page.tsx
+msgctxt "YH8QiT"
+msgid "Đặt tiếp {meal}"
+msgstr "Order {meal} next"
+
+#: src/app/[lang]/phong/[ma]/da-luu/page.tsx
+msgctxt "c0w3Sc"
+msgid "Xem lại cả ngày"
+msgstr "Review the whole day"
+
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+msgctxt "7-Gyvr"
+msgid "Đánh giá bữa ăn"
+msgstr "Rate a meal"
+
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+msgctxt "InBWRw"
+msgid "Không ngon"
+msgstr "Bad"
+
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+msgctxt "S4PWRF"
+msgid "Chưa ngon"
+msgstr "Not great"
+
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+msgctxt "abpq33"
+msgid "Bình thường"
+msgstr "Okay"
+
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+msgctxt "1fR646"
+msgid "Ngon"
+msgstr "Good"
+
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+msgctxt "orQomO"
+msgid "Rất ngon"
+msgstr "Very good"
+
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "c-9N85"
+msgid "{meal} hôm nay"
+msgstr "{meal} today"
+
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+msgctxt "gMNHzk"
+msgid "{meal} hôm qua"
+msgstr "{meal} yesterday"
+
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+msgctxt "x8UCJ8"
+msgid "Cảm ơn bạn"
+msgstr "Thank you"
+
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+msgctxt "FKOeJe"
+msgid "Đánh giá bữa {meal}"
+msgstr "Rate {meal}"
+
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+msgctxt "c6rwiA"
+msgid "Về trang suất ăn"
+msgstr "Back to meals"
+
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+msgctxt "ybVQzk"
+msgid "Bếp trưởng xem đánh giá mỗi tuần để đổi món cho hợp khẩu vị."
+msgstr "The head chef reviews ratings every week to adjust dishes to taste."
+
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+msgctxt "XgDrQJ"
+msgid "Chưa có bữa để đánh giá"
+msgstr "No meals to rate yet"
+
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+msgctxt "ko7PgQ"
+msgid "Bạn đánh giá được các bữa đã phát của hôm nay và hôm qua."
+msgstr "You can rate meals served today and yesterday."
+
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+msgctxt "56DUVb"
+msgid "Chọn bữa"
+msgstr "Choose a meal"
+
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+msgctxt "rOchfn"
+msgid "Số sao"
+msgstr "Stars"
+
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+msgctxt "acMySU"
+msgid "Nhận xét nhanh"
+msgstr "Quick comments"
+
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+msgctxt "jLjrgx"
+msgid "Góp ý cho bếp (không bắt buộc)"
+msgstr "Comments for the kitchen (optional)"
+
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+msgctxt "YKf6J6"
+msgid "Ví dụ: cháo hơi mặn, muốn thêm rau"
+msgstr "For example: the porridge was a bit salty, more vegetables please"
+
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+msgctxt "BYBfEH"
+msgid "Sửa đánh giá"
+msgstr "Update rating"
+
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+msgctxt "qzN3UD"
+msgid "Gửi đánh giá"
+msgstr "Send rating"
+
+#: src/app/[lang]/phong/[ma]/gop-y/page.tsx
+msgctxt "OgHcYV"
+msgid "Trang đặt món chạy không đúng? Cho chúng tôi biết để sửa sớm."
+msgstr "Is the ordering page not working right? Let us know so we can fix it soon."
+
+#: src/app/[lang]/phong/[ma]/gop-y/page.tsx
+msgctxt "Epy3BG"
+msgid "Dành 30 giây cho biết đặt món trên điện thoại có dễ không."
+msgstr "Take 30 seconds to tell us whether ordering on your phone is easy."
+
+#: src/app/[lang]/phong/[ma]/gop-y/page.tsx
+msgctxt "_goN5U"
+msgid "Gửi báo sự cố"
+msgstr "Send problem report"
+
+#: src/app/[lang]/phong/[ma]/gop-y/page.tsx
+msgctxt "PjdMQA"
+msgid "Cần đổi món gấp hoặc không đặt được bữa sắp chốt? Báo điều dưỡng khoa."
+msgstr "Need an urgent change or can't order a meal near cutoff? Tell the ward nurse."
+
+#: src/app/[lang]/phong/[ma]/gop-y/page.tsx
+msgctxt "HZ-AHf"
+msgid "Gặp sự cố? Báo lỗi"
+msgstr "Having trouble? Report it"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "koAbQt"
+msgid "Hủy bữa · Suất ăn tại phòng"
+msgstr "Cancel meals · In-room meals"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "OHFKx7"
+msgid "Hủy bữa khi ra viện"
+msgstr "Cancel meals on discharge"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "QPmKyF"
+msgid "Hủy {n, plural, other {# bữa}} chưa chốt?"
+msgstr "Cancel {n, plural, one {# meal} other {# meals}} before cutoff?"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "XSURva"
+msgid "Bếp sẽ không nấu các bữa này. Hoàn tác được trước giờ chốt của từng bữa."
+msgstr "The kitchen won't cook these meals. You can undo before each meal's cutoff."
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "qRHk6e"
+msgid "Hủy các bữa"
+msgstr "Cancel meals"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "yaqG9y"
+msgid "Bếp nhận ngay."
+msgstr "The kitchen is notified right away."
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "OtdY-R"
+msgid "Sắp ra viện? Tự hủy bữa chưa chốt"
+msgstr "Leaving soon? Cancel meals before cutoff"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "7bzYHi"
+msgid "Ra viện không tự hủy bữa. Không hủy vẫn nấu và tính phí."
+msgstr "Discharge doesn't cancel meals. Meals not cancelled are still cooked and charged."
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "KuoAmH"
+msgid "Đang hủy…"
+msgstr "Cancelling…"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "gz-u7j"
+msgid "Hủy mọi bữa chưa chốt ({n, number})"
+msgstr "Cancel all meals before cutoff ({n, number})"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "LabztF"
+msgid "Đã hủy, bếp đã nhận"
+msgstr "Cancelled, the kitchen has been notified"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "0oNUnr"
+msgid "Không còn bữa nào hủy được"
+msgstr "No meals left to cancel"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "faOW01"
+msgid "Bữa đã chốt ({n, number}), vẫn tính phí"
+msgstr "Meals past cutoff ({n, number}), still charged"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "s0PXqZ"
+msgid "Chưa đặt bữa nào từ hôm nay."
+msgstr "No meals ordered from today on."
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "cfMAXg"
+msgid "Suất khách cộng viện phí"
+msgstr "Guest meals added to the bill"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "bBZ3gb"
+msgid "Của bữa {meals}"
+msgstr "For {meals}"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "_L_GhJ"
+msgid "Không bữa nào có suất khách"
+msgstr "No meals have guest portions"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "qfqb7K"
+msgid "Đã phát"
+msgstr "Served"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "N0RWxX"
+msgid "Đã chốt {at}"
+msgstr "Closed at {at}"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "fzabOC"
+msgid "Đã hủy · không tính phí"
+msgstr "Cancelled · no charge"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "a5cbml"
+msgid "Vẫn tính phí suất khách"
+msgstr "Guest meals still charged"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "Og4Bkh"
+msgid "Bếp đang chuẩn bị"
+msgstr "The kitchen is preparing"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "JM6EoQ"
+msgid "Cần đổi sau giờ chốt?"
+msgstr "Need a change after cutoff?"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "Pr41qX"
+msgid "Báo điều dưỡng khoa."
+msgstr "Tell the ward nurse."
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "J0rIRh"
+msgid "Đã hủy"
+msgstr "Cancelled"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "XCpDQz"
+msgid "Không tính phí · hoàn tác được đến {at}"
+msgstr "No charge · can be undone until {at}"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "nn7b4V"
+msgid "Chưa chốt"
+msgstr "Open"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "bD2JIp"
+msgid "Hủy được đến {at}"
+msgstr "Can be cancelled until {at}"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "qSKSOJ"
+msgid "Hủy {meal}?"
+msgstr "Cancel {meal}?"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "kPKMIB"
+msgid "Hủy {meal}"
+msgstr "Cancel {meal}"
+
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "nM5v6-"
+msgid "Bếp nhận ngay. Hoàn tác được đến {at}."
+msgstr "The kitchen is notified right away. You can undo until {at}."
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "HnIh--"
+msgid "Mã QR không đúng"
+msgstr "Invalid QR code"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "eoE6yw"
+msgid "Mã QR này không thuộc phòng nào. Hãy quét lại mã dán ở đầu giường hoặc hỏi điều dưỡng khoa."
+msgstr "This QR code doesn't belong to any room. Scan the code by the bed again or ask the ward nurse."
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "CNvQYi"
+msgid "Phòng chưa có bệnh nhân"
+msgstr "No patient in this room"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "9JCzOT"
+msgid "Vừa nhập viện? Hỏi điều dưỡng khoa"
+msgstr "Just admitted? Ask the ward nurse"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "rcsQQz"
+msgid "Điều dưỡng chưa nhận bệnh nhân vào phòng này"
+msgstr "The nurse hasn't admitted a patient to this room yet"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "ISzW06"
+msgid "Tạm khóa 15 phút"
+msgstr "Locked for 15 minutes"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "OlhEHg"
+msgid "Đã nhập sai mã 5 lần"
+msgstr "The code was entered wrong 5 times"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "TH-slL"
+msgid "Thử lại lúc"
+msgstr "Try again at"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "ppgbjo"
+msgid "Cần đặt ngay?"
+msgstr "Need to order now?"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "oaUJO-"
+msgid "Hỏi điều dưỡng khoa. Điều dưỡng mở khóa, cho biết mã, hoặc đặt giúp."
+msgstr "Ask the ward nurse. They can unlock, tell you the code, or order for you."
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "G59jaV"
+msgid "Đặt suất ăn cho <b>{name}</b>"
+msgstr "Ordering meals for <b>{name}</b>"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "6jRwZE"
+msgid "Sắp ra viện lúc {at}?"
+msgstr "Leaving at {at}?"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "xMk96W"
+msgid "Tự hủy bữa chưa chốt. Không hủy vẫn tính phí."
+msgstr "Cancel meals before cutoff. Meals not cancelled are still charged."
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "mBSyNu"
+msgid "{meal} hôm nay thế nào?"
+msgstr "How was {meal} today?"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "haO8WR"
+msgid "{meal} hôm qua thế nào?"
+msgstr "How was {meal} yesterday?"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "Zq0v6H"
+msgid "chạm để đánh giá"
+msgstr "tap to rate"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "aeWZMC"
+msgid "Đặt món trên điện thoại có dễ không?"
+msgstr "Is ordering on your phone easy?"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "zo1uop"
+msgid "30 giây góp ý · chạm để trả lời"
+msgstr "30-second feedback · tap to answer"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "npFkBm"
+msgid "Chọn ngày"
+msgstr "Choose a day"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "4dWMs3"
+msgid "Mai"
+msgstr "Tomorrow"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "BNsJAk"
+msgid "Bếp chưa đăng thực đơn"
+msgstr "Menu not published yet"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "a-zNXJ"
+msgid "Trang chạy không đúng? Báo sự cố"
+msgstr "Page not working right? Report a problem"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "XBLhav"
+msgid "Suất bệnh nhân đã gồm trong viện phí · suất khách tính thêm"
+msgstr "Patient meals are included in the hospital fee · guest meals are extra"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "RCVZMv"
+msgid "Cần chọn lại"
+msgstr "Needs new choice"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "qbNetl"
+msgid "Đã đặt"
+msgstr "Ordered"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "ypz6_-"
+msgid "Chưa đặt"
+msgstr "Not ordered"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "YowByG"
+msgid "Bếp chưa đăng thực đơn bữa này"
+msgstr "The kitchen hasn't published this meal's menu yet"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "kjFyjY"
+msgid "Bếp vừa đổi thực đơn hoặc chế độ ăn vừa đổi. Chọn lại món giúp bếp nhé."
+msgstr "The kitchen changed the menu or the diet changed. Please choose again."
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "eKungs"
+msgid "Không đặt bữa này"
+msgstr "Not ordering this meal"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "dPu0EQ"
+msgid "Đã hủy, không tính phí"
+msgstr "Cancelled, no charge"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "_V9tV6"
+msgid "Báo điều dưỡng khoa. Điều dưỡng sửa giúp và ghi lý do cho bếp."
+msgstr "Tell the ward nurse. They'll make the change and note the reason for the kitchen."
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "FG3hKK"
+msgid "Chọn lại"
+msgstr "Choose again"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "MOmOfG"
+msgid "Sửa"
+msgstr "Edit"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "EHiOzq"
+msgid "Chốt {at}"
+msgstr "Cutoff {at}"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "_ZXp9l"
+msgid "Đặt lại {meal}"
+msgstr "Order {meal} again"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "3fEEz4"
+msgid "Đặt {meal}"
+msgstr "Order {meal}"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "_4PHgI"
+msgid "Đang đặt…"
+msgstr "Ordering…"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "ADYGk7"
+msgid "Giống hôm nay: {dish}"
+msgstr "Same as today: {dish}"
+
+#: src/app/[lang]/phong/[ma]/thuc-don/page.tsx
+msgctxt "Uvb8V_"
+msgid "Thực đơn tuần · Suất ăn tại phòng"
+msgstr "Weekly menu · In-room meals"
+
+#: src/app/[lang]/phong/[ma]/thuc-don/page.tsx
+msgctxt "rUmNaf"
+msgid "{from} đến {to}"
+msgstr "{from} to {to}"
+
+#: src/app/[lang]/phong/[ma]/thuc-don/page.tsx
+msgctxt "ZPydQM"
+msgid "Loại suất"
+msgstr "Meal type"
+
+#: src/app/[lang]/phong/[ma]/thuc-don/page.tsx
+msgctxt "ZzOln4"
+msgid "Suất khách, có giá"
+msgstr "Guest meals, priced"
+
+#: src/app/[lang]/phong/[ma]/thuc-don/page.tsx
+msgctxt "uoEBuL"
+msgid "Không có món hợp chế độ ăn, hỏi điều dưỡng"
+msgstr "No dishes fit the diet, ask the nurse"
+
+#: src/app/[lang]/phong/[ma]/thuc-don/page.tsx
+msgctxt "ny7MGp"
+msgid "Chưa có món"
+msgstr "No dishes yet"
+
+#: src/app/[lang]/phong/[ma]/thuc-don/page.tsx
+msgctxt "Ze4jn9"
+msgid "Đã chốt"
+msgstr "Closed"
+
+#: src/app/[lang]/phong/[ma]/thuc-don/page.tsx
+msgctxt "XJ8neM"
+msgid "Bếp chưa đăng"
+msgstr "Not published"
+
+#: src/app/[lang]/phong/[ma]/thuc-don/page.tsx
+msgctxt "g74UTD"
+msgid "Đặt"
+msgstr "Order"
+
+#: src/app/[lang]/phong/[ma]/thuc-don/page.tsx
+msgctxt "YKnyFT"
+msgid "Chưa mở đặt"
+msgstr "Not open yet"
+
+#: src/app/[lang]/phong/[ma]/thuc-don/page.tsx
+msgctxt "f7QeDf"
+msgid "{meal}, gọi thay suất cơm"
+msgstr "{meal}, instead of the rice tray"
+
+#: src/app/[lang]/phong/[ma]/ui.tsx
+msgctxt "w6c-XZ"
+msgid "Quay lại"
+msgstr "Back"
+
+#: src/app/[lang]/phong/[ma]/ui.tsx
+msgctxt "ZXox1n"
+msgid "Phòng {code}"
+msgstr "Room {code}"

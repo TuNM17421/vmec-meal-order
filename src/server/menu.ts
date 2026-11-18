@@ -12,7 +12,7 @@ import ExcelJS from "exceljs";
 import JSZip from "jszip";
 import { Prisma, type Meal, type MealCutoff, type MenuTrack, type PrismaClient } from "@prisma/client";
 import { TRACK_LABEL, isTrayMeal } from "./options";
-import { guessCategory } from "@/app/bep/categories";
+import { guessCategory } from "@/app/[lang]/bep/categories";
 import { z } from "zod";
 import { OrderError } from "./errors";
 import { audit, auditOp, changed, whoIs, type Actor } from "./audit";
