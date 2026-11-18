@@ -120,6 +120,13 @@ const PATHS = {
       <path d="M9 4V3h6v1M9 11l2 2 4-4M9 17h6" />
     </>
   ),
+  cart: (
+    <>
+      <path d="M4 7h16M4 13h16M6 7v10M18 7v10" />
+      <circle cx="7" cy="19.5" r="1.5" />
+      <circle cx="17" cy="19.5" r="1.5" />
+    </>
+  ),
   tray: <path d="M3 15h18M5 15a7 7 0 0 1 14 0M12 8V6M2 19h20" />,
   calendar: (
     <>

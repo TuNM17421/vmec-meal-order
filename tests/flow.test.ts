@@ -7,6 +7,7 @@ import { openPatientSession, findPatientSession, patientCancel, patientSaveOrder
 import { kitchenBoard, kitchenTickets, pvpSaveRoom, roomTodo, wardMeals } from "@/server/rounds";
 import { dischargeAdmission, saveOrder, upcomingOrders } from "@/server/orders";
 import { rateMeal, saveTray, trayList, weeklyReport } from "@/server/feedback";
+import { deliveryList, markDelivery } from "@/server/delivery";
 import { DAY, NEXT_DAY, db, expectCode, seedFixture, P } from "./helpers";
 
 type Fx = Awaited<ReturnType<typeof seedFixture>>;
@@ -100,8 +101,11 @@ describe("trọn luồng một ngày", () => {
     expect(tickets.find((t) => t.roomCode === "503")).toMatchObject({ guestTotal: 120000 });
   });
 
-  it("6. sau bữa trưa: PVP thu khay, người nhà đánh giá", async () => {
+  it("6. bữa trưa: PVP giao suất trên xe, sau bữa thu khay, người nhà đánh giá", async () => {
     const dep = fx.rooms.room501.departmentId;
+    const cart = await deliveryList(db, { departmentId: dep, date: DAY, meal: "TRUA", now: T.afterLunch });
+    expect(cart.rows.map((r) => [r.roomCode, r.status])).toEqual([["502", null], ["503", null]]);
+    for (const r of cart.rows) await markDelivery(db, { orderId: r.orderId, action: "DELIVER", actorId: 3, now: T.afterLunch });
     const list = await trayList(db, { departmentId: dep, date: DAY, meal: "TRUA", now: T.afterLunch });
     expect(list.rows.map((r) => r.roomCode)).toEqual(["502", "503"]);
     await saveTray(db, { orderId: list.rows[0].orderId, level: "ALL", actorId: 3, now: T.afterLunch });

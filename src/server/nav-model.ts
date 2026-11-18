@@ -10,6 +10,7 @@ export type NavKey =
   | "rooms"
   | "ward"
   | "rounds"
+  | "deliver"
   | "trays"
   | "board"
   | "menu"
@@ -34,6 +35,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { key: "rooms", href: "/dieu-duong", label: "Danh sách phòng", short: "Phòng", area: "nurse" },
       { key: "ward", href: "/pvp", label: "Tổng quan khoa", short: "Tổng quan", area: "pvp" },
       { key: "rounds", href: "/pvp/di-buong", label: "Lấy yêu cầu", short: "Lấy yêu cầu", area: "pvp" },
+      { key: "deliver", href: "/pvp/giao", label: "Giao suất", short: "Giao suất", area: "pvp" },
       { key: "trays", href: "/pvp/thu-khay", label: "Thu khay", short: "Thu khay", area: "pvp" },
     ],
   },

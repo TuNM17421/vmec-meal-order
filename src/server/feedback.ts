@@ -99,6 +99,8 @@ export async function trayList(
       serviceDate: toServiceDate(params.date),
       meal: params.meal,
       status: "OPEN",
+      // Chỉ khay đã giao tới phòng (PVP-06) mới thu.
+      deliveryStatus: "DELIVERED",
       room: { departmentId: params.departmentId },
       lines: { some: { kind: "PATIENT" } },
     },
@@ -139,6 +141,7 @@ export async function saveTray(
   if (!isServed(formatServiceDate(order.serviceDate), order.meal, now)) {
     throw new OrderError("NOT_SERVED", "Bữa này chưa phát, chưa thu khay được");
   }
+  if (order.deliveryStatus !== "DELIVERED") throw new OrderError("NOT_SERVED", "Suất này chưa giao, chưa thu khay được");
   // Ăn hết thì không có lý do bỏ thừa; mã lạ bị bỏ qua.
   const reasons = input.level === "ALL" ? [] : [...new Set(input.reasons)].filter((c) => TRAY_CODES.has(c));
   const data = { eatenLevel: input.level, reasons, collectedById: params.actorId ?? null, collectedAt: now };
