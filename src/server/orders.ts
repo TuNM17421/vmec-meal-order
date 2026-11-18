@@ -14,6 +14,7 @@ import { OrderError } from "./errors";
 import { audit, whoIs } from "./audit";
 import { TRAY_CHOICE_CODES, admissionTrack, mealOptions } from "./options";
 import { cutoffInstant, formatServiceDate, isPastCutoff, toServiceDate, vnToday } from "./time";
+import type { Signature } from "./signature";
 
 /** Trên số suất khách này trong một bữa thì phải xác nhận lại để tránh bấm nhầm. */
 export const GUEST_CONFIRM_THRESHOLD = 10;
@@ -48,6 +49,8 @@ const saveOrderSchema = z.object({
 export type SaveOrderInput = z.input<typeof saveOrderSchema> & {
   actor: Actor;
   now?: Date;
+  /** Chữ ký xác nhận suất khách (BN-03c), đã kiểm tra ở patientSaveOrder; ghi vào order_event của lần lưu này. */
+  signature?: Signature;
 };
 
 export type OrderSnapshot = {
@@ -86,7 +89,8 @@ async function getCutoffRule(tx: Tx, meal: Meal) {
  * Trả về phiếu sau khi lưu.
  */
 export async function saveOrder(db: Db, rawInput: SaveOrderInput): Promise<OrderSnapshot> {
-  const { actor, now = new Date(), ...rest } = rawInput;
+  const { actor, now = new Date(), signature, ...rest } = rawInput;
+  const signed = signature ? { signer: signature.signer, signature: signature.path } : {};
   const input = saveOrderSchema.parse(rest);
   const serviceDate = toServiceDate(input.serviceDate);
   const meal = input.meal as Meal;
@@ -173,6 +177,7 @@ export async function saveOrder(db: Db, rawInput: SaveOrderInput): Promise<Order
             channel: actor.channel,
             actorId: actor.userId,
             reason: input.override?.reason,
+            ...signed,
             after: after as unknown as Prisma.InputJsonValue,
           },
         });
@@ -207,6 +212,7 @@ export async function saveOrder(db: Db, rawInput: SaveOrderInput): Promise<Order
           channel: actor.channel,
           actorId: actor.userId,
           reason: input.override?.reason,
+          ...signed,
           before: before as unknown as Prisma.InputJsonValue,
           after: after as unknown as Prisma.InputJsonValue,
         },

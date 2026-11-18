@@ -4,7 +4,10 @@
 import type { Channel, Meal, Prisma, PrismaClient } from "@prisma/client";
 import { AUDIT_CATEGORY, type AuditCategory } from "./audit";
 import { MEAL_LABEL } from "./menu";
+import { purgeOldSignatures } from "./signature";
 import { DELIVERY_ACTIONS } from "./delivery";
+
+const SIGNER_LABEL: Record<string, string> = { PATIENT: "Người bệnh", FAMILY: "Người nhà" };
 import { addDays, vnInstant } from "./time";
 
 type Db = PrismaClient;
@@ -55,6 +58,8 @@ export type ActivityRow = {
   summary: string;
   /** Các dòng "trường: trước → sau" để xem chi tiết. */
   details: string[];
+  /** Chữ ký xác nhận suất khách (BN-03c): nét ký (khung 350×132), null khi đã quá hạn giữ ảnh. */
+  signature?: { signer: string; path: string | null };
 };
 
 export const ACTIVITY_LIMIT = 500;
@@ -88,6 +93,7 @@ function orderText(s: Snap | null, dish: Map<number, string>): string {
 }
 
 export async function listActivity(db: Db, f: ActivityFilter): Promise<{ rows: ActivityRow[]; truncated: boolean }> {
+  await purgeOldSignatures(db);
   const range = { gte: vnInstant(f.from, "00:00"), lt: vnInstant(addDays(f.to, 1), "00:00") };
   const q = f.q?.trim() || null;
   const wantAudit = f.category !== "ORDER";
@@ -164,7 +170,14 @@ export async function listActivity(db: Db, f: ActivityFilter): Promise<{ rows: A
         subject: e.order.admission.label,
         summary: `${ORDER_ACTION[e.action] ?? e.action} ${when} của ${e.order.admission.label}${e.reason ? `. Lý do: ${e.reason}` : ""}`,
         // Giao suất không sửa phiếu: lý do đã nằm trong dòng tóm tắt.
-        details: DELIVERY_ACTIONS.includes(e.action) ? [] : [...(before ? [`Trước: ${orderText(before, dishMap)}`] : []), ...(after ? [`Sau: ${orderText(after, dishMap)}`] : [])],
+        details: DELIVERY_ACTIONS.includes(e.action)
+          ? []
+          : [
+              ...(before ? [`Trước: ${orderText(before, dishMap)}`] : []),
+              ...(after ? [`Sau: ${orderText(after, dishMap)}`] : []),
+              ...(e.signer ? [`Ký xác nhận suất khách: ${SIGNER_LABEL[e.signer] ?? e.signer}${e.signature ? "" : " (ảnh ký đã xóa sau 90 ngày)"}`] : []),
+            ],
+        ...(e.signer ? { signature: { signer: SIGNER_LABEL[e.signer] ?? e.signer, path: e.signature } } : {}),
       };
     }),
   ].sort((x, y) => y.at.getTime() - x.at.getTime());

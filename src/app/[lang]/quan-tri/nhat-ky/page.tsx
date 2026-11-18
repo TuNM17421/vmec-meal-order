@@ -13,6 +13,7 @@ import { AdminShell } from "../shell";
 import { filterQuery, readFilter } from "./filters";
 import { getExtracted, getLocale } from "next-intl/server";
 import { tr } from "@/i18n/server-text";
+import { SIGNATURE_H, SIGNATURE_W } from "@/server/signature";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getExtracted();
@@ -184,6 +185,18 @@ async function Row({ r }: { r: ActivityRow }) {
               {x(d)}
             </li>
           ))}
+          {r.signature?.path && (
+            <li>
+              <svg
+                viewBox={`0 0 ${SIGNATURE_W} ${SIGNATURE_H}`}
+                role="img"
+                aria-label={t("Chữ ký của {who}", { who: x(r.signature.signer) })}
+                className="mt-1 h-[88px] w-auto max-w-full rounded-lg border border-line bg-surface"
+              >
+                <path d={r.signature.path} fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </li>
+          )}
         </ul>
       </details>
     </li>

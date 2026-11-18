@@ -8,7 +8,7 @@ import { kitchenBoard, kitchenTickets, pvpSaveRoom, roomTodo, wardMeals } from "
 import { dischargeAdmission, saveOrder, upcomingOrders } from "@/server/orders";
 import { rateMeal, saveTray, trayList, weeklyReport } from "@/server/feedback";
 import { deliveryList, markDelivery } from "@/server/delivery";
-import { DAY, NEXT_DAY, db, expectCode, seedFixture, P } from "./helpers";
+import { DAY, NEXT_DAY, db, expectCode, seedFixture, P, SIG } from "./helpers";
 
 type Fx = Awaited<ReturnType<typeof seedFixture>>;
 let fx: Fx;
@@ -54,7 +54,7 @@ describe("trọn luồng một ngày", () => {
     ] as const) {
       await patientSaveOrder(db, {
         admissionId: c.admissionId, serviceDate: DAY, meal, expectedVersion: null, patientDishId: dishId,
-        tags: ["KIENG_BO"], guests: [...guests], now: T.family,
+        tags: ["KIENG_BO"], guests: [...guests], signature: guests.length ? SIG : null, now: T.family,
       });
     }
   });

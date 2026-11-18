@@ -9,6 +9,7 @@ import { Icon } from "@/app/[lang]/_components/icons";
 import { DishPhoto } from "@/app/[lang]/_components/dish-photo";
 import { traitConflicts } from "@/server/traits";
 import { saveMealAction, type Draft } from "../actions";
+import { SignSheet, type Signer } from "./sign-sheet";
 import { PatientHeader, useVnd } from "../ui";
 import { useExtracted, useLocale } from "next-intl";
 import { tr } from "@/i18n/server-text";
@@ -78,7 +79,13 @@ export function MealForm(props: {
   }, [error]);
   const mealLower = props.header.title.split(" · ")[0].toLowerCase();
 
-  const save = (d: Draft, confirm = false) => {
+  // BN-03c: thêm hoặc đổi suất khách thì ký xác nhận trước khi đặt (không đổi suất khách thì không ký lại).
+  const [signOpen, setSignOpen] = useState(false);
+  const guestKey = (g: Record<number, number>) => Object.entries(g).filter(([, q]) => q > 0).map(([id, q]) => `${id}:${q}`).sort().join();
+  const needsSign = (d: Draft) => guestKey(d.guests) !== "" && guestKey(d.guests) !== guestKey(props.initial.guests);
+  const submit = (d: Draft) => (needsSign(d) ? (setError(null), setSignOpen(true)) : save(d));
+
+  const save = (d: Draft, confirm = false, signature?: { signer: Signer; path: string }) => {
     setError(null);
     // Dị ứng phải ghi rõ dị ứng gì, bếp mới tránh được.
     if (d.tags.includes("DI_UNG") && !nurseCodes.includes("DI_UNG") && !d.note.trim()) {
@@ -97,8 +104,12 @@ export function MealForm(props: {
         note: d.note,
         guests: Object.entries(d.guests).map(([dishId, quantity]) => ({ dishId: Number(dishId), quantity })),
         confirm,
+        signature: signature ?? null,
       });
-      if (r.kind === "saved") {
+      if (r.kind === "sign") {
+        setSignOpen(true);
+      } else if (r.kind === "saved") {
+        setSignOpen(false);
         sheet.current?.close();
         router.push(r.href);
       } else if (r.kind === "confirm") {
@@ -106,10 +117,12 @@ export function MealForm(props: {
         sheet.current?.showModal();
       } else if (r.kind === "conflict") {
         sheet.current?.close();
+        setSignOpen(false);
         setConflict({ latest: r.latest, mine: d, who: r.who, at: r.at, pvp: r.pvp });
         // Bắt đầu từ bản của mình, chỉ đổi số phiên bản để lần lưu tới khớp bản mới nhất.
         setDraft({ ...d, version: r.latest.version });
       } else {
+        setSignOpen(false);
         setError(r.message);
       }
     });
@@ -168,6 +181,22 @@ export function MealForm(props: {
         </button>
       </div>
     </dialog>
+  );
+
+  const picked = dishes.find((d) => d.dishId === draft.patientDishId);
+  const signSheet = (
+    <SignSheet
+      open={signOpen}
+      title={t("Xác nhận đặt {meal}", { meal: mealLower })}
+      patientLine={picked ? tr(locale, picked.name) : null}
+      guests={guestLines.map((g) => ({ name: tr(locale, g.dish.name), qty: g.qty }))}
+      total={vnd(guestTotal)}
+      cutoff={props.cutoff}
+      many={guestCount > GUEST_CONFIRM_THRESHOLD}
+      pending={pending}
+      onClose={() => setSignOpen(false)}
+      onSign={(signer, path) => save(draft, guestCount > GUEST_CONFIRM_THRESHOLD, { signer, path })}
+    />
   );
 
   const footer = (label: string, onClick: () => void) => (
@@ -259,8 +288,9 @@ export function MealForm(props: {
             </section>
           )}
         </main>
-        {footer(guestCount ? t("Lưu với {n, plural, other {# suất khách}}", { n: guestCount }) : t("Lưu phiếu"), () => save(draft))}
+        {footer(guestCount ? t("Lưu với {n, plural, other {# suất khách}}", { n: guestCount }) : t("Lưu phiếu"), () => submit(draft))}
         {confirmSheet}
+        {signSheet}
       </>
     );
   }
@@ -467,9 +497,10 @@ export function MealForm(props: {
       </main>
       {footer(t("Lưu phiếu {meal}", { meal: mealLower }), () => {
         if (!draft.patientDishId) return setError(t("Chưa chọn món cho người bệnh"));
-        save(draft);
+        submit(draft);
       })}
       {confirmSheet}
+      {signSheet}
     </>
   );
 }

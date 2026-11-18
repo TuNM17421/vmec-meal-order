@@ -8,6 +8,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Meal, PrismaClient } from "@prisma/client";
 import { isPidCode } from "./admissions";
+import { checkSignature, purgeOldSignatures, type Signature } from "./signature";
 import { OrderError } from "./errors";
 import { MEALS } from "./menu";
 import { admissionTrack, guestPrices, mealOptions, type MealOption } from "./options";
@@ -224,6 +225,8 @@ export type PatientOrderInput = {
   note?: string;
   guests: { dishId: number; quantity: number }[];
   confirmLargeGuestCount?: boolean;
+  /** Ký xác nhận khi phiếu có suất khách mới hoặc đổi suất khách (BN-03c). */
+  signature?: Signature | null;
   now?: Date;
 };
 
@@ -251,7 +254,24 @@ export async function patientSaveOrder(db: Db, input: PatientOrderInput): Promis
     const bad = extra.filter((c) => !ok.has(c));
     if (bad.length) throw new OrderError("INVALID_TAG", "Mục kiêng này do điều dưỡng ghi, người nhà báo điều dưỡng khoa", { tags: bad });
   }
+  // Suất khách tính phí: người bệnh, người nhà tự đặt thì ký xác nhận khi thêm hoặc đổi suất khách.
+  // Bớt hết suất khách, hay lưu lại mà suất khách không đổi, thì không cần ký lại.
+  const guests = input.guests.filter((g) => g.quantity > 0);
+  let signature: Signature | undefined;
+  if (guests.length) {
+    const prev = await db.orderLine.findMany({
+      where: { kind: "GUEST", order: { admissionId: input.admissionId, serviceDate: toServiceDate(input.serviceDate), meal: input.meal, status: "OPEN" } },
+      select: { dishId: true, quantity: true },
+    });
+    const key = (xs: { dishId: number; quantity: number }[]) => xs.map((g) => `${g.dishId}:${g.quantity}`).sort().join();
+    if (key(prev) !== key(guests)) {
+      if (!input.signature) throw new OrderError("SIGNATURE_REQUIRED", "Ký xác nhận suất khách trước khi đặt", { guestTotal: guests.reduce((s, g) => s + g.quantity, 0) });
+      signature = checkSignature(input.signature);
+    }
+  }
+  if (Math.random() < 0.02) void purgeOldSignatures(db).catch(() => undefined);
   return saveOrder(db, {
+    signature,
     admissionId: input.admissionId,
     serviceDate: input.serviceDate,
     meal: input.meal,
