@@ -13,6 +13,7 @@ import { SignSheet, type Signer } from "./sign-sheet";
 import { PatientHeader, useVnd } from "../ui";
 import { useExtracted, useLocale } from "next-intl";
 import { tr } from "@/i18n/server-text";
+import { markLiveSaved } from "@/app/[lang]/_components/live-refresh";
 
 type Dish = PatientDish & { photo: string | null };
 const GUEST_CONFIRM_THRESHOLD = 10;
@@ -109,6 +110,7 @@ export function MealForm(props: {
       if (r.kind === "sign") {
         setSignOpen(true);
       } else if (r.kind === "saved") {
+        markLiveSaved();
         setSignOpen(false);
         sheet.current?.close();
         router.push(r.href);

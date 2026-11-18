@@ -374,6 +374,8 @@ model LiveChange {
   id    BigInt   @id @default(autoincrement())
   scope String
   at    DateTime @default(now())
+  /// Máy gây ra thay đổi (cookie "may"); NULL khi do job, seed.
+  device String?
 
   @@index([scope, id])
   @@map("live_change")

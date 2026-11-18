@@ -12,6 +12,7 @@ import { setDishTraitsAction } from "../actions";
 import { useNotice } from "@/app/[lang]/_components/action-form";
 import { useExtracted, useLocale } from "next-intl";
 import { tr } from "@/i18n/server-text";
+import { markLiveSaved } from "@/app/[lang]/_components/live-refresh";
 
 export type DishRow = {
   id: number;
@@ -47,7 +48,10 @@ export function DishTable({ rows, editingId, compact }: { rows: DishRow[]; editi
       const r = await setDishTraitsAction(null, data);
       setBusy(false);
       if (r) notify?.(r);
-      if (r?.ok) setLocal({});
+      if (r?.ok) {
+        setLocal({});
+        markLiveSaved();
+      }
     });
   };
 

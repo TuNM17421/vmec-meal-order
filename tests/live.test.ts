@@ -1,6 +1,11 @@
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+// Cookie "may" của yêu cầu giả lập: máy nào đang gọi server action.
+let cookieDevice: string | undefined;
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => (cookieDevice ? { value: cookieDevice } : undefined) }) }));
 import { liveVersion } from "@/server/live";
 import { saveOrder } from "@/server/orders";
+import { db as appDb } from "@/server/db";
 import { BEFORE_ALL_CUTOFFS, DAY, db, seedFixture } from "./helpers";
 
 type Fx = Awaited<ReturnType<typeof seedFixture>>;
@@ -50,5 +55,28 @@ describe("màn hình tự cập nhật", () => {
     await db.admission.update({ where: { id: fx.admissions.a.id }, data: { roomId: room.id } });
     expect(await liveVersion(db, [`khoa:${fx.rooms.room501.departmentId}`])).not.toBe(v1);
     expect(await liveVersion(db, [`khoa:${other.id}`])).not.toBe(v2);
+  });
+
+  it("máy vừa lưu không thấy thay đổi của chính mình; máy khác thấy (BN, PVP dùng chung tài khoản)", async () => {
+    const A = "may-A-0123456789ab", B = "may-B-0123456789ab";
+    const scope = [`khoa:${fx.rooms.room501.departmentId}`, "chung"];
+    const [a0, b0] = [await liveVersion(db, scope, A), await liveVersion(db, scope, B)];
+    // Máy A lưu phiếu qua giao dịch (server/db.ts gắn mã máy A).
+    cookieDevice = A;
+    await saveOrder(appDb, { admissionId: fx.admissions.a.id, serviceDate: DAY, meal: "SANG", expectedVersion: null, patient: { dishId: fx.dishes.chao.id }, actor: { channel: "PVP" }, now: BEFORE_ALL_CUTOFFS });
+    expect(await liveVersion(db, scope, A)).toBe(a0);
+    const b1 = await liveVersion(db, scope, B);
+    expect(b1).not.toBe(b0);
+    // Giao dịch dạng mảng cũng gắn mã máy; mã máy chỉ có hiệu lực trong giao dịch đó.
+    cookieDevice = B;
+    await appDb.$transaction([appDb.admission.update({ where: { id: fx.admissions.a.id }, data: { failedAttempts: 0 } })]);
+    expect(await liveVersion(db, scope, B)).toBe(b1);
+    expect(await liveVersion(db, scope, A)).not.toBe(a0);
+    // Không có mã máy (job, seed): mọi máy đều thấy.
+    cookieDevice = undefined;
+    const [a2, b2] = [await liveVersion(db, scope, A), await liveVersion(db, scope, B)];
+    await appDb.dish.update({ where: { id: fx.dishes.chao.id }, data: { name: "Cháo sườn" } });
+    expect(await liveVersion(db, scope, A)).not.toBe(a2);
+    expect(await liveVersion(db, scope, B)).not.toBe(b2);
   });
 });

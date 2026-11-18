@@ -9,13 +9,24 @@ import { Icon } from "./icons";
 /** Hỏi máy chủ mỗi 4 giây: một truy vấn rất nhẹ, chỉ trả một con số. */
 const EVERY_MS = 4000;
 
+const SAVED_EVENT = "live:saved";
+
+/**
+ * Gọi sau khi lưu xong bằng action gọi thẳng (không qua submit của form): hết "nhập dở", nên thay đổi
+ * của máy khác sau đó lại tự tải lại, không hiện thông báo.
+ */
+export function markLiveSaved() {
+  window.dispatchEvent(new Event(SAVED_EVENT));
+}
+
 /**
  * Tự tải lại dữ liệu khi máy khác vừa đổi (người nhà đổi món, điều dưỡng nhận bệnh nhân, bếp đổi thực đơn).
  * src trả về {v}: id thay đổi mới nhất trong phạm vi màn đang xem (xem server/live.ts). v đổi thì router.refresh().
  *
  * Đang nhập dở (gõ, chọn, bấm chọn món) thì không tự tải lại, để không đổi dữ liệu dưới tay người dùng
  * (lưu lúc đó vẫn bị chặn đúng cách nếu phiếu đã bị người khác đổi). Thay vào đó hiện nút "Tải lại" nhỏ.
- * Hết "nhập dở" khi form được gửi hoặc khi chuyển màn.
+ * Hết "nhập dở" khi form được gửi, khi lưu xong (markLiveSaved) hoặc khi chuyển màn.
+ * Thay đổi do chính máy này lưu không làm đổi v (máy chủ bỏ qua theo mã máy), nên không báo cho chính mình.
  */
 export function LiveRefresh({ src }: { src: string }) {
   const router = useRouter();
@@ -49,7 +60,9 @@ export function LiveRefresh({ src }: { src: string }) {
     document.addEventListener("change", mark, true);
     document.addEventListener("click", mark, true);
     document.addEventListener("submit", submitted, true);
+    window.addEventListener(SAVED_EVENT, submitted);
     return () => {
+      window.removeEventListener(SAVED_EVENT, submitted);
       document.removeEventListener("input", mark, true);
       document.removeEventListener("change", mark, true);
       document.removeEventListener("click", mark, true);

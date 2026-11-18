@@ -13,6 +13,7 @@ import { traitConflicts } from "@/server/traits";
 import { useExtracted, useLocale } from "next-intl";
 import { tr } from "@/i18n/server-text";
 import { saveRoomAction, setRestrictionsAction, type RoomSave, type RoomSaveResult } from "../actions";
+import { markLiveSaved } from "@/app/[lang]/_components/live-refresh";
 
 type Slot = {
   meal: Meal;
@@ -157,6 +158,7 @@ export function Rounds(props: {
         return; // vẫn chưa có mạng
       }
       writeQueue(readQueue().filter((x) => x.id !== item.id));
+      if (r.ok && !r.failed.length) markLiveSaved();
       if (r.ok && r.failed.length) {
         const rr = rooms.find((x) => x.roomCode === item.roomCode);
         if (rr) setResult({ roomId: rr.roomId, failed: r.failed });
@@ -203,6 +205,7 @@ export function Rounds(props: {
     if (!changed || !navigator.onLine) return;
     start(async () => {
       const r = await setRestrictionsAction({ admissionId: a.id, restrictions: codes }).catch(() => null);
+      if (r?.ok) markLiveSaved();
       if (r && !r.ok) setResult({ roomId: room.roomId, failed: [{ meal: "", code: "INVALID", message: r.message }] });
     });
   };
@@ -273,6 +276,7 @@ export function Rounds(props: {
         setResult({ roomId: room.roomId, failed: [{ meal: "", code: "INVALID", message: r.message }] });
         return;
       }
+      if (!r.failed.length) markLiveSaved();
       if (r.failed.length) {
         setResult({ roomId: room.roomId, failed: r.failed });
         // Bữa lưu được thì bỏ khỏi bản nháp, bữa lỗi giữ lại để sửa.
