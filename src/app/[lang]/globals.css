@@ -407,3 +407,67 @@ body {
     background-position: -200% 0;
   }
 }
+
+/* Nút chuyển nhiều nấc (_components/seg.tsx): thumb trượt dưới nấc đang chọn, nấc chỉ đổi màu chữ. */
+[data-seg="ready"] > :not([data-seg-thumb]) {
+  position: relative;
+  z-index: 1;
+  background-color: transparent;
+  box-shadow: none;
+}
+[data-seg] > :not([data-seg-thumb]) {
+  transition: color 150ms ease;
+}
+.seg-anim {
+  transition:
+    transform 180ms cubic-bezier(0.2, 0, 0, 1),
+    width 180ms cubic-bezier(0.2, 0, 0, 1),
+    height 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Chip, nút bật tắt, ô chọn: đổi màu nền, viền, chữ mượt. */
+.chip,
+button[aria-pressed],
+input[type="checkbox"],
+input[type="radio"] {
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+/*
+ * Thanh trái: chỉ chuyển động khi người dùng bấm Thu gọn / Mở rộng (lớp snav-anim gắn tạm lúc bấm).
+ * Bề rộng trượt 200ms; nội dung mờ đi lúc bố cục đổi giữa rail và thanh rộng rồi hiện lại, để chữ không tràn.
+ */
+.snav.snav-anim {
+  transition: width 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.snav.snav-anim > * {
+  animation: snav-fade 280ms cubic-bezier(0.2, 0, 0, 1);
+}
+@keyframes snav-fade {
+  0%,
+  35% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seg-anim,
+  [data-seg] > :not([data-seg-thumb]),
+  .chip,
+  button[aria-pressed],
+  input[type="checkbox"],
+  input[type="radio"],
+  .snav.snav-anim {
+    transition: none;
+  }
+  .snav.snav-anim > * {
+    animation: none;
+  }
+}

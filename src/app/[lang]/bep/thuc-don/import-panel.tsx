@@ -1,5 +1,6 @@
 "use client";
 
+import { Seg } from "@/app/[lang]/_components/seg";
 import Link from "next/link";
 import { startTransition, useActionState, useRef, useState } from "react";
 import type { Meal, MenuTrack } from "@prisma/client";
@@ -223,7 +224,7 @@ export function ImportPanel({
                 ))}
               </div>
             )}
-            <div role="tablist" className="grid grid-cols-3 gap-1 rounded-[14px] bg-soft p-1">
+            <Seg role="tablist" className="grid grid-cols-3 gap-1 rounded-[14px] bg-soft p-1">
               {MEALS.map((m) => {
                 const n = newBy(m);
                 const perDay = Math.max(0, ...trackSlots.filter((s) => s.meal === m).map((s) => s.dishes.length));
@@ -247,7 +248,7 @@ export function ImportPanel({
                   </button>
                 );
               })}
-            </div>
+            </Seg>
             <Matrix days={days} slots={trackSlots.filter((s) => s.meal === current)} meal={current} />
             <div className="flex flex-wrap items-center gap-[18px] pt-0.5">
               <Legend cls="shadow-[inset_0_0_0_2px_var(--color-primary)] bg-primary-soft">{t("Món mới, thêm vào danh mục khi đăng")}</Legend>

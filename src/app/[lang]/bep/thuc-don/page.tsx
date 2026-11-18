@@ -1,3 +1,4 @@
+import { Seg } from "@/app/[lang]/_components/seg";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -64,7 +65,7 @@ async function Week({ searchParams }: { searchParams: PageProps<"/[lang]/bep/thu
           <span className="meta">{when} · {t("sáng chọn 1 món, trưa và tối là thành phần của suất cơm · sửa xong lưu ngay")}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <nav aria-label={t("Loại thực đơn")} className="flex gap-1 rounded-xl bg-soft p-1">
+          <Seg as="nav" aria-label={t("Loại thực đơn")} className="flex gap-1 rounded-xl bg-soft p-1">
             {(
               [
                 ["CHUNG", t("Chung"), ""],
@@ -80,7 +81,7 @@ async function Week({ searchParams }: { searchParams: PageProps<"/[lang]/bep/thu
                 {label}
               </Link>
             ))}
-          </nav>
+          </Seg>
           <Link href={`/bep/thuc-don?tuan=${addDays(monday, -7)}${q}`} aria-label={t("Tuần trước")} className="btn btn-ghost min-h-12 w-12 px-0">
             <Icon name="left" />
           </Link>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Seg } from "@/app/[lang]/_components/seg";
 import { useState } from "react";
 import { ActionForm, FieldMessage, SubmitButton } from "@/app/[lang]/_components/action-form";
 import type { MealConfig } from "@/server/admin";
@@ -91,7 +92,7 @@ export function MealConfigForm({ meals, days }: { meals: MealConfig[]; days: { t
               <span className="meta num whitespace-nowrap">{t("phát {time}", { time: m.serveTime })}</span>
             </span>
             <span className="flex flex-col gap-1">
-              <span role="radiogroup" aria-label={t("Ngày chốt {meal}", { meal: meal(m) })} className="grid grid-cols-2 gap-1 rounded-[14px] bg-soft p-1">
+              <Seg as="span" role="radiogroup" aria-label={t("Ngày chốt {meal}", { meal: meal(m) })} className="grid grid-cols-2 gap-1 rounded-[14px] bg-soft p-1" thumbClassName="bg-surface shadow-[0_1px_3px_rgb(28_42_56/0.14)]">
                 {DAY_OPTIONS.map((v) => (
                   <label
                     key={v}
@@ -101,7 +102,7 @@ export function MealConfigForm({ meals, days }: { meals: MealConfig[]; days: { t
                     {v === -1 ? t("Hôm trước") : t("Cùng ngày")}
                   </label>
                 ))}
-              </span>
+              </Seg>
               {m.next && (
                 <span className="text-[13px] font-semibold text-d-dtd">
                   {t("Đang dùng {now} · mới từ {from}", { now: when(m.dayOffset, m.time), from: labelDay(m.next.from, locale) })}

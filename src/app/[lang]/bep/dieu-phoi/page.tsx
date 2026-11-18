@@ -1,3 +1,4 @@
+import { Seg } from "@/app/[lang]/_components/seg";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -77,7 +78,7 @@ async function Board({ searchParams }: Pick<PageProps<"/[lang]/bep/dieu-phoi">, 
           <h1 className="text-[32px] font-bold">
             {mt.title(meal)} · {labelDay(date, locale)}
           </h1>
-          <nav className="flex gap-1 rounded-[14px] bg-soft p-1" aria-label={t("Chọn bữa")}>
+          <Seg as="nav" className="flex gap-1 rounded-[14px] bg-soft p-1" aria-label={t("Chọn bữa")}>
             {MEAL_KEYS.map((m) => (
               <Link
                 key={m}
@@ -88,7 +89,7 @@ async function Board({ searchParams }: Pick<PageProps<"/[lang]/bep/dieu-phoi">, 
                 {mt.name(m)}
               </Link>
             ))}
-          </nav>
+          </Seg>
           <nav className="flex gap-1.5" aria-label={t("Chọn ngày")}>
             {[addDays(today, -1), today, addDays(today, 1)].map((d, i) => (
               <Link key={d} href={`/bep/dieu-phoi?ngay=${d}&bua=${meal}`} className={`chip min-h-12 no-underline ${d === date ? "on" : ""}`}>

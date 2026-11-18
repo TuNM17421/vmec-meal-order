@@ -121,7 +121,7 @@ function FoldGroup({ g, badges, active }: { g: NavGroup; badges: NavBadges; acti
               {count > 99 ? "99+" : count}
             </span>
           )}
-          <Icon name="down" size={16} className={shown ? "rotate-180" : ""} />
+          <Icon name="down" size={16} className={`transition-transform duration-200 motion-reduce:transition-none ${shown ? "rotate-180" : ""}`} />
         </span>
       </button>
       {shown && (
@@ -229,7 +229,16 @@ export function SideNav({ groups: raw, badges, collapsed: initial }: { groups: N
   // Chuyển màn thì đóng ngăn kéo.
   useEffect(() => setDrawer(false), [pathname]);
 
+  const navRef = useRef<HTMLElement>(null);
+  const animTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   function toggle() {
+    // Chuyển động chỉ khi người dùng bấm: gắn tạm lớp snav-anim (globals.css), gỡ khi xong.
+    const el = navRef.current;
+    if (el) {
+      el.classList.add("snav-anim");
+      clearTimeout(animTimer.current);
+      animTimer.current = setTimeout(() => el.classList.remove("snav-anim"), 320);
+    }
     const next = !collapsed;
     setCollapsed(next);
     document.cookie = `${NAV_COOKIE}=${next ? 1 : 0}; path=/; max-age=31536000; samesite=lax`;
@@ -238,6 +247,7 @@ export function SideNav({ groups: raw, badges, collapsed: initial }: { groups: N
   return (
     <>
       <nav
+        ref={navRef}
         aria-label={t("Điều hướng chính")}
         data-open={collapsed ? undefined : ""}
         // Ít mục (Điều dưỡng, PVP, Bếp): máy tính bảng ngang (từ 1024px) cũng mở rộng có chữ.
@@ -255,7 +265,7 @@ export function SideNav({ groups: raw, badges, collapsed: initial }: { groups: N
           aria-expanded={!collapsed}
           className="hidden min-h-12 flex-none items-center justify-center gap-3 border-t border-line px-5 text-[15px] font-medium text-muted hover:bg-soft xl:flex navwide:justify-start"
         >
-          <Icon name="panel" size={22} className={collapsed ? "rotate-180" : ""} />
+          <Icon name="panel" size={22} className={`transition-transform duration-200 motion-reduce:transition-none ${collapsed ? "rotate-180" : ""}`} />
           <span className="hidden navwide:inline">{t("Thu gọn")}</span>
         </button>
       </nav>

@@ -4,6 +4,7 @@
 // và điền sẵn giới tính, ngày sinh. Chưa có API HIS nên chỉ tìm trong dữ liệu của hệ thống này.
 // Form tự báo lỗi tiếng Việt ngay dưới ô (không dùng bóng thoại của trình duyệt).
 
+import { Seg } from "@/app/[lang]/_components/seg";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ActionForm, SubmitButton } from "@/app/[lang]/_components/action-form";
@@ -297,7 +298,7 @@ export function AdmitForm(props: {
 
       <fieldset className="flex flex-col gap-1.5 text-[15px] font-semibold" {...inv("gender")}>
         <legend className="mb-1.5">{tx("Giới tính")}</legend>
-        <div className="flex gap-1 self-start rounded-[14px] bg-soft p-1">
+        <Seg className="flex gap-1 self-start rounded-[14px] bg-soft p-1">
           {GENDERS.map((g, i) => (
             <label
               key={g.value}
@@ -320,7 +321,7 @@ export function AdmitForm(props: {
               {genderLabel[g.value]}
             </label>
           ))}
-        </div>
+        </Seg>
         <FieldError id="e-gender">{errors.gender}</FieldError>
       </fieldset>
 

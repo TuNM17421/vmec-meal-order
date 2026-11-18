@@ -1,3 +1,4 @@
+import { Seg } from "@/app/[lang]/_components/seg";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -62,7 +63,7 @@ async function Body({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/phan-hoi"
     <AdminShell>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">{t("Phản hồi app")}</h1>
-        <nav aria-label={t("Loại phản hồi")} className="flex gap-1 rounded-[14px] bg-soft p-1">
+        <Seg as="nav" aria-label={t("Loại phản hồi")} className="flex gap-1 rounded-[14px] bg-soft p-1">
           {(
             [
               ["khao-sat", t("Khảo sát")],
@@ -78,7 +79,7 @@ async function Body({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/phan-hoi"
               {label}
             </Link>
           ))}
-        </nav>
+        </Seg>
       </div>
       {tab === "khao-sat" ? <Surveys role={role} href={href} /> : <Bugs role={role} status={status} href={href} />}
     </AdminShell>
