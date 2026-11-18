@@ -11,7 +11,8 @@ import { StaffBar, StaffBarSkeleton } from "@/app/[lang]/_components/staff-bar";
 import { NoticeArea } from "@/app/[lang]/_components/action-form";
 import { CardSkeleton } from "@/app/[lang]/_components/states";
 import { AnimatedList } from "@/app/[lang]/_components/motion";
-import { DietBadge, dietStyle } from "@/app/[lang]/_components/diet";
+import { DietBadge, RestrictionPill, dietStyle } from "@/app/[lang]/_components/diet";
+import { TIER_LABEL, deptLines } from "@/app/[lang]/_components/dept";
 import { vnTime } from "@/server/time";
 import {
   AdmitScreen,
@@ -23,12 +24,13 @@ import {
   LateCancelScreen,
   PlaceOrderScreen,
   TransferScreen,
+  nextLabel,
   type Ctx,
 } from "./screens";
 import { DeptPicker } from "@/app/[lang]/pvp/dept-picker";
 import { pickDept } from "@/app/[lang]/pvp/date";
 import { Icon } from "@/app/[lang]/_components/icons";
-import { getExtracted } from "next-intl/server";
+import { getExtracted, getLocale } from "next-intl/server";
 import { useExtracted, useLocale } from "next-intl";
 import { tr } from "@/i18n/server-text";
 
@@ -134,6 +136,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
   await connection();
   const staff = await requireStaff("nurse");
   const t = await getExtracted();
+  const locale = await getLocale();
   const filterLabel: Record<Filter, string> = { "tat-ca": t("Tất cả"), "co-bn": t("Có bệnh nhân"), trong: t("Trống"), "xu-ly": t("Cần xử lý") };
   const sp = await searchParams;
   const man = one(sp.man);
@@ -238,9 +241,11 @@ async function Ward({ searchParams }: { searchParams: SP }) {
   };
   const a = selected.admission;
   const hasLeftover = selected.discharged.some((d) => d.upcomingOrders > 0);
+  const admitting = !a && !(hasLeftover && man !== "nhan");
+  const suggestion = nextLabel(new Set(ctx.usedLabels));
   let screen: React.ReactNode;
   if (!a) {
-    screen = hasLeftover && man !== "nhan" ? <LateCancelScreen ctx={ctx} /> : <AdmitScreen ctx={ctx} />;
+    screen = admitting ? <AdmitScreen ctx={ctx} suggestion={suggestion} /> : <LateCancelScreen ctx={ctx} />;
   } else if (man === "huy" && hasLeftover && one(sp.lan)) {
     screen = <LateCancelScreen ctx={ctx} />;
   } else {
@@ -254,11 +259,47 @@ async function Ward({ searchParams }: { searchParams: SP }) {
       : <DetailScreen ctx={ctx} />;
   }
 
+  // Máy tính bảng (dưới 1280px): ẩn thanh trái. Cột danh sách phòng chỉ hiện từ 1536px, đổi phòng bằng ‹ › và nút chọn trên thanh phòng.
+  const at = shown.findIndex((r) => r.roomId === selected.roomId);
+  const prev = at > 0 ? shown[at - 1] : undefined;
+  const next = at >= 0 ? shown[at + 1] : shown[0];
   return (
     <>
-      <StaffBar area="nurse" title={picker} meta={meta} live={deptScopes(dept.id)} />
-      <div className="flex min-h-0 flex-1 flex-col gap-4 px-5 py-4 md:flex-row">
-        <nav aria-label={t("Danh sách phòng")} className="flex flex-none flex-col gap-1.5 md:max-h-[calc(100dvh-96px)] md:w-[260px] md:overflow-y-auto md:pr-1 lg:w-[300px]">
+      <style>{"@media (max-width: 1279.98px) { body:has([data-room-focus]) [data-side-nav] { display: none } }"}</style>
+      <StaffBar
+        area="nurse"
+        title={admitting ? t("Nhận bệnh nhân") : t("Danh sách phòng")}
+        meta={[dept.name, deptLines(dept, undefined, locale).aside].filter(Boolean).join(" · ")}
+        live={deptScopes(dept.id)}
+        back={{ href: listBase, label: t("Về lưới phòng") }}
+      />
+      <div data-room-focus className="flex flex-none flex-wrap items-center gap-3 border-b border-line bg-surface px-4 py-3 sm:flex-nowrap sm:gap-3.5">
+        <StepLink r={prev} base={listBase} label={t("Phòng trước")} icon="left" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="num flex flex-wrap items-center gap-2 text-[28px] leading-8 font-bold">
+            {selected.roomCode}
+            {selected.tier !== "THUONG" && <span className="pill pill-lock text-[13px]">{tr(locale, TIER_LABEL[selected.tier])}</span>}
+          </span>
+          <RoomSub r={selected} tagLabel={tagLabel} suggestion={suggestion} />
+        </div>
+        <details className="relative order-last w-full sm:order-none sm:w-auto">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-xl border-[1.5px] border-line bg-surface px-3.5 text-base font-semibold whitespace-nowrap hover:bg-soft [&::-webkit-details-marker]:hidden">
+            {filterLabel[loc]} <span className="num">{shown.length}</span>
+            <Icon name="down" size={20} />
+          </summary>
+          <div className="card absolute top-[calc(100%+8px)] right-0 z-30 flex max-h-[70dvh] w-[min(560px,calc(100vw-32px))] flex-col gap-2 overflow-y-auto p-3 shadow-[0_12px_32px_rgba(28,42,56,.18)]">
+            {filterBar(true)}
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-1.5">
+              {shown.map((r) => (
+                <RoomRow key={r.roomId} r={r} on={r.roomId === selected.roomId} base={listBase} />
+              ))}
+            </div>
+          </div>
+        </details>
+        <StepLink r={next} base={listBase} label={t("Phòng sau")} icon="right" />
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-4 px-4 py-4 sm:px-6 2xl:flex-row">
+        <nav aria-label={t("Danh sách phòng")} className="hidden flex-none flex-col gap-1.5 2xl:flex 2xl:max-h-[calc(100dvh-180px)] 2xl:w-[300px] 2xl:overflow-y-auto 2xl:pr-1">
           <Link href={listBase} className="btn btn-ghost min-h-12 justify-start no-underline">
             <Icon name="grid" />
             {t("Xem tổng quan")}
@@ -270,9 +311,45 @@ async function Ward({ searchParams }: { searchParams: SP }) {
             ))}
           </AnimatedList>
         </nav>
-        <main className="card relative flex min-w-0 flex-1 flex-col gap-4 p-5 md:max-h-[calc(100dvh-96px)] md:overflow-y-auto">{screen}</main>
+        <main className="card relative flex min-w-0 flex-1 flex-col gap-4 p-5 md:max-h-[calc(100dvh-180px)] md:overflow-y-auto">{screen}</main>
       </div>
     </>
+  );
+}
+
+/** Nút ‹ › đổi sang phòng trước, sau trong bộ lọc đang chọn. */
+function StepLink({ r, base, label, icon }: { r?: WardRoom; base: string; label: string; icon: "left" | "right" }) {
+  const cls = "flex size-12 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-line bg-surface text-ink";
+  if (!r)
+    return (
+      <span aria-disabled className={`${cls} opacity-40`} aria-label={label}>
+        <Icon name={icon} size={22} />
+      </span>
+    );
+  return (
+    <Link href={roomHref(r, base)} aria-label={`${label}: ${r.roomCode}`} title={r.roomCode} className={`${cls} hover:bg-soft`}>
+      <Icon name={icon} size={22} />
+    </Link>
+  );
+}
+
+/** Dòng phụ dưới mã phòng: người đang nằm, chế độ ăn, kiêng khem; phòng trống thì nhãn sẽ đặt. */
+function RoomSub({ r, tagLabel, suggestion }: { r: WardRoom; tagLabel: Map<string, string>; suggestion: string }) {
+  const t = useExtracted();
+  const a = r.admission;
+  const gone = r.discharged.find((d) => d.upcomingOrders > 0);
+  const st = useRoomStatus(r);
+  if (!a && !gone) return <span className="text-base text-muted">{t("Phòng trống · sẽ đặt nhãn {label}", { label: suggestion })}</span>;
+  const who = a ?? gone!;
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <span className="text-base text-muted">{a ? who.label : t("{label} đã ra viện", { label: who.label })}</span>
+      <DietBadge code={who.dietCode} name={who.dietName} />
+      {a?.restrictions.map((c) => (
+        <RestrictionPill key={c} label={t("KIÊNG: {x}", { x: tagLabel.get(c) ?? c })} />
+      ))}
+      {st && <span className={`pill num ${st.cls}`}>{st.text}</span>}
+    </span>
   );
 }
 

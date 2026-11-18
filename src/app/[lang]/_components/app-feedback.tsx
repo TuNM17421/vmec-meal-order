@@ -228,9 +228,12 @@ function OfflineNote() {
 export function ReportBugButton({
   action,
   types,
+  compact,
 }: {
   action: Action;
   types: Option[];
+  /** Thanh trên màn tập trung (máy tính bảng): chỉ còn biểu tượng, ô 48px như các nút khác. */
+  compact?: boolean;
 }) {
   const t = useExtracted();
   const ref = useRef<HTMLDialogElement>(null);
@@ -241,14 +244,18 @@ export function ReportBugButton({
       <button
         type="button"
         aria-label={t("Báo lỗi, sự cố")}
-        className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-line bg-surface px-2.5 text-[15px] font-semibold whitespace-nowrap text-warn hover:bg-warn-soft min-[1000px]:h-10 min-[1000px]:px-3.5"
+        className={
+          compact
+            ? "flex size-12 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-line bg-surface text-warn hover:bg-warn-soft"
+            : "flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-line bg-surface px-2.5 text-[15px] font-semibold whitespace-nowrap text-warn hover:bg-warn-soft min-[1000px]:h-10 min-[1000px]:px-3.5"
+        }
         onClick={() => {
           setN((x) => x + 1);
           ref.current?.showModal();
         }}
       >
         <Icon name="warn" size={20} />
-        <span className="hidden min-[1000px]:inline">{t("Báo sự cố")}</span>
+        {!compact && <span className="hidden min-[1000px]:inline">{t("Báo sự cố")}</span>}
       </button>
       <Dialog dialogRef={ref} title={t("Báo lỗi cho quản trị")}>
         <ActionForm

@@ -4,6 +4,7 @@
 // và điền sẵn giới tính, ngày sinh. Chưa có API HIS nên chỉ tìm trong dữ liệu của hệ thống này.
 // Form tự báo lỗi tiếng Việt ngay dưới ô (không dùng bóng thoại của trình duyệt).
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ActionForm, SubmitButton } from "@/app/[lang]/_components/action-form";
 import { Icon } from "@/app/[lang]/_components/icons";
@@ -46,8 +47,7 @@ type Scanner = { stop: () => void };
 
 export function AdmitForm(props: {
   roomId: number;
-  department: string;
-  room: string;
+  cancelHref: string;
   suggestedLabel: string;
   today: string;
   diets: { code: string; name: string; bar: string }[];
@@ -188,16 +188,14 @@ export function AdmitForm(props: {
     <ActionForm action={admitAction} notice="page" validate={validate} className="flex flex-1 flex-col gap-5">
       <input type="hidden" name="roomId" value={props.roomId} />
       <input type="hidden" name="birthDate" value={birth.value ?? ""} />
-      {/* Khoa và phòng lấy theo phòng đang chọn, không sửa ở đây. Mỗi phòng một người nên không có ô giường. */}
-      <div className="grid max-w-[720px] gap-4 sm:grid-cols-2">
-        <ReadOnly label={tx("Khoa")} value={props.department} />
-        <ReadOnly label={tx("Phòng")} value={props.room} />
-      </div>
+      {/* Khoa, phòng theo phòng đang chọn (thanh phòng ở trên). Nhãn tự đặt "Bệnh nhân A"…, PID cũ thì dùng lại nhãn cũ. */}
+      <input type="hidden" name="label" value={label} />
 
-      <div className="grid max-w-[720px] gap-4 sm:grid-cols-2">
-        <div className="relative flex flex-col gap-1.5 text-[15px] font-semibold sm:col-span-2">
+      <div className="grid max-w-[880px] gap-4 md:grid-cols-[1.3fr_1fr]">
+        <div className="relative flex min-w-0 flex-col gap-1.5 text-[15px] font-semibold">
           <label htmlFor="f-pid">PID</label>
-          <div className="flex gap-2">
+          {/* Nút Quét nằm trong ô: máy quét cầm tay gõ thẳng vào ô, camera là cách dự phòng. */}
+          <div className="relative">
             <input
               ref={pidRef}
               id="f-pid"
@@ -206,7 +204,7 @@ export function AdmitForm(props: {
               autoFocus
               autoComplete="off"
               inputMode="text"
-              placeholder={tx("Gõ hoặc quét mã vạch trên hồ sơ")}
+              placeholder={tx("Gõ hoặc quét mã vạch")}
               onChange={(e) => {
                 setPid(e.target.value.replace(/\s+/g, "").toUpperCase());
                 setPicked(null);
@@ -216,11 +214,16 @@ export function AdmitForm(props: {
                 // Máy quét gõ xong thì Enter: không gửi form.
                 if (e.key === "Enter") e.preventDefault();
               }}
-              className={`inp num min-w-0 flex-1 font-normal ${errors.pid ? "border-danger!" : ""}`}
+              className={`inp num pr-[108px] font-normal ${errors.pid ? "border-danger!" : ""}`}
               {...inv("pid")}
             />
-            <button type="button" onClick={scan} className="btn btn-ghost min-h-14 shrink-0">
-              <Icon name="camera" />
+            <button
+              type="button"
+              onClick={scan}
+              aria-label={tx("Quét mã vạch vòng tay")}
+              className="btn btn-ghost absolute top-1/2 right-1.5 h-11 min-h-0 -translate-y-1/2 gap-1.5 px-3 text-sm"
+            >
+              <Icon name="barcode" size={20} />
               {tx("Quét")}
             </button>
           </div>
@@ -229,7 +232,7 @@ export function AdmitForm(props: {
           {picked && picked === pid ? (
             <span className="flex items-center gap-1.5 text-sm font-normal text-ok">
               <Icon name="check" size={16} />
-              {tx("PID đã có: điền sẵn nhãn, giới tính, ngày sinh từ lượt nằm viện trước. Sửa được nếu sai.")}
+              {tx("PID đã có: dùng lại nhãn {label}, điền sẵn giới tính, ngày sinh từ lượt nằm viện trước. Sửa được nếu sai.", { label })}
             </span>
           ) : (
             hits.length > 0 && (
@@ -254,56 +257,17 @@ export function AdmitForm(props: {
               </ul>
             )
           )}
-        </div>
-
-        <div className="flex flex-col gap-1.5 text-[15px] font-semibold">
-          <label htmlFor="f-label">{tx("Nhãn bệnh nhân")}</label>
-          <input
-            id="f-label"
-            name="label"
-            value={label}
-            onChange={(e) => {
-              setLabel(e.target.value);
-              clear("label");
-            }}
-            className={`inp num font-normal ${errors.label ? "border-danger!" : ""}`}
-            {...inv("label")}
-          />
           <FieldError id="e-label">{errors.label}</FieldError>
         </div>
 
-        <fieldset className="flex flex-col gap-1.5 text-[15px] font-semibold" {...inv("gender")}>
-          <legend className="mb-1.5">{tx("Giới tính")}</legend>
-          <div className="flex gap-2">
-            {GENDERS.map((g, i) => (
-              <label key={g.value} className="chip min-w-24 justify-center">
-                <input
-                  id={i === 0 ? "f-gender" : undefined}
-                  type="radio"
-                  name="gender"
-                  value={g.value}
-                  checked={gender === g.value}
-                  onChange={() => {
-                    setGender(g.value);
-                    clear("gender");
-                  }}
-                  className="sr-only"
-                />
-                {genderLabel[g.value]}
-              </label>
-            ))}
-          </div>
-          <FieldError id="e-gender">{errors.gender}</FieldError>
-        </fieldset>
-
-        <fieldset className="flex flex-col gap-1.5 text-[15px] font-semibold sm:col-span-2" {...inv("birthDate")}>
+        <fieldset className="flex min-w-0 flex-col gap-1.5 text-[15px] font-semibold" {...inv("birthDate")}>
           <legend className="mb-1.5">{tx("Ngày sinh")}</legend>
           <div className="flex items-center gap-2">
             {(
               [
-                ["f-birthDate", tx("Ngày"), "dd", day, 2, setDay, monthRef, "w-20"],
-                ["f-month", tx("Tháng"), "mm", month, 2, setMonth, yearRef, "w-20"],
-                ["f-year", tx("Năm"), "yyyy", year, 4, setYear, null, "w-28"],
+                ["f-birthDate", tx("Ngày"), "dd", day, 2, setDay, monthRef, "w-[72px]"],
+                ["f-month", tx("Tháng"), "mm", month, 2, setMonth, yearRef, "w-[72px]"],
+                ["f-year", tx("Năm"), "yyyy", year, 4, setYear, null, "w-[104px]"],
               ] as const
             ).map(([id, aria, ph, v, n, set, next, w], i) => (
               <span key={id} className="flex items-center gap-2">
@@ -322,7 +286,7 @@ export function AdmitForm(props: {
                     clear("birthDate");
                     if (x.length === n) next?.current?.focus();
                   }}
-                  className={`inp num ${w} text-center font-normal ${errors.birthDate ? "border-danger!" : ""}`}
+                  className={`inp num ${w} px-2 text-center font-normal ${errors.birthDate ? "border-danger!" : ""}`}
                 />
               </span>
             ))}
@@ -331,13 +295,42 @@ export function AdmitForm(props: {
         </fieldset>
       </div>
 
+      <fieldset className="flex flex-col gap-1.5 text-[15px] font-semibold" {...inv("gender")}>
+        <legend className="mb-1.5">{tx("Giới tính")}</legend>
+        <div className="flex gap-1 self-start rounded-[14px] bg-soft p-1">
+          {GENDERS.map((g, i) => (
+            <label
+              key={g.value}
+              className={`flex min-h-12 min-w-[96px] cursor-pointer items-center justify-center rounded-[11px] px-5 text-base has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-primary ${
+                gender === g.value ? "bg-surface text-ink shadow-[0_1px_3px_rgba(28,42,56,.2)]" : "text-muted"
+              }`}
+            >
+              <input
+                id={i === 0 ? "f-gender" : undefined}
+                type="radio"
+                name="gender"
+                value={g.value}
+                checked={gender === g.value}
+                onChange={() => {
+                  setGender(g.value);
+                  clear("gender");
+                }}
+                className="sr-only"
+              />
+              {genderLabel[g.value]}
+            </label>
+          ))}
+        </div>
+        <FieldError id="e-gender">{errors.gender}</FieldError>
+      </fieldset>
+
       <fieldset className="flex flex-col gap-2.5" {...inv("dietCode")}>
         <legend className="mb-2.5 text-[17px] leading-6 font-bold">
           {tx("Chế độ ăn")}<span className="text-danger"> *</span>
         </legend>
         <div className="flex flex-wrap gap-2">
           {props.diets.map((d, i) => (
-            <label key={d.code} className="chip">
+            <label key={d.code} className="chip min-h-[52px] text-base">
               <input
                 id={i === 0 ? "f-dietCode" : undefined}
                 type="radio"
@@ -361,18 +354,22 @@ export function AdmitForm(props: {
         <legend className="mb-2.5 text-[17px] leading-6 font-bold">{tx("Kiêng khem, dị ứng")}</legend>
         <div className="flex flex-wrap gap-2">
           {props.tags.map((t) => (
-            <label key={t.code} className="chip chip-danger">
+            <label key={t.code} className="chip chip-danger min-h-[52px] text-base">
               <input type="checkbox" name="restrictions" value={t.code} className="sr-only" />
               {t.label}
             </label>
           ))}
         </div>
       </fieldset>
-      <p className="meta">{tx("Nhãn vẫn dùng dạng \"Bệnh nhân A\", không nhập họ tên. PID, giới tính, ngày sinh nhập theo hồ sơ.")}</p>
 
       <StickyBar>
-        <span className="meta">{tx("Mã đặt món là 4 số cuối PID, lưu xong sẽ hiện để đưa người nhà")}</span>
-        <SubmitButton className="min-h-[60px] px-8">{tx("Lưu và lấy mã")}</SubmitButton>
+        <span className="meta min-w-0 flex-1">{tx("Mã đặt món là 4 số cuối PID, hiện sau khi lưu để đưa người nhà.")}</span>
+        <span className="flex gap-2.5">
+          <Link href={props.cancelHref} className="btn btn-ghost min-h-[60px] px-6 no-underline">
+            {tx("Hủy bỏ")}
+          </Link>
+          <SubmitButton className="min-h-[60px] px-8">{tx("Lưu và lấy mã")}</SubmitButton>
+        </span>
       </StickyBar>
 
       {scanning && (
@@ -385,17 +382,6 @@ export function AdmitForm(props: {
         </div>
       )}
     </ActionForm>
-  );
-}
-
-function ReadOnly({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col gap-1.5 text-[15px] font-semibold">
-      <span>{label}</span>
-      <span className="inp num flex items-center bg-ground font-normal text-muted" aria-readonly="true">
-        <span className="truncate">{value}</span>
-      </span>
-    </div>
   );
 }
 
