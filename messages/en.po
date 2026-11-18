@@ -471,9 +471,9 @@ msgstr "Overview"
 #: src/app/[lang]/page.tsx
 #: src/app/[lang]/pvp/di-buong/page.tsx
 #: src/app/[lang]/pvp/page.tsx
-msgctxt "ZlbNc2"
-msgid "Đi buồng"
-msgstr "Rounds"
+msgctxt "dxFiE0"
+msgid "Lấy yêu cầu"
+msgstr "Collect requests"
 
 #: src/app/[lang]/_components/side-nav-client.tsx
 #: src/app/[lang]/page.tsx
@@ -851,9 +851,9 @@ msgid "Phiếu cần chọn lại món"
 msgstr "Orders needing new choices"
 
 #: src/app/[lang]/bep/cho-chon-lai/page.tsx
-msgctxt "--ggY_"
-msgid "Món đã chọn bị bỏ khỏi thực đơn hoặc chế độ ăn vừa đổi. Phục vụ phòng đang hỏi lại người bệnh ở Đi buồng; điều dưỡng khoa cũng sửa được. Bếp không cần làm gì thêm."
-msgstr "The chosen dish was removed from the menu or the diet just changed. Room service is asking the patient again in Rounds; ward nurses can also edit. The kitchen doesn't need to do anything."
+msgctxt "DwBXd8"
+msgid "Món đã chọn bị bỏ khỏi thực đơn hoặc chế độ ăn vừa đổi. Phục vụ phòng đang hỏi lại người bệnh ở màn Lấy yêu cầu; điều dưỡng khoa cũng sửa được. Bếp không cần làm gì thêm."
+msgstr "The chosen dish was removed from the menu or the diet just changed. Room service is asking the patient again on the Collect requests screen; ward nurses can also edit. The kitchen doesn't need to do anything."
 
 #: src/app/[lang]/bep/cho-chon-lai/page.tsx
 #: src/app/[lang]/bep/thuc-don/page.tsx
@@ -1177,14 +1177,14 @@ msgid "và {n, plural, other {# phòng}} khác"
 msgstr "and {n, plural, one {# more room} other {# more rooms}}"
 
 #: src/app/[lang]/bep/dieu-phoi/page.tsx
-msgctxt "AnlamR"
-msgid "Không có suất mặc định. Các phòng này được đánh dấu ở Đi buồng và màn Điều dưỡng để đi hỏi và báo bếp nếu cần nấu thêm."
-msgstr "No default meal. These rooms are flagged in Rounds and on the Nurse screen so staff ask them, and tell the kitchen if extra cooking is needed."
+msgctxt "TxgJ48"
+msgid "Không có suất mặc định. Các phòng này được đánh dấu ở màn Lấy yêu cầu và màn Điều dưỡng để đi hỏi và báo bếp nếu cần nấu thêm."
+msgstr "No default meal. These rooms are flagged on the Collect requests and Nurse screens so staff ask them, and tell the kitchen if extra cooking is needed."
 
 #: src/app/[lang]/bep/dieu-phoi/page.tsx
-msgctxt "ayG8d9"
-msgid "Không có suất mặc định. Các phòng này được đánh dấu ở Đi buồng và màn Điều dưỡng để đi hỏi."
-msgstr "No default meal. These rooms are flagged in Rounds and on the Nurse screen so staff ask them."
+msgctxt "OoWhH3"
+msgid "Không có suất mặc định. Các phòng này được đánh dấu ở màn Lấy yêu cầu và màn Điều dưỡng để đi hỏi."
+msgstr "No default meal. These rooms are flagged on the Collect requests and Nurse screens so staff ask them."
 
 #: src/app/[lang]/bep/dieu-phoi/page.tsx
 msgctxt "kn2Jlm"
@@ -2681,9 +2681,9 @@ msgid "{n, plural, other {# phiếu}} cần chọn lại món"
 msgstr "{n, plural, one {# order needs} other {# orders need}} a new dish choice"
 
 #: src/app/[lang]/dieu-duong/screens.tsx
-msgctxt "MFt3wf"
-msgid "Bếp đổi thực đơn hoặc chế độ ăn vừa đổi nên món đã chọn không còn hợp. Phục vụ phòng sẽ hỏi lại khi đi buồng; điều dưỡng cũng có thể bấm vào bữa để chọn giúp:"
-msgstr "The kitchen changed the menu or the diet just changed, so the chosen dish no longer fits. Room service will ask again on rounds; nurses can also tap a meal to choose for them:"
+msgctxt "-Lu1oI"
+msgid "Bếp đổi thực đơn hoặc chế độ ăn vừa đổi nên món đã chọn không còn hợp. Phục vụ phòng sẽ hỏi lại khi đi lấy yêu cầu; điều dưỡng cũng có thể bấm vào bữa để chọn giúp:"
+msgstr "The kitchen changed the menu or the diet just changed, so the chosen dish no longer fits. Room service will ask again when collecting requests; nurses can also tap a meal to choose for them:"
 
 #: src/app/[lang]/dieu-duong/screens.tsx
 msgctxt "WwMNPC"
@@ -4361,9 +4361,9 @@ msgid "{meal}, gọi thay suất cơm"
 msgstr "{meal}, instead of the rice tray"
 
 #: src/app/[lang]/pvp/di-buong/page.tsx
-msgctxt "0Eoqlg"
-msgid "Đi buồng · Phục vụ phòng"
-msgstr "Rounds · Room service"
+msgctxt "8aWIHB"
+msgid "Lấy yêu cầu · Phục vụ phòng"
+msgstr "Collect requests · Room service"
 
 #: src/app/[lang]/pvp/di-buong/page.tsx
 msgctxt "lRXy7F"

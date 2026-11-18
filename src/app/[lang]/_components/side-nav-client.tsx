@@ -36,7 +36,7 @@ function useNavText() {
     home: [t("Trang chủ"), t("Trang chủ")],
     rooms: [t("Danh sách phòng"), t("Phòng")],
     ward: [t("Tổng quan khoa"), t("Tổng quan")],
-    rounds: [t("Đi buồng"), t("Đi buồng")],
+    rounds: [t("Lấy yêu cầu"), t("Lấy yêu cầu")],
     trays: [t("Thu khay"), t("Thu khay")],
     board: [t("Bảng điều phối"), t("Điều phối")],
     menu: [t("Thực đơn tuần"), t("Thực đơn")],

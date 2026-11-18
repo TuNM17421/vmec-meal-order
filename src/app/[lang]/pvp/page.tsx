@@ -117,7 +117,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
             ))}
             <Link href={`/pvp/di-buong?khoa=${dept.id}&ngay=${date}`} className="btn btn-pri btn-sm ml-auto min-h-12 no-underline">
               <Icon name="bed" size={20} />
-              {tx("Đi buồng")}
+              {tx("Lấy yêu cầu")}
             </Link>
           </div>
           <nav aria-label={tx("Chọn bữa")} className="grid grid-cols-4 gap-1 rounded-2xl border border-line bg-surface p-1">

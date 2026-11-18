@@ -24,7 +24,7 @@ export function navGroups(role: StaffRole): NavGroup[] {
 /**
  * Số việc cần xử lý (số màu cam). Chỉ đếm cho mục vai trò thấy được, mỗi số một câu đếm nhẹ.
  *  - Danh sách phòng: phiếu từ hôm nay cần chọn lại món (bếp đổi thực đơn hoặc chế độ ăn vừa đổi).
- *  - Đi buồng: phòng có bệnh nhân chưa có phiếu cho bữa sắp chốt.
+ *  - Lấy yêu cầu: phòng có bệnh nhân chưa có phiếu cho bữa sắp chốt.
  *  - Thu khay: khay của bữa vừa phát chưa ghi mức ăn.
  *  - Bảng điều phối: phiếu hôm nay bị đổi sau giờ chốt.
  */

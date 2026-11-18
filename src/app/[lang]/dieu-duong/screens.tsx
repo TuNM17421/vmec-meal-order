@@ -215,7 +215,7 @@ export async function DetailScreen({ ctx }: { ctx: Ctx }) {
             {t("{n, plural, other {# phiếu}} cần chọn lại món", { n: review.length })}
           </b>
           <span className="text-[15px]">
-            {t("Bếp đổi thực đơn hoặc chế độ ăn vừa đổi nên món đã chọn không còn hợp. Phục vụ phòng sẽ hỏi lại khi đi buồng; điều dưỡng cũng có thể bấm vào bữa để chọn giúp:")}{" "}
+            {t("Bếp đổi thực đơn hoặc chế độ ăn vừa đổi nên món đã chọn không còn hợp. Phục vụ phòng sẽ hỏi lại khi đi lấy yêu cầu; điều dưỡng cũng có thể bấm vào bữa để chọn giúp:")}{" "}
             {review.slice(0, 4).map((o, i) => (
               <span key={o.orderId}>
                 {i > 0 && ", "}
