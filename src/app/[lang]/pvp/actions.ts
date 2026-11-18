@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { db } from "@/server/db";
 import { pvpSaveRoom } from "@/server/rounds";
+import { setRestrictions } from "@/server/admissions";
 import { saveTray } from "@/server/feedback";
 import { OrderError } from "@/server/errors";
 import { requireStaff } from "@/server/session";
@@ -73,4 +74,27 @@ export async function saveTrayAction(raw: z.input<typeof trayInput>): Promise<Tr
     throw e;
   }
   return { ok: true };
+}
+
+const restrictionInput = z.object({
+  admissionId: z.number().int().positive(),
+  restrictions: z.array(z.string().max(40)).max(20),
+});
+
+export type RestrictionSaveResult = { ok: true; restrictions: string[] } | { ok: false; message: string };
+
+/** PVP07c: Phục vụ phòng sửa kiêng khem của người bệnh (mọi bữa, ghi nhật ký như điều dưỡng sửa). */
+export async function setRestrictionsAction(raw: z.input<typeof restrictionInput>): Promise<RestrictionSaveResult> {
+  const staff = await requireStaff("pvp");
+  const locale = await getLocale();
+  const parsed = restrictionInput.safeParse(raw);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues.map((i) => tr(locale, i.message)).join("; ") };
+  try {
+    const r = await setRestrictions(db, { ...parsed.data, by: { channel: "PVP", userId: staff.id } });
+    refresh();
+    return { ok: true, restrictions: r.restrictions };
+  } catch (e) {
+    if (e instanceof OrderError) return { ok: false, message: tr(locale, e.message) };
+    throw e;
+  }
 }

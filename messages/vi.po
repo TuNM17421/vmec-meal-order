@@ -1065,6 +1065,7 @@ msgstr "Suất bệnh nhân"
 #: src/app/[lang]/bep/dieu-phoi/page.tsx
 #: src/app/[lang]/page.tsx
 #: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "kx-fJl"
 msgid "Suất khách"
 msgstr "Suất khách"
@@ -1336,12 +1337,14 @@ msgstr "Chưa gắn thẻ"
 
 #: src/app/[lang]/bep/mon/dish-table.tsx
 #: src/app/[lang]/dieu-duong/screens.tsx
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "vqPEyh"
 msgid "Xong"
 msgstr "Xong"
 
 #: src/app/[lang]/bep/mon/dish-table.tsx
 #: src/app/[lang]/phong/[ma]/page.tsx
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
 #: src/app/[lang]/quan-tri/phong/picker.tsx
 #: src/app/[lang]/quan-tri/tai-khoan/page.tsx
 msgctxt "MOmOfG"
@@ -2407,7 +2410,6 @@ msgid "Chưa đặt {meal}"
 msgstr "Chưa đặt {meal}"
 
 #: src/app/[lang]/dieu-duong/page.tsx
-#: src/app/[lang]/pvp/di-buong/rounds.tsx
 #: src/app/[lang]/pvp/thu-khay/tray.tsx
 #: src/app/[lang]/quan-tri/nhat-ky/page.tsx
 #: src/app/[lang]/quan-tri/phan-hoi/page.tsx
@@ -2468,11 +2470,13 @@ msgid "Về lưới phòng"
 msgstr "Về lưới phòng"
 
 #: src/app/[lang]/dieu-duong/page.tsx
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "JQyo1x"
 msgid "Phòng trước"
 msgstr "Phòng trước"
 
 #: src/app/[lang]/dieu-duong/page.tsx
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "351C18"
 msgid "Phòng sau"
 msgstr "Phòng sau"
@@ -2493,6 +2497,7 @@ msgid "{label} đã ra viện"
 msgstr "{label} đã ra viện"
 
 #: src/app/[lang]/dieu-duong/page.tsx
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "wL9VHp"
 msgid "KIÊNG: {x}"
 msgstr "KIÊNG: {x}"
@@ -3123,6 +3128,7 @@ msgid "Giữ"
 msgstr "Giữ"
 
 #: src/app/[lang]/dieu-duong/screens.tsx
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
 #: src/app/[lang]/quan-tri/phong/page.tsx
 msgctxt "eNPJPz"
 msgid "Hủy"
@@ -4385,7 +4391,6 @@ msgid "{meal}, gọi thay suất cơm"
 msgstr "{meal}, gọi thay suất cơm"
 
 #: src/app/[lang]/phong/[ma]/ui.tsx
-#: src/app/[lang]/pvp/di-buong/rounds.tsx
 #: src/app/[lang]/pvp/page.tsx
 #: src/app/[lang]/quan-tri/nhat-ky/page.tsx
 msgctxt "ZXox1n"
@@ -4398,14 +4403,14 @@ msgid "Lấy yêu cầu · Phục vụ phòng"
 msgstr "Lấy yêu cầu · Phục vụ phòng"
 
 #: src/app/[lang]/pvp/di-buong/page.tsx
-msgctxt "lRXy7F"
-msgid "còn {n, plural, other {# phòng}}"
-msgstr "còn {n, plural, other {# phòng}}"
+msgctxt "aFCL1k"
+msgid "cho ngày {date}"
+msgstr "cho ngày {date}"
 
 #: src/app/[lang]/pvp/di-buong/page.tsx
-msgctxt "7Ala9G"
-msgid "{n, plural, other {# phiếu}} cần chọn lại"
-msgstr "{n, plural, other {# phiếu}} cần chọn lại"
+msgctxt "kshD68"
+msgid "Về Tổng quan khoa"
+msgstr "Về Tổng quan khoa"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "p69KD6"
@@ -4439,24 +4444,14 @@ msgid "Lưu"
 msgstr "Lưu"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "p_y2qL"
-msgid "sang phòng {code}"
-msgstr "sang phòng {code}"
+msgctxt "-LboQc"
+msgid "sang {code}"
+msgstr "sang {code}"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "cPM2xh"
 msgid "hết phòng cần hỏi"
 msgstr "hết phòng cần hỏi"
-
-#: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "4ERFfg"
-msgid "Chưa"
-msgstr "Chưa"
-
-#: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "Ns_jdP"
-msgid "Xem lại"
-msgstr "Xem lại"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "g0eIvK"
@@ -4477,16 +4472,6 @@ msgstr "Đọc lại kiêng khem trước khi lưu"
 msgctxt "zoU9bD"
 msgid "{tags}. Bếp chưa gắn thẻ thành phần cho {dishes}: hỏi người bệnh {n, plural, one {món này} other {các món này}} có hợp không."
 msgstr "{tags}. Bếp chưa gắn thẻ thành phần cho {dishes}: hỏi người bệnh {n, plural, one {món này} other {các món này}} có hợp không."
-
-#: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "X4aK3p"
-msgid "Phòng cần hỏi"
-msgstr "Phòng cần hỏi"
-
-#: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "gX6ygl"
-msgid "Cần hỏi {n, number}"
-msgstr "Cần hỏi {n, number}"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "I1FDV_"
@@ -4511,9 +4496,20 @@ msgid "Đủ"
 msgstr "Đủ"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "TiPR0S"
-msgid "Không còn phòng nào cần hỏi. Chuyển sang Tất cả để xem lại."
-msgstr "Không còn phòng nào cần hỏi. Chuyển sang Tất cả để xem lại."
+msgctxt "rMIRI5"
+msgid "Sửa kiêng khem"
+msgstr "Sửa kiêng khem"
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "y_dDrc"
+msgid "Chưa ghi kiêng khem"
+msgstr "Chưa ghi kiêng khem"
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+#: src/app/[lang]/quan-tri/cau-hinh/page.tsx
+msgctxt "V3pb63"
+msgid "Thêm"
+msgstr "Thêm"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "SyczLW"
@@ -4526,9 +4522,34 @@ msgid "Đang gửi {n, plural, other {# phiếu}}…"
 msgstr "Đang gửi {n, plural, other {# phiếu}}…"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "KDQfCM"
-msgid "Kiêng khem"
-msgstr "Kiêng khem"
+msgctxt "QU4OVa"
+msgid "Phòng {i, number}/{n, number} cần hỏi"
+msgstr "Phòng {i, number}/{n, number} cần hỏi"
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "TyES-N"
+msgid "Phòng {i, number}/{n, number}"
+msgstr "Phòng {i, number}/{n, number}"
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "OIbB-e"
+msgid "Cần hỏi · {n, number}"
+msgstr "Cần hỏi · {n, number}"
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "kMxiI_"
+msgid "Tất cả · {n, number}"
+msgstr "Tất cả · {n, number}"
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "TiPR0S"
+msgid "Không còn phòng nào cần hỏi. Chuyển sang Tất cả để xem lại."
+msgstr "Không còn phòng nào cần hỏi. Chuyển sang Tất cả để xem lại."
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "_m6gJM"
+msgid "Xếp theo lối đi. Phòng đã lưu đủ ba bữa rời khỏi danh sách Cần hỏi."
+msgstr "Xếp theo lối đi. Phòng đã lưu đủ ba bữa rời khỏi danh sách Cần hỏi."
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "xwl5KD"
@@ -4546,14 +4567,15 @@ msgid "{meals} · hỏi lại người bệnh rồi lưu"
 msgstr "{meals} · hỏi lại người bệnh rồi lưu"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "Dct2Ye"
-msgid "Sao chép đơn hôm nay"
-msgstr "Sao chép đơn hôm nay"
+#: src/app/[lang]/pvp/page.tsx
+msgctxt "hB6mAB"
+msgid "Không đặt"
+msgstr "Không đặt"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "oHgosL"
-msgid "Điền món theo chế độ ăn"
-msgstr "Điền món theo chế độ ăn"
+msgctxt "vIYSNV"
+msgid "Chưa chọn"
+msgstr "Chưa chọn"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "ofj3GN"
@@ -4564,6 +4586,16 @@ msgstr "{meal} đã qua giờ chốt: {dish}. Cần đổi thì báo điều dư
 msgctxt "oSvIBO"
 msgid "{meal} đã qua giờ chốt, không đặt. Cần đổi thì báo điều dưỡng."
 msgstr "{meal} đã qua giờ chốt, không đặt. Cần đổi thì báo điều dưỡng."
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "H1BdA9"
+msgid "Thực đơn bữa {meal} · chạm để chọn"
+msgstr "Thực đơn bữa {meal} · chạm để chọn"
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "ZcdecR"
+msgid "Chép đơn hôm nay"
+msgstr "Chép đơn hôm nay"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "tnSkI4"
@@ -4581,45 +4613,59 @@ msgid "không tính thêm"
 msgstr "không tính thêm"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-#: src/app/[lang]/pvp/page.tsx
-msgctxt "hB6mAB"
-msgid "Không đặt"
-msgstr "Không đặt"
+msgctxt "RaWjTi"
+msgid "Khách: {list}"
+msgstr "Khách: {list}"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "vIYSNV"
-msgid "Chưa chọn"
-msgstr "Chưa chọn"
+msgctxt "NjqwN9"
+msgid "+ Suất khách"
+msgstr "+ Suất khách"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "iKOQp1"
-msgid "Phiếu phòng {code}"
-msgstr "Phiếu phòng {code}"
+msgctxt "35mooq"
+msgid "Chưa có suất khách"
+msgstr "Chưa có suất khách"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "953yMY"
-msgid "Phiếu {code}"
-msgstr "Phiếu {code}"
+msgctxt "NJ9s_f"
+msgid "Kiêng khem · {code}"
+msgstr "Kiêng khem · {code}"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "jx9sjF"
-msgid "Trên 10 suất, hỏi lại cho chắc"
-msgstr "Trên 10 suất, hỏi lại cho chắc"
+msgctxt "_-Dvm9"
+msgid "Áp dụng cho mọi bữa của người bệnh, bếp và điều dưỡng cùng thấy. Món trùng mục kiêng sẽ viền đỏ."
+msgstr "Áp dụng cho mọi bữa của người bệnh, bếp và điều dưỡng cùng thấy. Món trùng mục kiêng sẽ viền đỏ."
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "6wJ_cl"
-msgid "Đọc lại cho người nhà trước khi lưu"
-msgstr "Đọc lại cho người nhà trước khi lưu"
+msgctxt "P-UnIG"
+msgid "Đã ghi"
+msgstr "Đã ghi"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "yxGKnS"
-msgid "Khách · {meal}"
-msgstr "Khách · {meal}"
+msgctxt "egbUBZ"
+msgid "Chạm để bật, tắt"
+msgstr "Chạm để bật, tắt"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "zXg7EB"
-msgid "{price} đ/suất"
-msgstr "{price} đ/suất"
+msgctxt "rq9RZL"
+msgid "Ghi chú thêm cho bếp (không bắt buộc)"
+msgstr "Ghi chú thêm cho bếp (không bắt buộc)"
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "-eXyGD"
+msgid "Ví dụ: dị ứng đậu phộng"
+msgstr "Ví dụ: dị ứng đậu phộng"
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "6qS7IU"
+msgid "Suất khách · bữa {meal}"
+msgstr "Suất khách · bữa {meal}"
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "NblosK"
+msgid "{price}/suất, cộng vào viện phí. Đổi bữa ở ba ô Sáng, Trưa, Tối phía sau."
+msgstr "{price}/suất, cộng vào viện phí. Đổi bữa ở ba ô Sáng, Trưa, Tối phía sau."
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "eQh7NZ"
@@ -4632,14 +4678,20 @@ msgid "Thêm suất khách {dish}"
 msgstr "Thêm suất khách {dish}"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "35mooq"
-msgid "Chưa có suất khách"
-msgstr "Chưa có suất khách"
+#: src/app/[lang]/pvp/thu-khay/tray.tsx
+msgctxt "_MkcDS"
+msgid "{n, plural, other {# suất khách}}"
+msgstr "{n, plural, other {# suất khách}}"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "-rKBce"
-msgid "+ Thêm suất khách"
-msgstr "+ Thêm suất khách"
+msgctxt "jx9sjF"
+msgid "Trên 10 suất, hỏi lại cho chắc"
+msgstr "Trên 10 suất, hỏi lại cho chắc"
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "WkuT3F"
+msgid "Xong · {n, plural, other {# suất}}"
+msgstr "Xong · {n, plural, other {# suất}}"
 
 #: src/app/[lang]/pvp/page.tsx
 msgctxt "dKj7Re"
@@ -4770,11 +4822,6 @@ msgstr "Danh sách khay"
 msgctxt "6Hm9RD"
 msgid "Chưa thu · {n, number}"
 msgstr "Chưa thu · {n, number}"
-
-#: src/app/[lang]/pvp/thu-khay/tray.tsx
-msgctxt "_MkcDS"
-msgid "{n, plural, other {# suất khách}}"
-msgstr "{n, plural, other {# suất khách}}"
 
 #: src/app/[lang]/pvp/thu-khay/tray.tsx
 msgctxt "bPnOm-"
@@ -5094,11 +5141,6 @@ msgstr "Mục mới, vd. Dị ứng sữa"
 msgctxt "VfH3Mw"
 msgid "Tên mục kiêng khem mới"
 msgstr "Tên mục kiêng khem mới"
-
-#: src/app/[lang]/quan-tri/cau-hinh/page.tsx
-msgctxt "V3pb63"
-msgid "Thêm"
-msgstr "Thêm"
 
 #: src/app/[lang]/quan-tri/cau-hinh/page.tsx
 msgctxt "NvvuES"
