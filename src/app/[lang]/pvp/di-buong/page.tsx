@@ -18,10 +18,10 @@ import { getMealText } from "@/app/[lang]/_components/meal-text-server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getExtracted();
-  return { title: t("Đi buồng · Phục vụ phòng") };
+  return { title: t("Lấy yêu cầu · Phục vụ phòng") };
 }
 
-/** PVP02 và PVP05: đi buồng, nhập giúp phòng chưa đặt và phiếu cần chọn lại. */
+/** PVP02 và PVP05: lấy yêu cầu, nhập giúp phòng chưa đặt và phiếu cần chọn lại. */
 export default function RoundsPage({ searchParams }: PageProps<"/[lang]/pvp/di-buong">) {
   return (
     <Suspense
@@ -67,7 +67,7 @@ async function Body({ searchParams }: Pick<PageProps<"/[lang]/pvp/di-buong">, "s
       <StaffBar
         area="pvp"
         title={<DeptPicker value={dept.id} departments={departments} hint={hint} />}
-        meta={`${t("Đi buồng")} · ${dm} · ${t("còn {n, plural, other {# phòng}}", { n: left })}${review ? ` · ${t("{n, plural, other {# phiếu}} cần chọn lại", { n: review })}` : ""}`}
+        meta={`${t("Lấy yêu cầu")} · ${dm} · ${t("còn {n, plural, other {# phòng}}", { n: left })}${review ? ` · ${t("{n, plural, other {# phiếu}} cần chọn lại", { n: review })}` : ""}`}
         live={deptScopes(dept.id)}
       />
       <Rounds

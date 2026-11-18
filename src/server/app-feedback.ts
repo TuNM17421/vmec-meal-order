@@ -72,7 +72,7 @@ export const SURVEYS: Record<Exclude<FeedbackRole, "ADMIN">, Survey> = {
   PVP: {
     question: "Việc nào trên app còn mất thời gian nhất?",
     options: [
-      { code: "DI_BUONG", label: "Đi buồng đặt món" },
+      { code: "DI_BUONG", label: "Lấy yêu cầu đặt món" },
       { code: "THU_KHAY", label: "Thu khay" },
       { code: "TONG_QUAN", label: "Xem tổng quan khoa" },
       { code: "KHONG", label: "Không có, đều ổn" },

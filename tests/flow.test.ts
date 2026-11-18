@@ -1,4 +1,4 @@
-// Kiểm thử trọn luồng một ngày: điều dưỡng nhận bệnh nhân -> người nhà quét QR đặt món -> PVP đi buồng
+// Kiểm thử trọn luồng một ngày: điều dưỡng nhận bệnh nhân -> người nhà quét QR đặt món -> PVP lấy yêu cầu
 // hỏi phòng chưa đặt -> bếp xem bảng điều phối -> chốt, điều dưỡng sửa sau chốt -> PVP thu khay
 // -> người nhà đánh giá -> bếp trưởng xem báo cáo tuần -> ra viện, người nhà nhắc hủy bữa chưa chốt.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -58,7 +58,7 @@ describe("trọn luồng một ngày", () => {
     }
   });
 
-  it("3. PVP đi buồng: thấy phòng 501, 502 chưa đặt, đặt giúp phòng 502", async () => {
+  it("3. PVP lấy yêu cầu: thấy phòng 501, 502 chưa đặt, đặt giúp phòng 502", async () => {
     const dep = fx.rooms.room501.departmentId;
     const w = await wardMeals(db, { departmentId: dep, date: DAY, now: T.rounds });
     const todo = Object.fromEntries(w.rooms.map((r) => [r.roomCode, roomTodo(r, w.slots)]));

@@ -18,7 +18,7 @@ afterAll(async () => {
   await db.$disconnect();
 });
 
-describe("đi buồng (PVP)", () => {
+describe("lấy yêu cầu (PVP)", () => {
   it("liệt kê phòng của khoa với 3 bữa, đếm bữa còn thiếu và phiếu cần chọn lại", async () => {
     const dep = fx.rooms.room501.departmentId;
     await saveOrder(db, { admissionId: fx.admissions.a.id, serviceDate: DAY, meal: "SANG", expectedVersion: null, patient: { dishId: fx.dishes.pho.id }, actor: { channel: "QR" }, now });

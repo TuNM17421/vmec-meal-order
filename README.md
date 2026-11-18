@@ -352,7 +352,7 @@ src/server/admissions.ts     nhập viện, cấp lại mã, danh sách phòng
 src/server/auth.ts           đăng nhập, phiên, quyền theo vai trò
 src/server/session.ts        cookie phiên và requireStaff() cho trang và server action
 src/proxy.ts                 chưa đăng nhập thì chuyển sang /dang-nhap
-src/server/rounds.ts         đi buồng của PVP, bảng điều phối và phiếu in của bếp
+src/server/rounds.ts         lấy yêu cầu của PVP, bảng điều phối và phiếu in của bếp
 src/server/feedback.ts       thu khay, đánh giá của người nhà, báo cáo tuần
 src/server/admin.ts          tài khoản, phòng và mã QR, cấu hình bữa và danh mục
 deploy/                      dịch vụ systemd, sao lưu, cập nhật

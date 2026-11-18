@@ -471,9 +471,9 @@ msgstr "Tổng quan"
 #: src/app/[lang]/page.tsx
 #: src/app/[lang]/pvp/di-buong/page.tsx
 #: src/app/[lang]/pvp/page.tsx
-msgctxt "ZlbNc2"
-msgid "Đi buồng"
-msgstr "Đi buồng"
+msgctxt "dxFiE0"
+msgid "Lấy yêu cầu"
+msgstr "Lấy yêu cầu"
 
 #: src/app/[lang]/_components/side-nav-client.tsx
 #: src/app/[lang]/page.tsx
@@ -851,9 +851,9 @@ msgid "Phiếu cần chọn lại món"
 msgstr "Phiếu cần chọn lại món"
 
 #: src/app/[lang]/bep/cho-chon-lai/page.tsx
-msgctxt "--ggY_"
-msgid "Món đã chọn bị bỏ khỏi thực đơn hoặc chế độ ăn vừa đổi. Phục vụ phòng đang hỏi lại người bệnh ở Đi buồng; điều dưỡng khoa cũng sửa được. Bếp không cần làm gì thêm."
-msgstr "Món đã chọn bị bỏ khỏi thực đơn hoặc chế độ ăn vừa đổi. Phục vụ phòng đang hỏi lại người bệnh ở Đi buồng; điều dưỡng khoa cũng sửa được. Bếp không cần làm gì thêm."
+msgctxt "DwBXd8"
+msgid "Món đã chọn bị bỏ khỏi thực đơn hoặc chế độ ăn vừa đổi. Phục vụ phòng đang hỏi lại người bệnh ở màn Lấy yêu cầu; điều dưỡng khoa cũng sửa được. Bếp không cần làm gì thêm."
+msgstr "Món đã chọn bị bỏ khỏi thực đơn hoặc chế độ ăn vừa đổi. Phục vụ phòng đang hỏi lại người bệnh ở màn Lấy yêu cầu; điều dưỡng khoa cũng sửa được. Bếp không cần làm gì thêm."
 
 #: src/app/[lang]/bep/cho-chon-lai/page.tsx
 #: src/app/[lang]/bep/thuc-don/page.tsx
@@ -1177,14 +1177,14 @@ msgid "và {n, plural, other {# phòng}} khác"
 msgstr "và {n, plural, other {# phòng}} khác"
 
 #: src/app/[lang]/bep/dieu-phoi/page.tsx
-msgctxt "AnlamR"
-msgid "Không có suất mặc định. Các phòng này được đánh dấu ở Đi buồng và màn Điều dưỡng để đi hỏi và báo bếp nếu cần nấu thêm."
-msgstr "Không có suất mặc định. Các phòng này được đánh dấu ở Đi buồng và màn Điều dưỡng để đi hỏi và báo bếp nếu cần nấu thêm."
+msgctxt "TxgJ48"
+msgid "Không có suất mặc định. Các phòng này được đánh dấu ở màn Lấy yêu cầu và màn Điều dưỡng để đi hỏi và báo bếp nếu cần nấu thêm."
+msgstr "Không có suất mặc định. Các phòng này được đánh dấu ở màn Lấy yêu cầu và màn Điều dưỡng để đi hỏi và báo bếp nếu cần nấu thêm."
 
 #: src/app/[lang]/bep/dieu-phoi/page.tsx
-msgctxt "ayG8d9"
-msgid "Không có suất mặc định. Các phòng này được đánh dấu ở Đi buồng và màn Điều dưỡng để đi hỏi."
-msgstr "Không có suất mặc định. Các phòng này được đánh dấu ở Đi buồng và màn Điều dưỡng để đi hỏi."
+msgctxt "OoWhH3"
+msgid "Không có suất mặc định. Các phòng này được đánh dấu ở màn Lấy yêu cầu và màn Điều dưỡng để đi hỏi."
+msgstr "Không có suất mặc định. Các phòng này được đánh dấu ở màn Lấy yêu cầu và màn Điều dưỡng để đi hỏi."
 
 #: src/app/[lang]/bep/dieu-phoi/page.tsx
 msgctxt "kn2Jlm"
@@ -2681,9 +2681,9 @@ msgid "{n, plural, other {# phiếu}} cần chọn lại món"
 msgstr "{n, plural, other {# phiếu}} cần chọn lại món"
 
 #: src/app/[lang]/dieu-duong/screens.tsx
-msgctxt "MFt3wf"
-msgid "Bếp đổi thực đơn hoặc chế độ ăn vừa đổi nên món đã chọn không còn hợp. Phục vụ phòng sẽ hỏi lại khi đi buồng; điều dưỡng cũng có thể bấm vào bữa để chọn giúp:"
-msgstr "Bếp đổi thực đơn hoặc chế độ ăn vừa đổi nên món đã chọn không còn hợp. Phục vụ phòng sẽ hỏi lại khi đi buồng; điều dưỡng cũng có thể bấm vào bữa để chọn giúp:"
+msgctxt "-Lu1oI"
+msgid "Bếp đổi thực đơn hoặc chế độ ăn vừa đổi nên món đã chọn không còn hợp. Phục vụ phòng sẽ hỏi lại khi đi lấy yêu cầu; điều dưỡng cũng có thể bấm vào bữa để chọn giúp:"
+msgstr "Bếp đổi thực đơn hoặc chế độ ăn vừa đổi nên món đã chọn không còn hợp. Phục vụ phòng sẽ hỏi lại khi đi lấy yêu cầu; điều dưỡng cũng có thể bấm vào bữa để chọn giúp:"
 
 #: src/app/[lang]/dieu-duong/screens.tsx
 msgctxt "WwMNPC"
@@ -4361,9 +4361,9 @@ msgid "{meal}, gọi thay suất cơm"
 msgstr "{meal}, gọi thay suất cơm"
 
 #: src/app/[lang]/pvp/di-buong/page.tsx
-msgctxt "0Eoqlg"
-msgid "Đi buồng · Phục vụ phòng"
-msgstr "Đi buồng · Phục vụ phòng"
+msgctxt "8aWIHB"
+msgid "Lấy yêu cầu · Phục vụ phòng"
+msgstr "Lấy yêu cầu · Phục vụ phòng"
 
 #: src/app/[lang]/pvp/di-buong/page.tsx
 msgctxt "lRXy7F"

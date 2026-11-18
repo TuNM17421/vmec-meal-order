@@ -51,7 +51,7 @@ async function List() {
         <h1 className="text-[26px] font-semibold">{t("Phiếu cần chọn lại món")} · {orders.length}</h1>
       </div>
       <p className="note text-[15px]">
-        {t("Món đã chọn bị bỏ khỏi thực đơn hoặc chế độ ăn vừa đổi. Phục vụ phòng đang hỏi lại người bệnh ở Đi buồng; điều dưỡng khoa cũng sửa được. Bếp không cần làm gì thêm.")}
+        {t("Món đã chọn bị bỏ khỏi thực đơn hoặc chế độ ăn vừa đổi. Phục vụ phòng đang hỏi lại người bệnh ở màn Lấy yêu cầu; điều dưỡng khoa cũng sửa được. Bếp không cần làm gì thêm.")}
       </p>
       {orders.length ? (
         <div className="card">
