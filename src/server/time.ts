@@ -67,19 +67,30 @@ export function weekDays(monday: string): string[] {
   return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
 }
 
-const WEEKDAY_VI = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+const WEEKDAY = {
+  vi: ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"],
+  en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+};
+const WEEKDAY_SHORT = {
+  vi: ["CN", "T2", "T3", "T4", "T5", "T6", "T7"],
+  en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+};
+const lang = (locale?: string) => (locale === "en" ? "en" : "vi");
 
-/** "Thứ Hai 09/11" */
-export function labelDay(iso: string): string {
+/** "Thứ Hai 09/11" (tiếng Anh: "Monday 09/11"). */
+export function labelDay(iso: string, locale?: string): string {
   const d = toServiceDate(iso);
-  return `${WEEKDAY_VI[d.getUTCDay()]} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+  return `${WEEKDAY[lang(locale)][d.getUTCDay()]} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 }
 
-const WEEKDAY_SHORT = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+/** Tên thứ: "Thứ Hai" / "Monday". */
+export function weekdayName(iso: string, locale?: string): string {
+  return WEEKDAY[lang(locale)][toServiceDate(iso).getUTCDay()];
+}
 
-/** "T2 09/11" */
-export function shortDay(iso: string): string {
-  return `${WEEKDAY_SHORT[toServiceDate(iso).getUTCDay()]} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+/** "T2 09/11" (tiếng Anh: "Mon 09/11"). */
+export function shortDay(iso: string, locale?: string): string {
+  return `${WEEKDAY_SHORT[lang(locale)][toServiceDate(iso).getUTCDay()]} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 }
 
 /** Giờ Việt Nam "HH:MM" của một thời điểm. */
