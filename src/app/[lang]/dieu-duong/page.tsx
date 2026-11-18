@@ -260,13 +260,13 @@ async function Ward({ searchParams }: { searchParams: SP }) {
       : <DetailScreen ctx={ctx} />;
   }
 
-  // Máy tính bảng (dưới 1280px): ẩn thanh trái. Cột danh sách phòng chỉ hiện từ 1536px, đổi phòng bằng ‹ › và nút chọn trên thanh phòng.
+  // Máy tính bảng (dưới 1280px): thanh trái là rail 76px (data-rail). Cột danh sách phòng chỉ hiện từ 1536px, đổi phòng bằng ‹ › và nút chọn trên thanh phòng.
   const at = shown.findIndex((r) => r.roomId === selected.roomId);
   const prev = at > 0 ? shown[at - 1] : undefined;
   const next = at >= 0 ? shown[at + 1] : shown[0];
   return (
     <>
-      <style>{"@media (max-width: 1279.98px) { body:has([data-room-focus]) [data-side-nav] { display: none } }"}</style>
+      <span hidden data-rail />
       <StaffBar
         area="nurse"
         title={admitting ? t("Nhận bệnh nhân") : t("Danh sách phòng")}

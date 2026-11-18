@@ -4,7 +4,8 @@
  * Thanh điều hướng trái (NV-04). Mặc định là rail 76px (icon kèm nhãn ngắn).
  * navwide: áp khi thanh mở rộng 248px: luôn trong ngăn kéo điện thoại (.snav-wide),
  * và từ 1280px trở lên khi người dùng chưa bấm Thu gọn (.snav[data-open]);
- * từ 1024px khi vai trò ít mục (.snav[data-few]).
+ * từ 1024px khi vai trò ít mục (.snav[data-few]), trừ màn làm việc gọn có [data-rail] (Lấy yêu cầu, Điều dưỡng xem phòng):
+ * ở đó dưới 1280px luôn là rail 76px.
  */
 /* Ẩn thanh cuộn nhưng vẫn cuộn được (thanh điều hướng trái): cuộn bằng chuột, chạm hoặc phím. */
 @utility no-scrollbar {
@@ -24,7 +25,7 @@
     }
   }
   @media (64rem <= width < 80rem) {
-    &:where(.snav[data-few], .snav[data-few] *) {
+    &:where(body:not(:has([data-rail])) .snav[data-few], body:not(:has([data-rail])) .snav[data-few] *) {
       @slot;
     }
   }
