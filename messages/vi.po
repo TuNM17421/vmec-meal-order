@@ -144,6 +144,7 @@ msgstr "Chờ có mạng"
 #: src/app/[lang]/_components/action-form.tsx
 #: src/app/[lang]/doi-mat-khau/password-form.tsx
 #: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
 #: src/app/[lang]/pvp/thu-khay/tray.tsx
 #: src/app/[lang]/quan-tri/phong/page.tsx
@@ -3629,6 +3630,11 @@ msgid "Sửa số lượng"
 msgstr "Sửa số lượng"
 
 #: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "UaGNX0"
+msgid "Xác nhận đặt {meal}"
+msgstr "Xác nhận đặt {meal}"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
 msgctxt "oLweIC"
 msgid "1 suất bệnh nhân + {n, plural, other {# suất khách}}"
 msgstr "1 suất bệnh nhân + {n, plural, other {# suất khách}}"
@@ -3796,6 +3802,87 @@ msgstr "Bếp chưa đăng thực đơn bữa này."
 msgctxt "voDrsa"
 msgid "Xem cả ngày"
 msgstr "Xem cả ngày"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "ow-8l5"
+msgid "Ký xác nhận suất khách"
+msgstr "Ký xác nhận suất khách"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "lrVKoi"
+msgid "Người bệnh · {dish}"
+msgstr "Người bệnh · {dish}"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "eq_DjL"
+msgid "Khách · {dish}"
+msgstr "Khách · {dish}"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "cfMAXg"
+msgid "Suất khách cộng viện phí"
+msgstr "Suất khách cộng viện phí"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "24eawW"
+msgid "Trên 10 suất khách, kiểm tra lại số lượng trước khi ký"
+msgstr "Trên 10 suất khách, kiểm tra lại số lượng trước khi ký"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "ZxEjri"
+msgid "Ai đặt?"
+msgstr "Ai đặt?"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "F1AUwg"
+msgid "Người bệnh"
+msgstr "Người bệnh"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "vHWeVa"
+msgid "Người nhà"
+msgstr "Người nhà"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "IjXlNK"
+msgid "Ký vào ô dưới"
+msgstr "Ký vào ô dưới"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "ngzS04"
+msgid "Dùng ngón tay ký trong khung"
+msgstr "Dùng ngón tay ký trong khung"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "9iKKA5"
+msgid "Đã ký"
+msgstr "Đã ký"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "6Zr_Z1"
+msgid "Ô ký tên"
+msgstr "Ô ký tên"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "gq9SEI"
+msgid "Ký lại"
+msgstr "Ký lại"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "aCLPVM"
+msgid "Sau {at} không hủy được suất khách, vẫn tính phí."
+msgstr "Sau {at} không hủy được suất khách, vẫn tính phí."
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "MrDdgH"
+msgid "Ký và đặt"
+msgstr "Ký và đặt"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "TeLTE8"
+msgid "Sửa lại"
+msgstr "Sửa lại"
 
 #: src/app/[lang]/phong/[ma]/code-form.tsx
 msgctxt "eqEIQ6"
@@ -4100,11 +4187,6 @@ msgstr "Bữa đã chốt ({n, number}), vẫn tính phí"
 msgctxt "s0PXqZ"
 msgid "Chưa đặt bữa nào từ hôm nay."
 msgstr "Chưa đặt bữa nào từ hôm nay."
-
-#: src/app/[lang]/phong/[ma]/huy/page.tsx
-msgctxt "cfMAXg"
-msgid "Suất khách cộng viện phí"
-msgstr "Suất khách cộng viện phí"
 
 #: src/app/[lang]/phong/[ma]/huy/page.tsx
 msgctxt "bBZ3gb"
@@ -5237,6 +5319,11 @@ msgstr "Chỉ hiện {n, number} thao tác mới nhất, hãy thu hẹp bộ l�
 msgctxt "2OBL2w"
 msgid "Không có thao tác nào khớp bộ lọc"
 msgstr "Không có thao tác nào khớp bộ lọc"
+
+#: src/app/[lang]/quan-tri/nhat-ky/page.tsx
+msgctxt "-cNyww"
+msgid "Chữ ký của {who}"
+msgstr "Chữ ký của {who}"
 
 #: src/app/[lang]/quan-tri/nhat-ky/xuat/route.ts
 msgctxt "buAOoP"

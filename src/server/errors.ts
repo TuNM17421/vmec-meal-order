@@ -6,6 +6,7 @@ export type OrderErrorCode =
   | "DISH_NOT_ON_MENU"
   | "INVALID_TAG"
   | "NEEDS_CONFIRMATION"
+  | "SIGNATURE_REQUIRED"
   | "VERSION_CONFLICT"
   | "NO_CUTOFF_CONFIG"
   | "ROOM_NOT_FOUND"

@@ -66,6 +66,8 @@ const saveInput = z.object({
   note: z.string().trim().max(140).optional(),
   guests: z.array(z.object({ dishId: z.number().int().positive(), quantity: z.number().int().min(0).max(50) })).max(20),
   confirm: z.boolean().optional(),
+  /** BN-03c: ký xác nhận khi thêm hoặc đổi suất khách. */
+  signature: z.object({ signer: z.enum(["PATIENT", "FAMILY"]), path: z.string().max(60_000) }).nullable().optional(),
 });
 
 export type SaveInput = z.input<typeof saveInput>;
@@ -83,6 +85,7 @@ export type Draft = {
 export type SaveResult =
   | { kind: "saved"; href: string }
   | { kind: "confirm"; guestTotal: number }
+  | { kind: "sign"; guestTotal: number }
   | { kind: "conflict"; latest: Draft; who: string; at: string; pvp: boolean }
   | { kind: "error"; message: string };
 
@@ -111,9 +114,13 @@ export async function saveMealAction(qrToken: string, raw: SaveInput): Promise<S
       note: input.note,
       guests: input.guests,
       confirmLargeGuestCount: input.confirm,
+      signature: input.signature,
     });
   } catch (e) {
     if (!(e instanceof OrderError)) throw e;
+    if (e.code === "SIGNATURE_REQUIRED" && !input.signature) {
+      return { kind: "sign", guestTotal: (e.details as { guestTotal?: number } | undefined)?.guestTotal ?? 0 };
+    }
     if (e.code === "NEEDS_CONFIRMATION") {
       return { kind: "confirm", guestTotal: (e.details as { guestTotal: number }).guestTotal };
     }

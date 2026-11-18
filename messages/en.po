@@ -144,6 +144,7 @@ msgstr "Waiting for network"
 #: src/app/[lang]/_components/action-form.tsx
 #: src/app/[lang]/doi-mat-khau/password-form.tsx
 #: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
 #: src/app/[lang]/pvp/thu-khay/tray.tsx
 #: src/app/[lang]/quan-tri/phong/page.tsx
@@ -3629,6 +3630,11 @@ msgid "Sửa số lượng"
 msgstr "Change quantity"
 
 #: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "UaGNX0"
+msgid "Xác nhận đặt {meal}"
+msgstr "Confirm {meal} order"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
 msgctxt "oLweIC"
 msgid "1 suất bệnh nhân + {n, plural, other {# suất khách}}"
 msgstr "1 patient meal + {n, plural, one {# guest meal} other {# guest meals}}"
@@ -3796,6 +3802,87 @@ msgstr "The kitchen hasn't published this meal's menu yet."
 msgctxt "voDrsa"
 msgid "Xem cả ngày"
 msgstr "See the whole day"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "ow-8l5"
+msgid "Ký xác nhận suất khách"
+msgstr "Sign to confirm guest meals"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "lrVKoi"
+msgid "Người bệnh · {dish}"
+msgstr "Patient · {dish}"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "eq_DjL"
+msgid "Khách · {dish}"
+msgstr "Guest · {dish}"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+msgctxt "cfMAXg"
+msgid "Suất khách cộng viện phí"
+msgstr "Guest meals added to the bill"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "24eawW"
+msgid "Trên 10 suất khách, kiểm tra lại số lượng trước khi ký"
+msgstr "More than 10 guest meals, check the quantity before signing"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "ZxEjri"
+msgid "Ai đặt?"
+msgstr "Who is ordering?"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "F1AUwg"
+msgid "Người bệnh"
+msgstr "Patient"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "vHWeVa"
+msgid "Người nhà"
+msgstr "Family"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "IjXlNK"
+msgid "Ký vào ô dưới"
+msgstr "Sign in the box below"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "ngzS04"
+msgid "Dùng ngón tay ký trong khung"
+msgstr "Sign inside the box with your finger"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "9iKKA5"
+msgid "Đã ký"
+msgstr "Signed"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "6Zr_Z1"
+msgid "Ô ký tên"
+msgstr "Signature box"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "gq9SEI"
+msgid "Ký lại"
+msgstr "Clear"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "aCLPVM"
+msgid "Sau {at} không hủy được suất khách, vẫn tính phí."
+msgstr "After {at} guest meals can't be cancelled and are still charged."
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "MrDdgH"
+msgid "Ký và đặt"
+msgstr "Sign and order"
+
+#: src/app/[lang]/phong/[ma]/chon/sign-sheet.tsx
+msgctxt "TeLTE8"
+msgid "Sửa lại"
+msgstr "Go back"
 
 #: src/app/[lang]/phong/[ma]/code-form.tsx
 msgctxt "eqEIQ6"
@@ -4100,11 +4187,6 @@ msgstr "Meals past cutoff ({n, number}), still charged"
 msgctxt "s0PXqZ"
 msgid "Chưa đặt bữa nào từ hôm nay."
 msgstr "No meals ordered from today on."
-
-#: src/app/[lang]/phong/[ma]/huy/page.tsx
-msgctxt "cfMAXg"
-msgid "Suất khách cộng viện phí"
-msgstr "Guest meals added to the bill"
 
 #: src/app/[lang]/phong/[ma]/huy/page.tsx
 msgctxt "bBZ3gb"
@@ -5237,6 +5319,11 @@ msgstr "Showing only the latest {n, number} actions; narrow the filter or export
 msgctxt "2OBL2w"
 msgid "Không có thao tác nào khớp bộ lọc"
 msgstr "No actions match the filter"
+
+#: src/app/[lang]/quan-tri/nhat-ky/page.tsx
+msgctxt "-cNyww"
+msgid "Chữ ký của {who}"
+msgstr "Signature of {who}"
 
 #: src/app/[lang]/quan-tri/nhat-ky/xuat/route.ts
 msgctxt "buAOoP"

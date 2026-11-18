@@ -3,6 +3,9 @@
 // Tên người bệnh dạng "Bệnh nhân A", tên món, tên khoa, mã phòng là dữ liệu nhập, giữ nguyên.
 
 export const EXACT: Record<string, string> = {
+  // ký xác nhận suất khách
+  "Ký xác nhận suất khách trước khi đặt": "Sign to confirm the guest meals before ordering",
+  "Chữ ký chưa rõ, ký lại trong khung": "The signature is unclear, sign again inside the box",
   // bữa
   "Sáng": "Breakfast",
   "Trưa": "Lunch",
@@ -257,6 +260,8 @@ export const PATTERNS: [RegExp, string][] = [
   [/^(Thứ Hai|Thứ Ba|Thứ Tư|Thứ Năm|Thứ Sáu|Thứ Bảy|Chủ nhật) (\d+\/\d+)$/, "$1 $2"],
 
   // nhật ký hoạt động (tóm tắt ghi lúc thao tác, bằng tiếng Việt)
+  [/^Ký xác nhận suất khách: (Người bệnh|Người nhà) \(ảnh ký đã xóa sau 90 ngày\)$/, "Guest meals signed by: $1 (signature image deleted after 90 days)"],
+  [/^Ký xác nhận suất khách: (Người bệnh|Người nhà)$/, "Guest meals signed by: $1"],
   [/^Thêm phiếu: (.*)$/, "New order: $1"],
   [/^Khách (.+) (\d+) → (\d+)$/, "Guest $1 $2 → $3"],
   [/^Trước: (.+)$/, "Before: $1"],

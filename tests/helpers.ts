@@ -7,6 +7,8 @@ export const DAY = "2026-12-01";
 export const NEXT_DAY = "2026-12-02";
 /** 17:00 giờ VN ngày 30/11: mọi bữa ngày 1/12 còn mở. */
 export const BEFORE_ALL_CUTOFFS = new Date("2026-11-30T10:00:00Z");
+/** Chữ ký mẫu khi người nhà đặt suất khách qua QR (BN-03c). */
+export const SIG = { signer: "FAMILY" as const, path: "M20,80 L60,40 L100,90 L140,50 L180,85" };
 
 export async function resetDb() {
   // Nhật ký chỉ thêm dòng (trigger chặn TRUNCATE); bộ test bật cờ bảo trì trong cùng giao dịch để dọn.

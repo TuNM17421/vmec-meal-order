@@ -257,6 +257,10 @@ model OrderEvent {
   reason    String?
   before    Json?
   after     Json?
+  // Ký xác nhận suất khách khi người bệnh, người nhà tự đặt qua QR (BN-03c): ai ký (PATIENT, FAMILY)
+  // và nét ký (chuỗi "M x,y L x,y…" trong khung 350×132). Ảnh ký tự xóa sau SIGNATURE_KEEP_DAYS, giữ dòng nhật ký.
+  signer    String?
+  signature String?
   createdAt DateTime  @default(now()) @map("created_at")
 
   @@index([orderId])
