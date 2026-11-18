@@ -20,8 +20,10 @@ import { OrderError } from "@/server/errors";
 import { addDays, labelDay } from "@/server/time";
 import { attachPhotosByName, deleteDishPhoto, isImageFile, saveDishPhoto } from "@/server/photos";
 import { TRAIT_CODES, TRAIT_LABEL } from "@/server/traits";
+import { getExtracted, getLocale } from "next-intl/server";
+import { tr } from "@/i18n/server-text";
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày không hợp lệ");
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày không hợp lệ"); // runAction dịch lỗi zod qua tr()
 const track = z.enum(["CHUNG", "O_CU"]).catch("CHUNG");
 const slotSchema = z.object({
   serviceDate: isoDate,
@@ -32,21 +34,23 @@ const slotSchema = z.object({
 
 export async function addMenuItemAction(_: ActionState, formData: FormData): Promise<ActionState> {
   const staff = await requireStaff("kitchen");
+  const t = await getExtracted();
   return runAction(async () => {
     await addMenuItem(db, { ...slotSchema.parse(Object.fromEntries(formData)), by: { channel: "KITCHEN", userId: staff.id } });
-    return "Đã thêm món";
+    return t("Đã thêm món");
   });
 }
 
 export async function removeMenuItemAction(_: ActionState, formData: FormData): Promise<ActionState> {
   const staff = await requireStaff("kitchen");
+  const t = await getExtracted();
   return runAction(async () => {
     const input = slotSchema.parse(Object.fromEntries(formData));
     const { flagged } = await removeMenuItem(db, { ...input, actorId: staff.id });
     const dish = await db.dish.findUnique({ where: { id: input.dishId }, select: { name: true } });
-    const name = dish?.name ?? "món";
+    const name = dish?.name ?? t("món");
     return {
-      message: flagged.length ? `Đã bỏ ${name}. ${flagged.length} phiếu đã chọn món này được đánh dấu để chọn lại.` : `Đã bỏ ${name}`,
+      message: flagged.length ? t("Đã bỏ {dish}. {n, plural, other {# phiếu}} đã chọn món này được đánh dấu để chọn lại.", { dish: name, n: flagged.length }) : t("Đã bỏ {dish}", { dish: name }),
       // Hoàn tác thêm lại món vào bữa (phiếu đã đánh dấu chọn lại vẫn giữ đánh dấu).
       undo: { serviceDate: input.serviceDate, meal: input.meal, track: input.track, dishId: String(input.dishId) },
     };
@@ -55,13 +59,15 @@ export async function removeMenuItemAction(_: ActionState, formData: FormData): 
 
 export async function copyPreviousWeekAction(_: ActionState, formData: FormData): Promise<ActionState> {
   const staff = await requireStaff("kitchen");
+  const t = await getExtracted();
   return runAction(async () => {
     const monday = isoDate.parse(formData.get("monday"));
     const { added, skippedLocked } = await copyWeek(db, { by: { channel: "KITCHEN", userId: staff.id }, fromMonday: addDays(monday, -7), toMonday: monday, track: track.parse(formData.get("track")) });
-    const locked = skippedLocked ? `, bỏ qua ${skippedLocked} món ở các bữa đã qua giờ chốt` : "";
+    const locale = await getLocale();
+    const locked = skippedLocked ? `, ${t("bỏ qua {n, plural, other {# món}} ở các bữa đã qua giờ chốt", { n: skippedLocked })}` : "";
     return added || skippedLocked
-      ? `Đã chép ${added} món từ tuần ${labelDay(addDays(monday, -7))}${locked}`
-      : "Tuần trước chưa có thực đơn, hoặc tuần này đã có đủ các món đó";
+      ? t("Đã chép {n, plural, other {# món}} từ tuần {week}", { n: added, week: labelDay(addDays(monday, -7), locale) }) + locked
+      : t("Tuần trước chưa có thực đơn, hoặc tuần này đã có đủ các món đó");
   });
 }
 
@@ -96,35 +102,40 @@ function isXlsx(f: File) {
  */
 export async function importMenuAction(_: ImportState, formData: FormData): Promise<ImportState> {
   const staff = await requireStaff("kitchen");
+  const t = await getExtracted();
+  const locale = await getLocale();
+  const x = (s: string) => tr(locale, s);
+  const xr = (rows: { row: number; message: string }[] | undefined) => rows?.map((r) => ({ ...r, message: x(r.message) }));
   const intent = formData.get("intent") === "publish" ? "publish" : "check";
   const files = [...formData.getAll("upload"), ...formData.getAll("photos")].filter((f): f is File => f instanceof File && f.size > 0);
   const file = files.find(isXlsx);
-  if (!file) return { ok: false, message: "Chưa có file Excel (.xlsx) thực đơn" };
-  if (file.size > MAX_UPLOAD_BYTES) return { ok: false, message: "File Excel quá lớn (tối đa 2 MB)" };
+  if (!file) return { ok: false, message: t("Chưa có file Excel (.xlsx) thực đơn") };
+  if (file.size > MAX_UPLOAD_BYTES) return { ok: false, message: t("File Excel quá lớn (tối đa 2 MB)") };
 
   let photos: { saved: string[]; unmatched: string[] } | undefined;
   if (intent === "check") {
     const images = files.filter((f) => f !== file && isImageFile(f));
-    if (images.length > MAX_PHOTOS) return { ok: false, message: `Gửi tối đa ${MAX_PHOTOS} ảnh mỗi lần` };
+    if (images.length > MAX_PHOTOS) return { ok: false, message: t("Gửi tối đa {n, number} ảnh mỗi lần", { n: MAX_PHOTOS }) };
     if (images.length) {
       try {
         photos = await attachPhotosByName(db, images);
       } catch (e) {
-        if (e instanceof OrderError) return { ok: false, message: e.message };
+        if (e instanceof OrderError) return { ok: false, message: x(e.message) };
         throw e;
       }
     }
   }
 
-  const { rows, errors, skipped } = await parseMenuWorkbook(await file.arrayBuffer());
-  if (errors.length) return { ok: false, message: "File có lỗi, sửa rồi tải lại", rows: errors, fileName: file.name, photos, skipped };
+  const { rows, errors, skipped: rawSkipped } = await parseMenuWorkbook(await file.arrayBuffer());
+  const skipped = rawSkipped.map(x);
+  if (errors.length) return { ok: false, message: t("File có lỗi, sửa rồi tải lại"), rows: xr(errors), fileName: file.name, photos, skipped };
   const plan = await planMenuImport(db, { rows });
   const base = { plan, fileName: file.name, dishCount: rows.length, photos, skipped };
   if (plan.errors.length) {
-    return { ok: false, message: "File có lỗi, sửa rồi kiểm tra lại", rows: plan.errors, ...base };
+    return { ok: false, message: t("File có lỗi, sửa rồi kiểm tra lại"), rows: xr(plan.errors), ...base };
   }
   if (intent === "check") {
-    return { ok: true, message: "Kiểm tra xong, chưa đăng", ...base };
+    return { ok: true, message: t("Kiểm tra xong, chưa đăng"), ...base };
   }
   try {
     const r = await importMenu(db, { rows, actorId: staff.id });
@@ -133,12 +144,12 @@ export async function importMenuAction(_: ImportState, formData: FormData): Prom
       ok: true,
       ...base,
       published: { added: r.added, removed: r.removed, flagged: r.flagged, newDishes: r.newDishes },
-      message: `Đã đăng ${r.slots} bữa: thêm ${r.added} món, bỏ ${r.removed} món${r.newDishes ? `, ${r.newDishes} món mới vào danh mục` : ""}`,
+      message: t("Đã đăng {n, plural, other {# bữa}}: thêm {added, plural, other {# món}}, bỏ {removed, plural, other {# món}}", { n: r.slots, added: r.added, removed: r.removed }) + (r.newDishes ? `, ${t("{n, plural, other {# món}} mới vào danh mục", { n: r.newDishes })}` : ""),
     };
   } catch (e) {
     if (e instanceof OrderError) {
       const rows = (e.details as { errors?: { row: number; message: string }[] } | undefined)?.errors;
-      return { ok: false, message: e.message, rows, ...base };
+      return { ok: false, message: x(e.message), rows: xr(rows), ...base };
     }
     throw e;
   }
@@ -171,23 +182,25 @@ async function savePhotoFrom(formData: FormData, dishId: number) {
 
 export async function createDishAction(_: ActionState, formData: FormData): Promise<ActionState> {
   const staff = await requireStaff("kitchen");
+  const t = await getExtracted();
   return runAction(async () => {
     const dish = await createDish(db, dishInput(formData), { channel: "KITCHEN", userId: staff.id });
     await savePhotoFrom(formData, dish.id);
     const back = String(formData.get("back") ?? "");
-    return { message: `Đã thêm món "${dish.name}"`, href: back.startsWith("/bep/") ? back : undefined };
+    return { message: t("Đã thêm món \"{dish}\"", { dish: dish.name }), href: back.startsWith("/bep/") ? back : undefined };
   });
 }
 
 export async function updateDishAction(_: ActionState, formData: FormData): Promise<ActionState> {
   const staff = await requireStaff("kitchen");
+  const t = await getExtracted();
   return runAction(async () => {
     const id = z.coerce.number().int().positive().parse(formData.get("id"));
     const dish = await updateDish(db, id, dishInput(formData), { channel: "KITCHEN", userId: staff.id });
     await savePhotoFrom(formData, dish.id);
     if (formData.get("removePhoto") === "1") await deleteDishPhoto(db, dish.id);
     const back = String(formData.get("back") ?? "");
-    return { message: `Đã lưu "${dish.name}"`, href: back.startsWith("/bep/") ? back : undefined };
+    return { message: t("Đã lưu \"{dish}\"", { dish: dish.name }), href: back.startsWith("/bep/") ? back : undefined };
   });
 }
 
@@ -197,8 +210,10 @@ export async function updateDishAction(_: ActionState, formData: FormData): Prom
  */
 export async function setDishTraitsAction(_: ActionState, formData: FormData): Promise<ActionState> {
   await requireStaff("kitchen");
+  const t = await getExtracted();
+  const locale = await getLocale();
   return runAction(async () => {
-    const ids = z.array(z.coerce.number().int().positive()).min(1, "Chưa chọn món").max(200).parse(formData.getAll("id"));
+    const ids = z.array(z.coerce.number().int().positive()).min(1, t("Chưa chọn món")).max(200).parse(formData.getAll("id"));
     const mode = z.enum(["set", "add", "remove"]).parse(formData.get("mode"));
     const traits = z.array(z.enum(TRAIT_CODES)).parse(formData.getAll("traits"));
     const dishes = await db.dish.findMany({ where: { id: { in: ids }, mamTrack: null }, select: { id: true, traits: true } });
@@ -212,7 +227,7 @@ export async function setDishTraitsAction(_: ActionState, formData: FormData): P
         return db.dish.update({ where: { id: d.id }, data: { traits: TRAIT_CODES.filter((c) => next.has(c)), traitsSet: true } });
       }),
     );
-    const what = mode === "set" && !traits.length ? "Không có thành phần cần báo" : traits.map((t) => TRAIT_LABEL[t]).join(", ");
-    return dishes.length > 1 ? `Đã gắn "${what}" cho ${dishes.length} món` : mode === "remove" ? `Đã bỏ thẻ ${what}` : `Đã lưu thẻ: ${what || "Không có"}`;
+    const what = mode === "set" && !traits.length ? t("Không có thành phần cần báo") : traits.map((c) => tr(locale, TRAIT_LABEL[c])).join(", ");
+    return dishes.length > 1 ? t("Đã gắn \"{what}\" cho {n, plural, other {# món}}", { what, n: dishes.length }) : mode === "remove" ? t("Đã bỏ thẻ {what}", { what }) : t("Đã lưu thẻ: {what}", { what: what || t("Không có") });
   });
 }

@@ -10,6 +10,8 @@ import { DishPhoto } from "@/app/[lang]/_components/dish-photo";
 import { TRAITS } from "@/server/traits";
 import { setDishTraitsAction } from "../actions";
 import { useNotice } from "@/app/[lang]/_components/action-form";
+import { useExtracted, useLocale } from "next-intl";
+import { tr } from "@/i18n/server-text";
 
 export type DishRow = {
   id: number;
@@ -26,6 +28,8 @@ const LABEL: Record<string, string> = Object.fromEntries(TRAITS.map((t) => [t.co
 
 export function DishTable({ rows, editingId, compact }: { rows: DishRow[]; editingId?: number; compact: boolean }) {
   const notify = useNotice();
+  const tx = useExtracted();
+  const locale = useLocale();
   const [open, setOpen] = useState<number | null>(null);
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -55,17 +59,17 @@ export function DishTable({ rows, editingId, compact }: { rows: DishRow[]; editi
     <div className="flex flex-col gap-2.5">
       {picked.size > 0 && !compact && (
         <div className="card sticky top-2 z-10 flex flex-wrap items-center gap-2 border-primary px-4 py-3 shadow-[0_6px_20px_rgba(28,42,56,.12)]">
-          <b className="mr-1 text-[15px]">Gắn thẻ cho {picked.size} món:</b>
+          <b className="mr-1 text-[15px]">{tx("Gắn thẻ cho {n, number} món:", { n: picked.size })}</b>
           {TRAITS.map((t) => (
             <button key={t.code} type="button" disabled={busy} onClick={() => send([...picked], "add", [t.code], (o) => [...new Set([...o, t.code])])} className="chip min-h-11 text-sm">
-              + {t.label}
+              + {tr(locale, t.label)}
             </button>
           ))}
           <button type="button" disabled={busy} onClick={() => send([...picked], "set", [], () => [])} className="chip min-h-11 text-sm">
-            Không có
+            {tx("Không có")}
           </button>
           <button type="button" onClick={() => setPicked(new Set())} className="btn btn-ghost btn-sm ml-auto min-h-11">
-            Bỏ chọn
+            {tx("Bỏ chọn")}
           </button>
         </div>
       )}
@@ -77,20 +81,20 @@ export function DishTable({ rows, editingId, compact }: { rows: DishRow[]; editi
                 <th className="w-12 px-3 py-2.5">
                   <input
                     type="checkbox"
-                    aria-label="Chọn tất cả món trong bảng"
+                    aria-label={tx("Chọn tất cả món trong bảng")}
                     checked={all}
                     onChange={() => setPicked(all ? new Set() : new Set(rows.map((r) => r.id)))}
                     className="size-5 accent-primary"
                   />
                 </th>
               )}
-              <th className="w-[92px] px-3 py-2.5">Ảnh</th>
-              <th className="px-3 py-2.5">Tên món</th>
+              <th className="w-[92px] px-3 py-2.5">{tx("Ảnh")}</th>
+              <th className="px-3 py-2.5">{tx("Tên món")}</th>
               {!compact && (
                 <>
-                  <th className="px-3 py-2.5">Luôn có</th>
-                  <th className="px-3 py-2.5">Hợp chế độ</th>
-                  <th className="min-w-[220px] px-3 py-2.5">Thành phần cần báo</th>
+                  <th className="px-3 py-2.5">{tx("Luôn có")}</th>
+                  <th className="px-3 py-2.5">{tx("Hợp chế độ")}</th>
+                  <th className="min-w-[220px] px-3 py-2.5">{tx("Thành phần cần báo")}</th>
                   <th />
                 </>
               )}
@@ -106,7 +110,7 @@ export function DishTable({ rows, editingId, compact }: { rows: DishRow[]; editi
                     <td className="px-3 py-3">
                       <input
                         type="checkbox"
-                        aria-label={`Chọn ${r.name}`}
+                        aria-label={tx("Chọn {name}", { name: r.name })}
                         checked={picked.has(r.id)}
                         onChange={() =>
                           setPicked((s) => {
@@ -134,10 +138,10 @@ export function DishTable({ rows, editingId, compact }: { rows: DishRow[]; editi
                   </td>
                   {!compact && (
                     <>
-                      <td className="px-3 py-2.5 text-[15px] whitespace-nowrap">{r.standing ?? <span className="meta">Theo thực đơn ngày</span>}</td>
+                      <td className="px-3 py-2.5 text-[15px] whitespace-nowrap">{r.standing ?? <span className="meta">{tx("Theo thực đơn ngày")}</span>}</td>
                       <td className="px-3 py-2.5">
                         <span className="flex flex-wrap gap-1">
-                          {r.diets.length ? r.diets.map((x) => <DietBadge key={x.code} code={x.code} name={x.name} />) : <span className="meta">Chưa khai báo</span>}
+                          {r.diets.length ? r.diets.map((x) => <DietBadge key={x.code} code={x.code} name={x.name} />) : <span className="meta">{tx("Chưa khai báo")}</span>}
                         </span>
                       </td>
                       <td className="px-3 py-2">
@@ -148,13 +152,13 @@ export function DishTable({ rows, editingId, compact }: { rows: DishRow[]; editi
                           className="flex min-h-11 w-full items-center gap-1.5 rounded-lg px-2 text-left text-[15px] hover:bg-soft"
                         >
                           {!setOf(r) ? (
-                            <span className="pill pill-todo">Chưa gắn thẻ</span>
+                            <span className="pill pill-todo">{tx("Chưa gắn thẻ")}</span>
                           ) : t.length ? (
-                            t.map((x) => LABEL[x] ?? x).join(", ")
+                            t.map((x) => tr(locale, LABEL[x] ?? x)).join(", ")
                           ) : (
-                            <span className="meta">Không có</span>
+                            <span className="meta">{tx("Không có")}</span>
                           )}
-                          <span className="meta ml-auto text-xs">{isOpen ? "Xong" : "Sửa"}</span>
+                          <span className="meta ml-auto text-xs">{isOpen ? tx("Xong") : tx("Sửa")}</span>
                         </button>
                         {isOpen && (
                           <div className="flex flex-wrap gap-1.5 pt-1.5">
@@ -172,7 +176,7 @@ export function DishTable({ rows, editingId, compact }: { rows: DishRow[]; editi
                                   }}
                                   className="chip min-h-11 text-sm"
                                 >
-                                  {x.label}
+                                  {tr(locale, x.label)}
                                 </button>
                               );
                             })}
@@ -183,14 +187,14 @@ export function DishTable({ rows, editingId, compact }: { rows: DishRow[]; editi
                               onClick={() => send([r.id], "set", [], () => [])}
                               className="chip min-h-11 text-sm"
                             >
-                              Không có
+                              {tx("Không có")}
                             </button>
                           </div>
                         )}
                       </td>
                       <td className="px-3 py-2.5 text-right">
                         <Link href={r.editHref} className="btn btn-ghost btn-sm no-underline">
-                          Sửa
+                          {tx("Sửa")}
                         </Link>
                       </td>
                     </>

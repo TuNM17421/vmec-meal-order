@@ -28,8 +28,15 @@ import {
 import { DeptPicker } from "@/app/[lang]/pvp/dept-picker";
 import { pickDept } from "@/app/[lang]/pvp/date";
 import { Icon } from "@/app/[lang]/_components/icons";
+import { getExtracted } from "next-intl/server";
+import { useExtracted, useLocale } from "next-intl";
+import { tr } from "@/i18n/server-text";
 
-export const metadata: Metadata = { title: "Điều dưỡng · Suất ăn nội trú" };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getExtracted();
+  return { title: t("Điều dưỡng · Suất ăn nội trú") };
+}
 
 type SP = PageProps<"/[lang]/dieu-duong">["searchParams"];
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
@@ -66,46 +73,72 @@ export default function NursePage({ searchParams }: PageProps<"/[lang]/dieu-duon
 
 type WardRoom = Awaited<ReturnType<typeof wardRooms>>[number];
 
-const FILTERS = [
-  { key: "tat-ca", label: "Tất cả" },
-  { key: "co-bn", label: "Có bệnh nhân" },
-  { key: "trong", label: "Trống" },
-  { key: "xu-ly", label: "Cần xử lý" },
-] as const;
+const FILTERS = [{ key: "tat-ca" }, { key: "co-bn" }, { key: "trong" }, { key: "xu-ly" }] as const;
 type Filter = (typeof FILTERS)[number]["key"];
 
 const leftover = (r: WardRoom) => r.discharged.reduce((n, d) => n + d.upcomingOrders, 0);
 
 /** Một nhãn trạng thái duy nhất cho mỗi phòng: việc cần làm quan trọng nhất (cùng thứ tự với "Cần xử lý" ở Trang chủ). */
 /** short: chữ gọn cho dòng ở cột trái màn chia đôi, để nhãn không phải cắt chữ. */
-function roomStatus(r: WardRoom): { text: string; short?: string; cls: string } | null {
+type StatusKind = "gone" | "review" | "leftover" | "locked" | "discharge" | "unordered";
+
+/** Nhãn trạng thái của phòng (mã, chưa thành chữ). */
+function statusKind(r: WardRoom): StatusKind | null {
   const a = r.admission;
   const gone = r.discharged.find((d) => d.upcomingOrders > 0);
-  if (!a && gone) return { text: `Đã ra viện · còn ${leftover(r)} phiếu`, short: `Ra viện · ${leftover(r)} phiếu`, cls: "pill-off" };
+  if (!a && gone) return "gone";
   if (!a) return null;
-  if (a.needsReview > 0) return { text: "Chọn lại", cls: "pill-warn" };
-  if (gone) return { text: `Còn ${leftover(r)} phiếu cũ`, cls: "pill-off" };
-  if (a.locked) return { text: "Khóa mã", cls: "pill-off" };
-  if (a.plannedDischargeAt) return { text: `Ra viện ${vnTime(a.plannedDischargeAt)}`, cls: "pill-lock" };
+  if (a.needsReview > 0) return "review";
+  if (gone) return "leftover";
+  if (a.locked) return "locked";
+  if (a.plannedDischargeAt) return "discharge";
   // Ưu tiên thấp nhất: bếp không nấu suất mặc định cho người chưa đặt.
-  if (a.unorderedNext) return { text: `Chưa đặt bữa ${a.unorderedNext}`, short: `Chưa đặt ${a.unorderedNext}`, cls: "pill-warn" };
+  if (a.unorderedNext) return "unordered";
   return null;
+}
+
+/** Chữ của nhãn trạng thái. Gọi t ngay trong hook để công cụ trích câu dịch nhận ra. */
+function useRoomStatus(r: WardRoom): { text: string; short?: string; cls: string } | null {
+  const t = useExtracted();
+  const locale = useLocale();
+  const a = r.admission;
+  const n = leftover(r);
+  switch (statusKind(r)) {
+    case "gone":
+      return { text: t("Đã ra viện · còn {n, plural, other {# phiếu}}", { n }), short: t("Ra viện · {n, plural, other {# phiếu}}", { n }), cls: "pill-off" };
+    case "review":
+      return { text: t("Chọn lại"), cls: "pill-warn" };
+    case "leftover":
+      return { text: t("Còn {n, plural, other {# phiếu}} cũ", { n }), cls: "pill-off" };
+    case "locked":
+      return { text: t("Khóa mã"), cls: "pill-off" };
+    case "discharge":
+      return { text: t("Ra viện {at}", { at: vnTime(a!.plannedDischargeAt!) }), cls: "pill-lock" };
+    case "unordered": {
+      const meal = tr(locale, a!.unorderedNext!);
+      return { text: t("Chưa đặt bữa {meal}", { meal }), short: t("Chưa đặt {meal}", { meal }), cls: "pill-warn" };
+    }
+    default:
+      return null;
+  }
 }
 
 function matches(r: WardRoom, f: Filter) {
   if (f === "co-bn") return !!r.admission;
   if (f === "trong") return !r.admission;
-  if (f === "xu-ly") return !!roomStatus(r);
+  if (f === "xu-ly") return !!statusKind(r);
   return true;
 }
 
 async function Ward({ searchParams }: { searchParams: SP }) {
   await connection();
   const staff = await requireStaff("nurse");
+  const t = await getExtracted();
+  const filterLabel: Record<Filter, string> = { "tat-ca": t("Tất cả"), "co-bn": t("Có bệnh nhân"), trong: t("Trống"), "xu-ly": t("Cần xử lý") };
   const sp = await searchParams;
   const man = one(sp.man);
   const { dept, departments, hint } = await pickDept(one(sp.khoa));
-  if (!dept) return <p className="p-6">Chưa có khoa nào.</p>;
+  if (!dept) return <p className="p-6">{t("Chưa có khoa nào.")}</p>;
 
   const [rooms, diets, tags] = await Promise.all([
     nextOpenMeal(db).then((next) => wardRooms(db, { departmentId: dept.id, next })),
@@ -131,12 +164,12 @@ async function Ward({ searchParams }: { searchParams: SP }) {
   const dietCounts = diets
     .map((d) => ({ ...d, n: occupied.filter((r) => r.admission!.dietCode === d.code).length }))
     .filter((d) => d.n > 0);
-  const tagLabel = new Map(tags.map((t) => [t.code, t.label]));
+  const tagLabel = new Map(tags.map((g) => [g.code, g.label]));
   const picker = <DeptPicker value={dept.id} departments={departments} hint={hint} />;
-  const meta = `${occupied.length} bệnh nhân · ${rooms.length - occupied.length} phòng trống`;
+  const meta = t("{n, plural, other {# bệnh nhân}} · {empty, plural, other {# phòng trống}}", { n: occupied.length, empty: rooms.length - occupied.length });
 
   const filterBar = (compact: boolean) => (
-    <div className={`flex gap-1 rounded-[14px] bg-soft p-1 ${compact ? "flex-wrap" : "w-full max-w-[640px]"}`} role="tablist" aria-label="Lọc phòng">
+    <div className={`flex gap-1 rounded-[14px] bg-soft p-1 ${compact ? "flex-wrap" : "w-full max-w-[640px]"}`} role="tablist" aria-label={t("Lọc phòng")}>
       {FILTERS.map((f) => {
         const n = rooms.filter((r) => matches(r, f.key)).length;
         const on = f.key === loc;
@@ -150,7 +183,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
               on ? "bg-surface text-ink shadow-[0_1px_3px_rgba(28,42,56,.2)]" : "text-muted"
             }`}
           >
-            {f.label}
+            {filterLabel[f.key]}
             <span className={`num text-sm ${f.key === "xu-ly" && n > 0 ? "text-d-dtd" : ""}`}>{n}</span>
           </Link>
         );
@@ -181,9 +214,9 @@ async function Ward({ searchParams }: { searchParams: SP }) {
               ))}
             </AnimatedList>
           ) : (
-            <p className="meta py-8 text-center">Không có phòng nào trong mục này.</p>
+            <p className="meta py-8 text-center">{t("Không có phòng nào trong mục này.")}</p>
           )}
-          <p className="meta">Giai đoạn thử: chỉ nhãn &quot;Bệnh nhân A&quot;…, không nhập tên hay chẩn đoán thật.</p>
+          <p className="meta">{t("Giai đoạn thử: chỉ nhãn \"Bệnh nhân A\"…, không nhập tên hay chẩn đoán thật.")}</p>
         </main>
       </>
     );
@@ -225,10 +258,10 @@ async function Ward({ searchParams }: { searchParams: SP }) {
     <>
       <StaffBar area="nurse" title={picker} meta={meta} live={deptScopes(dept.id)} />
       <div className="flex min-h-0 flex-1 flex-col gap-4 px-5 py-4 md:flex-row">
-        <nav aria-label="Danh sách phòng" className="flex flex-none flex-col gap-1.5 md:max-h-[calc(100dvh-96px)] md:w-[260px] md:overflow-y-auto md:pr-1 lg:w-[300px]">
+        <nav aria-label={t("Danh sách phòng")} className="flex flex-none flex-col gap-1.5 md:max-h-[calc(100dvh-96px)] md:w-[260px] md:overflow-y-auto md:pr-1 lg:w-[300px]">
           <Link href={listBase} className="btn btn-ghost min-h-12 justify-start no-underline">
             <Icon name="grid" />
-            Xem tổng quan
+            {t("Xem tổng quan")}
           </Link>
           {filterBar(true)}
           <AnimatedList key={loc} as="div" className="list-in flex flex-col gap-1.5 pt-1">
@@ -250,10 +283,11 @@ function roomHref(r: WardRoom, base: string) {
 
 /** Ô phòng ở lưới cả màn (DD10a). */
 function RoomCard({ r, base }: { r: WardRoom; base: string }) {
+  const t = useExtracted();
   const a = r.admission;
   const gone = r.discharged.find((d) => d.upcomingOrders > 0);
   const who = a ?? gone;
-  const st = roomStatus(r);
+  const st = useRoomStatus(r);
   const stripe = who ? dietStyle(who.dietCode).bar : "";
   return (
     <Link
@@ -273,13 +307,13 @@ function RoomCard({ r, base }: { r: WardRoom; base: string }) {
           <span className="meta truncate">{who.label}</span>
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <DietBadge code={who.dietCode} name={who.dietName} />
-            {a && a.restrictions.length > 0 && <span className="text-sm font-semibold text-danger">{a.restrictions.length} kiêng khem</span>}
+            {a && a.restrictions.length > 0 && <span className="text-sm font-semibold text-danger">{t("{n, plural, other {# kiêng khem}}", { n: a.restrictions.length })}</span>}
           </span>
         </>
       ) : (
         <>
-          <span className="text-[15px]">Phòng trống</span>
-          <span className="mt-auto font-bold text-primary">+ Nhận bệnh nhân</span>
+          <span className="text-[15px]">{t("Phòng trống")}</span>
+          <span className="mt-auto font-bold text-primary">{t("+ Nhận bệnh nhân")}</span>
         </>
       )}
     </Link>
@@ -288,10 +322,11 @@ function RoomCard({ r, base }: { r: WardRoom; base: string }) {
 
 /** Dòng phòng ở cột trái khi đã chọn phòng (DD10b): tối đa một nhãn trạng thái. */
 function RoomRow({ r, on, base }: { r: WardRoom; on: boolean; base: string }) {
+  const t = useExtracted();
   const a = r.admission;
   const gone = r.discharged.find((d) => d.upcomingOrders > 0);
   const who = a ?? gone;
-  const st = roomStatus(r);
+  const st = useRoomStatus(r);
   const stripe = who ? dietStyle(who.dietCode).bar : "";
   return (
     <Link
@@ -304,7 +339,7 @@ function RoomRow({ r, on, base }: { r: WardRoom; on: boolean; base: string }) {
       {stripe && <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${stripe}`} />}
       <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <span className="num text-lg font-semibold text-ink">{r.roomCode}</span>
-        {st ? <span className={`pill num shrink-0 ${st.cls}`} title={st.text}>{st.short ?? st.text}</span> : !who && <span className="text-sm font-bold text-ink">+ Nhận BN</span>}
+        {st ? <span className={`pill num shrink-0 ${st.cls}`} title={st.text}>{st.short ?? st.text}</span> : !who && <span className="text-sm font-bold text-ink">{t("+ Nhận BN")}</span>}
       </span>
       {who ? (
         <span className="meta flex min-w-0 items-center gap-1.5">
@@ -312,10 +347,10 @@ function RoomRow({ r, on, base }: { r: WardRoom; on: boolean; base: string }) {
           {/* Màn hẹp: chế độ ăn đã có ở vạch màu bên trái, bỏ chữ để nhãn không bị cắt. */}
           <span aria-hidden className="hidden lg:inline">·</span>
           <span className="hidden truncate lg:inline">{who.dietName}</span>
-          {a && a.restrictions.length > 0 && <span className="shrink-0 font-semibold text-danger">· {a.restrictions.length} kiêng</span>}
+          {a && a.restrictions.length > 0 && <span className="shrink-0 font-semibold text-danger">· {t("{n, plural, other {# kiêng}}", { n: a.restrictions.length })}</span>}
         </span>
       ) : (
-        <span className="meta">Phòng trống</span>
+        <span className="meta">{t("Phòng trống")}</span>
       )}
     </Link>
   );

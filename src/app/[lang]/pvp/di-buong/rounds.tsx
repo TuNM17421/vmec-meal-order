@@ -10,6 +10,8 @@ import { AnimatedCard, AnimatedList } from "@/app/[lang]/_components/motion";
 import { DishPhoto } from "@/app/[lang]/_components/dish-photo";
 import { DietBadge, dietStyle } from "@/app/[lang]/_components/diet";
 import { traitConflicts } from "@/server/traits";
+import { useExtracted, useLocale } from "next-intl";
+import { tr } from "@/i18n/server-text";
 import { saveRoomAction, type RoomSave, type RoomSaveResult } from "../actions";
 
 type Slot = {
@@ -110,6 +112,8 @@ export function Rounds(props: {
 }) {
   const { slots, rooms, tags } = props;
   const router = useRouter();
+  const tx = useExtracted();
+  const locale = useLocale();
   const online = useOnline();
   const queue = useQueue();
   const [filter, setFilter] = useState<"todo" | "all">(props.initialRoom ? "all" : "todo");
@@ -166,7 +170,7 @@ export function Rounds(props: {
   }, [flush]);
 
   if (!room || !draft) {
-    return <main className="p-6">Khoa chưa có bệnh nhân nào.</main>;
+    return <main className="p-6">{tx("Khoa chưa có bệnh nhân nào.")}</main>;
   }
   const a = room.admission;
   const mi = slots.findIndex((s) => s.meal === meal);
@@ -310,14 +314,14 @@ export function Rounds(props: {
   const plain = tray.length ? [] : slot.dishes;
   const anyPhoto = slot.dishes.some((d) => d.photo);
 
-  const missingText = missingMeals.length ? `Còn thiếu bữa ${missingMeals.map((s) => s.label.toLowerCase()).join(", ")}` : "";
+  const missingText = missingMeals.length ? tx("Còn thiếu {meals}", { meals: missingMeals.map((s) => s.label.toLowerCase()).join(", ") }) : "";
   const saveLabel = pending
-    ? "Đang lưu…"
+    ? tx("Đang lưu…")
     : needsConfirm
-      ? "Xác nhận số suất khách, lưu"
+      ? tx("Xác nhận số suất khách, lưu")
       : asking
-        ? "Đã hỏi kiêng khem, lưu"
-        : `Lưu${missingMeals.length && toSave.length ? ` ${toSave.length} bữa` : ""}, ${next ? `sang phòng ${next.roomCode}` : "hết phòng cần hỏi"}`;
+        ? tx("Đã hỏi kiêng khem, lưu")
+        : `${missingMeals.length && toSave.length ? tx("Lưu {n, plural, other {# bữa}}", { n: toSave.length }) : tx("Lưu")}, ${next ? tx("sang phòng {code}", { code: next.roomCode }) : tx("hết phòng cần hỏi")}`;
   const onSave = () => {
     if (needsConfirm) return save(true);
     if (untagged.length && shownTags.length && !asking) return setAskTags(room.roomId);
@@ -350,12 +354,12 @@ export function Rounds(props: {
         >
           {anyPhoto && <DishPhoto src={d.photo} alt={d.name} width={64} plain />}
           <span className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="line-clamp-2">{d.name}</span>
+            <span className="line-clamp-2">{tr(locale, d.name)}</span>
             {d.kind === "MAM" && <span className="text-[15px] font-normal text-muted">{d.components.join(" · ")}</span>}
             {bad && (
               <span className="flex items-center gap-1 text-sm font-medium text-danger">
                 <Icon name="warn" size={16} />
-                {[...(unfit(d) ? [`Không hợp ${a.dietName}`] : []), ...reasons].join(" · ")}
+                {[...(unfit(d) ? [tx("Không hợp {diet}", { diet: a.dietName })] : []), ...reasons.map((r) => tr(locale, r))].join(" · ")}
               </span>
             )}
           </span>
@@ -367,7 +371,7 @@ export function Rounds(props: {
         </button>
         {d.kind === "MAM" && on && slot.choices.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 border-t border-line px-3 py-2.5">
-            <span className="meta mr-1">Đổi trong suất cơm</span>
+            <span className="meta mr-1">{tx("Đổi trong suất cơm")}</span>
             {slot.choices.map((c) => (
               <button
                 key={c.code}
@@ -376,7 +380,7 @@ export function Rounds(props: {
                 onClick={() => update(meal, (p) => ({ ...p, choices: p.choices.includes(c.code) ? p.choices.filter((x) => x !== c.code) : [...p.choices, c.code] }))}
                 className="chip min-h-11 px-3.5 text-sm"
               >
-                {c.label} thay {c.instead.toLowerCase()}
+                {tx("{choice} thay {instead}", { choice: tr(locale, c.label), instead: tr(locale, c.instead).toLowerCase() })}
               </button>
             ))}
           </div>
@@ -395,11 +399,11 @@ export function Rounds(props: {
         <Icon name="lock" size={14} />
       </span>
     ) : !s.dishes.length ? (
-      <span className="pill pill-lock">Chưa có món</span>
+      <span className="pill pill-lock">{tx("Chưa có món")}</span>
     ) : !p.dishId ? (
-      <span className="pill pill-todo">{a.meals[i].needsReview ? "Chọn lại" : "Chưa"}</span>
+      <span className="pill pill-todo">{a.meals[i].needsReview ? tx("Chọn lại") : tx("Chưa")}</span>
     ) : bad ? (
-      <span className="pill pill-warn">Xem lại</span>
+      <span className="pill pill-warn">{tx("Xem lại")}</span>
     ) : (
       <span className="pill bg-ok-soft text-ok">
         <Icon name="check" size={14} />
@@ -413,7 +417,7 @@ export function Rounds(props: {
       {failedHere.map((f, i) => (
         <p key={i} role="alert" className="text-sm text-danger">
           {f.meal ? `${slots.find((s) => s.meal === f.meal)?.label}: ` : ""}
-          {f.code === "VERSION_CONFLICT" ? "người nhà vừa sửa, bấm Tải lại để xem bản mới" : f.message}
+          {f.code === "VERSION_CONFLICT" ? tx("người nhà vừa sửa, bấm Tải lại để xem bản mới") : f.message}
         </p>
       ))}
       {failedHere.some((f) => f.code === "VERSION_CONFLICT") && (
@@ -431,7 +435,7 @@ export function Rounds(props: {
           }}
         >
           <Icon name="refresh" size={18} />
-          Tải lại phòng này
+          {tx("Tải lại phòng này")}
         </button>
       )}
     </>
@@ -439,9 +443,9 @@ export function Rounds(props: {
   const askBox = (
     <Collapse open={asking} gap={0}>
       <div role="alert" className="flex flex-col gap-1 rounded-xl border-2 border-danger bg-danger-soft px-3 py-2.5 text-[15px]">
-        <b className="text-danger">Đọc lại kiêng khem trước khi lưu</b>
+        <b className="text-danger">{tx("Đọc lại kiêng khem trước khi lưu")}</b>
         <span>
-          {tagNames.join(", ")}. Bếp chưa gắn thẻ thành phần cho {untagged.join(", ")}: hỏi người bệnh {untagged.length > 1 ? "các món này" : "món này"} có hợp không.
+          {tx("{tags}. Bếp chưa gắn thẻ thành phần cho {dishes}: hỏi người bệnh {n, plural, one {món này} other {các món này}} có hợp không.", { tags: tagNames.join(", "), dishes: untagged.join(", "), n: untagged.length })}
         </span>
       </div>
     </Collapse>
@@ -454,7 +458,7 @@ export function Rounds(props: {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 px-5 py-4 lg:flex-row lg:items-start">
-      <nav aria-label="Phòng cần hỏi" className="flex flex-none flex-col gap-2 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-64px-2rem)] lg:w-[270px] lg:overflow-y-auto">
+      <nav aria-label={tx("Phòng cần hỏi")} className="flex flex-none flex-col gap-2 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-64px-2rem)] lg:w-[270px] lg:overflow-y-auto">
         <div className="grid grid-cols-2 gap-1 rounded-[14px] bg-soft p-1">
           {(["todo", "all"] as const).map((f) => (
             <button
@@ -464,7 +468,7 @@ export function Rounds(props: {
               aria-pressed={filter === f}
               className={`min-h-12 rounded-[11px] text-[15px] font-semibold ${filter === f ? "bg-surface text-ink shadow-[0_1px_3px_rgba(28,42,56,.2)]" : "text-muted"}`}
             >
-              {f === "todo" ? `Cần hỏi ${rooms.filter(needsAsk).length}` : "Tất cả"}
+              {f === "todo" ? tx("Cần hỏi {n, number}", { n: rooms.filter(needsAsk).length }) : tx("Tất cả")}
             </button>
           ))}
         </div>
@@ -476,17 +480,17 @@ export function Rounds(props: {
             // Bếp không nấu suất mặc định: phòng còn bữa chưa đặt được tô cam để đi hỏi trước.
             const unordered = !queuedRooms.has(r.roomCode) && (lm !== undefined ? lm > 0 : r.todo.missing > 0);
             const pill = queuedRooms.has(r.roomCode) ? (
-              <span className="pill bg-ok-soft text-ok">Chờ gửi</span>
+              <span className="pill bg-ok-soft text-ok">{tx("Chờ gửi")}</span>
             ) : lm === 0 ? (
-              <span className="pill bg-ok-soft text-ok">Đã lưu</span>
+              <span className="pill bg-ok-soft text-ok">{tx("Đã lưu")}</span>
             ) : lm !== undefined ? (
-              <span className="pill pill-warn">Chưa đặt {lm} bữa</span>
+              <span className="pill pill-warn">{tx("Chưa đặt {n, plural, other {# bữa}}", { n: lm })}</span>
             ) : r.todo.review ? (
-              <span className="pill pill-warn">Chọn lại</span>
+              <span className="pill pill-warn">{tx("Chọn lại")}</span>
             ) : r.todo.missing ? (
-              <span className="pill pill-warn">Chưa đặt {r.todo.missing} bữa</span>
+              <span className="pill pill-warn">{tx("Chưa đặt {n, plural, other {# bữa}}", { n: r.todo.missing })}</span>
             ) : (
-              <span className="pill pill-lock">Đủ</span>
+              <span className="pill pill-lock">{tx("Đủ")}</span>
             );
             return (
               <button
@@ -513,23 +517,23 @@ export function Rounds(props: {
             );
           })}
         </AnimatedList>
-        {!listed.length && <p className="note text-[15px]">Không còn phòng nào cần hỏi. Chuyển sang Tất cả để xem lại.</p>}
+        {!listed.length && <p className="note text-[15px]">{tx("Không còn phòng nào cần hỏi. Chuyển sang Tất cả để xem lại.")}</p>}
       </nav>
 
       <main className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="num text-2xl font-semibold">Phòng {room.roomCode}</span>
+          <span className="num text-2xl font-semibold">{tx("Phòng {code}", { code: room.roomCode })}</span>
           <span className="meta">{a.label}</span>
           <DietBadge code={a.dietCode} name={a.dietName} large />
           {(!online || queue.length > 0) && (
             <span className={`sync ml-auto ${online ? "" : "off"}`} role="status">
-              {!online ? `Ngoại tuyến · ${queue.length} phiếu chờ gửi` : `Đang gửi ${queue.length} phiếu…`}
+              {!online ? tx("Ngoại tuyến · {n, plural, other {# phiếu}} chờ gửi", { n: queue.length }) : tx("Đang gửi {n, plural, other {# phiếu}}…", { n: queue.length })}
             </span>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Kiêng khem">
-          <span className="meta mr-1">Kiêng khem</span>
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={tx("Kiêng khem")}>
+          <span className="meta mr-1">{tx("Kiêng khem")}</span>
           {tags.map((t) => (
             <button
               key={t.code}
@@ -549,11 +553,11 @@ export function Rounds(props: {
             <div className="flex flex-1 flex-col">
               <b className="text-base">
                 {a.meals.some((m, i) => m.needsReview && m.patient && !m.patient.onMenu && !slots[i].locked)
-                  ? `Bếp đã bỏ ${a.meals.filter((m, i) => m.needsReview && m.patient && !m.patient.onMenu && !slots[i].locked).map((m) => m.patient!.name).join(", ")}`
-                  : "Chế độ ăn vừa đổi"}
+                  ? tx("Bếp đã bỏ {dishes}", { dishes: a.meals.filter((m, i) => m.needsReview && m.patient && !m.patient.onMenu && !slots[i].locked).map((m) => m.patient!.name).join(", ") })
+                  : tx("Chế độ ăn vừa đổi")}
               </b>
               <span className="text-sm">
-                Bữa {reviewMeals.map((m) => slots.find((s) => s.meal === m.meal)!.label.toLowerCase()).join(", ")} · hỏi lại người bệnh rồi lưu
+                {tx("{meals} · hỏi lại người bệnh rồi lưu", { meals: reviewMeals.map((m) => slots.find((s) => s.meal === m.meal)!.label).join(", ") })}
               </span>
             </div>
           </div>
@@ -564,13 +568,13 @@ export function Rounds(props: {
             {hasToday && (
               <button type="button" className="btn btn-ghost btn-wrap justify-start" onClick={copyToday}>
                 <Icon name="list" />
-                Sao chép đơn hôm nay
+                {tx("Sao chép đơn hôm nay")}
               </button>
             )}
             {canByDiet && (
               <button type="button" className="btn btn-ghost btn-wrap justify-start" onClick={byDiet}>
                 <Icon name="file" />
-                Điền món theo chế độ ăn
+                {tx("Điền món theo chế độ ăn")}
               </button>
             )}
           </div>
@@ -602,16 +606,18 @@ export function Rounds(props: {
 
         {slot.locked ? (
           <p className="note text-[15px]">
-            Bữa {slot.label.toLowerCase()} đã qua giờ chốt{server.patient ? `: ${server.patient.name}` : ", không đặt"}. Cần đổi thì báo điều dưỡng.
+            {server.patient
+              ? tx("{meal} đã qua giờ chốt: {dish}. Cần đổi thì báo điều dưỡng.", { meal: slot.label, dish: server.patient.name })
+              : tx("{meal} đã qua giờ chốt, không đặt. Cần đổi thì báo điều dưỡng.", { meal: slot.label })}
           </p>
         ) : !slot.dishes.length ? (
-          <p className="note text-[15px]">Bếp chưa đăng thực đơn bữa này.</p>
+          <p className="note text-[15px]">{tx("Bếp chưa đăng thực đơn bữa này.")}</p>
         ) : (
           <>
             {removed && (
               <div className="flex min-h-16 items-center gap-3 rounded-[14px] border-[1.5px] border-dashed border-line bg-soft px-3 text-muted">
                 <span className="flex-1 text-[17px] font-semibold line-through">{removed}</span>
-                <span className="pill pill-lock">Đã bỏ</span>
+                <span className="pill pill-lock">{tx("Đã bỏ")}</span>
               </div>
             )}
             <div className="grid grid-cols-2 gap-2.5">
@@ -619,9 +625,9 @@ export function Rounds(props: {
               {plain.map((d) => dishCard(d))}
             </div>
             {instead.length > 0 && (
-              <section className="flex flex-col gap-2" aria-label="Món gọi thay suất cơm">
+              <section className="flex flex-col gap-2" aria-label={tx("Món gọi thay suất cơm")}>
                 <h3 className="text-base font-semibold">
-                  Món gọi thay suất cơm <span className="meta font-normal">· không tính thêm</span>
+                  {tx("Món gọi thay suất cơm")} <span className="meta font-normal">· {tx("không tính thêm")}</span>
                 </h3>
                 <div className="grid grid-cols-2 gap-2.5">{instead.map((d) => dishCard(d))}</div>
               </section>
@@ -650,7 +656,7 @@ export function Rounds(props: {
                     {s.label}
                     {pill}
                   </span>
-                  <span className="w-full truncate text-sm font-semibold">{draft[s.meal].dishId || s.locked ? (name ?? "Không đặt") : "Chưa chọn"}</span>
+                  <span className="w-full truncate text-sm font-semibold">{draft[s.meal].dishId || s.locked ? (name ?? tx("Không đặt")) : tx("Chưa chọn")}</span>
                 </button>
               );
             })}
@@ -668,11 +674,11 @@ export function Rounds(props: {
 
       <AnimatedCard
         as="aside"
-        aria-label={`Phiếu phòng ${room.roomCode}`}
+        aria-label={tx("Phiếu phòng {code}", { code: room.roomCode })}
         className="card hidden flex-none p-3.5 lg:sticky lg:top-4 lg:flex lg:h-[calc(100dvh-64px-2rem)] lg:w-[300px]"
         innerClassName="flex h-full min-h-0 w-full min-w-0 flex-col gap-2.5"
       >
-        <b className="num text-base">Phiếu {room.roomCode}</b>
+        <b className="num text-base">{tx("Phiếu {code}", { code: room.roomCode })}</b>
         {slots.map((s, i) => {
           const { p, name, pill } = mealState(s, i);
           return (
@@ -687,7 +693,7 @@ export function Rounds(props: {
               <span className="flex min-w-0 flex-col">
                 <span className="meta">{s.label}</span>
                 <b className={`line-clamp-2 text-[15px] ${!p.dishId && a.meals[i].patient && !a.meals[i].patient!.onMenu ? "text-muted line-through" : ""}`}>
-                  {p.dishId || s.locked ? (name ?? "Không đặt") : (a.meals[i].patient?.name ?? "Chưa chọn")}
+                  {p.dishId || s.locked ? (name ?? tx("Không đặt")) : (a.meals[i].patient?.name ?? tx("Chưa chọn"))}
                 </b>
               </span>
               {pill}
@@ -698,7 +704,7 @@ export function Rounds(props: {
           <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain border-t border-line pt-2">
             <GuestList slot={slot} guests={cur.guests} add={addGuest} setAdd={setAddGuest} onChange={(dishId, n) => update(meal, (p) => ({ ...p, guests: { ...p.guests, [dishId]: Math.max(0, Math.min(50, n)) } }))} />
             <Collapse open={guestCount > 10} gap={6}>
-              <span className="text-sm font-semibold text-danger">Trên 10 suất, hỏi lại cho chắc</span>
+              <span className="text-sm font-semibold text-danger">{tx("Trên 10 suất, hỏi lại cho chắc")}</span>
             </Collapse>
           </div>
         )}
@@ -709,7 +715,7 @@ export function Rounds(props: {
               {missingText}
             </p>
           ) : (
-            <span className="meta">Đọc lại cho người nhà trước khi lưu</span>
+            <span className="meta">{tx("Đọc lại cho người nhà trước khi lưu")}</span>
           )}
           {askBox}
           {saveButton}
@@ -733,12 +739,14 @@ function GuestList({
   setAdd: (v: boolean) => void;
   onChange: (dishId: number, n: number) => void;
 }) {
+  const t = useExtracted();
+  const locale = useLocale();
   const lines = slot.guestDishes.filter((d) => (guests[d.dishId] ?? 0) > 0);
   const rest = slot.guestDishes.filter((d) => !(guests[d.dishId] ?? 0));
   return (
     <>
       <b className="text-sm">
-        Khách · {slot.label.toLowerCase()} <span className="meta num font-normal">{slot.guestPrice.toLocaleString("vi-VN")} đ/suất</span>
+        {t("Khách · {meal}", { meal: slot.label.toLowerCase() })} <span className="meta num font-normal">{t("{price} đ/suất", { price: slot.guestPrice.toLocaleString(locale === "en" ? "en-US" : "vi-VN") })}</span>
       </b>
       {lines.map((d) => {
         const q = guests[d.dishId] ?? 0;
@@ -748,18 +756,18 @@ function GuestList({
               {d.name}
             </span>
             <span className="flex flex-none items-center rounded-xl border-[1.5px] border-line">
-              <button type="button" onClick={() => onChange(d.dishId, q - 1)} aria-label={`Bớt suất khách ${d.name}`} className="size-11 text-xl">
+              <button type="button" onClick={() => onChange(d.dishId, q - 1)} aria-label={t("Bớt suất khách {dish}", { dish: d.name })} className="size-11 text-xl">
                 −
               </button>
               <span className="num w-7 text-center font-semibold">{q}</span>
-              <button type="button" onClick={() => onChange(d.dishId, q + 1)} aria-label={`Thêm suất khách ${d.name}`} className="size-11 text-xl text-primary">
+              <button type="button" onClick={() => onChange(d.dishId, q + 1)} aria-label={t("Thêm suất khách {dish}", { dish: d.name })} className="size-11 text-xl text-primary">
                 +
               </button>
             </span>
           </div>
         );
       })}
-      {!lines.length && !add && <span className="meta">Chưa có suất khách</span>}
+      {!lines.length && !add && <span className="meta">{t("Chưa có suất khách")}</span>}
       {rest.length > 0 &&
         (add ? (
           <div className="flex flex-col gap-1 rounded-xl bg-soft p-1.5">
@@ -778,12 +786,12 @@ function GuestList({
               </button>
             ))}
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAdd(false)}>
-              Đóng
+              {t("Đóng")}
             </button>
           </div>
         ) : (
           <button type="button" className="btn btn-ghost btn-sm justify-start" onClick={() => setAdd(true)}>
-            + Thêm suất khách
+            {t("+ Thêm suất khách")}
           </button>
         ))}
     </>

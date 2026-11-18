@@ -8,8 +8,12 @@ import { StaffBar, StaffBarSkeleton } from "@/app/[lang]/_components/staff-bar";
 import { NoticeArea } from "@/app/[lang]/_components/action-form";
 import { CardSkeleton } from "@/app/[lang]/_components/states";
 import { ImportPanel } from "../import-panel";
+import { getExtracted } from "next-intl/server";
 
-export const metadata: Metadata = { title: "Đăng thực đơn · Bếp" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getExtracted();
+  return { title: t("Đăng thực đơn · Bếp") };
+}
 
 /** BEP02 / 02a / 02c: đăng thực đơn tuần từ file Excel, kèm ảnh món. */
 export default function PublishPage({ searchParams }: PageProps<"/[lang]/bep/thuc-don/dang">) {

@@ -3,9 +3,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ActionForm, FieldMessage, SubmitButton } from "@/app/[lang]/_components/action-form";
 import { saveDietAction, saveTagAction, setCatalogActiveAction } from "../actions";
+import { useExtracted } from "next-intl";
 
 // Các dòng đang sửa dở trên trang (để hỏi lại khi rời trang).
 const dirty = new Set<string>();
+// Câu hỏi khi rời trang, theo ngôn ngữ đang chọn (dòng đầu tiên gắn vào).
+let leaveText = (n: number) => `Còn ${n} dòng chưa lưu. Rời trang và bỏ các thay đổi này?`;
 
 function onBeforeUnload(e: BeforeUnloadEvent) {
   if (dirty.size) e.preventDefault();
@@ -16,7 +19,7 @@ function onClickCapture(e: MouseEvent) {
   if (!dirty.size) return;
   const a = (e.target as HTMLElement).closest("a[href]");
   if (!a || a.getAttribute("target") === "_blank") return;
-  if (!window.confirm(`Còn ${dirty.size} dòng chưa lưu. Rời trang và bỏ các thay đổi này?`)) {
+  if (!window.confirm(leaveText(dirty.size))) {
     e.preventDefault();
     e.stopPropagation();
   } else dirty.clear();
@@ -42,6 +45,7 @@ export function CatalogRow({
   badge?: ReactNode;
 }) {
   const [text, setText] = useState(value);
+  const t = useExtracted();
   const changed = text.trim() !== value;
   const key = `${kind}:${code}`;
   useEffect(() => {
@@ -51,6 +55,9 @@ export function CatalogRow({
       dirty.delete(key);
     };
   }, [changed, key]);
+  useEffect(() => {
+    leaveText = (n) => t("Còn {n, plural, other {# dòng}} chưa lưu. Rời trang và bỏ các thay đổi này?", { n });
+  }, [t]);
   useEffect(() => {
     window.addEventListener("beforeunload", onBeforeUnload);
     document.addEventListener("click", onClickCapture, true);
@@ -71,7 +78,7 @@ export function CatalogRow({
           <span className="flex flex-col gap-0.5">
             {badge}
             <span className="meta num">
-              {code} · {inUse} BN
+              {code} · {t("{n, number} BN", { n: inUse })}
             </span>
           </span>
         )}
@@ -83,21 +90,21 @@ export function CatalogRow({
             maxLength={40}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            aria-label={kind === "diet" ? `Tên chế độ ${code}` : `Tên mục kiêng ${code}`}
+            aria-label={kind === "diet" ? t("Tên chế độ {code}", { code }) : t("Tên mục kiêng {code}", { code })}
             className="inp inp-sm"
           />
           <FieldMessage name={field} />
         </span>
-        {kind === "tag" && <span className="meta num text-right">{inUse} BN</span>}
+        {kind === "tag" && <span className="meta num text-right">{t("{n, number} BN", { n: inUse })}</span>}
         {changed ? (
           <span className="flex items-center gap-2">
-            <span className="text-[13px] font-semibold whitespace-nowrap text-d-dtd">Chưa lưu</span>
+            <span className="text-[13px] font-semibold whitespace-nowrap text-d-dtd">{t("Chưa lưu")}</span>
             <SubmitButton className="btn-sm" pendingText="…">
-              Lưu
+              {t("Lưu")}
             </SubmitButton>
           </span>
         ) : !active ? (
-          <span className="pill pill-off">Ngừng dùng</span>
+          <span className="pill pill-off">{t("Ngừng dùng")}</span>
         ) : (
           <span />
         )}
@@ -108,7 +115,7 @@ export function CatalogRow({
           <input type="hidden" name="code" value={code} />
           <input type="hidden" name="active" value={active ? "0" : "1"} />
           <SubmitButton variant="secondary" className="btn-sm min-h-9" pendingText="…">
-            {active ? "Ngừng dùng" : "Dùng lại"}
+            {active ? t("Ngừng dùng") : t("Dùng lại")}
           </SubmitButton>
         </ActionForm>
       )}

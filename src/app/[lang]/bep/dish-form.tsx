@@ -4,8 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { ActionForm, SubmitButton } from "@/app/[lang]/_components/action-form";
 import { Icon } from "@/app/[lang]/_components/icons";
 import { createDishAction, updateDishAction } from "./actions";
-import { CATEGORIES } from "./categories";
+import { CATEGORIES, categoryText } from "./categories";
 import { TRAITS } from "@/server/traits";
+import { useExtracted, useLocale } from "next-intl";
+import { useMealText } from "@/app/[lang]/_components/meal-text";
+import { tr } from "@/i18n/server-text";
 
 
 export type DishFormValue = {
@@ -41,6 +44,9 @@ export function DishForm({
   note?: string;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const t = useExtracted();
+  const locale = useLocale();
+  const mt = useMealText();
   const [preview, setPreview] = useState<string | null>(null);
   const [removed, setRemoved] = useState(false);
   useEffect(() => () => {
@@ -50,7 +56,7 @@ export function DishForm({
   const [nameError, setNameError] = useState<string | null>(null);
   const validate = (data: FormData) => {
     const name = String(data.get("name") ?? "").trim();
-    const err = !name ? "Chưa nhập tên món" : name.length < 2 ? "Tên món cần ít nhất 2 chữ" : null;
+    const err = !name ? t("Chưa nhập tên món") : name.length < 2 ? t("Tên món cần ít nhất 2 chữ") : null;
     setNameError(err);
     if (err) document.getElementById("dish-name")?.focus();
     return !err;
@@ -84,23 +90,23 @@ export function DishForm({
       )}
       <div className="flex flex-col gap-1.5">
         <span className="text-[15px] font-semibold">
-          Ảnh món <span className="meta font-normal">· không bắt buộc</span>
+          {t("Ảnh món")} <span className="meta font-normal">· {t("không bắt buộc")}</span>
         </span>
         <div className="flex items-stretch gap-3">
           {shown ? (
             // eslint-disable-next-line @next/next/no-img-element -- xem trước ảnh vừa chọn
-            <img src={shown} alt="Ảnh món" className="h-[120px] w-[160px] flex-none rounded-xl object-cover" />
+            <img src={shown} alt={t("Ảnh món")} className="h-[120px] w-[160px] flex-none rounded-xl object-cover" />
           ) : (
-            <span role="img" aria-label="Chưa có ảnh" className="im-no flex h-[120px] w-[160px] flex-none items-center justify-center rounded-xl">
+            <span role="img" aria-label={t("Chưa có ảnh")} className="im-no flex h-[120px] w-[160px] flex-none items-center justify-center rounded-xl">
               <Icon name="camera" size={54} />
             </span>
           )}
           <div className="flex flex-1 flex-col gap-2">
             <button type="button" onClick={() => pick(true)} className="btn btn-ghost btn-sm min-h-12">
-              Chụp ảnh
+              {t("Chụp ảnh")}
             </button>
             <button type="button" onClick={() => pick(false)} className="btn btn-ghost btn-sm min-h-12">
-              Chọn từ máy
+              {t("Chọn từ máy")}
             </button>
             {shown && (
               <button
@@ -112,7 +118,7 @@ export function DishForm({
                 }}
                 className="text-left text-sm font-semibold text-danger"
               >
-                Bỏ ảnh
+                {t("Bỏ ảnh")}
               </button>
             )}
           </div>
@@ -130,10 +136,10 @@ export function DishForm({
             if (f) setRemoved(false);
           }}
         />
-        <span className="meta">Khung 4:3, chụp từ trên xuống, nền sáng</span>
+        <span className="meta">{t("Khung 4:3, chụp từ trên xuống, nền sáng")}</span>
       </div>
       <label className="flex flex-col gap-1.5 text-[15px] font-semibold">
-        Tên món
+        {t("Tên món")}
         <input
           id="dish-name"
           name="name"
@@ -152,34 +158,30 @@ export function DishForm({
         )}
       </label>
       <label className="flex flex-col gap-1.5 text-[15px] font-semibold">
-        Nhóm
+        {t("Nhóm")}
         <select name="category" defaultValue={value.category || "com"} className="inp font-normal">
-          {CATEGORIES.map(([c, label]) => (
+          {CATEGORIES.map(([c]) => (
             <option key={c} value={c}>
-              {label}
+              {categoryText(locale, c)}
             </option>
           ))}
           {value.category && !known && <option value={value.category}>{value.category}</option>}
         </select>
       </label>
       <fieldset className="flex flex-col gap-1.5">
-        <legend className="mb-1.5 text-[15px] font-semibold">Luôn có ở bữa</legend>
+        <legend className="mb-1.5 text-[15px] font-semibold">{t("Luôn có ở bữa")}</legend>
         <div className="flex flex-wrap gap-2">
-          {[
-            ["SANG", "Sáng"],
-            ["TRUA", "Trưa"],
-            ["TOI", "Tối"],
-          ].map(([m, label]) => (
+          {(["SANG", "TRUA", "TOI"] as const).map((m) => (
             <label key={m} className="chip min-h-11">
               <input type="checkbox" name="standingMeals" value={m} defaultChecked={value.standingMeals?.includes(m)} className="sr-only" />
-              {label}
+              {mt.name(m)}
             </label>
           ))}
         </div>
-        <span className="meta">Không cần thêm vào thực đơn từng ngày. Trưa, tối là món gọi thay suất cơm, không tính thêm phí</span>
+        <span className="meta">{t("Không cần thêm vào thực đơn từng ngày. Trưa, tối là món gọi thay suất cơm, không tính thêm phí")}</span>
       </fieldset>
       <fieldset className="flex flex-col gap-1.5">
-        <legend className="mb-1.5 text-[15px] font-semibold">Hợp chế độ</legend>
+        <legend className="mb-1.5 text-[15px] font-semibold">{t("Hợp chế độ")}</legend>
         <div className="flex flex-wrap gap-2">
           {diets.map((d) => (
             <label key={d.code} className="chip min-h-11">
@@ -188,11 +190,11 @@ export function DishForm({
             </label>
           ))}
         </div>
-        <span className="meta">Điều dưỡng thấy cảnh báo khi người bệnh chọn món không hợp chế độ</span>
+        <span className="meta">{t("Điều dưỡng thấy cảnh báo khi người bệnh chọn món không hợp chế độ")}</span>
       </fieldset>
       <TraitsField initial={value.traits ?? null} />
       <div className="mt-auto pt-2">
-        <SubmitButton className="w-full">{submitLabel ?? (value.id ? "Lưu món" : "Thêm món")}</SubmitButton>
+        <SubmitButton className="w-full">{submitLabel ?? (value.id ? t("Lưu món") : t("Thêm món"))}</SubmitButton>
       </div>
     </ActionForm>
   );
@@ -206,9 +208,11 @@ function TraitsField({ initial }: { initial: string[] | null }) {
   const [on, setOn] = useState<string[]>(initial ?? []);
   const [none, setNone] = useState(initial !== null && initial.length === 0);
   const set = on.length > 0 || none;
+  const tx = useExtracted();
+  const locale = useLocale();
   return (
     <fieldset className="flex flex-col gap-1.5">
-      <legend className="mb-1.5 text-[15px] font-semibold">Thành phần cần báo</legend>
+      <legend className="mb-1.5 text-[15px] font-semibold">{tx("Thành phần cần báo")}</legend>
       {set && <input type="hidden" name="traitsField" value="1" />}
       <div className="flex flex-wrap gap-2">
         {TRAITS.map((t) => (
@@ -224,7 +228,7 @@ function TraitsField({ initial }: { initial: string[] | null }) {
               }}
               className="sr-only"
             />
-            {t.label}
+            {tr(locale, t.label)}
           </label>
         ))}
         <label className="chip min-h-11">
@@ -237,11 +241,11 @@ function TraitsField({ initial }: { initial: string[] | null }) {
             }}
             className="sr-only"
           />
-          Không có
+          {tx("Không có")}
         </label>
       </div>
       <span className="meta">
-        {set ? "Món trùng mục kiêng của người bệnh sẽ viền đỏ kèm lý do" : "Chưa gắn thẻ: điều dưỡng phải hỏi lại kiêng khem khi người bệnh chọn món này"}
+        {set ? tx("Món trùng mục kiêng của người bệnh sẽ viền đỏ kèm lý do") : tx("Chưa gắn thẻ: điều dưỡng phải hỏi lại kiêng khem khi người bệnh chọn món này")}
       </span>
     </fieldset>
   );

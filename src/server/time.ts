@@ -89,6 +89,11 @@ export function weekdayName(iso: string, locale?: string): string {
 }
 
 /** "T2 09/11" (tiếng Anh: "Mon 09/11"). */
+/** Thứ viết tắt (T2, CN hoặc Mon, Sun). */
+export function weekdayShort(iso: string, locale?: string): string {
+  return WEEKDAY_SHORT[lang(locale)][toServiceDate(iso).getUTCDay()];
+}
+
 export function shortDay(iso: string, locale?: string): string {
   return `${WEEKDAY_SHORT[lang(locale)][toServiceDate(iso).getUTCDay()]} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 }

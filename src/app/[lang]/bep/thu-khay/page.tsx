@@ -4,7 +4,9 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { db } from "@/server/db";
 import { RATING_TAGS, weeklyReport } from "@/server/feedback";
-import { MEALS } from "@/server/menu";
+import { getExtracted, getLocale } from "next-intl/server";
+import { getMealText } from "@/app/[lang]/_components/meal-text-server";
+import { tr } from "@/i18n/server-text";
 import { requireStaff } from "@/server/session";
 import { addDays, mondayOf, vnToday } from "@/server/time";
 import { StaffBar, StaffBarSkeleton } from "@/app/[lang]/_components/staff-bar";
@@ -12,7 +14,10 @@ import { CardSkeleton, EmptyState } from "@/app/[lang]/_components/states";
 import { Icon } from "@/app/[lang]/_components/icons";
 import { PrintButton } from "@/app/[lang]/dieu-duong/print-button";
 
-export const metadata: Metadata = { title: "Thu khay và phản hồi · Bếp" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getExtracted();
+  return { title: t("Thu khay và phản hồi · Bếp") };
+}
 
 /** BEP05: báo cáo thu khay tuần cho bếp trưởng, kèm đánh giá của người bệnh và người nhà. */
 export default function TrayReportPage({ searchParams }: PageProps<"/[lang]/bep/thu-khay">) {
@@ -33,7 +38,6 @@ export default function TrayReportPage({ searchParams }: PageProps<"/[lang]/bep/
 }
 
 const dm = (iso: string) => `${Number(iso.slice(8, 10))}/${Number(iso.slice(5, 7))}`;
-const mealLabel = Object.fromEntries(MEALS.map((m) => [m.meal, m.label]));
 
 function Kpi({ label, value, tone }: { label: string; value: string; tone?: "pri" | "warn" }) {
   return (
@@ -47,6 +51,11 @@ function Kpi({ label, value, tone }: { label: string; value: string; tone?: "pri
 async function Report({ searchParams }: Pick<PageProps<"/[lang]/bep/thu-khay">, "searchParams">) {
   await connection();
   await requireStaff("kitchen");
+  const t = await getExtracted();
+  const locale = await getLocale();
+  const mt = await getMealText();
+  const x = (s: string) => tr(locale, s);
+  const nf = locale === "en" ? "en-US" : "vi-VN";
   const sp = await searchParams;
   const thisWeek = mondayOf(vnToday());
   const raw = typeof sp.tuan === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.tuan) ? mondayOf(sp.tuan) : thisWeek;
@@ -56,7 +65,7 @@ async function Report({ searchParams }: Pick<PageProps<"/[lang]/bep/thu-khay">, 
   const FEW = 5;
   const dishes = [...r.dishes].sort((a, b) => Number(a.collected < FEW) - Number(b.collected < FEW));
   const max = Math.max(1, ...dishes.filter((d) => d.collected >= FEW).map((d) => d.pctWaste));
-  const tagLabel = new Map<string, boolean>(RATING_TAGS.map((t) => [t.code, t.good]));
+  const tagLabel = new Map<string, boolean>(RATING_TAGS.map((g) => [g.code, g.good]));
 
   return (
     <>
@@ -66,49 +75,49 @@ async function Report({ searchParams }: Pick<PageProps<"/[lang]/bep/thu-khay">, 
       <div className="flex flex-wrap items-center justify-between gap-3 px-8 py-4 print:px-0">
         <div className="flex flex-col gap-0.5">
           <h1 className="text-[26px] font-semibold">
-            Thu khay tuần {dm(r.monday)} đến {dm(r.sunday)}
+            {t("Thu khay tuần {from} đến {to}", { from: dm(r.monday), to: dm(r.sunday) })}
           </h1>
-          <span className="meta">Tỷ lệ suất bệnh nhân bị bỏ thừa từ một nửa trở lên, tính trên các bữa đã phát</span>
+          <span className="meta">{t("Tỷ lệ suất bệnh nhân bị bỏ thừa từ một nửa trở lên, tính trên các bữa đã phát")}</span>
         </div>
         <div className="flex gap-2.5 print:hidden">
           <Link href={`/bep/thu-khay?tuan=${addDays(monday, -7)}`} className="btn btn-ghost btn-sm min-h-12 no-underline">
             <Icon name="left" size={20} />
-            Tuần trước
+            {t("Tuần trước")}
           </Link>
           {monday < thisWeek && (
             <Link href={`/bep/thu-khay?tuan=${addDays(monday, 7)}`} className="btn btn-ghost btn-sm min-h-12 no-underline">
-              Tuần sau
+              {t("Tuần sau")}
               <Icon name="right" size={20} />
             </Link>
           )}
           <div className="w-44">
-            <PrintButton label="In báo cáo" />
+            <PrintButton label={t("In báo cáo")} />
           </div>
         </div>
       </div>
       <main className="flex min-w-0 flex-1 flex-col gap-5 px-4 pb-8 md:px-8 print:px-0">
         <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
-          <Kpi label="Khay đã thu" value={`${r.collected.toLocaleString("vi-VN")}/${r.served.toLocaleString("vi-VN")}`} />
-          <Kpi label="Ăn hết" value={`${r.pctAll}%`} tone="pri" />
-          <Kpi label="Bỏ một nửa trở lên" value={`${r.pctWaste}%`} tone={r.pctWaste >= 20 ? "warn" : undefined} />
-          <Kpi label="Chưa ghi mức ăn" value={`${r.pctMissing}%`} />
+          <Kpi label={t("Khay đã thu")} value={`${r.collected.toLocaleString(nf)}/${r.served.toLocaleString(nf)}`} />
+          <Kpi label={t("Ăn hết")} value={`${r.pctAll}%`} tone="pri" />
+          <Kpi label={t("Bỏ một nửa trở lên")} value={`${r.pctWaste}%`} tone={r.pctWaste >= 20 ? "warn" : undefined} />
+          <Kpi label={t("Chưa ghi mức ăn")} value={`${r.pctMissing}%`} />
         </div>
 
         <section className="card px-4 pt-2 pb-3 md:px-6 print:border-ink">
           <div className="hidden gap-4 border-b md:grid md:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] print:grid print:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] border-line py-2.5 text-[13px] font-semibold text-muted">
-            <span>Món</span>
-            <span>Tỷ lệ bỏ thừa</span>
+            <span>{t("Món")}</span>
+            <span>{t("Tỷ lệ bỏ thừa")}</span>
             <span className="text-right">%</span>
-            <span>Lý do hay gặp</span>
+            <span>{t("Lý do hay gặp")}</span>
           </div>
           {dishes.map((d) => (
             <div key={d.name} className={`${d.collected < FEW ? "opacity-55" : ""} grid grid-cols-[minmax(0,1fr)_56px] items-center gap-x-4 gap-y-2 md:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] print:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] md:gap-4 border-b border-line py-3.5 last:border-0 break-inside-avoid`}>
               <span className="flex min-w-0 flex-col">
                 <b className="truncate text-[16px]" title={d.name}>
-                  {d.name}
+                  {x(d.name)}
                 </b>
                 <span className="meta num">
-                  {d.waste}/{d.collected} khay{d.collected < FEW && " · ít dữ liệu"}
+                  {t("{n, number}/{total, number} khay", { n: d.waste, total: d.collected })}{d.collected < FEW && ` · ${t("ít dữ liệu")}`}
                 </span>
               </span>
               <div className="order-3 col-span-2 h-3.5 overflow-hidden rounded-full bg-soft md:order-none md:col-span-1 print:order-none print:col-span-1 print:border print:border-ink">
@@ -117,39 +126,39 @@ async function Report({ searchParams }: Pick<PageProps<"/[lang]/bep/thu-khay">, 
               <b className="num order-2 text-right md:order-none print:order-none">{d.pctWaste}%</b>
               <span className="order-4 col-span-2 flex min-w-0 flex-wrap gap-1.5 md:order-none md:col-span-1 print:order-none print:col-span-1">
                 {d.reasons.length ? (
-                  d.reasons.map((x) => (
-                    <span key={x.label} className="pill pill-lock max-w-full truncate" title={x.label}>
-                      {x.label} · {x.count}
+                  d.reasons.map((rs) => (
+                    <span key={rs.label} className="pill pill-lock max-w-full truncate" title={x(rs.label)}>
+                      {x(rs.label)} · {rs.count}
                     </span>
                   ))
                 ) : (
-                  <span className="meta">{d.waste ? "Không ghi lý do" : "Ăn hết"}</span>
+                  <span className="meta">{d.waste ? t("Không ghi lý do") : t("Ăn hết")}</span>
                 )}
               </span>
             </div>
           ))}
           {!r.dishes.length && (
-            <EmptyState icon="list" title="Chưa có khay nào được thu trong tuần">
-              PVP ghi mức ăn ở màn Thu khay khi đi thu khay sau bữa
+            <EmptyState icon="list" title={t("Chưa có khay nào được thu trong tuần")}>
+              {t("PVP ghi mức ăn ở màn Thu khay khi đi thu khay sau bữa")}
             </EmptyState>
           )}
         </section>
 
         <section className="grid gap-5 lg:grid-cols-[320px_minmax(0,1fr)] break-before-page">
           <div className="card flex flex-col gap-3 p-5 print:border-ink">
-            <h2 className="text-lg font-bold">Đánh giá của người nhà</h2>
-            {!r.ratings.count && <p className="meta">Chưa có đánh giá</p>}
+            <h2 className="text-lg font-bold">{t("Đánh giá của người nhà")}</h2>
+            {!r.ratings.count && <p className="meta">{t("Chưa có đánh giá")}</p>}
             {r.ratings.count > 0 && (
             <div className="flex items-baseline gap-2">
-              <b className="num text-[40px] leading-none">{r.ratings.average?.toLocaleString("vi-VN") ?? "–"}</b>
-              <span className="meta">/ 5 sao · {r.ratings.count} lượt</span>
+              <b className="num text-[40px] leading-none">{r.ratings.average?.toLocaleString(nf) ?? "–"}</b>
+              <span className="meta">{t("/ 5 sao · {n, plural, other {# lượt}}", { n: r.ratings.count })}</span>
             </div>
             )}
             {r.ratings.count > 0 && [5, 4, 3, 2, 1].map((s) => {
               const n = r.ratings.stars[s - 1];
               return (
                 <div key={s} className="grid grid-cols-[44px_minmax(0,1fr)_32px] items-center gap-2 text-sm">
-                  <span className="num">{s} sao</span>
+                  <span className="num">{t("{n, plural, other {# sao}}", { n: s })}</span>
                   <div className="h-2.5 overflow-hidden rounded-full bg-soft">
                     <div className="h-full rounded-full bg-primary" style={{ width: `${r.ratings.count ? (n / r.ratings.count) * 100 : 0}%` }} />
                   </div>
@@ -159,16 +168,16 @@ async function Report({ searchParams }: Pick<PageProps<"/[lang]/bep/thu-khay">, 
             })}
             {r.ratings.tags.length > 0 && (
               <div className="flex flex-wrap gap-1.5 pt-1">
-                {r.ratings.tags.map((t) => (
-                  <span key={t.code} className={`pill ${tagLabel.get(t.code) ? "" : "pill-warn"}`}>
-                    {t.label} · {t.count}
+                {r.ratings.tags.map((g) => (
+                  <span key={g.code} className={`pill ${tagLabel.get(g.code) ? "" : "pill-warn"}`}>
+                    {x(g.label)} · {g.count}
                   </span>
                 ))}
               </div>
             )}
           </div>
           <div className="card flex flex-col p-5 print:border-ink">
-            <h2 className="text-lg font-bold">Nhận xét gần đây</h2>
+            <h2 className="text-lg font-bold">{t("Nhận xét gần đây")}</h2>
             {r.ratings.comments.length ? (
               <ul className="flex flex-col">
                 {r.ratings.comments.map((c, i) => (
@@ -178,15 +187,15 @@ async function Report({ searchParams }: Pick<PageProps<"/[lang]/bep/thu-khay">, 
                       <span className="text-[15px]">{c.comment}</span>
                       <span className="meta">
                         {"★".repeat(c.stars)}
-                        {"☆".repeat(5 - c.stars)} · {c.dish} · {mealLabel[c.meal]} {dm(c.date)}
+                        {"☆".repeat(5 - c.stars)} · {x(c.dish)} · {mt.name(c.meal)} {dm(c.date)}
                       </span>
                     </span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <EmptyState icon="list" title="Chưa có nhận xét">
-                Người nhà đánh giá bữa ăn qua mã QR tại phòng
+              <EmptyState icon="list" title={t("Chưa có nhận xét")}>
+                {t("Người nhà đánh giá bữa ăn qua mã QR tại phòng")}
               </EmptyState>
             )}
           </div>

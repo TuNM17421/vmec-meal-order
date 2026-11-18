@@ -11,6 +11,7 @@ import { DeptMenu, type DeptMenuOption } from "@/app/[lang]/_components/dept-men
 import { Icon } from "@/app/[lang]/_components/icons";
 import { QrSheet } from "@/app/[lang]/_components/qr-sheet";
 import { StickyBar } from "./patient-fields";
+import { useExtracted } from "next-intl";
 
 type Action = (state: ActionState, formData: FormData) => Promise<ActionState>;
 
@@ -45,6 +46,7 @@ export function SubmitWhenChanged({ children, className }: { children: ReactNode
 
 export type DishChoice = { dishId: number; name: string; kind: "MAM" | "MON"; components: string[]; standing: boolean; warn: string[] };
 
+// Lý do lưu nguyên tiếng Việt cho bếp đọc; giao diện hiện bản dịch.
 const REASONS = ["Đổi chỉ định", "BN không ăn được", "Nhầm món", "Khác"];
 
 /**
@@ -60,18 +62,20 @@ export function OrderForm(props: {
   submitLabel: string;
   footNote: string;
 }) {
+  const t = useExtracted();
+  const reasonText: Record<string, string> = { "Đổi chỉ định": t("Đổi chỉ định"), "BN không ăn được": t("BN không ăn được"), "Nhầm món": t("Nhầm món"), Khác: t("Khác") };
   const [dish, setDish] = useState<number | null>(props.current);
   const [reason, setReason] = useState("");
   const changed = dish !== null && dish !== props.current;
   const ready = changed && (!props.locked || !!reason);
-  const hint = !changed ? (props.current ? "Chọn món khác để gửi" : "Chọn một món") : props.locked && !reason ? "Chọn lý do vì sao đổi sau giờ chốt" : props.footNote;
+  const hint = !changed ? (props.current ? t("Chọn món khác để gửi") : t("Chọn một món")) : props.locked && !reason ? t("Chọn lý do vì sao đổi sau giờ chốt") : props.footNote;
   return (
     <ActionForm action={props.action} notice="page" className="flex flex-1 flex-col gap-4">
       {Object.entries(props.hidden).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
       ))}
       <fieldset className="flex flex-col gap-2.5">
-        <legend className="mb-2.5 text-[17px] leading-6 font-bold">{props.current ? "Đổi suất bệnh nhân sang" : "Suất bệnh nhân"}</legend>
+        <legend className="mb-2.5 text-[17px] leading-6 font-bold">{props.current ? t("Đổi suất bệnh nhân sang") : t("Suất bệnh nhân")}</legend>
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           {props.dishes.map((m) => (
             <label key={m.dishId} className={`opt ${m.kind === "MAM" ? "sm:col-span-3" : ""} ${m.warn.length ? "border-danger!" : ""}`}>
@@ -80,8 +84,8 @@ export function OrderForm(props: {
               <span className="flex min-w-0 flex-col">
                 <span className="line-clamp-2">
                   {m.name}
-                  {m.standing && <span className="meta font-normal"> · gọi thay suất cơm</span>}
-                  {m.dishId === props.current && <span className="meta font-normal"> · đang chọn</span>}
+                  {m.standing && <span className="meta font-normal"> · {t("gọi thay suất cơm")}</span>}
+                  {m.dishId === props.current && <span className="meta font-normal"> · {t("đang chọn")}</span>}
                 </span>
                 {m.kind === "MAM" && <span className="meta">{m.components.join(" · ")}</span>}
                 {m.warn.length > 0 && <span className="text-[13px] font-semibold text-danger">{m.warn.join(" · ")}</span>}
@@ -89,22 +93,22 @@ export function OrderForm(props: {
             </label>
           ))}
         </div>
-        {props.dishes.length === 0 && <p className="meta">Bữa này chưa có thực đơn.</p>}
+        {props.dishes.length === 0 && <p className="meta">{t("Bữa này chưa có thực đơn.")}</p>}
       </fieldset>
       {props.locked && (
         <fieldset className="flex flex-col gap-2.5">
           <legend className="mb-2.5 text-[17px] leading-6 font-bold">
-            Lý do đổi sau giờ chốt<span className="text-danger"> *</span>
+            {t("Lý do đổi sau giờ chốt")}<span className="text-danger"> *</span>
           </legend>
           <div className="flex flex-wrap gap-2">
             {REASONS.map((r) => (
               <label key={r} className="chip">
                 <input type="radio" name="reason" value={r} checked={reason === r} onChange={() => setReason(r)} className="sr-only" />
-                {r}
+                {reasonText[r] ?? r}
               </label>
             ))}
           </div>
-          <input name="note" maxLength={140} placeholder="Ghi thêm (không bắt buộc)" className="inp inp-sm" />
+          <input name="note" maxLength={140} placeholder={t("Ghi thêm (không bắt buộc)")} className="inp inp-sm" />
         </fieldset>
       )}
       <StickyBar>
@@ -128,15 +132,16 @@ export function TransferForm(props: {
   moving: number;
 }) {
   const router = useRouter();
+  const t = useExtracted();
   const [to, setTo] = useState<{ id: number; code: string } | null>(null);
   return (
     <ActionForm action={props.action} notice="page" className="flex flex-1 flex-col gap-4">
       <input type="hidden" name="admissionId" value={props.admissionId} />
       <div className="flex max-w-[420px] flex-col gap-1.5">
-        <span className="text-[17px] font-bold">Khoa</span>
+        <span className="text-[17px] font-bold">{t("Khoa")}</span>
         <DeptMenu
           size="field"
-          label="Chọn khoa chuyển đến"
+          label={t("Chọn khoa chuyển đến")}
           value={props.deptId}
           options={props.departments}
           onPick={(id) => {
@@ -148,7 +153,7 @@ export function TransferForm(props: {
       </div>
       <fieldset className="flex flex-col gap-2.5">
         <legend className="mb-2.5 text-[17px] leading-6 font-bold">
-          Chọn phòng trống<span className="text-danger"> *</span>
+          {t("Chọn phòng trống")}<span className="text-danger"> *</span>
         </legend>
         {props.rooms.length ? (
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -156,12 +161,12 @@ export function TransferForm(props: {
               <label key={r.id} className="opt min-h-[76px] flex-col items-start gap-0.5">
                 <input type="radio" name="toRoomId" value={r.id} checked={to?.id === r.id} onChange={() => setTo(r)} className="sr-only" />
                 <span className="num text-xl font-semibold">{r.code}</span>
-                <span className="meta">Trống</span>
+                <span className="meta">{t("Trống")}</span>
               </label>
             ))}
           </div>
         ) : (
-          <p className="meta">Khoa này không còn phòng trống.</p>
+          <p className="meta">{t("Khoa này không còn phòng trống.")}</p>
         )}
       </fieldset>
       <section className="card flex flex-wrap items-center gap-3.5 px-[18px] py-3.5">
@@ -169,16 +174,16 @@ export function TransferForm(props: {
         <span className="text-primary">
           <Icon name="swap" size={28} />
         </span>
-        <span className={`num text-[26px] font-semibold ${to ? "" : "text-[17px] font-normal text-muted"}`}>{to ? to.code : "phòng mới"}</span>
+        <span className={`num text-[26px] font-semibold ${to ? "" : "text-[17px] font-normal text-muted"}`}>{to ? to.code : t("phòng mới")}</span>
         <span className="flex-1" />
         <span className="text-[17px]">
-          <b className="num">{props.moving}</b> phiếu từ hôm nay đi theo người bệnh
+          {t.rich("<b>{n, number}</b> phiếu từ hôm nay đi theo người bệnh", { n: props.moving, b: (c) => <b className="num">{c}</b> })}
         </span>
       </section>
       <StickyBar>
-        <span className="meta">Mã đặt món giữ nguyên, người nhà quét QR ở phòng mới</span>
+        <span className="meta">{t("Mã đặt món giữ nguyên, người nhà quét QR ở phòng mới")}</span>
         <SubmitButton className="min-h-[60px] px-8" disabled={!to}>
-          {to ? `Chuyển sang ${to.code}` : "Chọn phòng để chuyển"}
+          {to ? t("Chuyển sang {code}", { code: to.code }) : t("Chọn phòng để chuyển")}
         </SubmitButton>
       </StickyBar>
     </ActionForm>
@@ -195,11 +200,12 @@ export function DischargeTime({ planned, children, footer }: { planned: string |
   const [chip, setChip] = useState(planned && TIMES.includes(planned) ? planned : "");
   const [custom, setCustom] = useState(planned && !TIMES.includes(planned) ? planned : "");
   const chosen = custom || chip;
+  const tx = useExtracted();
   return (
     <>
       <fieldset className="flex flex-col gap-2.5">
         <legend className="mb-2.5 text-[17px] leading-6 font-bold">
-          Giờ ra viện<span className="text-danger"> *</span>
+          {tx("Giờ ra viện")}<span className="text-danger"> *</span>
         </legend>
         <div className="flex flex-wrap items-center gap-2">
           {TIMES.map((t) => (
@@ -219,7 +225,7 @@ export function DischargeTime({ planned, children, footer }: { planned: string |
             </label>
           ))}
           <label className={`chip ${custom ? "on" : ""}`}>
-            Giờ khác
+            {tx("Giờ khác")}
             <input type="time" name="customTime" value={custom} onChange={(e) => setCustom(e.target.value)} className="num w-[110px] bg-transparent" />
           </label>
         </div>
@@ -227,13 +233,13 @@ export function DischargeTime({ planned, children, footer }: { planned: string |
       {chosen ? (
         <>
           <div className="flex flex-col">
-            <span className="pb-1 text-[17px] font-semibold">Phiếu bị ảnh hưởng khi ra viện lúc {chosen}</span>
+            <span className="pb-1 text-[17px] font-semibold">{tx("Phiếu bị ảnh hưởng khi ra viện lúc {at}", { at: chosen })}</span>
             {children}
           </div>
           {footer}
         </>
       ) : (
-        <p className="meta">Chọn giờ ra viện để xem các phiếu sẽ hủy và phiếu phải giữ.</p>
+        <p className="meta">{tx("Chọn giờ ra viện để xem các phiếu sẽ hủy và phiếu phải giữ.")}</p>
       )}
     </>
   );
@@ -247,11 +253,12 @@ export function QrPicker({ rooms }: { rooms: { id: number; code: string; departm
   const [picked, setPicked] = useState<Set<number>>(() => new Set(rooms.map((r) => r.id)));
   const all = picked.size === rooms.length;
   const shown = rooms.filter((r) => picked.has(r.id));
+  const t = useExtracted();
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 print:hidden" aria-label="Chọn phòng cần in">
+      <div className="flex flex-wrap items-center gap-2 print:hidden" aria-label={t("Chọn phòng cần in")}>
         <button type="button" onClick={() => setPicked(all ? new Set() : new Set(rooms.map((r) => r.id)))} className="btn btn-ghost btn-sm">
-          {all ? "Bỏ chọn tất cả" : "Chọn tất cả"}
+          {all ? t("Bỏ chọn tất cả") : t("Chọn tất cả")}
         </button>
         {rooms.map((r) => (
           <label key={r.id} className="chip num min-h-10 text-sm">
@@ -272,10 +279,10 @@ export function QrPicker({ rooms }: { rooms: { id: number; code: string; departm
           </label>
         ))}
         <span className="meta">
-          In {shown.length} tờ A5
+          {t("In {n, plural, other {# tờ}} A5", { n: shown.length })}
         </span>
       </div>
-      {shown.length === 0 && <p className="meta print:hidden">Chưa chọn phòng nào.</p>}
+      {shown.length === 0 && <p className="meta print:hidden">{t("Chưa chọn phòng nào.")}</p>}
       <div className="grid grid-cols-[repeat(auto-fill,180px)] gap-4 print:block">
         {shown.map((r) => (
           // Màn hình: thu nhỏ một nửa (khung 180×255); khi in: đủ khổ A5.

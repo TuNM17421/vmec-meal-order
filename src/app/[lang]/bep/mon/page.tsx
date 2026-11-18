@@ -12,9 +12,14 @@ import { Icon } from "@/app/[lang]/_components/icons";
 import { CardSkeleton, EmptyState } from "@/app/[lang]/_components/states";
 import { DishForm } from "../dish-form";
 import { DishTable } from "./dish-table";
-import { CATEGORIES } from "../categories";
+import { CATEGORIES, categoryText } from "../categories";
+import { getExtracted, getLocale } from "next-intl/server";
+import { getMealText } from "@/app/[lang]/_components/meal-text-server";
 
-export const metadata: Metadata = { title: "Danh mục món · Bếp" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getExtracted();
+  return { title: t("Danh mục món · Bếp") };
+}
 
 type SP = PageProps<"/[lang]/bep/mon">["searchParams"];
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
@@ -35,18 +40,19 @@ export default function DishesPage({ searchParams }: PageProps<"/[lang]/bep/mon"
   );
 }
 
-const MEAL_SHORT: Record<string, string> = { SANG: "Sáng", TRUA: "Trưa", TOI: "Tối" };
-
 async function Dishes({ searchParams }: { searchParams: SP }) {
   await connection();
   await requireStaff("kitchen");
+  const t = await getExtracted();
+  const locale = await getLocale();
+  const mt = await getMealText();
   const sp = await searchParams;
   const [dishes, diets] = await Promise.all([
     // Suất cơm là dòng hệ thống, không sửa ở danh mục.
     db.dish.findMany({ where: { mamTrack: null }, orderBy: { name: "asc" } }),
     db.dietCode.findMany({ where: { active: true }, orderBy: { code: "asc" } }),
   ]);
-  const groups = CATEGORIES.map(([code, label]) => ({ code, label, n: dishes.filter((d) => d.category === code).length })).filter(
+  const groups = CATEGORIES.map(([code]) => ({ code, label: categoryText(locale, code), n: dishes.filter((d) => d.category === code).length })).filter(
     (g) => g.n > 0 || g.code === one(sp.nhom),
   );
   const q = one(sp.q)?.trim() ?? "";
@@ -57,7 +63,8 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
   const list = dishes.filter((d) => inGroup(d) && (!thieuAnh || d.photoVersion == null) && (!chuaThe || !d.traitsSet));
   const missing = dishes.filter((d) => (q ? true : d.category === nhom) && d.photoVersion == null).length;
   const untagged = dishes.filter((d) => inGroup(d) && !d.traitsSet).length;
-  const groupLabel = q ? `Tìm "${q}"` : (CATEGORIES.find(([c]) => c === nhom)?.[1] ?? nhom);
+  const found = CATEGORIES.find(([c]) => c === nhom)?.[1];
+  const groupLabel = q ? t("Tìm \"{q}\"", { q }) : found ? categoryText(locale, nhom!) : nhom;
   const self = `/bep/mon?${new URLSearchParams({ ...(nhom ? { nhom } : {}), ...(q ? { q } : {}), ...(thieuAnh ? { anh: "thieu" } : {}), ...(chuaThe ? { the: "chua" } : {}) })}`;
 
   // Ngăn bên phải: ?sua=moi (thêm), ?sua=<id> (sửa), ?ten= điền sẵn tên (đi từ lỗi file).
@@ -68,8 +75,8 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row">
-      <nav aria-label="Nhóm món" className="flex flex-none gap-1 overflow-x-auto border-b border-line bg-surface px-3.5 py-3 lg:w-[240px] lg:flex-col lg:border-r lg:border-b-0 lg:py-5">
-        <span className="hidden px-3.5 pb-2.5 text-xl font-semibold lg:block">Danh mục món</span>
+      <nav aria-label={t("Nhóm món")} className="flex flex-none gap-1 overflow-x-auto border-b border-line bg-surface px-3.5 py-3 lg:w-[240px] lg:flex-col lg:border-r lg:border-b-0 lg:py-5">
+        <span className="hidden px-3.5 pb-2.5 text-xl font-semibold lg:block">{t("Danh mục món")}</span>
         {groups.map((g) => (
           <Link
             key={g.code}
@@ -89,14 +96,14 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-[26px] font-semibold">
-              {groupLabel} <span className="meta num">· {list.length} món</span>
+              {groupLabel} <span className="meta num">· {t("{n, plural, other {# món}}", { n: list.length })}</span>
             </h1>
             {missing > 0 && (
               <Link
                 href={thieuAnh ? self.replace(/&?anh=thieu/, "") : `${self}${self.endsWith("?") ? "" : "&"}anh=thieu`}
                 className={`chip min-h-10 no-underline ${thieuAnh ? "on" : ""}`}
               >
-                Thiếu ảnh {missing}
+                {t("Thiếu ảnh {n, number}", { n: missing })}
               </Link>
             )}
             {(untagged > 0 || chuaThe) && (
@@ -104,7 +111,7 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
                 href={chuaThe ? self.replace(/&?the=chua/, "") : `${self}${self.endsWith("?") ? "" : "&"}the=chua`}
                 className={`chip min-h-10 no-underline ${chuaThe ? "on" : ""}`}
               >
-                Chưa gắn thẻ {untagged}
+                {t("Chưa gắn thẻ {n, number}", { n: untagged })}
               </Link>
             )}
           </div>
@@ -113,11 +120,11 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
               <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted">
                 <Icon name="search" size={20} />
               </span>
-              <input name="q" defaultValue={q} placeholder="Tìm món" aria-label="Tìm món" className="inp inp-sm w-full pl-11 sm:w-[260px]" />
+              <input name="q" defaultValue={q} placeholder={t("Tìm món")} aria-label={t("Tìm món")} className="inp inp-sm w-full pl-11 sm:w-[260px]" />
             </form>
             <Link href={`${self}${self.endsWith("?") ? "" : "&"}sua=moi`} className="btn btn-pri min-h-12 no-underline">
               <Icon name="plus" size={20} />
-              Thêm món
+              {t("Thêm món")}
             </Link>
           </div>
         </div>
@@ -130,7 +137,7 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
               id: d.id,
               name: d.name,
               photo: photoUrl(d, 160),
-              standing: d.standingMeals.length ? d.standingMeals.map((m) => MEAL_SHORT[m]).join(", ") : null,
+              standing: d.standingMeals.length ? d.standingMeals.map((m) => mt.name(m)).join(", ") : null,
               diets: diets.filter((x) => d.diets.includes(x.code)).map((x) => ({ code: x.code, name: x.name })),
               traits: d.traits,
               traitsSet: d.traitsSet,
@@ -139,8 +146,8 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
           />
         ) : (
           <div className="card">
-            <EmptyState icon="search" title={q ? "Không thấy món nào" : "Nhóm này chưa có món"}>
-              {q ? "Thử tên ngắn hơn, hoặc thêm món mới" : "Bấm Thêm món để thêm"}
+            <EmptyState icon="search" title={q ? t("Không thấy món nào") : t("Nhóm này chưa có món")}>
+              {q ? t("Thử tên ngắn hơn, hoặc thêm món mới") : t("Bấm Thêm món để thêm")}
             </EmptyState>
           </div>
         )}
@@ -149,8 +156,8 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
       {sua && (sua === "moi" || editing) && (
         <aside className="flex w-full flex-none flex-col gap-3.5 overflow-y-auto border-t border-line lg:w-[400px] lg:border-t-0 lg:border-l bg-surface px-6 py-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold">{editing ? "Sửa món" : "Thêm món mới"}</h2>
-            <Link href={close} aria-label="Đóng" className="flex size-11 items-center justify-center rounded-xl text-muted hover:bg-soft">
+            <h2 className="text-xl font-semibold">{editing ? t("Sửa món") : t("Thêm món mới")}</h2>
+            <Link href={close} aria-label={t("Đóng")} className="flex size-11 items-center justify-center rounded-xl text-muted hover:bg-soft">
               <Icon name="close" />
             </Link>
           </div>
@@ -158,8 +165,8 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
             key={sua}
             diets={diets}
             back={back}
-            note={one(sp.tu) === "dang" ? "Món mới trong file thực đơn" : undefined}
-            submitLabel={one(sp.tu) === "dang" ? "Lưu và quay lại file" : undefined}
+            note={one(sp.tu) === "dang" ? t("Món mới trong file thực đơn") : undefined}
+            submitLabel={one(sp.tu) === "dang" ? t("Lưu và quay lại file") : undefined}
             value={
               editing
                 ? { id: editing.id, name: editing.name, category: editing.category, standingMeals: editing.standingMeals, diets: editing.diets, traits: editing.traitsSet ? editing.traits : null, photoSrc: photoUrl(editing, 640) }

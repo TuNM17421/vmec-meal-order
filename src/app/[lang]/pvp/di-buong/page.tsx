@@ -13,8 +13,13 @@ import { CardSkeleton } from "@/app/[lang]/_components/states";
 import { Rounds } from "./rounds";
 import { pickDate, pickDept } from "../date";
 import { DeptPicker } from "../dept-picker";
+import { getExtracted } from "next-intl/server";
+import { getMealText } from "@/app/[lang]/_components/meal-text-server";
 
-export const metadata: Metadata = { title: "Đi buồng · Phục vụ phòng" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getExtracted();
+  return { title: t("Đi buồng · Phục vụ phòng") };
+}
 
 /** PVP02 và PVP05: đi buồng, nhập giúp phòng chưa đặt và phiếu cần chọn lại. */
 export default function RoundsPage({ searchParams }: PageProps<"/[lang]/pvp/di-buong">) {
@@ -39,9 +44,11 @@ const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : u
 async function Body({ searchParams }: Pick<PageProps<"/[lang]/pvp/di-buong">, "searchParams">) {
   await connection();
   await requireStaff("pvp");
+  const t = await getExtracted();
+  const mt = await getMealText();
   const sp = await searchParams;
   const { dept, departments, hint } = await pickDept(one(sp.khoa));
-  if (!dept) return <p className="p-6">Chưa có khoa nào.</p>;
+  if (!dept) return <p className="p-6">{t("Chưa có khoa nào.")}</p>;
   const today = vnToday();
   const date = await pickDate(one(sp.ngay));
   const [w, tags] = await Promise.all([
@@ -60,7 +67,7 @@ async function Body({ searchParams }: Pick<PageProps<"/[lang]/pvp/di-buong">, "s
       <StaffBar
         area="pvp"
         title={<DeptPicker value={dept.id} departments={departments} hint={hint} />}
-        meta={`Đi buồng · ${dm} · còn ${left} phòng${review ? ` · ${review} phiếu cần chọn lại` : ""}`}
+        meta={`${t("Đi buồng")} · ${dm} · ${t("còn {n, plural, other {# phòng}}", { n: left })}${review ? ` · ${t("{n, plural, other {# phiếu}} cần chọn lại", { n: review })}` : ""}`}
         live={deptScopes(dept.id)}
       />
       <Rounds
@@ -70,7 +77,7 @@ async function Body({ searchParams }: Pick<PageProps<"/[lang]/pvp/di-buong">, "s
         isToday={date === today}
         slots={w.slots.map((s) => ({
           meal: s.meal,
-          label: s.label,
+          label: mt.name(s.meal),
           locked: s.locked,
           cutoff: s.cutoffAt.toISOString(),
           dishes: s.dishes.map((d) => ({ ...d, photo: photoUrl({ id: d.dishId, photoVersion: d.photoVersion }, 160) })),
@@ -79,7 +86,7 @@ async function Body({ searchParams }: Pick<PageProps<"/[lang]/pvp/di-buong">, "s
           choices: isTrayMeal(s.meal) ? TRAY_CHOICES.map((c) => ({ ...c })) : [],
         }))}
         rooms={rooms}
-        tags={tags.map((t) => ({ code: t.code, label: t.label }))}
+        tags={tags.map((g) => ({ code: g.code, label: g.label }))}
         initialRoom={Number(one(sp.phong)) || null}
         initialMeal={one(sp.bua) ?? null}
       />
