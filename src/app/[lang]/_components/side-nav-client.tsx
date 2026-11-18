@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePath } from "@/app/[lang]/_components/use-path";
 import { useExtracted } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NAV_COOKIE, activeNav, type NavBadges, type NavGroup, type NavItem, type NavKey, } from "@/server/nav-model";
@@ -213,7 +213,7 @@ function Brand({ className = "border-b border-line" }: { className?: string }) {
 export function SideNav({ groups: raw, badges, collapsed: initial }: { groups: NavGroup[]; badges: NavBadges; collapsed: boolean }) {
   const t = useExtracted();
   const groups = useLocalGroups(raw);
-  const pathname = usePathname();
+  const pathname = usePath();
   const active = activeNav(groups, pathname);
   const [collapsed, setCollapsed] = useState(initial);
   const drawerOpen = useDrawer();

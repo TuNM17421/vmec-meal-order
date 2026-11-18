@@ -2,7 +2,7 @@
 
 import { useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { createPortal } from "react-dom";
-import { usePathname } from "next/navigation";
+import { usePath } from "@/app/[lang]/_components/use-path";
 import type { ActionState } from "@/server/action-result";
 import type { Option, Survey } from "@/server/app-feedback";
 import {
@@ -29,7 +29,7 @@ const noop = () => () => {};
 
 /** Màn đang mở và thiết bị, gửi kèm để quản trị tìm lại lỗi. Không chứa thông tin người bệnh. */
 function ContextFields() {
-  const path = usePathname();
+  const path = usePath();
   const device = useSyncExternalStore(noop, () => `${navigator.userAgent} · ${window.innerWidth}x${window.innerHeight}`, () => "");
   return (
     <>

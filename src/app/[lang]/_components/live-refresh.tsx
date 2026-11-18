@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { usePath } from "@/app/[lang]/_components/use-path";
 import { useExtracted } from "next-intl";
 import { Icon } from "./icons";
 
@@ -18,7 +19,7 @@ const EVERY_MS = 4000;
  */
 export function LiveRefresh({ src }: { src: string }) {
   const router = useRouter();
-  const path = usePathname();
+  const path = usePath();
   const query = useSearchParams().toString();
   const seen = useRef<string | null>(null);
   const dirty = useRef(false);
