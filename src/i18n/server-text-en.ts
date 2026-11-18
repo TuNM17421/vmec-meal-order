@@ -251,6 +251,23 @@ export const EXACT: Record<string, string> = {
   // kiêng khem người nhà (BN-03)
   "Dị ứng": "Allergy",
   "Mục kiêng này do điều dưỡng ghi, người nhà báo điều dưỡng khoa": "Only the nurse can record this restriction, please tell the ward nurse",
+  // giao suất (PVP-06)
+  "Đã giao suất": "Meal delivered",
+  "Chưa giao được suất": "Meal not delivered",
+  "Bỏ đánh dấu giao suất": "Delivery mark removed",
+  "Người bệnh vắng (xét nghiệm, chụp phim)": "Patient away (tests, imaging)",
+  "Đang nhịn ăn theo chỉ định": "Fasting as ordered",
+  "Đã ra viện": "Discharged",
+  "Người bệnh từ chối nhận": "Patient declined",
+  "Lý do khác": "Other reason",
+  "Vắng · đi xét nghiệm, chụp phim": "Away · tests, imaging",
+  "Nhịn ăn theo chỉ định": "Fasting as ordered",
+  "Từ chối nhận": "Declined",
+  "Chọn lý do": "Choose a reason",
+  "Chưa tới giờ giao bữa này": "It isn't time to deliver this meal yet",
+  "Đã hết ngày phục vụ của bữa này": "This meal's service day is over",
+  "Đã thu khay suất này, không sửa trạng thái giao được": "This tray has been collected, the delivery status can't be changed",
+  "Suất này chưa giao, chưa thu khay được": "This meal hasn't been delivered, the tray can't be collected",
 };
 
 export const PATTERNS: [RegExp, string][] = [
@@ -265,8 +282,8 @@ export const PATTERNS: [RegExp, string][] = [
   [/^Trước: (.+)$/, "Before: $1"],
   [/^Sau: (.+)$/, "After: $1"],
   [/^Lý do: (.+)$/, "Reason: $1"],
-  [/^(Đặt suất|Sửa phiếu|Sửa phiếu sau giờ chốt|Đặt lại phiếu đã hủy|Hủy phiếu theo yêu cầu|Phiếu cần chọn lại vì đổi chế độ ăn|Phiếu cần chọn lại vì bếp bỏ món) bữa (sáng|trưa|tối) (\d\d\/\d\d)((?: \([A-Z_]+\))?) của (.+?)\. Lý do: (.+)$/, "$1 · $2 $3$4 · $5 · Reason: $6"],
-  [/^(Đặt suất|Sửa phiếu|Sửa phiếu sau giờ chốt|Đặt lại phiếu đã hủy|Hủy phiếu theo yêu cầu|Phiếu cần chọn lại vì đổi chế độ ăn|Phiếu cần chọn lại vì bếp bỏ món) bữa (sáng|trưa|tối) (\d\d\/\d\d)((?: \([A-Z_]+\))?) của (.+)$/, "$1 · $2 $3$4 · $5"],
+  [/^(Đặt suất|Sửa phiếu|Sửa phiếu sau giờ chốt|Đặt lại phiếu đã hủy|Hủy phiếu theo yêu cầu|Phiếu cần chọn lại vì đổi chế độ ăn|Phiếu cần chọn lại vì bếp bỏ món|Đã giao suất|Chưa giao được suất|Bỏ đánh dấu giao suất) bữa (sáng|trưa|tối) (\d\d\/\d\d)((?: \([A-Z_]+\))?) của (.+?)\. Lý do: (.+)$/, "$1 · $2 $3$4 · $5 · Reason: $6"],
+  [/^(Đặt suất|Sửa phiếu|Sửa phiếu sau giờ chốt|Đặt lại phiếu đã hủy|Hủy phiếu theo yêu cầu|Phiếu cần chọn lại vì đổi chế độ ăn|Phiếu cần chọn lại vì bếp bỏ món|Đã giao suất|Chưa giao được suất|Bỏ đánh dấu giao suất) bữa (sáng|trưa|tối) (\d\d\/\d\d)((?: \([A-Z_]+\))?) của (.+)$/, "$1 · $2 $3$4 · $5"],
   [/^Đổi cấu hình "(.+)"$/, "Changed setting \"$1\""],
   [/^Tạo tài khoản (.+) \((.+), (Bếp|Phục vụ phòng|Điều dưỡng|Quản trị)\)$/, "Created account $1 ($2, $3)"],
   [/^Sửa tài khoản (\S+): vai trò (.+?) → (.+?), tên "(.+)" → "(.+)"$/, "Edited account $1: role $2 → $3, name \"$4\" → \"$5\""],

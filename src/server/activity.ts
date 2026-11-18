@@ -4,6 +4,7 @@
 import type { Channel, Meal, Prisma, PrismaClient } from "@prisma/client";
 import { AUDIT_CATEGORY, type AuditCategory } from "./audit";
 import { MEAL_LABEL } from "./menu";
+import { DELIVERY_ACTIONS } from "./delivery";
 import { addDays, vnInstant } from "./time";
 
 type Db = PrismaClient;
@@ -25,6 +26,9 @@ const ORDER_ACTION: Record<string, string> = {
   CANCEL_ON_REQUEST: "Hủy phiếu theo yêu cầu",
   FLAG_DIET_CHANGE: "Phiếu cần chọn lại vì đổi chế độ ăn",
   FLAG_MENU_CHANGE: "Phiếu cần chọn lại vì bếp bỏ món",
+  DELIVER: "Đã giao suất",
+  NOT_DELIVERED: "Chưa giao được suất",
+  DELIVERY_UNDO: "Bỏ đánh dấu giao suất",
 };
 const CHANNEL_ROLE: Record<Channel, string> = { QR: "PATIENT", PVP: "PVP", NURSE: "NURSE", KITCHEN: "KITCHEN", SYSTEM: "SYSTEM" };
 
@@ -159,7 +163,8 @@ export async function listActivity(db: Db, f: ActivityFilter): Promise<{ rows: A
         roomCode: e.order.room.code,
         subject: e.order.admission.label,
         summary: `${ORDER_ACTION[e.action] ?? e.action} ${when} của ${e.order.admission.label}${e.reason ? `. Lý do: ${e.reason}` : ""}`,
-        details: [...(before ? [`Trước: ${orderText(before, dishMap)}`] : []), ...(after ? [`Sau: ${orderText(after, dishMap)}`] : [])],
+        // Giao suất không sửa phiếu: lý do đã nằm trong dòng tóm tắt.
+        details: DELIVERY_ACTIONS.includes(e.action) ? [] : [...(before ? [`Trước: ${orderText(before, dishMap)}`] : []), ...(after ? [`Sau: ${orderText(after, dishMap)}`] : [])],
       };
     }),
   ].sort((x, y) => y.at.getTime() - x.at.getTime());

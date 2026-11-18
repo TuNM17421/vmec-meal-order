@@ -8,6 +8,7 @@ import { OrderError } from "./errors";
 import { MEALS } from "./menu";
 import { saveOrder, type Actor } from "./orders";
 import { cutoffInstant, formatServiceDate, isPastCutoff, toServiceDate } from "./time";
+import { lateChangeWhere } from "./delivery";
 
 type Db = PrismaClient;
 
@@ -229,7 +230,7 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
         admission: true,
         // Đổi sau giờ chốt: chỉ điều dưỡng hoặc bếp làm được, luôn kèm lý do.
         events: {
-          where: { OR: [{ action: "UPDATE_AFTER_CUTOFF" }, { createdAt: { gt: cutoffAt }, reason: { not: null }, action: { not: "CANCEL_ON_REQUEST" } }] },
+          where: lateChangeWhere(cutoffAt),
           orderBy: { createdAt: "desc" },
         },
       },

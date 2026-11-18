@@ -18,6 +18,7 @@ msgstr "Đang hoàn tác…"
 
 #: src/app/[lang]/_components/action-form.tsx
 #: src/app/[lang]/phong/[ma]/huy/page.tsx
+#: src/app/[lang]/pvp/giao/deliver.tsx
 msgctxt "GgHw40"
 msgid "Hoàn tác"
 msgstr "Hoàn tác"
@@ -29,6 +30,7 @@ msgstr "Hoàn tác"
 #: src/app/[lang]/bep/thuc-don/import-panel.tsx
 #: src/app/[lang]/phong/[ma]/ui.tsx
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
+#: src/app/[lang]/pvp/giao/deliver.tsx
 #: src/app/[lang]/quan-tri/tai-khoan/page.tsx
 msgctxt "CDts98"
 msgid "Đóng"
@@ -476,6 +478,12 @@ msgstr "Lấy yêu cầu"
 
 #: src/app/[lang]/_components/side-nav-client.tsx
 #: src/app/[lang]/page.tsx
+msgctxt "CdyHy1"
+msgid "Giao suất"
+msgstr "Giao suất"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+#: src/app/[lang]/page.tsx
 #: src/app/[lang]/pvp/thu-khay/page.tsx
 msgctxt "Qn4GKV"
 msgid "Thu khay"
@@ -891,6 +899,7 @@ msgstr "Phiếu tích món"
 #: src/app/[lang]/dieu-duong/in-qr/page.tsx
 #: src/app/[lang]/dieu-duong/screens.tsx
 #: src/app/[lang]/phong/[ma]/ui.tsx
+#: src/app/[lang]/pvp/giao/deliver.tsx
 #: src/app/[lang]/quan-tri/phong/in/page.tsx
 msgctxt "w6c-XZ"
 msgid "Quay lại"
@@ -994,6 +1003,7 @@ msgstr "{m, number} phút"
 
 #: src/app/[lang]/bep/dieu-phoi/page.tsx
 #: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+#: src/app/[lang]/pvp/giao/page.tsx
 #: src/app/[lang]/pvp/page.tsx
 #: src/app/[lang]/pvp/thu-khay/page.tsx
 msgctxt "56DUVb"
@@ -1072,6 +1082,7 @@ msgid "Suất khách"
 msgstr "Suất khách"
 
 #: src/app/[lang]/bep/dieu-phoi/page.tsx
+#: src/app/[lang]/pvp/giao/deliver.tsx
 msgctxt "n6IdTB"
 msgid "Đổi sau giờ chốt"
 msgstr "Đổi sau giờ chốt"
@@ -2434,6 +2445,7 @@ msgstr "Cần xử lý"
 
 #: src/app/[lang]/dieu-duong/page.tsx
 #: src/app/[lang]/pvp/di-buong/page.tsx
+#: src/app/[lang]/pvp/giao/page.tsx
 #: src/app/[lang]/pvp/page.tsx
 #: src/app/[lang]/pvp/thu-khay/page.tsx
 msgctxt "lxfCxo"
@@ -2500,6 +2512,7 @@ msgstr "{label} đã ra viện"
 
 #: src/app/[lang]/dieu-duong/page.tsx
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
+#: src/app/[lang]/pvp/giao/deliver.tsx
 msgctxt "wL9VHp"
 msgid "KIÊNG: {x}"
 msgstr "KIÊNG: {x}"
@@ -3474,6 +3487,11 @@ msgstr "Món bị bỏ thừa, đánh giá của người nhà"
 msgctxt "2PKvO1"
 msgid "Hỏi phòng chưa đặt, phiếu cần chọn lại"
 msgstr "Hỏi phòng chưa đặt, phiếu cần chọn lại"
+
+#: src/app/[lang]/page.tsx
+msgctxt "dkkH2J"
+msgid "Đánh dấu từng phòng đã nhận khay"
+msgstr "Đánh dấu từng phòng đã nhận khay"
 
 #: src/app/[lang]/page.tsx
 msgctxt "EUlGIu"
@@ -4507,6 +4525,7 @@ msgid "{tags}. Bếp chưa gắn thẻ thành phần cho {dishes}: hỏi ngườ
 msgstr "{tags}. Bếp chưa gắn thẻ thành phần cho {dishes}: hỏi người bệnh {n, plural, one {món này} other {các món này}} có hợp không."
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
+#: src/app/[lang]/pvp/giao/deliver.tsx
 msgctxt "I1FDV_"
 msgid "Chờ gửi"
 msgstr "Chờ gửi"
@@ -4570,6 +4589,7 @@ msgid "Cần hỏi · {n, number}"
 msgstr "Cần hỏi · {n, number}"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
+#: src/app/[lang]/pvp/giao/deliver.tsx
 msgctxt "kMxiI_"
 msgid "Tất cả · {n, number}"
 msgstr "Tất cả · {n, number}"
@@ -4646,6 +4666,7 @@ msgid "không tính thêm"
 msgstr "không tính thêm"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
+#: src/app/[lang]/pvp/giao/deliver.tsx
 msgctxt "RaWjTi"
 msgid "Khách: {list}"
 msgstr "Khách: {list}"
@@ -4720,6 +4741,171 @@ msgstr "Trên 10 suất, hỏi lại cho chắc"
 msgctxt "WkuT3F"
 msgid "Xong · {n, plural, other {# suất}}"
 msgstr "Xong · {n, plural, other {# suất}}"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "-gmqZQ"
+msgid "{room} đã được {who} giao lúc {at}"
+msgstr "{room} đã được {who} giao lúc {at}"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "E9jhLJ"
+msgid "người khác"
+msgstr "người khác"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "tmAO0u"
+msgid "Đã giao {room}"
+msgstr "Đã giao {room}"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "8VNhx4"
+msgid "{room} · chưa giao được"
+msgstr "{room} · chưa giao được"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "Wof-Ay"
+msgid "Đã bỏ đánh dấu {room}"
+msgstr "Đã bỏ đánh dấu {room}"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "-NiZbr"
+msgid "Còn phải giao · {n, number}"
+msgstr "Còn phải giao · {n, number}"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "WunYOa"
+msgid "Đã giao · {n, number}"
+msgstr "Đã giao · {n, number}"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "weZxLK"
+msgid "Chưa giao được · {n, number}"
+msgstr "Chưa giao được · {n, number}"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "D2baJl"
+msgid "Danh sách giao suất"
+msgstr "Danh sách giao suất"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "axJ-9Q"
+msgid "Ngoại tuyến · {n, plural, other {# thao tác}} chờ gửi"
+msgstr "Ngoại tuyến · {n, plural, other {# thao tác}} chờ gửi"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "SBi7rU"
+msgid "Đang gửi {n, plural, other {# thao tác}}…"
+msgstr "Đang gửi {n, plural, other {# thao tác}}…"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "dGFh10"
+msgid "{done}/{total} phòng đã giao"
+msgstr "{done}/{total} phòng đã giao"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "ghTuSH"
+msgid "Bữa này mở giao lúc {at}. Trước giờ đó chỉ xem danh sách."
+msgstr "Bữa này mở giao lúc {at}. Trước giờ đó chỉ xem danh sách."
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "B0NRyr"
+msgid "Đợi phục vụ"
+msgstr "Đợi phục vụ"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "qkG7Nk"
+msgid "Chỉ có suất khách"
+msgstr "Chỉ có suất khách"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "d5IFEX"
+msgid "Đã giao"
+msgstr "Đã giao"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "rXZHxX"
+msgid "Đã thu khay"
+msgstr "Đã thu khay"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "6PRBi5"
+msgid "Bỏ đánh dấu"
+msgstr "Bỏ đánh dấu"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "2QIqcH"
+msgid "Chưa giao được"
+msgstr "Chưa giao được"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "r_Bn9q"
+msgid "Giao lại"
+msgstr "Giao lại"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "M-Yg5i"
+msgid "Không giao được"
+msgstr "Không giao được"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "_wbSTq"
+msgid "Đã giao hết phòng bữa này"
+msgstr "Đã giao hết phòng bữa này"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "c8sgIr"
+msgid "Chưa có phòng nào"
+msgstr "Chưa có phòng nào"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "NQFoxP"
+msgid "Khay vẫn trên xe hoặc mang về bếp. Không đổi tiền suất ăn."
+msgstr "Khay vẫn trên xe hoặc mang về bếp. Không đổi tiền suất ăn."
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "Wt8TRn"
+msgid "Lý do"
+msgstr "Lý do"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "RcKeku"
+msgid "Ghi rõ lý do"
+msgstr "Ghi rõ lý do"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "0fH7wN"
+msgid "Ghi chú (không bắt buộc)"
+msgstr "Ghi chú (không bắt buộc)"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "TD1d49"
+msgid "Ghi lại"
+msgstr "Ghi lại"
+
+#: src/app/[lang]/pvp/giao/page.tsx
+msgctxt "oeRB-B"
+msgid "Giao suất · Phục vụ phòng"
+msgstr "Giao suất · Phục vụ phòng"
+
+#: src/app/[lang]/pvp/giao/page.tsx
+msgctxt "mSkoFY"
+msgid "Giao suất {meal} · {date}"
+msgstr "Giao suất {meal} · {date}"
+
+#: src/app/[lang]/pvp/giao/page.tsx
+msgctxt "j_FRnB"
+msgid "{done}/{total} đã giao"
+msgstr "{done}/{total} đã giao"
+
+#: src/app/[lang]/pvp/giao/page.tsx
+msgctxt "-GzTb1"
+msgid "Không có suất nào"
+msgstr "Không có suất nào"
+
+#: src/app/[lang]/pvp/giao/page.tsx
+msgctxt "Q0FRSb"
+msgid "Bữa này khoa không có phiếu đặt"
+msgstr "Bữa này khoa không có phiếu đặt"
 
 #: src/app/[lang]/pvp/page.tsx
 msgctxt "dKj7Re"
