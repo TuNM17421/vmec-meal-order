@@ -4,6 +4,7 @@ import { useLocale, useExtracted } from "next-intl";
 import { useTransition } from "react";
 import { setLocaleAction } from "@/app/[lang]/ngon-ngu/actions";
 import { LOCALES, type Locale } from "@/i18n/locales";
+import { Icon } from "./icons";
 
 const NAME: Record<Locale, string> = { vi: "Tiếng Việt", en: "English" };
 const SHORT: Record<Locale, string> = { vi: "VI", en: "EN" };
@@ -14,40 +15,27 @@ async function choose(l: Locale) {
   window.location.reload();
 }
 
-/** Chọn ngôn ngữ trong menu tài khoản: hai nút Tiếng Việt, English. */
+/** Dòng Ngôn ngữ trong menu tài khoản, cùng kiểu dòng Đổi mật khẩu: biểu tượng, chữ, công tắc VI | EN bên phải. */
 export function LanguageMenu() {
   const t = useExtracted();
-  const current = useLocale();
-  const [pending, start] = useTransition();
   return (
-    <div role="group" aria-label={t("Ngôn ngữ")} className="flex items-center gap-2 px-3 py-1.5">
-      <span className="meta flex-1">{t("Ngôn ngữ")}</span>
-      {LOCALES.map((l) => (
-        <button
-          key={l}
-          type="button"
-          lang={l}
-          aria-pressed={l === current}
-          disabled={pending}
-          onClick={() => l !== current && start(() => choose(l))}
-          className={`min-h-10 rounded-lg border-[1.5px] px-2.5 text-sm font-semibold ${
-            l === current ? "border-primary bg-primary-soft text-primary-hover" : "border-line text-ink hover:bg-soft"
-          }`}
-        >
-          {NAME[l]}
-        </button>
-      ))}
+    <div className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-[15px] font-medium text-ink">
+      <span className="shrink-0 text-primary">
+        <Icon name="globe" size={22} />
+      </span>
+      {t("Ngôn ngữ")}
+      <LanguageToggle className="ml-auto" small />
     </div>
   );
 }
 
 /** Nút gọn VI | EN cho trang của người bệnh, người nhà. */
-export function LanguageToggle({ className = "" }: { className?: string }) {
+export function LanguageToggle({ className = "", small }: { className?: string; small?: boolean }) {
   const t = useExtracted();
   const current = useLocale();
   const [pending, start] = useTransition();
   return (
-    <div role="group" aria-label={t("Ngôn ngữ")} className={`flex rounded-[10px] border-[1.5px] border-line bg-surface p-0.5 ${className}`}>
+    <div role="group" aria-label={t("Ngôn ngữ")} className={`flex rounded-[10px] border-[1.5px] border-line bg-surface p-0.5 ${small && pending ? "opacity-50" : ""} ${className}`}>
       {LOCALES.map((l) => (
         <button
           key={l}
@@ -57,7 +45,7 @@ export function LanguageToggle({ className = "" }: { className?: string }) {
           aria-pressed={l === current}
           disabled={pending}
           onClick={() => l !== current && start(() => choose(l))}
-          className={`min-h-10 min-w-11 rounded-lg px-2 text-sm font-bold ${l === current ? "bg-primary text-white" : "text-muted"}`}
+          className={`${small ? "min-h-9" : "min-h-10"} min-w-11 rounded-lg px-2 text-sm font-bold ${l === current ? "bg-primary text-white" : "text-muted"}`}
         >
           {SHORT[l]}
         </button>
