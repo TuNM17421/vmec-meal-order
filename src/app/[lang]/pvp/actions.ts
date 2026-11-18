@@ -6,6 +6,7 @@ import { db } from "@/server/db";
 import { pvpSaveRoom } from "@/server/rounds";
 import { setRestrictions } from "@/server/admissions";
 import { saveTray } from "@/server/feedback";
+import { markDelivery, type MarkDeliveryResult } from "@/server/delivery";
 import { OrderError } from "@/server/errors";
 import { requireStaff } from "@/server/session";
 import { getLocale } from "next-intl/server";
@@ -95,6 +96,32 @@ export async function setRestrictionsAction(raw: z.input<typeof restrictionInput
     return { ok: true, restrictions: r.restrictions };
   } catch (e) {
     if (e instanceof OrderError) return { ok: false, message: tr(locale, e.message) };
+    throw e;
+  }
+}
+
+const deliveryInput = z.object({
+  orderId: z.number().int().positive(),
+  action: z.enum(["DELIVER", "NOT_DELIVERED", "UNDO"]),
+  reason: z.string().max(20).optional(),
+  note: z.string().max(300).optional().nullable(),
+});
+
+export type DeliveryMarkResult = ({ ok: true } & MarkDeliveryResult) | { ok: false; message: string };
+
+/** PVP06: đánh dấu đã giao, chưa giao được (kèm lý do) hoặc bỏ đánh dấu một suất. */
+export async function markDeliveryAction(raw: z.input<typeof deliveryInput>): Promise<DeliveryMarkResult> {
+  const staff = await requireStaff("pvp");
+  const locale = await getLocale();
+  const parsed = deliveryInput.safeParse(raw);
+  if (!parsed.success) return { ok: false, message: tr(locale, "Dữ liệu không hợp lệ") };
+  const { orderId, action, reason, note } = parsed.data;
+  try {
+    const r = await markDelivery(db, { ...(action === "NOT_DELIVERED" ? { orderId, action, reason: reason ?? "", note } : { orderId, action }), actorId: staff.id });
+    return { ok: true, ...r };
+  } catch (e) {
+    if (e instanceof OrderError) return { ok: false, message: tr(locale, e.message) };
+    if (e instanceof z.ZodError) return { ok: false, message: tr(locale, e.issues[0]?.message ?? "Dữ liệu không hợp lệ") };
     throw e;
   }
 }
