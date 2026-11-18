@@ -666,6 +666,7 @@ msgid "Thu gọn thanh điều hướng"
 msgstr "Collapse navigation"
 
 #: src/app/[lang]/_components/side-nav-client.tsx
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
 msgctxt "aS4619"
 msgid "Thu gọn"
 msgstr "Collapse"
@@ -1355,6 +1356,7 @@ msgid "Xong"
 msgstr "Done"
 
 #: src/app/[lang]/bep/mon/dish-table.tsx
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
 #: src/app/[lang]/phong/[ma]/page.tsx
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
 #: src/app/[lang]/quan-tri/phong/picker.tsx
@@ -3623,6 +3625,11 @@ msgid "Sẽ hỏi lại vào ngày mai"
 msgstr "We'll ask again tomorrow"
 
 #: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "s28jsy"
+msgid "Ghi rõ dị ứng gì trong ô ghi chú để bếp tránh"
+msgstr "Write what the allergy is in the note so the kitchen can avoid it"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
 msgctxt "0M8CXj"
 msgid "Xác nhận số suất khách"
 msgstr "Confirm guest meals"
@@ -3750,19 +3757,45 @@ msgid "Lưu ý cho bếp"
 msgstr "Notes for the kitchen"
 
 #: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
-msgctxt "hsNXgf"
-msgid "Thêm ghi chú"
-msgstr "Add a note"
+msgctxt "gBZWIH"
+msgid "Kiêng khem điều dưỡng đã ghi"
+msgstr "Restrictions recorded by the nurse"
 
 #: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
-msgctxt "t1YDKJ"
-msgid "Ghi chú cho bếp"
-msgstr "Note for the kitchen"
+msgctxt "zlt5Fr"
+msgid "Đã báo bếp: {list}"
+msgstr "Told the kitchen: {list}"
 
 #: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
-msgctxt "cHESZ6"
-msgid "Ví dụ: cắt nhỏ thịt, ít cơm"
-msgstr "For example: cut the meat small, less rice"
+msgctxt "uvzecC"
+msgid "Có dị ứng, hoặc phải kiêng vì bệnh, tôn giáo?"
+msgstr "Any allergy, or foods to avoid for medical or religious reasons?"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "WkmI0Y"
+msgid "Báo bếp"
+msgstr "Tell the kitchen"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "c2FsL_"
+msgid "Báo bếp lưu ý"
+msgstr "Notes for the kitchen"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "Cuej2V"
+msgid "Chỉ chọn khi dị ứng, theo chỉ định của bác sĩ hoặc vì tôn giáo. Bếp không đổi món theo sở thích."
+msgstr "Only for allergies, a doctor's instructions or religion. The kitchen doesn't change dishes for personal taste."
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "oadXy9"
+msgid "Ghi chú dị ứng cho bếp"
+msgstr "Allergy note for the kitchen"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "-eXyGD"
+msgid "Ví dụ: dị ứng đậu phộng"
+msgstr "For example: peanut allergy"
 
 #: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
 msgctxt "ALkhW2"
@@ -4756,11 +4789,6 @@ msgid "Ghi chú thêm cho bếp (không bắt buộc)"
 msgstr "Extra note for the kitchen (optional)"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "-eXyGD"
-msgid "Ví dụ: dị ứng đậu phộng"
-msgstr "For example: peanut allergy"
-
-#: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "6qS7IU"
 msgid "Suất khách · bữa {meal}"
 msgstr "Guest meals · {meal}"
@@ -5207,6 +5235,16 @@ msgid "Đã ngừng dùng. Mục này không còn trong lựa chọn mới."
 msgstr "Out of use. This item no longer appears as a new choice."
 
 #: src/app/[lang]/quan-tri/actions.ts
+msgctxt "rD8vzv"
+msgid "Người nhà đã chọn được mục này"
+msgstr "Families can now choose this item"
+
+#: src/app/[lang]/quan-tri/actions.ts
+msgctxt "KI6800"
+msgid "Người nhà không còn tự chọn mục này"
+msgstr "Families can no longer choose this item"
+
+#: src/app/[lang]/quan-tri/actions.ts
 msgctxt "U1G5dH"
 msgid "Đã đánh dấu đã xử lý"
 msgstr "Marked as handled"
@@ -5252,6 +5290,16 @@ msgstr "Unsaved"
 msgctxt "AR362K"
 msgid "Ngừng dùng"
 msgstr "Out of use"
+
+#: src/app/[lang]/quan-tri/cau-hinh/catalog-row.tsx
+msgctxt "kESCSi"
+msgid "Người nhà chọn được"
+msgstr "Families can choose"
+
+#: src/app/[lang]/quan-tri/cau-hinh/catalog-row.tsx
+msgctxt "zFHlM9"
+msgid "Chỉ điều dưỡng, PVP ghi"
+msgstr "Nurse and room service only"
 
 #: src/app/[lang]/quan-tri/cau-hinh/catalog-row.tsx
 msgctxt "_ATXbJ"
@@ -5411,9 +5459,9 @@ msgid "Tên mục kiêng khem mới"
 msgstr "New restriction name"
 
 #: src/app/[lang]/quan-tri/cau-hinh/page.tsx
-msgctxt "NvvuES"
-msgid "Hiện thành chip cho điều dưỡng, PVP và người nhà chọn. Mục đã ngừng dùng không hiện trong lựa chọn mới."
-msgstr "Shown as chips for nurses, room service and families to pick. Items out of use don't appear as new choices."
+msgctxt "3kA9ij"
+msgid "Hiện thành chip cho điều dưỡng và PVP chọn. Người nhà chỉ thấy mục đánh dấu \"Người nhà chọn được\" (dị ứng, theo chỉ định, tôn giáo). Mục đã ngừng dùng không hiện trong lựa chọn mới."
+msgstr "Shown as chips for nurses and room service. Families only see items marked \"Families can choose\" (allergies, medical instructions, religion). Items no longer in use don't appear as new choices."
 
 #: src/app/[lang]/quan-tri/cau-hinh/page.tsx
 msgctxt "Tu2AMt"

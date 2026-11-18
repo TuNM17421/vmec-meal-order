@@ -51,12 +51,13 @@ async function main() {
   await db.restrictionTag.createMany({
     data: [
       { code: "KIENG_BO", label: "Kiêng bò" },
-      { code: "KIENG_HAI_SAN", label: "Kiêng hải sản" },
+      { code: "KIENG_HAI_SAN", label: "Kiêng hải sản", patientSelectable: true },
       { code: "AN_NHAT", label: "Ăn nhạt" },
       { code: "KHONG_MO", label: "Không mỡ" },
       { code: "KHONG_CAY", label: "Không cay" },
-      { code: "CHAY", label: "Ăn chay" },
-      { code: "HALAL", label: "Halal" },
+      { code: "CHAY", label: "Ăn chay", patientSelectable: true },
+      { code: "HALAL", label: "Halal", patientSelectable: true },
+      { code: "DI_UNG", label: "Dị ứng", patientSelectable: true },
     ],
   });
 

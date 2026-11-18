@@ -666,6 +666,7 @@ msgid "Thu gọn thanh điều hướng"
 msgstr "Thu gọn thanh điều hướng"
 
 #: src/app/[lang]/_components/side-nav-client.tsx
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
 msgctxt "aS4619"
 msgid "Thu gọn"
 msgstr "Thu gọn"
@@ -1355,6 +1356,7 @@ msgid "Xong"
 msgstr "Xong"
 
 #: src/app/[lang]/bep/mon/dish-table.tsx
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
 #: src/app/[lang]/phong/[ma]/page.tsx
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
 #: src/app/[lang]/quan-tri/phong/picker.tsx
@@ -3623,6 +3625,11 @@ msgid "Sẽ hỏi lại vào ngày mai"
 msgstr "Sẽ hỏi lại vào ngày mai"
 
 #: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "s28jsy"
+msgid "Ghi rõ dị ứng gì trong ô ghi chú để bếp tránh"
+msgstr "Ghi rõ dị ứng gì trong ô ghi chú để bếp tránh"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
 msgctxt "0M8CXj"
 msgid "Xác nhận số suất khách"
 msgstr "Xác nhận số suất khách"
@@ -3750,19 +3757,45 @@ msgid "Lưu ý cho bếp"
 msgstr "Lưu ý cho bếp"
 
 #: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
-msgctxt "hsNXgf"
-msgid "Thêm ghi chú"
-msgstr "Thêm ghi chú"
+msgctxt "gBZWIH"
+msgid "Kiêng khem điều dưỡng đã ghi"
+msgstr "Kiêng khem điều dưỡng đã ghi"
 
 #: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
-msgctxt "t1YDKJ"
-msgid "Ghi chú cho bếp"
-msgstr "Ghi chú cho bếp"
+msgctxt "zlt5Fr"
+msgid "Đã báo bếp: {list}"
+msgstr "Đã báo bếp: {list}"
 
 #: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
-msgctxt "cHESZ6"
-msgid "Ví dụ: cắt nhỏ thịt, ít cơm"
-msgstr "Ví dụ: cắt nhỏ thịt, ít cơm"
+msgctxt "uvzecC"
+msgid "Có dị ứng, hoặc phải kiêng vì bệnh, tôn giáo?"
+msgstr "Có dị ứng, hoặc phải kiêng vì bệnh, tôn giáo?"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "WkmI0Y"
+msgid "Báo bếp"
+msgstr "Báo bếp"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "c2FsL_"
+msgid "Báo bếp lưu ý"
+msgstr "Báo bếp lưu ý"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "Cuej2V"
+msgid "Chỉ chọn khi dị ứng, theo chỉ định của bác sĩ hoặc vì tôn giáo. Bếp không đổi món theo sở thích."
+msgstr "Chỉ chọn khi dị ứng, theo chỉ định của bác sĩ hoặc vì tôn giáo. Bếp không đổi món theo sở thích."
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+msgctxt "oadXy9"
+msgid "Ghi chú dị ứng cho bếp"
+msgstr "Ghi chú dị ứng cho bếp"
+
+#: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "-eXyGD"
+msgid "Ví dụ: dị ứng đậu phộng"
+msgstr "Ví dụ: dị ứng đậu phộng"
 
 #: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
 msgctxt "ALkhW2"
@@ -4756,11 +4789,6 @@ msgid "Ghi chú thêm cho bếp (không bắt buộc)"
 msgstr "Ghi chú thêm cho bếp (không bắt buộc)"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "-eXyGD"
-msgid "Ví dụ: dị ứng đậu phộng"
-msgstr "Ví dụ: dị ứng đậu phộng"
-
-#: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "6qS7IU"
 msgid "Suất khách · bữa {meal}"
 msgstr "Suất khách · bữa {meal}"
@@ -5207,6 +5235,16 @@ msgid "Đã ngừng dùng. Mục này không còn trong lựa chọn mới."
 msgstr "Đã ngừng dùng. Mục này không còn trong lựa chọn mới."
 
 #: src/app/[lang]/quan-tri/actions.ts
+msgctxt "rD8vzv"
+msgid "Người nhà đã chọn được mục này"
+msgstr "Người nhà đã chọn được mục này"
+
+#: src/app/[lang]/quan-tri/actions.ts
+msgctxt "KI6800"
+msgid "Người nhà không còn tự chọn mục này"
+msgstr "Người nhà không còn tự chọn mục này"
+
+#: src/app/[lang]/quan-tri/actions.ts
 msgctxt "U1G5dH"
 msgid "Đã đánh dấu đã xử lý"
 msgstr "Đã đánh dấu đã xử lý"
@@ -5252,6 +5290,16 @@ msgstr "Chưa lưu"
 msgctxt "AR362K"
 msgid "Ngừng dùng"
 msgstr "Ngừng dùng"
+
+#: src/app/[lang]/quan-tri/cau-hinh/catalog-row.tsx
+msgctxt "kESCSi"
+msgid "Người nhà chọn được"
+msgstr "Người nhà chọn được"
+
+#: src/app/[lang]/quan-tri/cau-hinh/catalog-row.tsx
+msgctxt "zFHlM9"
+msgid "Chỉ điều dưỡng, PVP ghi"
+msgstr "Chỉ điều dưỡng, PVP ghi"
 
 #: src/app/[lang]/quan-tri/cau-hinh/catalog-row.tsx
 msgctxt "_ATXbJ"
@@ -5411,9 +5459,9 @@ msgid "Tên mục kiêng khem mới"
 msgstr "Tên mục kiêng khem mới"
 
 #: src/app/[lang]/quan-tri/cau-hinh/page.tsx
-msgctxt "NvvuES"
-msgid "Hiện thành chip cho điều dưỡng, PVP và người nhà chọn. Mục đã ngừng dùng không hiện trong lựa chọn mới."
-msgstr "Hiện thành chip cho điều dưỡng, PVP và người nhà chọn. Mục đã ngừng dùng không hiện trong lựa chọn mới."
+msgctxt "3kA9ij"
+msgid "Hiện thành chip cho điều dưỡng và PVP chọn. Người nhà chỉ thấy mục đánh dấu \"Người nhà chọn được\" (dị ứng, theo chỉ định, tôn giáo). Mục đã ngừng dùng không hiện trong lựa chọn mới."
+msgstr "Hiện thành chip cho điều dưỡng và PVP chọn. Người nhà chỉ thấy mục đánh dấu \"Người nhà chọn được\" (dị ứng, theo chỉ định, tôn giáo). Mục đã ngừng dùng không hiện trong lựa chọn mới."
 
 #: src/app/[lang]/quan-tri/cau-hinh/page.tsx
 msgctxt "Tu2AMt"

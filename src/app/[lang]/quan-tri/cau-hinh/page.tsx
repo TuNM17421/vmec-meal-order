@@ -71,7 +71,7 @@ async function Config() {
         <section className="card flex flex-col gap-2.5 p-5">
           <h2 className="text-lg font-bold">{t("Kiêng khem, dị ứng")}</h2>
           {tags.map((g) => (
-            <CatalogRow key={g.code} kind="tag" code={g.code} value={g.label} inUse={g.inUse} active={g.active} />
+            <CatalogRow key={g.code} kind="tag" code={g.code} value={g.label} inUse={g.inUse} active={g.active} family={g.patientSelectable} />
           ))}
           <ActionForm action={saveTagAction} className="flex flex-wrap items-center gap-2.5 pt-1">
             <input name="label" required minLength={2} maxLength={40} placeholder={t("Mục mới, vd. Dị ứng sữa")} aria-label={t("Tên mục kiêng khem mới")} className="inp inp-sm min-w-0 flex-1" />
@@ -79,7 +79,7 @@ async function Config() {
               {t("Thêm")}
             </SubmitButton>
           </ActionForm>
-          <span className="meta">{t("Hiện thành chip cho điều dưỡng, PVP và người nhà chọn. Mục đã ngừng dùng không hiện trong lựa chọn mới.")}</span>
+          <span className="meta">{t("Hiện thành chip cho điều dưỡng và PVP chọn. Người nhà chỉ thấy mục đánh dấu \"Người nhà chọn được\" (dị ứng, theo chỉ định, tôn giáo). Mục đã ngừng dùng không hiện trong lựa chọn mới.")}</span>
         </section>
       </div>
       <ActionForm action={saveContactAction} className="card flex flex-col gap-3 p-5">

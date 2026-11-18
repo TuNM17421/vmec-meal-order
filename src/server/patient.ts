@@ -242,6 +242,18 @@ export async function patientSaveOrder(db: Db, input: PatientOrderInput): Promis
   if (!fitsDiet(dish.diets, admission.dietCode)) {
     throw new OrderError("DISH_NOT_ON_MENU", `${dish.name} không hợp chế độ ăn của người bệnh, chọn món khác`);
   }
+  // Người nhà chỉ tự thêm mục y tế, tôn giáo (BN-03); mục điều dưỡng đã ghi hoặc phiếu đã có thì giữ nguyên.
+  const extra = input.tags.filter((c) => !admission.restrictions.includes(c));
+  if (extra.length) {
+    const [selectable, existing] = await Promise.all([
+      db.restrictionTag.findMany({ where: { code: { in: extra }, patientSelectable: true, active: true }, select: { code: true } }),
+      // Mục đã có trên phiếu của lượt nằm viện này (PVP, điều dưỡng ghi; "Đặt giống hôm nay" chép sang).
+      db.orderLine.findMany({ where: { kind: "PATIENT", order: { admissionId: input.admissionId }, tags: { hasSome: extra } }, select: { tags: true } }),
+    ]);
+    const ok = new Set([...selectable.map((t) => t.code), ...existing.flatMap((l) => l.tags)]);
+    const bad = extra.filter((c) => !ok.has(c));
+    if (bad.length) throw new OrderError("INVALID_TAG", "Mục kiêng này do điều dưỡng ghi, người nhà báo điều dưỡng khoa", { tags: bad });
+  }
   // Suất khách tính phí: người bệnh, người nhà tự đặt thì ký xác nhận khi thêm hoặc đổi suất khách.
   // Bớt hết suất khách, hay lưu lại mà suất khách không đổi, thì không cần ký lại.
   const guests = input.guests.filter((g) => g.quantity > 0);

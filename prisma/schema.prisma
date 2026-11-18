@@ -116,6 +116,8 @@ model RestrictionTag {
   code   String  @id
   label  String
   active Boolean @default(true)
+  // Người nhà tự chọn được ở trang QR (chỉ mục y tế, tôn giáo). Mục khác chỉ điều dưỡng, PVP ghi.
+  patientSelectable Boolean @default(false) @map("patient_selectable")
 
   @@map("restriction_tag")
 }

@@ -36,7 +36,10 @@ export function MealForm(props: {
   guestPrice: number;
   /** Lựa chọn trong suất cơm, chỉ có ở bữa trưa, tối. */
   trayChoices: { code: string; label: string; instead: string }[];
+  /** Mục kiêng người nhà tự chọn được (y tế, tôn giáo). */
   tags: { code: string; label: string }[];
+  /** Kiêng khem điều dưỡng đã ghi khi nhận bệnh: chỉ xem, vẫn dùng để báo món trùng mục kiêng. */
+  nurseTags: { code: string; label: string }[];
   needsReview: boolean;
   initial: Draft;
 }) {
@@ -62,8 +65,14 @@ export function MealForm(props: {
   const instead = tray ? dishes.filter((d) => d.kind !== "MAM") : [];
   const listed = tray ? [tray] : dishes;
   const pickedInstead = instead.some((d) => d.dishId === props.initial.patientDishId);
-  // Chip đang bật lúc mở màn lên trước; giữ thứ tự cố định trong lúc bấm để chip không nhảy chỗ.
-  const [tagOrder] = useState(() => [...tags].sort((a, b) => Number(props.initial.tags.includes(b.code)) - Number(props.initial.tags.includes(a.code))));
+  // Chip người nhà chọn được, trừ mục điều dưỡng đã ghi (đã hiện ở trên).
+  const nurseCodes = props.nurseTags.map((x) => x.code);
+  const familyTags = tags.filter((x) => !nurseCodes.includes(x.code));
+  const familyOn = (d: Draft) => familyTags.filter((x) => d.tags.includes(x.code));
+  // Lưu ý cho bếp thu gọn sẵn; chỉ mở sẵn khi phiếu đã có lưu ý của người nhà.
+  const [noteOpen, setNoteOpen] = useState(() => !!props.initial.note.trim() || familyOn(props.initial).length > 0);
+  // Mục kiêng tính món trùng: của điều dưỡng cộng mục người nhà vừa chọn.
+  const activeTags = [...new Set([...nurseCodes, ...draft.tags])];
   const errorRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (error) errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -78,6 +87,12 @@ export function MealForm(props: {
 
   const save = (d: Draft, confirm = false, signature?: { signer: Signer; path: string }) => {
     setError(null);
+    // Dị ứng phải ghi rõ dị ứng gì, bếp mới tránh được.
+    if (d.tags.includes("DI_UNG") && !nurseCodes.includes("DI_UNG") && !d.note.trim()) {
+      setNoteOpen(true);
+      setError(t("Ghi rõ dị ứng gì trong ô ghi chú để bếp tránh"));
+      return;
+    }
     start(async () => {
       const r = await saveMealAction(props.qrToken, {
         date: props.date,
@@ -310,7 +325,7 @@ export function MealForm(props: {
   const radio = (d: Dish) => {
     const on = draft.patientDishId === d.dishId;
     // Món trùng mục kiêng đang bật: vẫn chọn được, chỉ báo rõ lý do.
-    const reasons = d.unfit ? [] : traitConflicts(d, draft.tags);
+    const reasons = d.unfit ? [] : traitConflicts(d, activeTags);
     return (
       <button
         key={d.dishId}
@@ -406,29 +421,57 @@ export function MealForm(props: {
           </div>
         </section>
 
-        <section className="flex flex-col gap-2.5">
-          <h3 className="text-base font-semibold">{t("Lưu ý cho bếp")}</h3>
-          <div className="flex flex-wrap gap-2">
-            {tagOrder.map((t) => (
-              <button key={t.code} type="button" aria-pressed={draft.tags.includes(t.code)} onClick={() => toggleTag(t.code)} className="chip">
-                {t.label}
-              </button>
-            ))}
-          </div>
-          <details className="more" open={!!props.initial.note}>
-            <summary>{t("Thêm ghi chú")}</summary>
-            <div className="body">
+        <section className="flex flex-col gap-2.5" aria-label={t("Lưu ý cho bếp")}>
+          {props.nurseTags.length > 0 && (
+            <div className="flex flex-col gap-1 rounded-xl bg-soft px-3.5 py-3">
+              <span className="meta">{t("Kiêng khem điều dưỡng đã ghi")}</span>
+              <span className="text-[15px] font-semibold">{props.nurseTags.map((x) => tr(locale, x.label)).join(", ")}</span>
+            </div>
+          )}
+          {!noteOpen && (
+            <button
+              type="button"
+              aria-expanded={false}
+              onClick={() => setNoteOpen(true)}
+              className="flex min-h-[52px] w-full items-center justify-between gap-2.5 rounded-xl border-[1.5px] border-dashed border-line bg-surface px-3.5 text-left text-[15px] font-semibold"
+            >
+              {familyOn(draft).length || draft.note.trim() ? (
+                <span className="min-w-0">
+                  {t("Đã báo bếp: {list}", { list: [...familyOn(draft).map((x) => tr(locale, x.label)), draft.note.trim()].filter(Boolean).join(" · ") })}
+                </span>
+              ) : (
+                <span>{t("Có dị ứng, hoặc phải kiêng vì bệnh, tôn giáo?")}</span>
+              )}
+              <span className="flex-none text-primary">{familyOn(draft).length || draft.note.trim() ? t("Sửa") : t("Báo bếp")}</span>
+            </button>
+          )}
+          <Collapse open={noteOpen} gap={0}>
+            <div className="card flex flex-col gap-2.5 p-3.5">
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 className="text-base font-semibold">{t("Báo bếp lưu ý")}</h3>
+                <button type="button" aria-expanded onClick={() => setNoteOpen(false)} className="min-h-10 text-sm font-semibold text-primary">
+                  {t("Thu gọn")}
+                </button>
+              </div>
+              <span className="meta">{t("Chỉ chọn khi dị ứng, theo chỉ định của bác sĩ hoặc vì tôn giáo. Bếp không đổi món theo sở thích.")}</span>
+              <div className="flex flex-wrap gap-2">
+                {familyTags.map((x) => (
+                  <button key={x.code} type="button" aria-pressed={draft.tags.includes(x.code)} onClick={() => toggleTag(x.code)} className="chip">
+                    {tr(locale, x.label)}
+                  </button>
+                ))}
+              </div>
               <textarea
                 rows={2}
                 maxLength={140}
-                aria-label={t("Ghi chú cho bếp")}
-                placeholder={t("Ví dụ: cắt nhỏ thịt, ít cơm")}
+                aria-label={t("Ghi chú dị ứng cho bếp")}
+                placeholder={t("Ví dụ: dị ứng đậu phộng")}
                 value={draft.note}
                 onChange={(e) => setDraft((s) => ({ ...s, note: e.target.value }))}
                 className="inp min-h-0 py-3 text-base"
               />
             </div>
-          </details>
+          </Collapse>
         </section>
 
         <section className="card flex flex-col gap-2.5 p-4" aria-labelledby="khach-h">
