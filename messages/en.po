@@ -1065,6 +1065,7 @@ msgstr "Patient meals"
 #: src/app/[lang]/bep/dieu-phoi/page.tsx
 #: src/app/[lang]/page.tsx
 #: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "kx-fJl"
 msgid "Suất khách"
 msgstr "Guest meals"
@@ -1336,12 +1337,14 @@ msgstr "Not tagged"
 
 #: src/app/[lang]/bep/mon/dish-table.tsx
 #: src/app/[lang]/dieu-duong/screens.tsx
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "vqPEyh"
 msgid "Xong"
 msgstr "Done"
 
 #: src/app/[lang]/bep/mon/dish-table.tsx
 #: src/app/[lang]/phong/[ma]/page.tsx
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
 #: src/app/[lang]/quan-tri/phong/picker.tsx
 #: src/app/[lang]/quan-tri/tai-khoan/page.tsx
 msgctxt "MOmOfG"
@@ -2407,7 +2410,6 @@ msgid "Chưa đặt {meal}"
 msgstr "No {meal}"
 
 #: src/app/[lang]/dieu-duong/page.tsx
-#: src/app/[lang]/pvp/di-buong/rounds.tsx
 #: src/app/[lang]/pvp/thu-khay/tray.tsx
 #: src/app/[lang]/quan-tri/nhat-ky/page.tsx
 #: src/app/[lang]/quan-tri/phan-hoi/page.tsx
@@ -2468,11 +2470,13 @@ msgid "Về lưới phòng"
 msgstr "Back to room grid"
 
 #: src/app/[lang]/dieu-duong/page.tsx
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "JQyo1x"
 msgid "Phòng trước"
 msgstr "Previous room"
 
 #: src/app/[lang]/dieu-duong/page.tsx
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "351C18"
 msgid "Phòng sau"
 msgstr "Next room"
@@ -2493,6 +2497,7 @@ msgid "{label} đã ra viện"
 msgstr "{label} discharged"
 
 #: src/app/[lang]/dieu-duong/page.tsx
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "wL9VHp"
 msgid "KIÊNG: {x}"
 msgstr "AVOID: {x}"
@@ -3123,6 +3128,7 @@ msgid "Giữ"
 msgstr "Keep"
 
 #: src/app/[lang]/dieu-duong/screens.tsx
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
 #: src/app/[lang]/quan-tri/phong/page.tsx
 msgctxt "eNPJPz"
 msgid "Hủy"
@@ -4385,7 +4391,6 @@ msgid "{meal}, gọi thay suất cơm"
 msgstr "{meal}, instead of the rice tray"
 
 #: src/app/[lang]/phong/[ma]/ui.tsx
-#: src/app/[lang]/pvp/di-buong/rounds.tsx
 #: src/app/[lang]/pvp/page.tsx
 #: src/app/[lang]/quan-tri/nhat-ky/page.tsx
 msgctxt "ZXox1n"
@@ -4398,14 +4403,14 @@ msgid "Lấy yêu cầu · Phục vụ phòng"
 msgstr "Collect requests · Room service"
 
 #: src/app/[lang]/pvp/di-buong/page.tsx
-msgctxt "lRXy7F"
-msgid "còn {n, plural, other {# phòng}}"
-msgstr "{n, plural, one {# room} other {# rooms}} left"
+msgctxt "aFCL1k"
+msgid "cho ngày {date}"
+msgstr "for {date}"
 
 #: src/app/[lang]/pvp/di-buong/page.tsx
-msgctxt "7Ala9G"
-msgid "{n, plural, other {# phiếu}} cần chọn lại"
-msgstr "{n, plural, one {# order needs} other {# orders need}} a new choice"
+msgctxt "kshD68"
+msgid "Về Tổng quan khoa"
+msgstr "Back to ward overview"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "p69KD6"
@@ -4439,24 +4444,14 @@ msgid "Lưu"
 msgstr "Save"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "p_y2qL"
-msgid "sang phòng {code}"
-msgstr "to room {code}"
+msgctxt "-LboQc"
+msgid "sang {code}"
+msgstr "next: {code}"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "cPM2xh"
 msgid "hết phòng cần hỏi"
 msgstr "no rooms left to ask"
-
-#: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "4ERFfg"
-msgid "Chưa"
-msgstr "Not yet"
-
-#: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "Ns_jdP"
-msgid "Xem lại"
-msgstr "Review"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "g0eIvK"
@@ -4477,16 +4472,6 @@ msgstr "Read the restrictions back before saving"
 msgctxt "zoU9bD"
 msgid "{tags}. Bếp chưa gắn thẻ thành phần cho {dishes}: hỏi người bệnh {n, plural, one {món này} other {các món này}} có hợp không."
 msgstr "{tags}. The kitchen hasn't tagged ingredients for {dishes}: ask the patient whether {n, plural, one {this dish is} other {these dishes are}} OK."
-
-#: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "X4aK3p"
-msgid "Phòng cần hỏi"
-msgstr "Rooms to ask"
-
-#: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "gX6ygl"
-msgid "Cần hỏi {n, number}"
-msgstr "To ask {n, number}"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "I1FDV_"
@@ -4511,9 +4496,20 @@ msgid "Đủ"
 msgstr "Complete"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "TiPR0S"
-msgid "Không còn phòng nào cần hỏi. Chuyển sang Tất cả để xem lại."
-msgstr "No rooms left to ask. Switch to All to review."
+msgctxt "rMIRI5"
+msgid "Sửa kiêng khem"
+msgstr "Edit restrictions"
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "y_dDrc"
+msgid "Chưa ghi kiêng khem"
+msgstr "No restrictions recorded"
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+#: src/app/[lang]/quan-tri/cau-hinh/page.tsx
+msgctxt "V3pb63"
+msgid "Thêm"
+msgstr "Add"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "SyczLW"
@@ -4526,9 +4522,34 @@ msgid "Đang gửi {n, plural, other {# phiếu}}…"
 msgstr "Sending {n, plural, one {# order} other {# orders}}…"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "KDQfCM"
-msgid "Kiêng khem"
-msgstr "Restrictions"
+msgctxt "QU4OVa"
+msgid "Phòng {i, number}/{n, number} cần hỏi"
+msgstr "Room {i, number}/{n, number} to ask"
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "TyES-N"
+msgid "Phòng {i, number}/{n, number}"
+msgstr "Room {i, number}/{n, number}"
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "OIbB-e"
+msgid "Cần hỏi · {n, number}"
+msgstr "To ask · {n, number}"
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "kMxiI_"
+msgid "Tất cả · {n, number}"
+msgstr "All · {n, number}"
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "TiPR0S"
+msgid "Không còn phòng nào cần hỏi. Chuyển sang Tất cả để xem lại."
+msgstr "No rooms left to ask. Switch to All to review."
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "_m6gJM"
+msgid "Xếp theo lối đi. Phòng đã lưu đủ ba bữa rời khỏi danh sách Cần hỏi."
+msgstr "Sorted along the corridor. Rooms with all three meals saved leave the To ask list."
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "xwl5KD"
@@ -4546,14 +4567,15 @@ msgid "{meals} · hỏi lại người bệnh rồi lưu"
 msgstr "{meals} · ask the patient again, then save"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "Dct2Ye"
-msgid "Sao chép đơn hôm nay"
-msgstr "Copy today's order"
+#: src/app/[lang]/pvp/page.tsx
+msgctxt "hB6mAB"
+msgid "Không đặt"
+msgstr "Don't order"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "oHgosL"
-msgid "Điền món theo chế độ ăn"
-msgstr "Fill dishes by diet"
+msgctxt "vIYSNV"
+msgid "Chưa chọn"
+msgstr "Not chosen"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "ofj3GN"
@@ -4564,6 +4586,16 @@ msgstr "{meal} is past cutoff: {dish}. To change it, tell the nurse."
 msgctxt "oSvIBO"
 msgid "{meal} đã qua giờ chốt, không đặt. Cần đổi thì báo điều dưỡng."
 msgstr "{meal} is past cutoff, not ordered. To change it, tell the nurse."
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "H1BdA9"
+msgid "Thực đơn bữa {meal} · chạm để chọn"
+msgstr "Menu for {meal} · tap to choose"
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "ZcdecR"
+msgid "Chép đơn hôm nay"
+msgstr "Copy today's order"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "tnSkI4"
@@ -4581,45 +4613,59 @@ msgid "không tính thêm"
 msgstr "no extra charge"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-#: src/app/[lang]/pvp/page.tsx
-msgctxt "hB6mAB"
-msgid "Không đặt"
-msgstr "Don't order"
+msgctxt "RaWjTi"
+msgid "Khách: {list}"
+msgstr "Guests: {list}"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "vIYSNV"
-msgid "Chưa chọn"
-msgstr "Not chosen"
+msgctxt "NjqwN9"
+msgid "+ Suất khách"
+msgstr "+ Guest meal"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "iKOQp1"
-msgid "Phiếu phòng {code}"
-msgstr "Order for room {code}"
+msgctxt "35mooq"
+msgid "Chưa có suất khách"
+msgstr "No guest meals"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "953yMY"
-msgid "Phiếu {code}"
-msgstr "Order {code}"
+msgctxt "NJ9s_f"
+msgid "Kiêng khem · {code}"
+msgstr "Restrictions · {code}"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "jx9sjF"
-msgid "Trên 10 suất, hỏi lại cho chắc"
-msgstr "More than 10 meals, double-check"
+msgctxt "_-Dvm9"
+msgid "Áp dụng cho mọi bữa của người bệnh, bếp và điều dưỡng cùng thấy. Món trùng mục kiêng sẽ viền đỏ."
+msgstr "Applies to every meal of this patient; the kitchen and nurses see it too. Dishes that clash get a red border."
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "6wJ_cl"
-msgid "Đọc lại cho người nhà trước khi lưu"
-msgstr "Read it back to the family before saving"
+msgctxt "P-UnIG"
+msgid "Đã ghi"
+msgstr "Recorded"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "yxGKnS"
-msgid "Khách · {meal}"
-msgstr "Guests · {meal}"
+msgctxt "egbUBZ"
+msgid "Chạm để bật, tắt"
+msgstr "Tap to turn on or off"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "zXg7EB"
-msgid "{price} đ/suất"
-msgstr "{price} VND/meal"
+msgctxt "rq9RZL"
+msgid "Ghi chú thêm cho bếp (không bắt buộc)"
+msgstr "Extra note for the kitchen (optional)"
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "-eXyGD"
+msgid "Ví dụ: dị ứng đậu phộng"
+msgstr "For example: peanut allergy"
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "6qS7IU"
+msgid "Suất khách · bữa {meal}"
+msgstr "Guest meals · {meal}"
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "NblosK"
+msgid "{price}/suất, cộng vào viện phí. Đổi bữa ở ba ô Sáng, Trưa, Tối phía sau."
+msgstr "{price} per meal, added to the hospital bill. Switch meals with the Breakfast, Lunch, Dinner tiles behind."
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
 msgctxt "eQh7NZ"
@@ -4632,14 +4678,20 @@ msgid "Thêm suất khách {dish}"
 msgstr "One more guest meal {dish}"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "35mooq"
-msgid "Chưa có suất khách"
-msgstr "No guest meals"
+#: src/app/[lang]/pvp/thu-khay/tray.tsx
+msgctxt "_MkcDS"
+msgid "{n, plural, other {# suất khách}}"
+msgstr "{n, plural, one {# guest meal} other {# guest meals}}"
 
 #: src/app/[lang]/pvp/di-buong/rounds.tsx
-msgctxt "-rKBce"
-msgid "+ Thêm suất khách"
-msgstr "+ Add guest meal"
+msgctxt "jx9sjF"
+msgid "Trên 10 suất, hỏi lại cho chắc"
+msgstr "More than 10 meals, double-check"
+
+#: src/app/[lang]/pvp/di-buong/rounds.tsx
+msgctxt "WkuT3F"
+msgid "Xong · {n, plural, other {# suất}}"
+msgstr "Done · {n, plural, one {# meal} other {# meals}}"
 
 #: src/app/[lang]/pvp/page.tsx
 msgctxt "dKj7Re"
@@ -4770,11 +4822,6 @@ msgstr "Tray list"
 msgctxt "6Hm9RD"
 msgid "Chưa thu · {n, number}"
 msgstr "Not collected · {n, number}"
-
-#: src/app/[lang]/pvp/thu-khay/tray.tsx
-msgctxt "_MkcDS"
-msgid "{n, plural, other {# suất khách}}"
-msgstr "{n, plural, one {# guest meal} other {# guest meals}}"
 
 #: src/app/[lang]/pvp/thu-khay/tray.tsx
 msgctxt "bPnOm-"
@@ -5094,11 +5141,6 @@ msgstr "New item, e.g. Milk allergy"
 msgctxt "VfH3Mw"
 msgid "Tên mục kiêng khem mới"
 msgstr "New restriction name"
-
-#: src/app/[lang]/quan-tri/cau-hinh/page.tsx
-msgctxt "V3pb63"
-msgid "Thêm"
-msgstr "Add"
 
 #: src/app/[lang]/quan-tri/cau-hinh/page.tsx
 msgctxt "NvvuES"
