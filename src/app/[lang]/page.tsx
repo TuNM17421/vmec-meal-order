@@ -54,7 +54,7 @@ function Kpi({ label, value, tone, href }: { label: string; value: number | stri
       <b className={`num text-[32px] leading-[38px] ${tone === "warn" ? "text-d-dtd" : tone === "pri" ? "text-primary" : "text-ink"}`}>{value}</b>
     </>
   );
-  const cls = `flex flex-col gap-1 rounded-[14px] bg-surface px-4 py-3.5 text-ink no-underline ${
+  const cls = `flex flex-col gap-1 rounded-ctl bg-surface px-4 py-3.5 text-ink no-underline ${
     tone === "warn" ? "border-2 border-d-dtd" : "border border-line"
   }`;
   return href ? (
@@ -103,7 +103,7 @@ function Blocked({ role, path }: { role: keyof typeof ROLE_LABEL; path: string }
   const key = activeNav(NAV_GROUPS, path);
   const item = NAV_GROUPS.flatMap((g) => g.items).find((i) => i.key === key);
   return (
-    <div role="alert" className="flex items-start gap-3 rounded-[14px] border border-d-dtd bg-warn-soft px-4 py-3 text-[15px] text-ink">
+    <div role="alert" className="flex items-start gap-3 rounded-ctl border border-d-dtd bg-warn-soft px-4 py-3 text-[15px] text-ink">
       <span className="text-d-dtd">
         <Icon name="lock" size={22} />
       </span>

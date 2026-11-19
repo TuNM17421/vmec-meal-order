@@ -63,7 +63,7 @@ async function Body({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/phan-hoi"
     <AdminShell>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">{t("Phản hồi app")}</h1>
-        <Seg as="nav" aria-label={t("Loại phản hồi")} className="flex gap-1 rounded-[14px] bg-soft p-1">
+        <Seg as="nav" aria-label={t("Loại phản hồi")} className="flex seg">
           {(
             [
               ["khao-sat", t("Khảo sát")],
@@ -74,7 +74,7 @@ async function Body({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/phan-hoi"
               key={k}
               href={`/quan-tri/phan-hoi?tab=${k}`}
               aria-current={tab === k ? "page" : undefined}
-              className={`flex min-h-11 items-center rounded-[11px] px-4 text-[15px] font-medium no-underline ${tab === k ? "bg-surface text-primary shadow-[0_1px_3px_rgba(28,42,56,.2)]" : "text-muted"}`}
+              className={`flex min-h-11 items-center rounded-ctl-in px-4 text-[15px] font-medium no-underline ${tab === k ? "bg-surface text-primary shadow-thumb" : "text-muted"}`}
             >
               {label}
             </Link>

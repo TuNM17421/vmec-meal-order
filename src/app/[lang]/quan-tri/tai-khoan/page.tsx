@@ -93,9 +93,9 @@ async function Staff({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/tai-khoa
   const counts = { all: all.length, locked: all.filter((s) => s.active && s.lockedUntil).length, off: all.filter((s) => !s.active).length };
   // Màn dọc (dưới 1024px): khung thêm, sửa thành tấm trượt từ dưới lên, che trên bảng; bấm nền mờ để đóng.
   const sheet =
-    "fixed inset-x-0 bottom-0 z-40 max-h-[88dvh] overflow-y-auto rounded-t-[20px] shadow-[0_-12px_32px_rgba(28,42,56,.25)] lg:static lg:z-auto lg:max-h-none lg:overflow-visible lg:rounded-none lg:shadow-none";
+    "fixed inset-x-0 bottom-0 z-40 max-h-[88dvh] overflow-y-auto rounded-t-sheet shadow-[0_-12px_32px_rgba(28,42,56,.25)] lg:static lg:z-auto lg:max-h-none lg:overflow-visible lg:rounded-none lg:shadow-none";
   const backdrop = (
-    <Link href={close} aria-label={t("Đóng")} className="fixed inset-0 z-30 bg-[rgba(28,42,56,.45)] lg:hidden" />
+    <Link href={close} aria-label={t("Đóng")} className="fixed inset-0 z-30 bg-scrim lg:hidden" />
   );
 
   const aside = adding ? (

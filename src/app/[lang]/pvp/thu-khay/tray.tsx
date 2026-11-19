@@ -55,7 +55,7 @@ export function TrayRows({ rows, levels, reasons }: { rows: TrayRow[]; levels: O
         return (
           <div
             key={r.orderId}
-            className={`flex flex-col gap-2.5 rounded-[14px] border-[1.5px] bg-surface px-4 py-3 ${st.status === "error" ? "border-danger" : st.level ? "border-line" : "border-dashed border-muted"}`}
+            className={`flex flex-col gap-2.5 rounded-ctl border-[1.5px] bg-surface px-4 py-3 ${st.status === "error" ? "border-danger" : st.level ? "border-line" : "border-dashed border-muted"}`}
           >
             <div className="grid grid-cols-[minmax(64px,auto)_minmax(0,1fr)] items-center gap-3 md:grid-cols-[minmax(64px,auto)_minmax(0,1fr)_420px]">
               <b className="num text-xl">{r.roomCode}</b>
@@ -74,7 +74,7 @@ export function TrayRows({ rows, levels, reasons }: { rows: TrayRow[]; levels: O
                   )}
                 </span>
               </span>
-              <div role="radiogroup" aria-label={t("Mức ăn phòng {code}", { code: r.roomCode })} className="col-span-2 grid grid-cols-3 gap-1 rounded-[14px] bg-soft p-1 md:col-span-1">
+              <div role="radiogroup" aria-label={t("Mức ăn phòng {code}", { code: r.roomCode })} className="col-span-2 grid grid-cols-3 seg md:col-span-1">
                 {levels.map((l) => {
                   const on = st.level === l.level;
                   return (
@@ -84,7 +84,7 @@ export function TrayRows({ rows, levels, reasons }: { rows: TrayRow[]; levels: O
                       role="radio"
                       aria-checked={on}
                       onClick={() => save(r.orderId, l.level, st.reasons)}
-                      className={`min-h-12 rounded-[11px] text-[15px] font-semibold ${
+                      className={`min-h-12 rounded-ctl-in text-[15px] font-semibold ${
                         on ? (l.level === "ALL" ? "bg-primary text-white" : "bg-d-dtd text-white") : "text-muted"
                       }`}
                     >

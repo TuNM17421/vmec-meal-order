@@ -157,7 +157,7 @@ export function ImportPanel({
                 input.files = dt.files;
                 submit("check");
               }}
-              className={`flex min-h-[420px] flex-1 flex-col items-center justify-center gap-4 rounded-[20px] border-[2.5px] border-dashed p-6 text-center ${
+              className={`flex min-h-[420px] flex-1 flex-col items-center justify-center gap-4 rounded-sheet border-[2.5px] border-dashed p-6 text-center ${
                 drag ? "border-primary bg-primary-soft" : "border-muted bg-surface"
               }`}
             >
@@ -224,7 +224,7 @@ export function ImportPanel({
                 ))}
               </div>
             )}
-            <Seg role="tablist" className="grid grid-cols-3 gap-1 rounded-[14px] bg-soft p-1">
+            <Seg role="tablist" className="grid grid-cols-3 seg">
               {MEALS.map((m) => {
                 const n = newBy(m);
                 const perDay = Math.max(0, ...trackSlots.filter((s) => s.meal === m).map((s) => s.dishes.length));
@@ -236,7 +236,7 @@ export function ImportPanel({
                     type="button"
                     aria-selected={on}
                     onClick={() => setTab(m)}
-                    className={`flex min-h-14 items-center gap-2.5 rounded-[11px] px-4 text-base ${on ? "bg-surface shadow-[0_1px_3px_rgba(28,42,56,.2)]" : ""}`}
+                    className={`flex min-h-14 items-center gap-2.5 rounded-ctl-in px-4 text-base ${on ? "bg-surface shadow-thumb" : ""}`}
                   >
                     <b className="text-lg">{mt.name(m)}</b>
                     <span className="meta num">{perDay ? t("{n, number} món/ngày", { n: perDay }) : t("không đổi")}</span>
@@ -396,7 +396,7 @@ export function ImportPanel({
       <dialog
         ref={dialogRef}
         aria-label={t("Thêm món vào danh mục")}
-        className="m-auto max-h-[calc(100vh-32px)] w-[440px] max-w-[calc(100vw-32px)] rounded-[18px] bg-surface p-6 text-ink shadow-[0_12px_32px_rgba(28,42,56,.25)] backdrop:bg-[rgba(28,42,56,.45)]"
+        className="dlg"
       >
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-xl font-semibold">{t("Thêm món mới")}</h2>
@@ -443,7 +443,7 @@ function Stat({ label, value, cls }: { label: string; value: number; cls: string
 
 function BigStat({ label, value, cls, warn }: { label: string; value: string; cls?: string; warn?: boolean }) {
   return (
-    <div className={`flex w-[220px] flex-col gap-1 rounded-[14px] bg-surface px-4 py-3.5 ${warn ? "border-2 border-d-dtd" : "border border-line"}`}>
+    <div className={`flex w-[220px] flex-col gap-1 rounded-ctl bg-surface px-4 py-3.5 ${warn ? "border-2 border-d-dtd" : "border border-line"}`}>
       <span className="meta">{label}</span>
       <b className={`num text-[32px] leading-[38px] ${cls ?? ""}`}>{value}</b>
     </div>

@@ -21,7 +21,7 @@ type Box = { x: number; y: number; w: number; h: number; r: string };
 export function Seg({
   as: Tag = "div",
   className = "",
-  thumbClassName = "bg-surface shadow-[0_1px_3px_rgba(28,42,56,.2)]",
+  thumbClassName = "bg-surface shadow-thumb",
   children,
   ...rest
 }: { as?: "div" | "nav" | "span"; className?: string; thumbClassName?: string; children: ReactNode } & HTMLAttributes<HTMLElement>) {

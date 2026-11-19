@@ -133,7 +133,7 @@ function LockNote({ children }: { children: ReactNode }) {
 }
 
 function ActBtn({ href, icon, children, danger, disabled }: { href: string; icon: IconName; children: ReactNode; danger?: boolean; disabled?: boolean }) {
-  const cls = `flex min-h-[60px] w-full items-center gap-3 rounded-[14px] border-[1.5px] px-4 py-2 text-left text-[17px] font-semibold no-underline ${
+  const cls = `flex min-h-[60px] w-full items-center gap-3 rounded-ctl border-[1.5px] px-4 py-2 text-left text-[17px] font-semibold no-underline ${
     danger ? "border-danger text-danger" : "border-line text-ink"
   } bg-surface hover:bg-soft`;
   if (disabled) {
@@ -247,14 +247,14 @@ export async function DetailScreen({ ctx }: { ctx: Ctx }) {
           </ActionForm>
         )}
 
-        <Seg className="flex gap-1 self-start rounded-[14px] bg-soft p-1" role="tablist" aria-label={t("Ngày")}>
+        <Seg className="flex self-start seg" role="tablist" aria-label={t("Ngày")}>
           {[today, tomorrow].map((d, i) => (
             <Link
               key={d}
               role="tab"
               aria-selected={i === di}
               href={dayHref(i)}
-              className={`num flex min-h-12 items-center rounded-[11px] px-5 text-base font-semibold whitespace-nowrap no-underline ${i === di ? "bg-surface text-ink shadow-[0_1px_3px_rgba(28,42,56,.2)]" : "text-muted"}`}
+              className={`num flex min-h-12 items-center rounded-ctl-in px-5 text-base font-semibold whitespace-nowrap no-underline ${i === di ? "bg-surface text-ink shadow-thumb" : "text-muted"}`}
             >
               {i ? t("Ngày mai {date}", { date: dm(toServiceDate(d)) }) : t("Hôm nay {date}", { date: dm(toServiceDate(d)) })}
             </Link>
@@ -269,7 +269,7 @@ export async function DetailScreen({ ctx }: { ctx: Ctx }) {
             return (
               <div
                 key={meal}
-                className={`flex flex-col gap-2 rounded-[14px] px-4 py-3.5 ${canPlace ? "border-2 border-dashed border-d-dtd bg-d-dtd-soft/50" : "border-[1.5px] border-line bg-surface"}`}
+                className={`flex flex-col gap-2 rounded-ctl px-4 py-3.5 ${canPlace ? "border-2 border-dashed border-d-dtd bg-d-dtd-soft/50" : "border-[1.5px] border-line bg-surface"}`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <b className="text-[17px]">{mt.name(meal)}</b>
@@ -294,7 +294,7 @@ export async function DetailScreen({ ctx }: { ctx: Ctx }) {
             <Link
               key={meal}
               href={`${ctx.roomBase}&man=sua&phieu=${o.orderId}`}
-              className={`flex flex-col gap-2 rounded-[14px] border-[1.5px] bg-surface px-4 py-3.5 text-ink no-underline hover:border-primary ${o.needsReview ? "border-d-dtd" : "border-line"}`}
+              className={`flex flex-col gap-2 rounded-ctl border-[1.5px] bg-surface px-4 py-3.5 text-ink no-underline hover:border-primary ${o.needsReview ? "border-d-dtd" : "border-line"}`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <b className="text-[17px]">{mt.name(meal)}</b>
@@ -576,7 +576,7 @@ export async function CodeScreen({ ctx }: { ctx: Ctx }) {
           <span className="meta">{t("Phòng {code} · mã 4 số", { code: ctx.room.roomCode })}</span>
           <div className="flex gap-3" aria-label={t("Mã {code}", { code: a.verifyCode.split("").join(" ") })}>
             {a.verifyCode.split("").map((c, i) => (
-              <span key={i} className="num flex h-[84px] w-[72px] items-center justify-center rounded-[14px] border-2 border-line bg-surface text-[40px] font-bold">
+              <span key={i} className="num flex h-[84px] w-[72px] items-center justify-center rounded-ctl border-2 border-line bg-surface text-[40px] font-bold">
                 {c}
               </span>
             ))}

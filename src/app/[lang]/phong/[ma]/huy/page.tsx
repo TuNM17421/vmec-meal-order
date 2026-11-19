@@ -133,7 +133,7 @@ async function Cancel({ params }: Pick<PageProps<"/[lang]/phong/[ma]/huy">, "par
         )}
         {!withOrders.length && <p className="meta">{t("Chưa đặt bữa nào từ hôm nay.")}</p>}
       </main>
-      <footer className="flex flex-none flex-col gap-0.5 bg-surface px-5 py-3.5 shadow-[0_-2px_8px_rgba(28,42,56,.06)]">
+      <footer className="flex flex-none flex-col gap-0.5 bg-surface px-5 py-3.5 shadow-bar">
         <div className="flex items-baseline justify-between gap-3">
           <span className="text-sm text-muted">{t("Suất khách cộng viện phí")}</span>
           <span className="num text-lg font-semibold">{vnd(total, locale)}</span>
@@ -225,7 +225,7 @@ function MealRow({
         <input type="hidden" name="orderId" value={o.orderId} />
         <button
           type="submit"
-          className="flex min-h-14 w-full items-center justify-center rounded-[14px] border-2 border-danger bg-surface text-base font-semibold text-danger"
+          className="flex min-h-14 w-full items-center justify-center rounded-ctl border-2 border-danger bg-surface text-base font-semibold text-danger"
         >
           {t("Hủy {meal}", { meal: title.toLowerCase() })}
         </button>

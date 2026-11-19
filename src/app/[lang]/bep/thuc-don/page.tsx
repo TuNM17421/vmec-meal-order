@@ -66,7 +66,7 @@ async function Week({ searchParams }: { searchParams: PageProps<"/[lang]/bep/thu
           <span className="meta">{when} · {t("sáng chọn 1 món, trưa và tối là thành phần của suất cơm · sửa xong lưu ngay")}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <Seg as="nav" aria-label={t("Loại thực đơn")} className="flex gap-1 rounded-xl bg-soft p-1">
+          <Seg as="nav" aria-label={t("Loại thực đơn")} className="flex seg">
             {(
               [
                 ["CHUNG", t("Chung"), ""],
@@ -77,7 +77,7 @@ async function Week({ searchParams }: { searchParams: PageProps<"/[lang]/bep/thu
                 key={k}
                 href={`/bep/thuc-don?tuan=${monday}${qs}`}
                 aria-current={k === track ? "page" : undefined}
-                className={`flex min-h-10 items-center rounded-lg px-3.5 text-[15px] font-semibold no-underline ${k === track ? "bg-surface text-ink shadow-[0_1px_3px_rgba(28,42,56,.2)]" : "text-muted"}`}
+                className={`flex min-h-10 items-center rounded-lg px-3.5 text-[15px] font-semibold no-underline ${k === track ? "bg-surface text-ink shadow-thumb" : "text-muted"}`}
               >
                 {label}
               </Link>
@@ -229,7 +229,7 @@ async function AddDish({ date, meal, track, dishes }: { date: string; meal: stri
       <ActionForm
         action={addMenuItemAction}
         notice="page"
-        className="card absolute top-9 left-0 z-20 flex max-h-80 w-64 flex-col overflow-y-auto p-1.5 shadow-[0_12px_32px_rgba(28,42,56,.18)]"
+        className="card absolute top-9 left-0 z-20 flex max-h-80 w-64 flex-col overflow-y-auto p-1.5 shadow-pop"
       >
         <input type="hidden" name="serviceDate" value={date} />
         <input type="hidden" name="meal" value={meal} />

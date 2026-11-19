@@ -61,23 +61,21 @@ export function NoticeArea({ children, undo }: { children: ReactNode; undo?: Act
         <div
           key={notice.message}
           role={notice.ok ? "status" : "alert"}
-          className={`pointer-events-auto flex min-h-14 items-center gap-3 rounded-[14px] px-4 py-3 text-[15px] text-white shadow-[0_8px_20px_rgba(28,42,56,.25)] ${
-            notice.ok ? "bg-ink" : "bg-[#7A1A14]"
-          }`}
+          className={`toast pointer-events-auto ${notice.ok ? "" : "bg-danger-ink"}`}
         >
-          <span className={notice.ok ? "text-[#81C995]" : ""}>
+          <span className={notice.ok ? "text-toast-ok" : ""}>
             <Icon name={notice.ok ? "check" : "warn"} />
           </span>
           <p className="flex-1">{notice.message}</p>
           {notice.ok && notice.undo && undo && (
-            <button type="button" disabled={undoing} onClick={() => runUndo(notice.undo!)} className="min-h-11 px-1 font-bold text-[#8AB4F8]">
+            <button type="button" disabled={undoing} onClick={() => runUndo(notice.undo!)} className="min-h-11 px-1 font-bold text-toast-link">
               {undoing ? t("Đang hoàn tác…") : t("Hoàn tác")}
             </button>
           )}
           <button
             type="button"
             onClick={() => setNotice(null)}
-            className={`min-h-11 font-bold ${notice.ok ? "text-[#8AB4F8]" : "text-white"}`}
+            className={`min-h-11 font-bold ${notice.ok ? "text-toast-link" : "text-white"}`}
           >
             {t("Đóng")}
           </button>
@@ -105,7 +103,7 @@ function SecretDialog({ secret, onDone }: { secret: { username: string; password
       ref={ref}
       aria-labelledby="secret-title"
       onCancel={(e) => e.preventDefault()}
-      className="m-auto w-[480px] max-w-[calc(100vw-32px)] rounded-[18px] bg-surface p-6 text-ink shadow-[0_12px_32px_rgba(28,42,56,.25)] backdrop:bg-[rgba(28,42,56,.55)]"
+      className="dlg"
     >
       <div className="flex flex-col gap-4">
         <h2 id="secret-title" className="flex items-center gap-2.5 text-xl font-semibold">
@@ -203,7 +201,7 @@ function ConfirmDialog({
       <dialog
         ref={dialogRef}
         aria-label={confirm.title}
-        className="mx-auto mt-auto mb-0 w-full max-w-[480px] rounded-t-[20px] bg-surface p-5 pb-6 text-ink backdrop:bg-[rgba(28,42,56,.45)]"
+        className="sheet"
       >
         <div className="flex flex-col gap-3.5">
           <span aria-hidden className="h-[5px] w-11 self-center rounded bg-line" />
@@ -222,7 +220,7 @@ function ConfirmDialog({
     <dialog
       ref={dialogRef}
       aria-label={confirm.title}
-      className="m-auto w-[460px] max-w-[calc(100vw-32px)] rounded-[18px] bg-surface p-6 text-ink shadow-[0_12px_32px_rgba(28,42,56,.25)] backdrop:bg-[rgba(28,42,56,.45)]"
+      className="dlg"
     >
       <div className="flex flex-col gap-3.5">
         <h2 className="text-xl font-semibold">{confirm.title}</h2>
