@@ -25,6 +25,7 @@ export type OrderErrorCode =
   | "INVALID_FEEDBACK"
   | "INVALID_LABEL"
   | "INVALID_PID"
+  | "PID_NOT_IN_HIS"
   | "INVALID_PATIENT"
   | "PATIENT_ADMITTED"
   | "ROOM_OCCUPIED"

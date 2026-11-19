@@ -1,7 +1,8 @@
 "use client";
 
-// DD03 nhận bệnh nhân. Một ô PID duy nhất (gõ hoặc quét): PID đã có trong dữ liệu thì gợi ý ngay dưới ô
-// và điền sẵn giới tính, ngày sinh. Chưa có API HIS nên chỉ tìm trong dữ liệu của hệ thống này.
+// DD03 nhận bệnh nhân. Một ô PID duy nhất (gõ hoặc quét, đúng 9 chữ số). Đủ 9 số thì tra HIS (hiện là HIS giả lập,
+// server/his-mock.ts) lấy họ tên, giới tính, ngày sinh: họ tên và ngày sinh chỉ hiện, không sửa được; họ tên không lưu.
+// Đang gõ dở (3 số trở lên) thì gợi ý PID đã từng nằm viện trong hệ thống.
 // Form tự báo lỗi tiếng Việt ngay dưới ô (không dùng bóng thoại của trình duyệt).
 
 import { Seg } from "@/app/[lang]/_components/seg";
@@ -9,13 +10,14 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ActionForm, SubmitButton } from "@/app/[lang]/_components/action-form";
 import { Icon } from "@/app/[lang]/_components/icons";
-import { admitAction, searchPatientsAction } from "./actions";
+import { admitAction, lookupPatientAction, searchPatientsAction } from "./actions";
+import type { HisPatient } from "@/server/his-mock";
 import type { PatientHit } from "@/server/admissions";
 import { TagPicker } from "./tag-picker";
 import { useExtracted } from "next-intl";
 
 
-const PID_RE = /^[A-Z0-9]{4,20}$/;
+const PID_RE = /^\d{9}$/;
 const LABEL_RE = /^Bệnh nhân [A-Z]{1,3}$/;
 const GENDERS = [{ value: "NAM" }, { value: "NU" }] as const;
 
@@ -61,7 +63,10 @@ export function AdmitForm(props: {
   const genderLabel = { NAM: tx("Nam"), NU: tx("Nữ") };
   const [pid, setPid] = useState("");
   const [hits, setHits] = useState<PatientHit[]>([]);
-  const [picked, setPicked] = useState<string | null>(null);
+  // Kết quả tra HIS cho PID đủ 9 số, và lượt nằm viện cũ cùng PID trong hệ thống (để dùng lại nhãn, báo đang nằm phòng khác).
+  const [his, setHis] = useState<HisPatient | null>(null);
+  const [lookup, setLookup] = useState<"idle" | "loading" | "found" | "notfound">("idle");
+  const [local, setLocal] = useState<PatientHit | null>(null);
   const [label, setLabel] = useState(props.suggestedLabel);
   const [gender, setGender] = useState("");
   const [day, setDay] = useState("");
@@ -88,39 +93,50 @@ export function AdmitForm(props: {
   };
   const checked = checkBirth(day, month, year, today);
   const birth = { value: checked.value, error: checked.error && birthError[checked.error] };
-  const exact = hits.find((h) => h.pid === pid);
 
-  function fill(h: PatientHit) {
-    if (h.roomCode) return;
-    setPicked(h.pid);
-    setPid(h.pid);
-    setLabel(h.label);
-    setGender(h.gender);
-    const [y, m, d] = h.birthDate.split("-");
-    setYear(y ?? "");
-    setMonth(m ?? "");
-    setDay(d ?? "");
-    setHits([]);
-    setErrors({});
-  }
-
-  // Gõ tay: đợi 250ms rồi tìm. PID trùng hẳn một người cũ thì điền sẵn luôn.
   useEffect(() => {
-    if (picked === pid) return;
     const n = ++seq.current;
+    if (PID_RE.test(pid)) {
+      // Đủ 9 số: tra HIS, điền họ tên, giới tính, ngày sinh.
+      setLookup("loading");
+      setHits([]);
+      startTransition(async () => {
+        const r = await lookupPatientAction(pid);
+        if (n !== seq.current) return;
+        setLocal(r.local);
+        setHis(r.his);
+        setLookup(r.his ? "found" : "notfound");
+        if (!r.his) return;
+        setGender(r.his.gender);
+        const [y, m, d] = r.his.birthDate.split("-");
+        setYear(y ?? "");
+        setMonth(m ?? "");
+        setDay(d ?? "");
+        // Đã từng nằm viện (và đã ra viện): dùng lại nhãn cũ.
+        setLabel(r.local && !r.local.roomCode ? r.local.label : props.suggestedLabel);
+        setErrors((e) => ({ ...e, pid: undefined, gender: undefined, birthDate: undefined }));
+      });
+      return;
+    }
+    setLookup("idle");
+    setHis(null);
+    setLocal(null);
+    setDay("");
+    setMonth("");
+    setYear("");
+    setLabel(props.suggestedLabel);
+    // Gõ dở: đợi 250ms rồi gợi ý PID đã có trong hệ thống.
     const t = setTimeout(
       () =>
         startTransition(async () => {
           const res = pid.length >= 3 ? await searchPatientsAction(pid) : [];
           if (n !== seq.current) return;
-          const hit = res.find((h) => h.pid === pid);
-          if (hit && !hit.roomCode) return fill(hit);
           setHits(res.filter((h) => h.pid.startsWith(pid)).slice(0, 4));
         }),
       250,
     );
     return () => clearTimeout(t);
-  }, [pid, picked]);
+  }, [pid, props.suggestedLabel]);
 
   useEffect(() => () => scanner.current?.stop(), []);
 
@@ -153,11 +169,10 @@ export function AdmitForm(props: {
           await v.play().catch(() => {});
         }
         const found = v && v.readyState >= 2 ? await detector.detect(v).catch(() => []) : [];
-        const code = found[0]?.rawValue.replace(/\s+/g, "").toUpperCase();
+        const code = found[0]?.rawValue.replace(/\D/g, "").slice(0, 9);
         if (code) {
           scanner.current?.stop();
           setPid(code);
-          setPicked(null);
           return;
         }
         requestAnimationFrame(loop);
@@ -171,11 +186,13 @@ export function AdmitForm(props: {
   function validate(): boolean {
     const e: Errors = {};
     if (!pid) e.pid = tx("Chưa nhập PID");
-    else if (!PID_RE.test(pid)) e.pid = tx("PID gồm 4 đến 20 chữ hoặc số, không dấu cách");
-    else if (exact?.roomCode) e.pid = tx("PID này đang nằm phòng {code}", { code: exact.roomCode });
+    else if (!PID_RE.test(pid)) e.pid = tx("PID gồm đúng 9 chữ số (còn thiếu {n, plural, other {# số}})", { n: 9 - pid.length });
+    else if (lookup === "loading") e.pid = tx("Đang tra cứu HIS, đợi một chút");
+    else if (lookup === "notfound") e.pid = tx("Không tìm thấy PID này trên HIS");
+    else if (local?.roomCode) e.pid = tx("PID này đang nằm phòng {code}", { code: local.roomCode });
     if (!LABEL_RE.test(label.trim().replace(/\s+/g, " "))) e.label = tx("Nhãn có dạng \"Bệnh nhân A\", không nhập họ tên");
     if (!gender) e.gender = tx("Chưa chọn giới tính");
-    if (birth.error) e.birthDate = birth.error;
+    if (lookup === "found" && birth.error) e.birthDate = birth.error;
     if (!diet) e.dietCode = tx("Chưa chọn chế độ ăn");
     setErrors(e);
     const first = Object.keys(e)[0];
@@ -206,11 +223,12 @@ export function AdmitForm(props: {
               value={pid}
               autoFocus
               autoComplete="off"
-              inputMode="text"
-              placeholder={tx("Gõ hoặc quét mã vạch")}
+              inputMode="numeric"
+              maxLength={9}
+              placeholder={tx("9 chữ số, gõ hoặc quét mã vạch")}
               onChange={(e) => {
-                setPid(e.target.value.replace(/\s+/g, "").toUpperCase());
-                setPicked(null);
+                // Chỉ nhận chữ số (gõ chữ hoặc dán chuỗi có chữ thì bỏ phần không phải số), tối đa 9 số.
+                setPid(e.target.value.replace(/\D/g, "").slice(0, 9));
                 clear("pid");
               }}
               onKeyDown={(e) => {
@@ -232,10 +250,19 @@ export function AdmitForm(props: {
           </div>
           <FieldError id="e-pid">{errors.pid}</FieldError>
           {scanHint && !pid && <span className="meta font-normal">{tx("Máy này không mở được camera: đưa mã vạch vào máy quét cầm tay, PID sẽ tự vào ô.")}</span>}
-          {picked && picked === pid ? (
-            <span className="flex items-center gap-1.5 text-sm font-normal text-ok">
+          {!errors.pid && lookup === "loading" ? (
+            <span className="meta flex items-center gap-1.5 font-normal" role="status">
+              <Icon name="refresh" size={16} className="animate-spin motion-reduce:animate-none" />
+              {tx("Đang tra cứu HIS…")}
+            </span>
+          ) : !errors.pid && lookup === "notfound" ? (
+            <FieldError id="e-his">{tx("Không tìm thấy PID này trên HIS")}</FieldError>
+          ) : !errors.pid && lookup === "found" ? (
+            <span className="flex items-center gap-1.5 text-sm font-normal text-ok" role="status">
               <Icon name="check" size={16} />
-              {tx("PID đã có: dùng lại nhãn {label}, điền sẵn giới tính, ngày sinh từ lượt nằm viện trước. Sửa được nếu sai.", { label })}
+              {local && !local.roomCode
+                ? tx("Đã lấy thông tin từ HIS. Từng nằm viện: dùng lại nhãn {label}.", { label })
+                : tx("Đã lấy thông tin từ HIS.")}
             </span>
           ) : (
             hits.length > 0 && (
@@ -245,7 +272,7 @@ export function AdmitForm(props: {
                     <button
                       type="button"
                       disabled={!!h.roomCode}
-                      onClick={() => fill(h)}
+                      onClick={() => setPid(h.pid)}
                       className="flex min-h-12 w-full flex-wrap items-center gap-x-3 px-4 py-2 text-left hover:bg-soft disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       <span className="num font-semibold">{h.pid}</span>
@@ -264,7 +291,7 @@ export function AdmitForm(props: {
         </div>
 
         <fieldset className="flex min-w-0 flex-col gap-1.5 text-base font-semibold" {...inv("birthDate")}>
-          <legend className="mb-1.5">{tx("Ngày sinh")}</legend>
+          <legend className="mb-1.5">{tx("Ngày sinh")} <span className="meta font-normal">{tx("(từ HIS)")}</span></legend>
           <div className="flex items-center gap-2">
             {(
               [
@@ -283,19 +310,34 @@ export function AdmitForm(props: {
                   autoComplete="off"
                   placeholder={ph}
                   value={v}
+                  // Ngày sinh lấy từ HIS, không nhập tay.
+                  disabled
                   onChange={(e) => {
                     const x = digits(e.target.value, n);
                     set(x);
                     clear("birthDate");
                     if (x.length === n) next?.current?.focus();
                   }}
-                  className={`inp num ${w} px-2 text-center font-normal ${errors.birthDate ? "border-danger!" : ""}`}
+                  className={`inp num ${w} cursor-not-allowed bg-soft px-2 text-center font-normal text-ink ${errors.birthDate ? "border-danger!" : ""}`}
                 />
               </span>
             ))}
           </div>
           <FieldError id="e-birthDate">{errors.birthDate}</FieldError>
         </fieldset>
+
+        <div className="flex min-w-0 flex-col gap-1.5 text-base font-semibold md:col-span-2">
+          <label htmlFor="f-his-name">
+            {tx("Họ tên")} <span className="meta font-normal">{tx("(từ HIS, chỉ để đối chiếu, không lưu)")}</span>
+          </label>
+          <input
+            id="f-his-name"
+            value={his?.name ?? ""}
+            disabled
+            placeholder={lookup === "loading" ? tx("Đang tra cứu…") : tx("Tự hiện khi nhập đủ 9 số PID")}
+            className="inp cursor-not-allowed bg-soft font-normal text-ink"
+          />
+        </div>
       </div>
 
       <fieldset className="flex flex-col gap-1.5 text-base font-semibold" {...inv("gender")}>

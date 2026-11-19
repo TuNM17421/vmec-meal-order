@@ -19,6 +19,7 @@ import { formatServiceDate, labelDay, vnInstant, vnTime, vnToday } from "@/serve
 import { OrderError } from "@/server/errors";
 import { suggestTags } from "@/server/ai-tags";
 import { aiEnabled } from "@/server/ai";
+import { hisLookup, type HisPatient } from "@/server/his-mock";
 import { getExtracted, getLocale } from "next-intl/server";
 import { getMealText } from "@/app/[lang]/_components/meal-text-server";
 
@@ -45,12 +46,16 @@ export async function admitAction(_: ActionState, formData: FormData): Promise<A
       .object({
         roomId: id,
         label: z.string().max(40),
-        pid: z.string({ message: t("Chưa nhập PID") }).max(20),
+        pid: z.string({ message: t("Chưa nhập PID") }).max(9),
         gender: z.string({ message: t("Chưa chọn giới tính") }),
         birthDate: z.string({ message: t("Chưa nhập ngày sinh") }).max(10),
         dietCode: z.string({ message: t("Chưa chọn chế độ ăn") }).min(1, t("Chưa chọn chế độ ăn")),
       })
       .parse(Object.fromEntries(formData));
+    // Ngày sinh lấy lại từ HIS (giả lập) ở máy chủ, không tin giá trị trình duyệt gửi lên.
+    const his = await hisLookup(input.pid.trim());
+    if (!his) throw new OrderError("PID_NOT_IN_HIS", "Không tìm thấy PID này trên HIS");
+    input.birthDate = his.birthDate;
     const { verifyCode } = await admitPatient(db, { by: { channel: "NURSE", userId: staff.id }, ...input, restrictions: formData.getAll("restrictions").map(String) });
     const room = await db.room.findUniqueOrThrow({ where: { id: input.roomId } });
     return {
@@ -58,6 +63,17 @@ export async function admitAction(_: ActionState, formData: FormData): Promise<A
       href: await roomHref(room.id, "ma"),
     };
   });
+}
+
+/**
+ * Đủ 9 số PID: tra HIS (giả lập, his-mock.ts) lấy họ tên, giới tính, ngày sinh; kèm lượt nằm viện cũ trong
+ * hệ thống (nếu có) để dùng lại nhãn và báo PID đang nằm phòng khác. Họ tên chỉ để hiện, không lưu.
+ */
+export async function lookupPatientAction(pid: string): Promise<{ his: HisPatient | null; local: PatientHit | null }> {
+  await requireStaff("nurse");
+  const p = String(pid).replace(/\D/g, "").slice(0, 9);
+  const [his, hits] = await Promise.all([hisLookup(p, { delayMs: 500 }), searchPatients(db, p)]);
+  return { his, local: hits.find((h) => h.pid === p) ?? null };
 }
 
 /** Ô tìm bệnh nhân: tìm theo PID hoặc nhãn trong các lượt nằm viện trước. */

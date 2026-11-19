@@ -33,6 +33,9 @@ export function Seg({
     const root = ref.current;
     if (!root) return;
     const a = el ?? root.querySelector(ACTIVE);
+    // Đánh dấu nấc thumb đang nằm dưới (kể cả lúc Link vừa bấm còn đang tải) để tô chữ theo thumb (.seg-solid).
+    for (const c of root.children) if (c !== a) c.removeAttribute("data-seg-on");
+    a?.setAttribute("data-seg-on", "");
     const next = a instanceof HTMLElement ? { x: a.offsetLeft, y: a.offsetTop, w: a.offsetWidth, h: a.offsetHeight, r: getComputedStyle(a).borderRadius } : null;
     setBox((b) => (b && next && b.x === next.x && b.y === next.y && b.w === next.w && b.h === next.h && b.r === next.r ? b : next));
   }, []);

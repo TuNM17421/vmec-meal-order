@@ -70,7 +70,9 @@ async function Choose({ params, searchParams }: Pick<PageProps<"/[lang]/phong/[m
   const onMenu = new Set(m.guestDishes.map((d) => d.dishId));
   const withPhoto = <T extends { dishId: number; photoVersion: number | null }>(d: T) => ({ ...d, photo: photoUrl({ id: d.dishId, photoVersion: d.photoVersion }, 160) });
   return (
+    // key theo ngày + bữa: Next giữ lại trang cũ khi chỉ đổi ?ngay/?bua, nên không có key thì form giữ món của bữa trước.
     <MealForm
+      key={`${date}-${m.meal}`}
       qrToken={ma}
       date={date}
       meal={m.meal}

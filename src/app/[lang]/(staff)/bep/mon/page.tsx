@@ -82,8 +82,9 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
   const close = self;
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row">
-      <nav aria-label={t("Nhóm món")} className="flex flex-none gap-1 overflow-x-auto border-b border-line bg-surface px-3.5 py-3 lg:w-[240px] lg:flex-col lg:border-r lg:border-b-0 lg:py-5">
+    // Từ lg: màn vừa khít chiều cao cửa sổ (trừ thanh trên 4rem), bảng món tự cuộn bên trong thay vì cuộn cả trang.
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:max-h-[calc(100dvh-4rem)] lg:flex-row">
+      <nav aria-label={t("Nhóm món")} className="no-scrollbar flex flex-none gap-1 overflow-x-auto border-b border-line bg-surface px-3.5 py-3 lg:w-[240px] lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0 lg:py-5">
         <span className="hidden px-3.5 pb-2.5 text-xl font-semibold lg:block">{t("Danh mục món")}</span>
         {groups.map((g) => (
           <Link
@@ -100,7 +101,7 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
         ))}
       </nav>
 
-      <main className="flex min-w-0 flex-1 flex-col gap-3.5 px-4 py-5 md:px-7">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col gap-3.5 px-4 py-5 md:px-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-semibold">

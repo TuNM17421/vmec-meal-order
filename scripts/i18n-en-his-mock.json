@@ -1,0 +1,14 @@
+{
+  "PID gồm đúng 9 chữ số (còn thiếu {n, plural, other {# số}})": "PID must be exactly 9 digits ({n, plural, one {# digit} other {# digits}} missing)",
+  "Đang tra cứu HIS, đợi một chút": "Looking up the HIS, please wait",
+  "Không tìm thấy PID này trên HIS": "This PID was not found in the HIS",
+  "9 chữ số, gõ hoặc quét mã vạch": "9 digits, type or scan the barcode",
+  "Đang tra cứu HIS…": "Looking up the HIS…",
+  "Đã lấy thông tin từ HIS. Từng nằm viện: dùng lại nhãn {label}.": "Details loaded from the HIS. Admitted before: reusing label {label}.",
+  "Đã lấy thông tin từ HIS.": "Details loaded from the HIS.",
+  "(từ HIS)": "(from HIS)",
+  "Họ tên": "Full name",
+  "(từ HIS, chỉ để đối chiếu, không lưu)": "(from HIS, for checking only, not saved)",
+  "Đang tra cứu…": "Looking up…",
+  "Tự hiện khi nhập đủ 9 số PID": "Appears once all 9 PID digits are entered"
+}
