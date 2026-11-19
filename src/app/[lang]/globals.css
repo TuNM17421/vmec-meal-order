@@ -546,6 +546,15 @@ a[data-nav-item],
 a[data-nav-item] > svg {
   transition: color 150ms ease;
 }
+@keyframes nav-tip-in {
+  from {
+    opacity: 0;
+    translate: -4px 0;
+  }
+}
+.nav-tip {
+  animation: nav-tip-in 120ms ease-out;
+}
 .nav-thumb-anim {
   transition:
     transform 200ms cubic-bezier(0.2, 0, 0, 1),
@@ -617,7 +626,8 @@ input[type="radio"] {
   .snav.snav-anim {
     transition: none;
   }
-  .snav.snav-anim > * {
+  .snav.snav-anim > *,
+  .nav-tip {
     animation: none;
   }
 }

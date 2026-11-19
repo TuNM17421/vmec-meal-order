@@ -81,14 +81,15 @@ function Item({ item, on, badge }: { item: NavItem & { hint?: string }; on: bool
         href={item.href}
         data-nav-item=""
         aria-current={on ? "page" : undefined}
-        title={item.label}
-        className={`relative flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-center text-2xs leading-tight font-semibold no-underline navwide:min-h-12 navwide:flex-row navwide:justify-start navwide:gap-3 navwide:px-3 navwide:py-0 navwide:text-left navwide:text-base navwide:font-medium ${
+        className={`relative flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-center text-2xs leading-tight font-semibold no-underline navwide:min-h-12 navwide:flex-row navwide:justify-start navwide:gap-3 navwide:px-3 navwide:py-0 navwide:text-left navwide:text-base navwide:font-medium ${
           on ? "bg-primary-soft text-primary-hover" : "text-ink hover:bg-soft"
         }`}
       >
         <Icon name={ICON[item.key]} size={24} className={on ? "" : "text-muted"} />
-        <span className="navwide:hidden">{item.short}</span>
-        <span className="hidden min-w-0 truncate navwide:inline">{item.label}</span>
+        {/* Thu gọn (rail): chỉ icon, tên mục hiện bằng tooltip khi rê chuột hoặc focus (NavTooltip); vẫn đọc được bằng trình đọc màn hình. */}
+        <span data-nav-label="" className="sr-only min-w-0 truncate navwide:not-sr-only">
+          {item.label}
+        </span>
         {badge ? (
           <span
             aria-label={`${badge} ${item.hint}`}
@@ -206,10 +207,40 @@ function useNavThumb() {
   return { ref, box, anim, onClickCapture };
 }
 
+/**
+ * Tooltip tên mục khi thanh thu gọn (rail): hiện bên phải icon lúc rê chuột hoặc focus bằng phím.
+ * Dùng position: fixed để không bị vùng cuộn của thanh cắt mất. Thanh mở rộng có chữ thì không hiện.
+ */
+function useNavTooltip() {
+  const [tip, setTip] = useState<{ label: string; top: number; left: number } | null>(null);
+  const show = (e: React.SyntheticEvent) => {
+    const a = (e.target as Element).closest("a[data-nav-item]");
+    const label = a?.querySelector("[data-nav-label]");
+    // sr-only (position: absolute) nghĩa là đang thu gọn, chữ không hiện.
+    if (!a || !label || getComputedStyle(label).position !== "absolute") return setTip(null);
+    const r = a.getBoundingClientRect();
+    setTip({ label: label.textContent ?? "", top: r.top + r.height / 2, left: r.right + 10 });
+  };
+  const hide = () => setTip(null);
+  const handlers = { onPointerOver: show, onPointerLeave: hide, onFocus: show, onBlur: hide, onScrollCapture: hide, onClick: hide };
+  const node = tip && (
+    <span
+      role="tooltip"
+      className="nav-tip pointer-events-none fixed z-50 -translate-y-1/2 rounded-lg bg-ink px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-white shadow-pop"
+      style={{ top: tip.top, left: tip.left }}
+    >
+      {tip.label}
+    </span>
+  );
+  return { handlers, node };
+}
+
 function Groups({ groups, badges, active }: { groups: NavGroup[]; badges: NavBadges; active: NavKey | null }) {
   const { ref, box, anim, onClickCapture } = useNavThumb();
+  const tip = useNavTooltip();
   return (
-    <div ref={ref} onClickCapture={onClickCapture} data-nav-thumb={box ? "ready" : undefined} className="relative flex flex-col gap-3">
+    <div ref={ref} onClickCapture={onClickCapture} {...tip.handlers} data-nav-thumb={box ? "ready" : undefined} className="relative flex flex-col gap-3">
+      {tip.node}
       {box && (
         <>
           <span
