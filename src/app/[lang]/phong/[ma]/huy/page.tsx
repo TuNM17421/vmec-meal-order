@@ -99,7 +99,7 @@ async function Cancel({ params }: Pick<PageProps<"/[lang]/phong/[ma]/huy">, "par
             </SubmitButton>
           </ActionForm>
         ) : (
-          <p className="note flex items-center gap-2.5 text-[15px]">
+          <p className="note flex items-center gap-2.5 text-base">
             <Icon name="check" />
             {recent ? <b>{t("Đã hủy, bếp đã nhận")}</b> : t("Không còn bữa nào hủy được")}
           </p>
@@ -193,7 +193,7 @@ function MealRow({
         <p className="meta">{t("Không tính phí · hoàn tác được đến {at}", { at: cutoffLabel(m.cutoffAt) })}</p>
         <ActionForm action={undoAction} notice="page">
           <input type="hidden" name="orderId" value={o.orderId} />
-          <button type="submit" className="min-h-11 text-[15px] font-semibold text-primary">
+          <button type="submit" className="min-h-11 text-base font-semibold text-primary">
             {t("Hoàn tác")}
           </button>
         </ActionForm>

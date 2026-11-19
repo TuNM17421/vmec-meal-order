@@ -72,7 +72,7 @@ async function Print({ searchParams }: Pick<PageProps<"/[lang]/bep/dieu-phoi/in"
       </p>
 
       {guestsOnly ? (
-        <table className="num w-full max-w-[900px] border-collapse bg-surface text-[15px]">
+        <table className="num w-full max-w-[900px] border-collapse bg-surface text-base">
           <thead>
             <tr className="text-left text-sm text-muted">
               <th className="border-b-2 border-line px-3 py-2">{tx("Phòng")}</th>

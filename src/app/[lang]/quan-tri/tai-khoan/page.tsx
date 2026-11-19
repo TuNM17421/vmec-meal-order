@@ -48,7 +48,7 @@ async function RoleChips({ value }: { value?: StaffRole }) {
   const locale = await getLocale();
   return (
     <fieldset className="flex flex-col gap-1.5">
-      <legend className="mb-1.5 text-[15px] font-semibold">{t("Vai trò")}</legend>
+      <legend className="mb-1.5 text-base font-semibold">{t("Vai trò")}</legend>
       <div className="grid grid-cols-2 gap-2">
         {ROLES.map((r) => (
           <label key={r} className="chip min-h-11 justify-center">
@@ -111,7 +111,7 @@ async function Staff({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/tai-khoa
       </div>
       <ActionForm action={createStaffAction} className="flex flex-col gap-4">
         <label className="flex flex-col gap-1.5">
-          <span className="text-[15px] font-semibold">{t("Tên đăng nhập")}</span>
+          <span className="text-base font-semibold">{t("Tên đăng nhập")}</span>
           <input
             name="username"
             required
@@ -127,7 +127,7 @@ async function Staff({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/tai-khoa
           <span className="meta">{t("Chữ không dấu, số, dấu chấm hoặc gạch")}</span>
         </label>
         <label className="flex flex-col gap-1.5">
-          <span className="text-[15px] font-semibold">{t("Tên hiển thị")}</span>
+          <span className="text-base font-semibold">{t("Tên hiển thị")}</span>
           <input name="displayName" required minLength={2} maxLength={40} placeholder={t("vd. {x}", { x: "PVP 05" })} className="inp" />
           <FieldMessage name="displayName" />
           <span className="meta">{t("Mã nhân viên hoặc tên viết tắt, hiện ở thanh trên và lịch sử phiếu")}</span>
@@ -152,14 +152,14 @@ async function Staff({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/tai-khoa
       {!sel.active ? (
         <div className="alert-danger items-center">
           <Icon name="lock" />
-          <span className="text-[15px]">
+          <span className="text-base">
             {t.rich("<b>Đã khóa</b> · không đăng nhập được", { b: (c) => <b>{c}</b> })}
           </span>
         </div>
       ) : sel.lockedUntil ? (
         <div className="alert-danger items-center">
           <Icon name="lock" />
-          <span className="text-[15px]">
+          <span className="text-base">
             {t.rich("<b>Tạm khóa</b> vì sai mật khẩu 5 lần · mở lúc {time}", { time: vnTime(sel.lockedUntil), b: (c) => <b>{c}</b> })}
           </span>
         </div>
@@ -171,7 +171,7 @@ async function Staff({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/tai-khoa
       <ActionForm key={sel.id} action={updateStaffAction} className="flex flex-col gap-4">
         <input type="hidden" name="id" value={sel.id} />
         <label className="flex flex-col gap-1.5">
-          <span className="text-[15px] font-semibold">{t("Tên hiển thị")}</span>
+          <span className="text-base font-semibold">{t("Tên hiển thị")}</span>
           <input name="displayName" required minLength={2} maxLength={40} defaultValue={sel.displayName} className="inp" />
           <FieldMessage name="displayName" />
         </label>
@@ -190,7 +190,7 @@ async function Staff({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/tai-khoa
           action={staffCommandAction}
           confirm={{
             title: t("Đặt lại mật khẩu {name}?", { name: sel.username }),
-            body: <p className="text-[15px]">{t("Mật khẩu cũ hết dùng được, các máy đang đăng nhập bằng tài khoản này bị đăng xuất.")}</p>,
+            body: <p className="text-base">{t("Mật khẩu cũ hết dùng được, các máy đang đăng nhập bằng tài khoản này bị đăng xuất.")}</p>,
             confirmLabel: t("Đặt lại"),
             danger: false,
             note: t("Mật khẩu tạm chỉ hiện một lần."),
@@ -209,7 +209,7 @@ async function Staff({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/tai-khoa
               action={staffCommandAction}
               confirm={{
                 title: t("Khóa tài khoản {name}?", { name: sel.username }),
-                body: <p className="text-[15px]">{t("Dùng khi nhân viên nghỉ việc hoặc mất máy. Mọi máy đang đăng nhập bị đăng xuất ngay.")}</p>,
+                body: <p className="text-base">{t("Dùng khi nhân viên nghỉ việc hoặc mất máy. Mọi máy đang đăng nhập bị đăng xuất ngay.")}</p>,
                 confirmLabel: t("Khóa tài khoản"),
                 note: t("Mở lại được bất cứ lúc nào."),
               }}
@@ -235,7 +235,7 @@ async function Staff({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/tai-khoa
   return (
     <AdminShell aside={aside}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[26px] font-semibold">
+        <h1 className="text-2xl font-semibold">
           {t("Tài khoản")} <span className="meta num">· {all.length}</span>
         </h1>
         <div className="flex flex-wrap gap-2.5">
@@ -274,9 +274,9 @@ async function Staff({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/tai-khoa
         ))}
       </div>
       <div className="card overflow-x-auto">
-        <table className="num w-full border-collapse text-[15px]">
+        <table className="num w-full border-collapse text-base">
           <thead>
-            <tr className="text-left text-[13px] text-muted">
+            <tr className="text-left text-sm text-muted">
               <th className="border-b border-line px-4 py-2.5 font-semibold">{t("Tên đăng nhập")}</th>
               <th className="border-b border-line px-4 py-2.5 font-semibold">{t("Tên hiển thị")}</th>
               <th className="border-b border-line px-4 py-2.5 font-semibold">{t("Vai trò")}</th>

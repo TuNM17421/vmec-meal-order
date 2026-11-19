@@ -22,7 +22,7 @@ type Slot = Plan["slots"][number];
 function Step({ n, label, state }: { n: number; label: string; state: "done" | "cur" | "todo" }) {
   const dot = { done: "bg-primary text-white", cur: "bg-ink text-white", todo: "bg-soft text-muted" }[state];
   return (
-    <span className={`flex items-center gap-2.5 text-[15px] font-semibold ${state === "todo" ? "text-muted" : "text-ink"}`}>
+    <span className={`flex items-center gap-2.5 text-base font-semibold ${state === "todo" ? "text-muted" : "text-ink"}`}>
       <span className={`flex size-[30px] items-center justify-center rounded-full ${dot}`}>{state === "done" ? "✓" : n}</span>
       {label}
     </span>
@@ -104,7 +104,7 @@ export function ImportPanel({
     <div className="flex flex-1 flex-col">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line bg-surface px-8 py-4">
         <div className="flex flex-col gap-0.5">
-          <h1 className="num text-[26px] font-semibold">
+          <h1 className="num text-2xl font-semibold">
             {t("Đăng thực đơn tuần {from} đến {to}", { from: dm(week.from), to: dm(week.to) })}
           </h1>
           <span className="meta">{t("Bữa có trong file được thay bằng đúng các món trong file; bữa không có giữ nguyên")}</span>
@@ -164,7 +164,7 @@ export function ImportPanel({
               <span className="text-primary">
                 <Icon name="upload" size={56} />
               </span>
-              <span className="text-[26px] font-semibold">{t("Kéo file Excel và ảnh món vào đây")}</span>
+              <span className="text-2xl font-semibold">{t("Kéo file Excel và ảnh món vào đây")}</span>
               <span className="meta">{t("{xlsx} kèm ảnh {img} · đặt tên ảnh theo tên món, ví dụ “Cơm gà luộc.jpg”", { xlsx: ".xlsx", img: ".jpg, .png" })}</span>
               <button type="button" disabled={pending} onClick={() => uploadRef.current?.click()} className="btn btn-pri min-h-14">
                 {pending ? t("Đang kiểm tra…") : t("Chọn file")}
@@ -172,9 +172,9 @@ export function ImportPanel({
             </div>
             {shown && !shown.ok && (
               <div role="alert" className="alert-danger flex-col gap-1.5">
-                <b className="text-[17px]">{shown.message}</b>
+                <b className="text-lg">{shown.message}</b>
                 {shown.rows?.slice(0, 8).map((r, i) => (
-                  <span key={i} className="text-[15px]">
+                  <span key={i} className="text-base">
                     {rowLabel(r.row)}
                     {r.message}
                   </span>
@@ -184,7 +184,7 @@ export function ImportPanel({
           </div>
           <aside className="flex w-full flex-none flex-col gap-3.5 lg:w-[340px]">
             <div className="card flex flex-col gap-2.5 p-[18px]">
-              <span className="text-[17px] font-semibold">{t("Chưa có file?")}</span>
+              <span className="text-lg font-semibold">{t("Chưa có file?")}</span>
               <a href={templateHref} className="btn btn-ghost justify-start no-underline">
                 <Icon name="file" />
                 {t("Tải file mẫu")}
@@ -210,7 +210,7 @@ export function ImportPanel({
         <div className="flex min-h-0 flex-1 flex-col gap-6 px-8 pt-[18px] pb-6 lg:flex-row">
           <main className="flex min-w-0 flex-1 flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-[17px]">
+              <span className="text-lg">
                 <b>{shown?.fileName}</b> <span className="meta num">· {t("{rows, plural, other {# dòng}} trong file, {n, plural, other {# món}} khác nhau", { rows: shown?.dishCount ?? 0, n: allDishes.length })}</span>
               </span>
               <span className="meta">{t("Mỗi hàng một món, đọc dọc để so các ngày")}</span>
@@ -241,7 +241,7 @@ export function ImportPanel({
                     <b className="text-lg">{mt.name(m)}</b>
                     <span className="meta num">{perDay ? t("{n, number} món/ngày", { n: perDay }) : t("không đổi")}</span>
                     {n ? (
-                      <span className="ml-auto flex h-[26px] items-center rounded-full bg-ink px-2.5 text-[13px] font-bold text-white">{t("{n, number} mới", { n })}</span>
+                      <span className="ml-auto flex h-[26px] items-center rounded-full bg-ink px-2.5 text-sm font-bold text-white">{t("{n, number} mới", { n })}</span>
                     ) : (
                       <span className="ml-auto flex size-[26px] items-center justify-center rounded-full bg-primary text-sm font-bold text-white">✓</span>
                     )}
@@ -259,7 +259,7 @@ export function ImportPanel({
 
           <aside className="flex w-full flex-none flex-col gap-3.5 lg:w-[340px]">
             <div className="card flex flex-col gap-3 p-[18px]">
-              <span className="text-[17px] font-semibold">{t("Kết quả kiểm tra")}</span>
+              <span className="text-lg font-semibold">{t("Kết quả kiểm tra")}</span>
               <Stat label={t("Món có trong danh mục")} value={allDishes.filter((d) => !d.unknown).length} cls="text-primary" />
               <Stat label={t("Món mới thêm vào danh mục")} value={plan.newDishes} cls="text-ink" />
               <Stat label={t("Lỗi cần sửa")} value={shown?.rows?.length ?? 0} cls="text-danger" />
@@ -293,7 +293,7 @@ export function ImportPanel({
                       }}
                       className="flex flex-col items-start rounded-lg px-2 py-1.5 text-left hover:bg-soft"
                     >
-                      <b className="text-[15px]">{u.name}</b>
+                      <b className="text-base">{u.name}</b>
                       <span className="meta num">{u.where}</span>
                     </button>
                   ))}
@@ -303,7 +303,7 @@ export function ImportPanel({
             {otherErrors.length > 0 && (
               <div role="alert" className="alert-danger flex-col gap-1">
                 {otherErrors.slice(0, 5).map((r, i) => (
-                  <span key={i} className="text-[15px]">
+                  <span key={i} className="text-base">
                     {rowLabel(r.row)}
                     {r.message}
                   </span>
@@ -314,7 +314,7 @@ export function ImportPanel({
               <div className="card flex flex-col gap-2.5 px-4 py-3.5">
                 <div className="flex items-center gap-2.5">
                   <Photo dishId={0} version={null} name="" w={40} />
-                  <span className="text-[15px]">
+                  <span className="text-base">
                     <b>{t("{n, plural, other {# món}} chưa có ảnh", { n: noPhoto })}</b>
                     <br />
                     <span className="meta">{t("Điện thoại người nhà hiện khung trống")}</span>
@@ -351,7 +351,7 @@ export function ImportPanel({
           <span className="flex size-[88px] items-center justify-center rounded-full bg-primary text-white">
             <Icon name="check" size={48} strokeWidth={2.6} />
           </span>
-          <h2 className="text-[26px] font-semibold">{t("Đã đăng · bệnh nhân đặt được ngay")}</h2>
+          <h2 className="text-2xl font-semibold">{t("Đã đăng · bệnh nhân đặt được ngay")}</h2>
           <div className="grid grid-cols-3 gap-3.5">
             <BigStat label={published.newDishes ? t("Món thêm vào thực đơn · {n, plural, other {# món mới}} vào danh mục", { n: published.newDishes }) : t("Món thêm vào thực đơn")} value={`+${published.added}`} cls="text-primary" />
             <BigStat label={t("Món bỏ")} value={`−${published.removed}`} />
@@ -364,10 +364,10 @@ export function ImportPanel({
                 .slice(0, 8)
                 .map(({ s, r }, i, arr) => (
                   <div key={`${s.serviceDate}${s.meal}${r.dishId}`} className={`grid grid-cols-[120px_minmax(0,1fr)_auto] items-center gap-3 py-3.5 ${i < arr.length - 1 ? "border-b border-line" : ""}`}>
-                    <span className="text-[15px] text-muted">
+                    <span className="text-base text-muted">
                       {wd(s.serviceDate)} {dm(s.serviceDate)} {mt.name(s.meal).toLowerCase()}
                     </span>
-                    <span className="truncate text-[17px]">
+                    <span className="truncate text-lg">
                       {t("Bỏ {name}", { name: r.name })} · {r.orders.length ? t("{n, plural, other {# phiếu}} đã chọn", { n: r.orders.length }) : t("chưa ai chọn")}
                     </span>
                     {r.orders.length ? <span className="pill pill-todo">{t("PVP hỏi lại")}</span> : <span className="meta">{t("Không ảnh hưởng")}</span>}
@@ -425,7 +425,7 @@ export function ImportPanel({
 
 function Legend({ cls, children }: { cls: string; children: string }) {
   return (
-    <span className="flex items-center gap-2 text-[13px] text-muted">
+    <span className="flex items-center gap-2 text-sm text-muted">
       <i className={`h-3.5 w-[18px] rounded ${cls}`} />
       {children}
     </span>
@@ -434,7 +434,7 @@ function Legend({ cls, children }: { cls: string; children: string }) {
 
 function Stat({ label, value, cls }: { label: string; value: number; cls: string }) {
   return (
-    <div className="flex justify-between text-[17px]">
+    <div className="flex justify-between text-lg">
       <span>{label}</span>
       <span className={`num font-bold ${cls}`}>{value}</span>
     </div>
@@ -445,7 +445,7 @@ function BigStat({ label, value, cls, warn }: { label: string; value: string; cl
   return (
     <div className={`flex w-[220px] flex-col gap-1 rounded-ctl bg-surface px-4 py-3.5 ${warn ? "border-2 border-d-dtd" : "border border-line"}`}>
       <span className="meta">{label}</span>
-      <b className={`num text-[32px] leading-[38px] ${cls ?? ""}`}>{value}</b>
+      <b className={`num text-3xl leading-[38px] ${cls ?? ""}`}>{value}</b>
     </div>
   );
 }
@@ -473,7 +473,7 @@ function Matrix({ days, slots, meal }: { days: string[]; slots: Slot[]; meal: Me
         <tbody>
           {Array.from({ length: rows }, (_, i) => (
             <tr key={i}>
-              <th scope="row" className="px-1 text-left align-middle text-[13px] font-bold text-muted">
+              <th scope="row" className="px-1 text-left align-middle text-sm font-bold text-muted">
                 {i + 1}
               </th>
               {days.map((day) => {
@@ -481,7 +481,7 @@ function Matrix({ days, slots, meal }: { days: string[]; slots: Slot[]; meal: Me
                 const d = s?.dishes[i];
                 if (!s) {
                   return (
-                    <td key={day} className="rounded-xl bg-soft p-2 align-top text-[13px] text-muted">
+                    <td key={day} className="rounded-xl bg-soft p-2 align-top text-sm text-muted">
                       {i === 0 ? t("Không đổi") : ""}
                     </td>
                   );
@@ -498,7 +498,7 @@ function Matrix({ days, slots, meal }: { days: string[]; slots: Slot[]; meal: Me
                   <td key={day} className={`rounded-xl p-2 align-top ${cls}`}>
                     <span className="flex flex-col gap-1.5">
                       <Photo dishId={d.dishId} version={d.photoVersion} name={d.name} />
-                      <span className="line-clamp-3 text-[14px] leading-[19px] font-semibold [overflow-wrap:anywhere]" title={d.name}>
+                      <span className="line-clamp-3 text-sm leading-[19px] font-semibold [overflow-wrap:anywhere]" title={d.name}>
                         {d.name}
                       </span>
                     </span>
@@ -518,13 +518,13 @@ function Matrix({ days, slots, meal }: { days: string[]; slots: Slot[]; meal: Me
           ))}
           {removed && (
             <tr>
-              <th scope="row" className="px-1.5 text-left align-top text-[13px] font-bold text-muted">
+              <th scope="row" className="px-1.5 text-left align-top text-sm font-bold text-muted">
                 {t("Bỏ")}
               </th>
               {days.map((day) => {
                 const s = bySlot.get(day);
                 return (
-                  <td key={day} className="px-2.5 align-top text-[13px] text-muted">
+                  <td key={day} className="px-2.5 align-top text-sm text-muted">
                     {s?.removed.map((r) => (
                       <span key={r.dishId} className="block line-through">
                         {r.name}

@@ -40,7 +40,7 @@ export function PrintAndMark({ roomIds, back }: { roomIds: number[]; back: strin
           <h2 id="printed-title" className="text-xl font-semibold">
             {t("Đã in xong {n, plural, other {# tờ}} chưa?", { n })}
           </h2>
-          <p className="text-[15px]">
+          <p className="text-base">
             {t("Chọn “Đã in xong” để ghi ngày in cho {n, plural, other {# phòng}}. Hủy in hoặc máy in lỗi thì chọn “Chưa, để sau”, các phòng vẫn ghi là chưa in.", { n })}
           </p>
           <div className="flex flex-wrap justify-end gap-2.5">

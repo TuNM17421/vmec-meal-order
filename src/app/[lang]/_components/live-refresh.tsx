@@ -119,7 +119,7 @@ export function LiveRefresh({ src }: { src: string }) {
   if (!pending) return null;
   return (
     <div role="status" className="pointer-events-none fixed inset-x-0 top-20 z-30 flex justify-center px-4 print:hidden" data-live-ignore>
-      <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-line bg-surface py-1.5 pr-1.5 pl-4 text-[15px] shadow-toast">
+      <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-line bg-surface py-1.5 pr-1.5 pl-4 text-base shadow-toast">
         <Icon name="refresh" size={20} className="text-primary" />
         <span>{t("Có thay đổi mới từ máy khác")}</span>
         <button

@@ -119,7 +119,7 @@ function SecretDialog({ secret, onDone }: { secret: { username: string; password
         <div className="flex flex-col gap-1">
           <span className="meta">{t("Mật khẩu tạm")}</span>
           <div className="flex items-center gap-2.5 rounded-xl border-[1.5px] border-line bg-ground px-4 py-3">
-            <output aria-live="polite" className="flex-1 font-mono text-[30px] leading-9 font-semibold tracking-[0.12em] select-all">
+            <output aria-live="polite" className="flex-1 font-mono text-3xl leading-9 font-semibold tracking-[0.12em] select-all">
               {secret.password}
             </output>
             <button
@@ -138,7 +138,7 @@ function SecretDialog({ secret, onDone }: { secret: { username: string; password
             </button>
           </div>
         </div>
-        <p className="text-[15px]">
+        <p className="text-base">
           {t.rich("Mật khẩu chỉ hiện <b>một lần</b>. Đưa trực tiếp cho người dùng; lần đăng nhập đầu họ phải đổi sang mật khẩu của mình.", { b: (c) => <b>{c}</b> })}
         </p>
         <button

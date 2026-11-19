@@ -72,7 +72,7 @@ async function Saved({ params, searchParams }: Pick<PageProps<"/[lang]/phong/[ma
             <Icon name="check" size={40} />
           </span>
           <h1 className="text-2xl font-semibold">{t("Đã lưu phiếu {meal}", { meal: lower })}</h1>
-          <span className="num flex items-center gap-1.5 text-[15px] text-muted">
+          <span className="num flex items-center gap-1.5 text-base text-muted">
             <Icon name="clock" size={18} />
             {t("Sửa được đến {at}", { at: cutoffLabel(m.cutoffAt) })}
           </span>
@@ -86,7 +86,7 @@ async function Saved({ params, searchParams }: Pick<PageProps<"/[lang]/phong/[ma
           <div className="flex flex-col gap-1 border-b border-line pb-3">
             <span className="meta">{t("Bệnh nhân")}</span>
             <span className="text-base font-semibold">{o.patient.name}</span>
-            {o.patient.choices.length > 0 && <span className="text-[15px]">{t("Đổi trong suất cơm")}: {o.patient.choices.map((c) => tr(locale, TRAY_CHOICE_LABEL[c] ?? c)).join(", ")}</span>}
+            {o.patient.choices.length > 0 && <span className="text-base">{t("Đổi trong suất cơm")}: {o.patient.choices.map((c) => tr(locale, TRAY_CHOICE_LABEL[c] ?? c)).join(", ")}</span>}
             {o.patient.tags.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {o.patient.tags.map((g) => <RestrictionPill key={g} label={tagLabel.get(g) ?? g} />)}

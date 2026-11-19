@@ -18,7 +18,7 @@ export function QrSheet({ code, department, floor, svg }: { code: string; depart
         <Icon name="logo" />
         {t("Suất ăn tại phòng")}
       </span>
-      <span className="num text-[56px] leading-[60px] font-bold print:text-[96px] print:leading-none">{code}</span>
+      <span className="num text-5xl leading-[60px] font-bold print:text-[96px] print:leading-none">{code}</span>
       <span className="meta print:text-xl">
         {deptTitle({ name: department, floor }, locale)}
       </span>

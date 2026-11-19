@@ -12,8 +12,8 @@ export function StatusPage({ icon, title, children, action }: { icon: IconName; 
         <span className="flex size-16 items-center justify-center rounded-full bg-primary-soft text-primary">
           <Icon name={icon} size={34} />
         </span>
-        <h1 className="text-[24px] font-semibold">{title}</h1>
-        <div className="text-[16px] text-muted">{children}</div>
+        <h1 className="text-2xl font-semibold">{title}</h1>
+        <div className="text-base text-muted">{children}</div>
         <div className="flex w-full flex-wrap justify-center gap-3 pt-1">
           {action}
           <Link href="/" className="btn btn-pri min-h-12 no-underline">

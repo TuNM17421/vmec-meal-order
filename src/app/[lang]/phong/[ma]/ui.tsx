@@ -41,8 +41,8 @@ export function PatientHeader({
         </span>
       )}
       <div className="flex min-w-0 flex-col">
-        <span className="truncate text-[17px] font-semibold">{title}</span>
-        <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted">
+        <span className="truncate text-lg font-semibold">{title}</span>
+        <span className="flex min-w-0 items-center gap-1.5 text-sm text-muted">
           <span className="whitespace-nowrap">{t("Phòng {code}", { code: patient?.roomCode ?? roomCode ?? "" })}</span>
           {patient && <DietBadge code={patient.dietCode} name={patient.dietName} shrink />}
         </span>

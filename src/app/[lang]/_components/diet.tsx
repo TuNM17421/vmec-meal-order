@@ -18,7 +18,7 @@ export function DietBadge({ code, name, large, shrink }: { code: string; name: s
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full font-semibold whitespace-nowrap ${shrink ? "min-w-0" : "flex-none"} ${s.bg} ${s.text} ${
-        large ? "h-9 px-3.5 text-base" : "h-6 px-2.5 text-[13px]"
+        large ? "h-9 px-3.5 text-base" : "h-6 px-2.5 text-sm"
       }`}
     >
       <span aria-hidden className={`size-2 flex-none rounded-full ${s.bar}`} />
@@ -30,7 +30,7 @@ export function DietBadge({ code, name, large, shrink }: { code: string; name: s
 /** Kiêng khem: đỏ, vì đỏ chỉ dành cho dị ứng và kiêng khem. */
 export function RestrictionPill({ label }: { label: string }) {
   return (
-    <span className="inline-flex h-6 items-center rounded-full border border-danger/40 bg-danger-soft px-2.5 text-[13px] font-semibold text-danger">
+    <span className="inline-flex h-6 items-center rounded-full border border-danger/40 bg-danger-soft px-2.5 text-sm font-semibold text-danger">
       {label}
     </span>
   );

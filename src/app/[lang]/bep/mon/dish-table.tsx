@@ -63,7 +63,7 @@ export function DishTable({ rows, editingId, compact }: { rows: DishRow[]; editi
     <div className="flex flex-col gap-2.5">
       {picked.size > 0 && !compact && (
         <div className="card sticky top-2 z-10 flex flex-wrap items-center gap-2 border-primary px-4 py-3 shadow-pop">
-          <b className="mr-1 text-[15px]">{tx("Gắn thẻ cho {n, number} món:", { n: picked.size })}</b>
+          <b className="mr-1 text-base">{tx("Gắn thẻ cho {n, number} món:", { n: picked.size })}</b>
           {TRAITS.map((t) => (
             <button key={t.code} type="button" disabled={busy} onClick={() => send([...picked], "add", [t.code], (o) => [...new Set([...o, t.code])])} className="chip min-h-11 text-sm">
               + {tr(locale, t.label)}
@@ -80,7 +80,7 @@ export function DishTable({ rows, editingId, compact }: { rows: DishRow[]; editi
       <div className="card overflow-x-auto">
         <table className="num w-full border-collapse">
           <thead>
-            <tr className="border-b border-line text-left text-[13px] font-semibold text-muted">
+            <tr className="border-b border-line text-left text-sm font-semibold text-muted">
               {!compact && (
                 <th className="w-12 px-3 py-2.5">
                   <input
@@ -131,7 +131,7 @@ export function DishTable({ rows, editingId, compact }: { rows: DishRow[]; editi
                   <td className="px-3 py-2.5">
                     <DishPhoto src={r.photo} alt={r.name} width={64} />
                   </td>
-                  <td className="min-w-40 px-3 py-2.5 text-[15px] font-semibold">
+                  <td className="min-w-40 px-3 py-2.5 text-base font-semibold">
                     {compact ? (
                       <Link href={r.editHref} className="text-ink no-underline">
                         {r.name}
@@ -142,7 +142,7 @@ export function DishTable({ rows, editingId, compact }: { rows: DishRow[]; editi
                   </td>
                   {!compact && (
                     <>
-                      <td className="px-3 py-2.5 text-[15px] whitespace-nowrap">{r.standing ?? <span className="meta">{tx("Theo thực đơn ngày")}</span>}</td>
+                      <td className="px-3 py-2.5 text-base whitespace-nowrap">{r.standing ?? <span className="meta">{tx("Theo thực đơn ngày")}</span>}</td>
                       <td className="px-3 py-2.5">
                         <span className="flex flex-wrap gap-1">
                           {r.diets.length ? r.diets.map((x) => <DietBadge key={x.code} code={x.code} name={x.name} />) : <span className="meta">{tx("Chưa khai báo")}</span>}
@@ -153,7 +153,7 @@ export function DishTable({ rows, editingId, compact }: { rows: DishRow[]; editi
                           type="button"
                           aria-expanded={isOpen}
                           onClick={() => setOpen(isOpen ? null : r.id)}
-                          className="flex min-h-11 w-full items-center gap-1.5 rounded-lg px-2 text-left text-[15px] hover:bg-soft"
+                          className="flex min-h-11 w-full items-center gap-1.5 rounded-lg px-2 text-left text-base hover:bg-soft"
                         >
                           {!setOf(r) ? (
                             <span className="pill pill-todo">{tx("Chưa gắn thẻ")}</span>

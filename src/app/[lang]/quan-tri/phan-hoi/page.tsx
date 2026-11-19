@@ -74,7 +74,7 @@ async function Body({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/phan-hoi"
               key={k}
               href={`/quan-tri/phan-hoi?tab=${k}`}
               aria-current={tab === k ? "page" : undefined}
-              className={`flex min-h-11 items-center rounded-ctl-in px-4 text-[15px] font-medium no-underline ${tab === k ? "bg-surface text-primary shadow-thumb" : "text-muted"}`}
+              className={`flex min-h-11 items-center rounded-ctl-in px-4 text-base font-medium no-underline ${tab === k ? "bg-surface text-primary shadow-thumb" : "text-muted"}`}
             >
               {label}
             </Link>
@@ -125,7 +125,7 @@ async function Surveys({ role, href }: { role: FeedbackRole | null; href: (p: Re
                 <span className="meta num">{t("{n, plural, other {# lượt}}", { n: s.count })}</span>
               </div>
               <div className="flex items-baseline gap-2">
-                <span className="num text-[34px] leading-none font-bold">{s.avgStars ?? "–"}</span>
+                <span className="num text-3xl leading-none font-bold">{s.avgStars ?? "–"}</span>
                 <span aria-hidden className="text-2xl leading-none text-[#f5a623]">★</span>
                 <span className="meta">{t("trung bình")}</span>
               </div>
@@ -133,7 +133,7 @@ async function Surveys({ role, href }: { role: FeedbackRole | null; href: (p: Re
                 {[5, 4, 3, 2, 1].map((n) => {
                   const c = s.stars[n - 1];
                   return (
-                    <div key={n} className="flex items-center gap-2 text-[13px]">
+                    <div key={n} className="flex items-center gap-2 text-sm">
                       <span className="num w-7 text-muted">{n}★</span>
                       <span className="h-2 flex-1 overflow-hidden rounded-full bg-soft">
                         <span className="block h-full rounded-full bg-[#f5a623]" style={{ width: `${s.count ? (c / s.count) * 100 : 0}%` }} />
@@ -146,7 +146,7 @@ async function Surveys({ role, href }: { role: FeedbackRole | null; href: (p: Re
               <div className="flex flex-col gap-1.5 border-t border-line pt-3">
                 <span className="meta">{t("Việc cần làm tốt hơn")}</span>
                 {s.choices.map((c) => (
-                  <div key={c.label} className="flex flex-col gap-0.5 text-[14px]">
+                  <div key={c.label} className="flex flex-col gap-0.5 text-sm">
                     <span className="flex justify-between gap-2">
                       <span className="truncate">{x(c.label)}</span>
                       <b className="num">{c.count}</b>
@@ -168,7 +168,7 @@ async function Surveys({ role, href }: { role: FeedbackRole | null; href: (p: Re
           {rows.map((r) => (
             <li key={r.id} className="card flex flex-col gap-1.5 px-4 py-3">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="text-[17px] leading-none text-[#f5a623]" aria-label={t("{n, plural, other {# sao}}", { n: r.stars ?? 0 })}>
+                <span className="text-lg leading-none text-[#f5a623]" aria-label={t("{n, plural, other {# sao}}", { n: r.stars ?? 0 })}>
                   {"★".repeat(r.stars ?? 0)}
                   <span className="text-line">{"★".repeat(5 - (r.stars ?? 0))}</span>
                 </span>
@@ -177,8 +177,8 @@ async function Surveys({ role, href }: { role: FeedbackRole | null; href: (p: Re
                   {x(r.who)} · {when(r.createdAt)}
                 </span>
               </div>
-              {r.choiceLabel && <span className="text-[15px]">{t.rich("Cần tốt hơn: <b>{item}</b>", { item: x(r.choiceLabel), b: (c) => <b>{c}</b> })}</span>}
-              {r.comment && <p className="text-[15px] whitespace-pre-line">“{r.comment}”</p>}
+              {r.choiceLabel && <span className="text-base">{t.rich("Cần tốt hơn: <b>{item}</b>", { item: x(r.choiceLabel), b: (c) => <b>{c}</b> })}</span>}
+              {r.comment && <p className="text-base whitespace-pre-line">“{r.comment}”</p>}
             </li>
           ))}
         </ul>
@@ -247,7 +247,7 @@ async function BugRow({ r }: { r: FeedbackRow }) {
             {x(FEEDBACK_ROLE_LABEL[r.role])} · {x(r.who)} · {when(r.createdAt)}
           </span>
         </div>
-        {r.comment && <p className="text-[15px] whitespace-pre-line">{r.comment}</p>}
+        {r.comment && <p className="text-base whitespace-pre-line">{r.comment}</p>}
         <span className="meta break-all">
           {t("Màn:")} <span className="num">{r.page || "?"}</span>
           {r.device && <> · {r.device}</>}

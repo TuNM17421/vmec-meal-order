@@ -43,7 +43,7 @@ function Kpi({ label, value, tone }: { label: string; value: string; tone?: "pri
   return (
     <div className="flex flex-col gap-1 rounded-ctl border border-line bg-surface px-4 py-3.5 print:border-ink">
       <span className="meta">{label}</span>
-      <b className={`num text-[32px] leading-[38px] ${tone === "pri" ? "text-primary" : tone === "warn" ? "text-d-dtd" : ""}`}>{value}</b>
+      <b className={`num text-3xl leading-[38px] ${tone === "pri" ? "text-primary" : tone === "warn" ? "text-d-dtd" : ""}`}>{value}</b>
     </div>
   );
 }
@@ -74,7 +74,7 @@ async function Report({ searchParams }: Pick<PageProps<"/[lang]/bep/thu-khay">, 
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 px-8 py-4 print:px-0">
         <div className="flex flex-col gap-0.5">
-          <h1 className="text-[26px] font-semibold">
+          <h1 className="text-2xl font-semibold">
             {t("Thu khay tuần {from} đến {to}", { from: dm(r.monday), to: dm(r.sunday) })}
           </h1>
           <span className="meta">{t("Tỷ lệ suất bệnh nhân bị bỏ thừa từ một nửa trở lên, tính trên các bữa đã phát")}</span>
@@ -104,7 +104,7 @@ async function Report({ searchParams }: Pick<PageProps<"/[lang]/bep/thu-khay">, 
         </div>
 
         <section className="card px-4 pt-2 pb-3 md:px-6 print:border-ink">
-          <div className="hidden gap-4 border-b md:grid md:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] print:grid print:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] border-line py-2.5 text-[13px] font-semibold text-muted">
+          <div className="hidden gap-4 border-b md:grid md:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] print:grid print:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] border-line py-2.5 text-sm font-semibold text-muted">
             <span>{t("Món")}</span>
             <span>{t("Tỷ lệ bỏ thừa")}</span>
             <span className="text-right">%</span>
@@ -113,7 +113,7 @@ async function Report({ searchParams }: Pick<PageProps<"/[lang]/bep/thu-khay">, 
           {dishes.map((d) => (
             <div key={d.name} className={`${d.collected < FEW ? "opacity-55" : ""} grid grid-cols-[minmax(0,1fr)_56px] items-center gap-x-4 gap-y-2 md:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] print:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] md:gap-4 border-b border-line py-3.5 last:border-0 break-inside-avoid`}>
               <span className="flex min-w-0 flex-col">
-                <b className="truncate text-[16px]" title={d.name}>
+                <b className="truncate text-base" title={d.name}>
                   {x(d.name)}
                 </b>
                 <span className="meta num">
@@ -150,7 +150,7 @@ async function Report({ searchParams }: Pick<PageProps<"/[lang]/bep/thu-khay">, 
             {!r.ratings.count && <p className="meta">{t("Chưa có đánh giá")}</p>}
             {r.ratings.count > 0 && (
             <div className="flex items-baseline gap-2">
-              <b className="num text-[40px] leading-none">{r.ratings.average?.toLocaleString(nf) ?? "–"}</b>
+              <b className="num text-4xl leading-none">{r.ratings.average?.toLocaleString(nf) ?? "–"}</b>
               <span className="meta">{t("/ 5 sao · {n, plural, other {# lượt}}", { n: r.ratings.count })}</span>
             </div>
             )}
@@ -184,7 +184,7 @@ async function Report({ searchParams }: Pick<PageProps<"/[lang]/bep/thu-khay">, 
                   <li key={i} className="grid grid-cols-[minmax(64px,auto)_minmax(0,1fr)] gap-3 border-b border-line py-3 last:border-0 break-inside-avoid">
                     <b className="num text-lg">{c.roomCode}</b>
                     <span className="flex min-w-0 flex-col gap-0.5">
-                      <span className="text-[15px]">{c.comment}</span>
+                      <span className="text-base">{c.comment}</span>
                       <span className="meta">
                         {"★".repeat(c.stars)}
                         {"☆".repeat(5 - c.stars)} · {x(c.dish)} · {mt.name(c.meal)} {dm(c.date)}
