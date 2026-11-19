@@ -92,11 +92,11 @@ export function MealConfigForm({ meals, days }: { meals: MealConfig[]; days: { t
               <span className="meta num whitespace-nowrap">{t("phát {time}", { time: m.serveTime })}</span>
             </span>
             <span className="flex flex-col gap-1">
-              <Seg as="span" role="radiogroup" aria-label={t("Ngày chốt {meal}", { meal: meal(m) })} className="grid grid-cols-2 gap-1 rounded-[14px] bg-soft p-1" thumbClassName="bg-surface shadow-[0_1px_3px_rgb(28_42_56/0.14)]">
+              <Seg as="span" role="radiogroup" aria-label={t("Ngày chốt {meal}", { meal: meal(m) })} className="grid grid-cols-2 seg" >
                 {DAY_OPTIONS.map((v) => (
                   <label
                     key={v}
-                    className="flex min-h-10 cursor-pointer items-center justify-center rounded-[11px] px-2 text-[15px] font-semibold whitespace-nowrap text-muted has-checked:bg-surface has-checked:text-primary has-checked:shadow-[0_1px_3px_rgb(28_42_56/0.14)] has-focus-visible:outline-2 has-focus-visible:outline-primary"
+                    className="flex min-h-10 cursor-pointer items-center justify-center rounded-ctl-in px-2 text-[15px] font-semibold whitespace-nowrap text-muted has-checked:bg-surface has-checked:text-primary has-checked:shadow-thumb has-focus-visible:outline-2 has-focus-visible:outline-primary"
                   >
                     <input type="radio" name={`${m.meal}.dayOffset`} value={v} defaultChecked={current(m).dayOffset === v} className="sr-only" />
                     {v === -1 ? t("Hôm trước") : t("Cùng ngày")}

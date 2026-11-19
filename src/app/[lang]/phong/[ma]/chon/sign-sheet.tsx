@@ -80,7 +80,7 @@ export function SignSheet(props: {
       aria-label={t("Ký xác nhận suất khách")}
       onClose={props.onClose}
       onCancel={props.onClose}
-      className="mx-auto mt-auto mb-0 max-h-[95dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[20px] bg-surface p-5 pb-6 text-ink backdrop:bg-[rgba(28,42,56,.45)]"
+      className="sheet"
     >
       <div className="flex flex-col gap-3">
         <span aria-hidden className="h-[5px] w-11 self-center rounded bg-line" />
@@ -112,7 +112,7 @@ export function SignSheet(props: {
           <span className="text-[15px] font-semibold" id="ai-dat">
             {t("Ai đặt?")}
           </span>
-          <Seg role="radiogroup" aria-labelledby="ai-dat" className="grid grid-cols-2 gap-1 rounded-[14px] bg-soft p-1">
+          <Seg role="radiogroup" aria-labelledby="ai-dat" className="grid grid-cols-2 seg">
             {(["PATIENT", "FAMILY"] as const).map((s) => (
               <button
                 key={s}
@@ -120,7 +120,7 @@ export function SignSheet(props: {
                 role="radio"
                 aria-checked={signer === s}
                 onClick={() => setSigner(s)}
-                className={`min-h-12 rounded-[11px] text-[15px] font-semibold ${signer === s ? "bg-surface text-ink shadow-[0_1px_3px_rgba(28,42,56,.2)]" : "text-muted"}`}
+                className={`min-h-12 rounded-ctl-in text-[15px] font-semibold ${signer === s ? "bg-surface text-ink shadow-thumb" : "text-muted"}`}
               >
                 {s === "PATIENT" ? t("Người bệnh") : t("Người nhà")}
               </button>
@@ -129,7 +129,7 @@ export function SignSheet(props: {
         </div>
         <div className="flex flex-col gap-2">
           <span className="text-[15px] font-semibold">{t("Ký vào ô dưới")}</span>
-          <div className="relative h-[132px] rounded-[14px] border-2 border-dashed border-[#9AA8B6] bg-[#FAFCFE]">
+          <div className="relative h-[132px] rounded-ctl border-2 border-dashed border-line-strong bg-tint">
             <span aria-hidden className="absolute right-[18px] bottom-[30px] left-[18px] border-b-[1.5px] border-line" />
             {!path && <span className="pointer-events-none absolute inset-x-0 bottom-2 text-center text-[13px] text-muted">{t("Dùng ngón tay ký trong khung")}</span>}
             <svg

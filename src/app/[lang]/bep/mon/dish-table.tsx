@@ -62,7 +62,7 @@ export function DishTable({ rows, editingId, compact }: { rows: DishRow[]; editi
   return (
     <div className="flex flex-col gap-2.5">
       {picked.size > 0 && !compact && (
-        <div className="card sticky top-2 z-10 flex flex-wrap items-center gap-2 border-primary px-4 py-3 shadow-[0_6px_20px_rgba(28,42,56,.12)]">
+        <div className="card sticky top-2 z-10 flex flex-wrap items-center gap-2 border-primary px-4 py-3 shadow-pop">
           <b className="mr-1 text-[15px]">{tx("Gắn thẻ cho {n, number} món:", { n: picked.size })}</b>
           {TRAITS.map((t) => (
             <button key={t.code} type="button" disabled={busy} onClick={() => send([...picked], "add", [t.code], (o) => [...new Set([...o, t.code])])} className="chip min-h-11 text-sm">

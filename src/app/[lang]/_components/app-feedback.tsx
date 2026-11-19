@@ -189,7 +189,7 @@ function Dialog({
       <dialog
         ref={dialogRef}
         aria-label={title}
-        className="m-auto max-h-[calc(100dvh-32px)] w-[520px] max-w-[calc(100vw-24px)] overflow-y-auto rounded-[18px] bg-surface p-6 text-ink shadow-[0_12px_32px_rgba(28,42,56,.25)] backdrop:bg-[rgba(28,42,56,.45)]"
+        className="dlg w-[520px]"
       >
         <div className="flex flex-col gap-4">
           <div className="flex items-start justify-between gap-3">
@@ -315,7 +315,7 @@ function Nudge({
       {due && !hidden && (
         <aside
           aria-label={t("Mời góp ý về app")}
-          className="card fixed right-4 bottom-4 z-30 flex w-[340px] max-w-[calc(100vw-32px)] flex-col gap-3 p-4 shadow-[0_12px_32px_rgba(28,42,56,.2)] print:hidden"
+          className="card fixed right-4 bottom-4 z-30 flex w-[340px] max-w-[calc(100vw-32px)] flex-col gap-3 p-4 shadow-pop print:hidden"
         >
           <div className="flex items-start gap-3">
             <span

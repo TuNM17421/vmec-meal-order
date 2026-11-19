@@ -34,7 +34,7 @@ export function PrintAndMark({ roomIds, back }: { roomIds: number[]; back: strin
       <dialog
         ref={ask}
         aria-labelledby="printed-title"
-        className="m-auto w-[440px] max-w-[calc(100vw-32px)] rounded-[18px] bg-surface p-6 text-ink shadow-[0_12px_32px_rgba(28,42,56,.25)] backdrop:bg-[rgba(28,42,56,.45)] print:hidden"
+        className="dlg print:hidden"
       >
         <div className="flex flex-col gap-3.5">
           <h2 id="printed-title" className="text-xl font-semibold">

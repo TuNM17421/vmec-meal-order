@@ -277,7 +277,7 @@ export function SideNav({ groups: raw, badges, collapsed: initial }: { groups: N
         aria-label={t("Điều hướng chính")}
         onClose={() => setDrawer(false)}
         onClick={(e) => e.target === e.currentTarget && setDrawer(false)}
-        className="snav-wide m-0 h-dvh max-h-none w-[280px] max-w-[85vw] bg-surface p-0 text-ink backdrop:bg-[rgba(28,42,56,.45)] md:hidden"
+        className="snav-wide m-0 h-dvh max-h-none w-[280px] max-w-[85vw] bg-surface p-0 text-ink backdrop:bg-scrim md:hidden"
       >
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between border-b border-line pr-2">

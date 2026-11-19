@@ -78,13 +78,13 @@ async function Board({ searchParams }: Pick<PageProps<"/[lang]/bep/dieu-phoi">, 
           <h1 className="text-[32px] font-bold">
             {mt.title(meal)} · {labelDay(date, locale)}
           </h1>
-          <Seg as="nav" className="flex gap-1 rounded-[14px] bg-soft p-1" aria-label={t("Chọn bữa")}>
+          <Seg as="nav" className="flex seg" aria-label={t("Chọn bữa")}>
             {MEAL_KEYS.map((m) => (
               <Link
                 key={m}
                 href={`${base}&bua=${m}`}
                 aria-current={m === meal ? "page" : undefined}
-                className={`flex min-h-14 items-center rounded-xl px-6 text-xl font-semibold no-underline ${m === meal ? "bg-surface text-ink shadow-[0_1px_3px_rgba(28,42,56,.2)]" : "text-muted"}`}
+                className={`flex min-h-14 items-center rounded-xl px-6 text-xl font-semibold no-underline ${m === meal ? "bg-surface text-ink shadow-thumb" : "text-muted"}`}
               >
                 {mt.name(m)}
               </Link>

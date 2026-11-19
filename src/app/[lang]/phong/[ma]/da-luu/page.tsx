@@ -118,7 +118,7 @@ async function Saved({ params, searchParams }: Pick<PageProps<"/[lang]/phong/[ma
           <div className="body">{t("Tự hủy bữa chưa chốt ở mục Hủy bữa. Không hủy thì bếp vẫn nấu và tính phí.")}</div>
         </details>
       </main>
-      <footer className="flex flex-none flex-col gap-2 bg-surface px-5 py-4 shadow-[0_-2px_8px_rgba(28,42,56,.06)]">
+      <footer className="flex flex-none flex-col gap-2 bg-surface px-5 py-4 shadow-bar">
         {next && (
           <Link href={`${base}/chon?ngay=${date}&bua=${next.meal}`} className="btn btn-pri min-h-14 w-full">
             {t("Đặt tiếp {meal}", { meal: mt.title(next.meal).toLowerCase() })}

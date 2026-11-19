@@ -108,14 +108,14 @@ async function Rooms({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/phong">,
         </ActionForm>
       )}
       {departments.length > 0 && (
-        <FadeScroll label={t("Chọn khoa")} className="flex max-w-[640px] gap-1 rounded-[14px] bg-soft p-1">
+        <FadeScroll label={t("Chọn khoa")} className="flex max-w-[640px] seg">
           {departments.map((d) => (
             <Link
               key={d.id}
               href={`/quan-tri/phong?khoa=${d.id}`}
               aria-current={d.id === dept?.id ? "page" : undefined}
-              className={`flex min-h-12 flex-1 items-center justify-center rounded-[11px] px-2 text-[15px] font-semibold whitespace-nowrap no-underline ${
-                d.id === dept?.id ? "bg-surface text-ink shadow-[0_1px_3px_rgba(28,42,56,.2)]" : "text-muted"
+              className={`flex min-h-12 flex-1 items-center justify-center rounded-ctl-in px-2 text-[15px] font-semibold whitespace-nowrap no-underline ${
+                d.id === dept?.id ? "bg-surface text-ink shadow-thumb" : "text-muted"
               }`}
             >
               <span>

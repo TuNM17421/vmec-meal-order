@@ -209,7 +209,7 @@ async function Overview({ qrToken, patient, ngay }: { qrToken: string; patient: 
             </ActionForm>
           </div>
         )}
-        <Seg as="nav" aria-label={t("Chọn ngày")} className="grid grid-cols-4 gap-1 rounded-[14px] bg-soft p-1">
+        <Seg as="nav" aria-label={t("Chọn ngày")} className="grid grid-cols-4 seg">
           {days.map((d, i) => {
             const on = d.date === date;
             const text = i === 0 ? t("Hôm nay") : i === 1 && locale !== "en" ? t("Mai") : shortDay(d.date, locale).split(" ")[0];
@@ -219,8 +219,8 @@ async function Overview({ qrToken, patient, ngay }: { qrToken: string; patient: 
                 {i > 0 && <b className={`num ${on ? "text-primary" : "text-ink"}`}>{d.date.slice(8, 10)}/{d.date.slice(5, 7)}</b>}
               </>
             );
-            const cls = `flex min-h-12 items-center justify-center gap-1 rounded-[11px] px-1.5 text-sm font-medium whitespace-nowrap no-underline ${
-              on ? "bg-surface text-primary shadow-[0_1px_3px_rgba(28,42,56,.2)]" : "text-muted"
+            const cls = `flex min-h-12 items-center justify-center gap-1 rounded-ctl-in px-1.5 text-sm font-medium whitespace-nowrap no-underline ${
+              on ? "bg-surface text-primary shadow-thumb" : "text-muted"
             }`;
             return d.hasMenu ? (
               <Link key={d.date} href={`${base}?ngay=${d.date}`} aria-current={on ? "date" : undefined} className={cls}>
@@ -259,7 +259,7 @@ async function Overview({ qrToken, patient, ngay }: { qrToken: string; patient: 
           {t("Trang chạy không đúng? Báo sự cố")}
         </Link>
       </main>
-      <footer className="flex flex-none justify-center bg-surface px-5 py-3 shadow-[0_-2px_8px_rgba(28,42,56,.06)]">
+      <footer className="flex flex-none justify-center bg-surface px-5 py-3 shadow-bar">
         <p className="meta text-center">{t("Suất bệnh nhân đã gồm trong viện phí · suất khách tính thêm")}</p>
       </footer>
     </>

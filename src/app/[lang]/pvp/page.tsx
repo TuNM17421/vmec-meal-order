@@ -156,7 +156,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
                   key={r.roomId}
                   href={`/pvp/di-buong?khoa=${dept.id}&ngay=${date}&phong=${r.roomId}${allDay ? "" : `&bua=${meal}`}`}
                   aria-label={`${tx("Phòng {code}", { code: r.roomCode })}, ${a.label}, ${rev ? tx("cần chọn lại") : unordered ? tx("chưa đặt") : tx("đã đặt")}`}
-                  className={`relative flex min-h-[150px] min-w-0 flex-col gap-1 overflow-hidden rounded-[14px] p-2.5 pl-4 text-sm text-ink no-underline hover:border-primary ${cls}`}
+                  className={`relative flex min-h-[150px] min-w-0 flex-col gap-1 overflow-hidden rounded-ctl p-2.5 pl-4 text-sm text-ink no-underline hover:border-primary ${cls}`}
                 >
                   <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${dietStyle(a.dietCode).bar}`} />
                   <b className="num min-w-0 truncate text-lg" title={r.roomCode}>

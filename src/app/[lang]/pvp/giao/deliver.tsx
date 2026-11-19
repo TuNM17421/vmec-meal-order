@@ -203,7 +203,7 @@ export function Deliver({ rows, open, opensAt, reasons }: { rows: DeliveryRow[];
   return (
     <section className="flex flex-col gap-3" aria-label={t("Danh sách giao suất")}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Seg role="tablist" className="flex flex-wrap gap-1 rounded-xl bg-soft p-1">
+        <Seg role="tablist" className="flex flex-wrap seg">
           {tabs.map((x) => (
             <button
               key={x.key}
@@ -211,7 +211,7 @@ export function Deliver({ rows, open, opensAt, reasons }: { rows: DeliveryRow[];
               role="tab"
               aria-selected={tab === x.key}
               onClick={() => setTab(x.key)}
-              className={`num min-h-10 rounded-[9px] px-3.5 text-[15px] font-semibold ${tab === x.key ? "bg-surface text-primary shadow-[0_1px_2px_rgba(28,42,56,.15)]" : "text-muted"}`}
+              className={`num min-h-10 rounded-[9px] px-3.5 text-[15px] font-semibold ${tab === x.key ? "bg-surface text-primary shadow-thumb" : "text-muted"}`}
             >
               {x.label}
             </button>
@@ -245,7 +245,7 @@ export function Deliver({ rows, open, opensAt, reasons }: { rows: DeliveryRow[];
           return (
             <div
               key={r.orderId}
-              className={`col-span-full grid grid-cols-subgrid items-center gap-y-2.5 rounded-[14px] border-[1.5px] py-3 pr-3.5 pl-[18px] transition-colors duration-150 motion-reduce:transition-none ${
+              className={`col-span-full grid grid-cols-subgrid items-center gap-y-2.5 rounded-ctl border-[1.5px] py-3 pr-3.5 pl-[18px] transition-colors duration-150 motion-reduce:transition-none ${
                 err ? "border-danger bg-surface" : done ? "border-ok/25 bg-ok-soft/60" : miss ? "border-warn/30 bg-warn-soft" : r.orderId === nextId && open ? "border-primary bg-surface shadow-[0_0_0_4px_var(--color-primary-soft)]" : "border-line bg-surface"
               }`}
             >
@@ -311,7 +311,7 @@ export function Deliver({ rows, open, opensAt, reasons }: { rows: DeliveryRow[];
                       disabled={!open}
                       onClick={() => deliver(r)}
                       aria-label={t("Đã giao {room}", { room: r.roomCode })}
-                      className="flex min-h-[60px] w-full items-center justify-center gap-2 rounded-[14px] bg-ok text-lg font-bold text-white disabled:opacity-40"
+                      className="flex min-h-[60px] w-full items-center justify-center gap-2 rounded-ctl bg-ok text-lg font-bold text-white disabled:opacity-40"
                     >
                       <Icon name="check" size={24} strokeWidth={2.5} />
                       {t("Đã giao")}
@@ -334,12 +334,12 @@ export function Deliver({ rows, open, opensAt, reasons }: { rows: DeliveryRow[];
       {!shown.length && <p className="meta py-6 text-center">{tab === "todo" ? t("Đã giao hết phòng bữa này") : t("Chưa có phòng nào")}</p>}
       {ask && <ReasonDialog row={ask} reasons={reasons} onCancel={() => setAsk(null)} onDone={(reason, note) => notDelivered(ask, reason, note)} />}
       {toast && (
-        <div role="status" className="fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-4 rounded-[14px] bg-ink px-[18px] py-3 text-base text-white shadow-[0_8px_24px_rgba(28,42,56,.3)]">
+        <div role="status" className="toast fixed bottom-5 left-1/2 z-50 -translate-x-1/2 gap-4">
           <span>{toast.text}</span>
           {toast.undo && (
             <button
               type="button"
-              className="min-h-10 font-bold text-[#8AB4F8]"
+              className="min-h-10 font-bold text-toast-link"
               onClick={() => {
                 toast.undo?.();
                 setToast(null);
@@ -366,12 +366,12 @@ function ReasonDialog({ row, reasons, onCancel, onDone }: { row: DeliveryRow; re
   }, [onCancel]);
   return (
     <>
-      <button type="button" aria-label={t("Đóng")} onClick={onCancel} className="fixed inset-0 z-40 cursor-default bg-[rgba(28,42,56,.55)]" />
+      <button type="button" aria-label={t("Đóng")} onClick={onCancel} className="fixed inset-0 z-40 cursor-default bg-scrim" />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={t("{room} · chưa giao được", { room: row.roomCode })}
-        className="fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[min(520px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto rounded-[20px] bg-surface p-6 shadow-[0_12px_32px_rgba(28,42,56,.3)]"
+        className="fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[min(520px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto rounded-dlg bg-surface p-6 shadow-pop"
       >
         <span className="num text-[22px] font-bold">{t("{room} · chưa giao được", { room: row.roomCode })}</span>
         <span className="text-sm text-muted">{t("Khay vẫn trên xe hoặc mang về bếp. Không đổi tiền suất ăn.")}</span>

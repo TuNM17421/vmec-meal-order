@@ -194,7 +194,7 @@ export function DeptMenu({
         ref={panelRef}
         onKeyDown={onKey}
         style={pos ? { top: pos.top, left: pos.left } : undefined}
-        className="fixed z-50 flex w-[340px] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_12px_32px_rgb(28_42_56/0.16),0_2px_6px_rgb(28_42_56/0.08)] max-[999px]:inset-x-0 max-[999px]:top-auto! max-[999px]:bottom-0 max-[999px]:left-0! max-[999px]:max-h-[80dvh] max-[999px]:w-full max-[999px]:rounded-b-none max-[999px]:pb-[env(safe-area-inset-bottom)]"
+        className="fixed z-50 flex w-[340px] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-pop max-[999px]:inset-x-0 max-[999px]:top-auto! max-[999px]:bottom-0 max-[999px]:left-0! max-[999px]:max-h-[80dvh] max-[999px]:w-full max-[999px]:rounded-b-none max-[999px]:pb-[env(safe-area-inset-bottom)]"
       >
         <div aria-hidden className="mx-auto mt-2 hidden h-1.5 w-10 rounded-full bg-line max-[999px]:block" />
         <div className="flex items-center justify-between px-4 pt-3 pb-2">
@@ -290,7 +290,7 @@ export function DeptMenu({
             openMenu();
           }
         }}
-        className={`group inline-flex h-12 max-w-full min-w-0 shrink-0 items-center gap-2.5 rounded-[14px] border border-line bg-surface pr-2 pl-4 text-left transition-shadow hover:border-muted/50 aria-expanded:border-primary aria-expanded:shadow-[0_0_0_1px_var(--color-primary),0_0_0_5px_rgb(26_115_232/0.16)] ${
+        className={`group inline-flex h-12 max-w-full min-w-0 shrink-0 items-center gap-2.5 rounded-ctl border border-line bg-surface pr-2 pl-4 text-left transition-shadow hover:border-muted/50 aria-expanded:border-primary aria-expanded:shadow-[0_0_0_1px_var(--color-primary),0_0_0_5px_rgb(26_115_232/0.16)] ${
           size === "bar" ? "max-w-[min(62vw,380px)]" : "w-full max-w-[420px]"
         }`}
       >

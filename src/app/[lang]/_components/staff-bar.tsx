@@ -17,6 +17,7 @@ import { ReportBugButton, SurveyNudge } from "./app-feedback";
 import { LanguageMenu } from "./language-switch";
 import { getExtracted, getLocale } from "next-intl/server";
 import { tr } from "@/i18n/server-text";
+import { DetailsDismiss } from "@/app/[lang]/_components/details-dismiss";
 
 export const ROLE_LABEL = { KITCHEN: "Bếp", PVP: "Phục vụ phòng", NURSE: "Điều dưỡng", ADMIN: "Quản trị" } as const;
 
@@ -77,6 +78,7 @@ export async function StaffBar({
         <SyncStatus at={vnTime(new Date())} />
         <ReportBugButton action={reportBugAction} types={BUG_TYPES} compact={!!back} />
         <details className="relative">
+          <DetailsDismiss />
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 rounded-xl px-1.5 text-[15px] text-muted [&::-webkit-details-marker]:hidden">
             <span className="flex size-9 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary-hover">
               {initials(staff.displayName)}
@@ -87,7 +89,7 @@ export async function StaffBar({
             </span>
             <Icon name="down" size={18} />
           </summary>
-          <div className="card absolute top-[calc(100%+8px)] right-0 z-20 flex w-[280px] max-w-[calc(100vw-24px)] flex-col gap-1 p-2 shadow-[0_12px_32px_rgba(28,42,56,.18)]">
+          <div className="card absolute top-[calc(100%+8px)] right-0 z-20 flex w-[280px] max-w-[calc(100vw-24px)] flex-col gap-1 p-2 shadow-pop">
             <div className="flex items-center gap-3 px-3 pt-2 pb-1">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary-hover">
                 {initials(staff.displayName)}
