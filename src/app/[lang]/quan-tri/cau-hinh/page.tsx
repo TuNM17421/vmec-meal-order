@@ -59,7 +59,7 @@ async function Config() {
 
   return (
     <AdminShell>
-      <h1 className="text-[26px] font-semibold">{t("Cấu hình")}</h1>
+      <h1 className="text-2xl font-semibold">{t("Cấu hình")}</h1>
       <MealConfigForm meals={meals} days={{ tomorrow: labelDay(addDays(vnToday(), 1), locale), after: labelDay(addDays(vnToday(), 2), locale) }} />
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -94,7 +94,7 @@ async function Config() {
       <ActionForm action={saveContactAction} className="card flex flex-col gap-3 p-5">
         <h2 className="text-lg font-bold">{t("Khi nhân viên quên mật khẩu")}</h2>
         <label className="flex flex-col gap-1.5">
-          <span className="text-[15px] font-semibold">{t("Người hoặc nơi liên hệ")}</span>
+          <span className="text-base font-semibold">{t("Người hoặc nơi liên hệ")}</span>
           <input
             name="passwordContact"
             maxLength={200}
@@ -117,7 +117,7 @@ async function Config() {
             {aiOn ? (hasKey ? "Đang bật" : "Bật, nhưng chưa có khóa API") : "Đang tắt"}
           </span>
         </div>
-        <p className="text-[15px]">
+        <p className="text-base">
           AI gợi ý thẻ thành phần cho món, cảnh báo kiêng khem mức &quot;có thể&quot; và tóm tắt phản hồi tuần. AI chỉ gợi ý, người dùng duyệt rồi mới lưu.
           Chỉ gửi sang OpenAI tên món, mã chế độ ăn, mã kiêng khem, số liệu gộp, và ghi chú ăn uống khi điều dưỡng bấm &quot;Gợi ý nhãn&quot;; không gửi tên, PID hay phòng của người bệnh.
         </p>

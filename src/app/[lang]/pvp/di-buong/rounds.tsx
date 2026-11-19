@@ -375,7 +375,7 @@ export function Rounds(props: {
             <span className={`line-clamp-2 text-base leading-[21px] font-semibold ${on && !anyPhoto ? "pr-8" : ""}`}>{tr(locale, d.name)}</span>
             {d.kind === "MAM" && <span className="text-sm text-muted">{d.components.join(" · ")}</span>}
             {bad && (
-              <span className="text-[13px] font-bold text-danger">
+              <span className="text-sm font-bold text-danger">
                 {[...(unfit(d) ? [tx("Không hợp {diet}", { diet: a.dietName })] : []), ...reasons.map((r) => tr(locale, r))].join(" · ")}
               </span>
             )}
@@ -445,7 +445,7 @@ export function Rounds(props: {
 
   const askBox = (
     <Collapse open={asking} gap={0}>
-      <div role="alert" className="flex flex-col gap-1 rounded-xl border-2 border-danger bg-danger-soft px-3 py-2.5 text-[15px]">
+      <div role="alert" className="flex flex-col gap-1 rounded-xl border-2 border-danger bg-danger-soft px-3 py-2.5 text-base">
         <b className="text-danger">{tx("Đọc lại kiêng khem trước khi lưu")}</b>
         <span>
           {tx("{tags}. Bếp chưa gắn thẻ thành phần cho {dishes}: hỏi người bệnh {n, plural, one {món này} other {các món này}} có hợp không.", { tags: tagNames.join(", "), dishes: untagged.join(", "), n: untagged.length })}
@@ -488,8 +488,8 @@ export function Rounds(props: {
         {step(prev, tx("Phòng trước"), "left")}
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex min-w-0 items-baseline gap-3">
-            <span className="num text-[28px] leading-8 font-bold">{room.roomCode}</span>
-            <span className="truncate text-[17px] text-muted">{a.label}</span>
+            <span className="num text-2xl leading-8 font-bold">{room.roomCode}</span>
+            <span className="truncate text-lg text-muted">{a.label}</span>
           </span>
           <span className="flex flex-wrap items-center gap-2">
             <DietBadge code={a.dietCode} name={a.dietName} />
@@ -498,12 +498,12 @@ export function Rounds(props: {
                 {tagNames.map((n) => (
                   <RestrictionPill key={n} label={tx("KIÊNG: {x}", { x: n })} />
                 ))}
-                <button type="button" onClick={() => setSheet("tags")} className="min-h-11 px-1 text-[15px] font-semibold text-primary">
+                <button type="button" onClick={() => setSheet("tags")} className="min-h-11 px-1 text-base font-semibold text-primary">
                   {tx("Sửa kiêng khem")}
                 </button>
               </>
             ) : (
-              <button type="button" onClick={() => setSheet("tags")} className="min-h-11 px-1 text-[15px] text-muted">
+              <button type="button" onClick={() => setSheet("tags")} className="min-h-11 px-1 text-base text-muted">
                 {tx("Chưa ghi kiêng khem")} · <b className="text-primary">{tx("Thêm")}</b>
               </button>
             )}
@@ -537,7 +537,7 @@ export function Rounds(props: {
                     type="button"
                     aria-pressed={filter === f}
                     onClick={() => setFilter(f)}
-                    className={`min-h-10 rounded-[9px] px-3.5 text-[15px] font-semibold ${filter === f ? "bg-surface text-primary shadow-thumb" : "text-muted"}`}
+                    className={`min-h-10 rounded-[9px] px-3.5 text-base font-semibold ${filter === f ? "bg-surface text-primary shadow-thumb" : "text-muted"}`}
                   >
                     {f === "todo" ? tx("Cần hỏi · {n, number}", { n: askCount }) : tx("Tất cả · {n, number}", { n: rooms.length })}
                   </button>
@@ -562,7 +562,7 @@ export function Rounds(props: {
                   </button>
                 );
               })}
-              {!listed.length && <p className="note text-[15px]">{tx("Không còn phòng nào cần hỏi. Chuyển sang Tất cả để xem lại.")}</p>}
+              {!listed.length && <p className="note text-base">{tx("Không còn phòng nào cần hỏi. Chuyển sang Tất cả để xem lại.")}</p>}
               <span className="meta px-1">{tx("Xếp theo lối đi. Phòng đã lưu đủ ba bữa rời khỏi danh sách Cần hỏi.")}</span>
             </div>
           </>
@@ -599,12 +599,12 @@ export function Rounds(props: {
                 role="tab"
                 aria-selected={on}
                 onClick={() => setMeal(s.meal)}
-                className={`flex min-h-[68px] min-w-0 flex-col items-start justify-center gap-1 rounded-ctl px-4 py-2 text-left text-[15px] text-muted ${
+                className={`flex min-h-[68px] min-w-0 flex-col items-start justify-center gap-1 rounded-ctl px-4 py-2 text-left text-base text-muted ${
                   on ? "border-[2.5px] border-primary bg-primary-soft" : "border-[1.5px] border-line bg-surface"
                 }`}
               >
                 <span>{s.label}</span>
-                <b className="flex w-full min-w-0 items-center gap-1.5 text-[17px]">
+                <b className="flex w-full min-w-0 items-center gap-1.5 text-lg">
                   {s.locked ? (
                     <>
                       <span className="truncate text-ink">{name ?? tx("Không đặt")}</span>
@@ -629,26 +629,26 @@ export function Rounds(props: {
         </div>
 
         {slot.locked ? (
-          <p className="note text-[15px]">
+          <p className="note text-base">
             {server.patient
               ? tx("{meal} đã qua giờ chốt: {dish}. Cần đổi thì báo điều dưỡng.", { meal: slot.label, dish: server.patient.name })
               : tx("{meal} đã qua giờ chốt, không đặt. Cần đổi thì báo điều dưỡng.", { meal: slot.label })}
           </p>
         ) : !slot.dishes.length ? (
-          <p className="note text-[15px]">{tx("Bếp chưa đăng thực đơn bữa này.")}</p>
+          <p className="note text-base">{tx("Bếp chưa đăng thực đơn bữa này.")}</p>
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[15px] font-bold text-muted">{tx("Thực đơn bữa {meal} · chạm để chọn", { meal: slot.label.toLowerCase() })}</span>
+              <span className="text-base font-bold text-muted">{tx("Thực đơn bữa {meal} · chạm để chọn", { meal: slot.label.toLowerCase() })}</span>
               {hasToday && (
-                <button type="button" onClick={copyToday} className="min-h-11 px-1 text-[15px] font-semibold text-primary">
+                <button type="button" onClick={copyToday} className="min-h-11 px-1 text-base font-semibold text-primary">
                   {tx("Chép đơn hôm nay")}
                 </button>
               )}
             </div>
             {removed && (
               <div className="flex min-h-14 items-center gap-3 rounded-ctl border-[1.5px] border-dashed border-line bg-soft px-3 text-muted">
-                <span className="flex-1 text-[17px] font-semibold line-through">{removed}</span>
+                <span className="flex-1 text-lg font-semibold line-through">{removed}</span>
                 <span className="pill pill-lock">{tx("Đã bỏ")}</span>
               </div>
             )}
@@ -685,7 +685,7 @@ export function Rounds(props: {
         <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap sm:gap-4">
           {!slot.locked && slot.dishes.length > 0 && slot.guestDishes.length > 0 && (
             guestCount ? (
-              <button type="button" onClick={() => setSheet("guests")} className="flex min-h-12 min-w-0 items-center gap-2 rounded-xl border-[1.5px] border-line px-3.5 text-left text-[15px] hover:bg-soft">
+              <button type="button" onClick={() => setSheet("guests")} className="flex min-h-12 min-w-0 items-center gap-2 rounded-xl border-[1.5px] border-line px-3.5 text-left text-base hover:bg-soft">
                 <span className="min-w-0 truncate">
                   {tx("Khách: {list}", { list: guestLines.map((d) => `${d.name} × ${cur.guests[d.dishId]}`).join(", ") })}
                   <span className="num text-muted"> · {money(guestCount * slot.guestPrice)}</span>
@@ -701,7 +701,7 @@ export function Rounds(props: {
               </>
             )
           )}
-          <span className="ml-auto text-[15px] font-bold text-d-dtd" role="status">
+          <span className="ml-auto text-base font-bold text-d-dtd" role="status">
             {missingText}
           </span>
           <button type="button" className="btn btn-pri min-h-[60px] w-full px-7 text-lg leading-snug whitespace-normal sm:w-auto" disabled={pending} onClick={onSave}>
@@ -775,20 +775,20 @@ function TagSheet(props: {
   return (
     <Sheet label={t("Sửa kiêng khem")} onClose={props.onCancel}>
       <div className="flex items-baseline justify-between gap-3">
-        <span className="num text-[22px] font-bold">{t("Kiêng khem · {code}", { code: props.roomCode })}</span>
+        <span className="num text-xl font-bold">{t("Kiêng khem · {code}", { code: props.roomCode })}</span>
         <span className="meta">{props.label}</span>
       </div>
       <span className="text-sm text-muted">{t("Áp dụng cho mọi bữa của người bệnh, bếp và điều dưỡng cùng thấy. Món trùng mục kiêng sẽ viền đỏ.")}</span>
       {props.log && (
         <div className="flex flex-col gap-2 rounded-xl bg-ground px-3.5 py-3">
-          <span className="text-[13px] font-bold tracking-[.04em] text-muted uppercase">{t("Đã ghi")}</span>
+          <span className="text-sm font-bold tracking-[.04em] text-muted uppercase">{t("Đã ghi")}</span>
           <span className="text-base font-semibold">
             {props.log.names} · <span className="num">{props.log.at}</span>
             {props.log.who && `, ${props.log.who}`}
           </span>
         </div>
       )}
-      <span className="text-[13px] font-bold tracking-[.04em] text-muted uppercase">{t("Chạm để bật, tắt")}</span>
+      <span className="text-sm font-bold tracking-[.04em] text-muted uppercase">{t("Chạm để bật, tắt")}</span>
       <div className="flex flex-wrap gap-2.5">
         {props.tags.map((g) => {
           const on = codes.includes(g.code);
@@ -808,7 +808,7 @@ function TagSheet(props: {
           );
         })}
       </div>
-      <label className="flex flex-col gap-1.5 text-[15px] font-semibold">
+      <label className="flex flex-col gap-1.5 text-base font-semibold">
         {t("Ghi chú thêm cho bếp (không bắt buộc)")}
         <textarea
           value={note}
@@ -843,7 +843,7 @@ function GuestSheet(props: { roomCode: string; slot: Slot; guests: Record<number
   return (
     <Sheet label={t("Suất khách")} onClose={props.onCancel}>
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-[22px] font-bold">{t("Suất khách · bữa {meal}", { meal: slot.label.toLowerCase() })}</span>
+        <span className="text-xl font-bold">{t("Suất khách · bữa {meal}", { meal: slot.label.toLowerCase() })}</span>
         <span className="meta num">{props.roomCode}</span>
       </div>
       <span className="text-sm text-muted">{t("{price}/suất, cộng vào viện phí. Đổi bữa ở ba ô Sáng, Trưa, Tối phía sau.", { price: money(slot.guestPrice) })}</span>
@@ -853,7 +853,7 @@ function GuestSheet(props: { roomCode: string; slot: Slot; guests: Record<number
           return (
             <div key={d.dishId} className={`flex min-h-[72px] items-center gap-3 border-b border-line py-2 ${q ? "" : "text-ink"}`}>
               <DishPhoto src={d.photo} alt={d.name} width={64} plain />
-              <span className={`min-w-0 flex-1 text-[17px] font-semibold ${q ? "text-primary-hover" : ""}`}>{tr(locale, d.name)}</span>
+              <span className={`min-w-0 flex-1 text-lg font-semibold ${q ? "text-primary-hover" : ""}`}>{tr(locale, d.name)}</span>
               <Stepper value={q} onChange={(n) => set(d.dishId, n)} lessLabel={t("Bớt suất khách {dish}", { dish: d.name })} moreLabel={t("Thêm suất khách {dish}", { dish: d.name })} />
             </div>
           );
@@ -861,7 +861,7 @@ function GuestSheet(props: { roomCode: string; slot: Slot; guests: Record<number
       </div>
       <div className="flex items-center justify-between rounded-xl bg-ground px-3.5 py-3">
         <span className="text-base font-semibold">{t("{n, plural, other {# suất khách}}", { n: total })}</span>
-        <b className="num text-[22px]">{money(total * slot.guestPrice)}</b>
+        <b className="num text-xl">{money(total * slot.guestPrice)}</b>
       </div>
       {total > 10 && <span className="text-sm font-semibold text-danger">{t("Trên 10 suất, hỏi lại cho chắc")}</span>}
       <div className="mt-auto flex gap-2.5">

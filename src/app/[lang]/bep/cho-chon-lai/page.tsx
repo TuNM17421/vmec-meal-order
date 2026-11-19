@@ -48,9 +48,9 @@ async function List() {
           <Icon name="left" size={20} />
           {t("Trang chủ")}
         </Link>
-        <h1 className="text-[26px] font-semibold">{t("Phiếu cần chọn lại món")} · {orders.length}</h1>
+        <h1 className="text-2xl font-semibold">{t("Phiếu cần chọn lại món")} · {orders.length}</h1>
       </div>
-      <p className="note text-[15px]">
+      <p className="note text-base">
         {t("Món đã chọn bị bỏ khỏi thực đơn hoặc chế độ ăn vừa đổi. Phục vụ phòng đang hỏi lại người bệnh ở màn Lấy yêu cầu; điều dưỡng khoa cũng sửa được. Bếp không cần làm gì thêm.")}
       </p>
       {orders.length ? (
@@ -59,7 +59,7 @@ async function List() {
             <div key={o.id} className="grid grid-cols-[minmax(80px,auto)_minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-5 py-3.5 last:border-0">
               <b className="num text-lg">{o.room.code}</b>
               <span className="flex min-w-0 flex-col">
-                <span className="text-[15px]">
+                <span className="text-base">
                   {o.admission.label} · {o.lines[0]?.dish.name ?? t("Chưa có món")}
                 </span>
                 <span className="meta">{o.room.department.name}</span>

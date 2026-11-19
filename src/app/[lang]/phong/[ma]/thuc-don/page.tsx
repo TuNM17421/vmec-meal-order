@@ -71,7 +71,7 @@ async function Menu({ params, searchParams }: Pick<PageProps<"/[lang]/phong/[ma]
               key={tab.label}
               href={tab.href}
               aria-current={tab.on ? "page" : undefined}
-              className={`flex min-h-11 items-center justify-center rounded-[10px] text-[15px] font-semibold no-underline ${
+              className={`flex min-h-11 items-center justify-center rounded-[10px] text-base font-semibold no-underline ${
                 tab.on ? "bg-surface text-ink shadow-thumb" : "text-muted"
               }`}
             >
@@ -133,7 +133,7 @@ async function Menu({ params, searchParams }: Pick<PageProps<"/[lang]/phong/[ma]
                 {!hasMenu ? (
                   <span className="pill pill-lock">{t("Bếp chưa đăng")}</span>
                 ) : canOrder ? (
-                  <Link href={`${base}?ngay=${d.date}`} className="btn btn-pri min-h-11 px-5 text-[15px]">
+                  <Link href={`${base}?ngay=${d.date}`} className="btn btn-pri min-h-11 px-5 text-base">
                     {t("Đặt")}
                   </Link>
                 ) : (

@@ -103,7 +103,7 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
       <main className="flex min-w-0 flex-1 flex-col gap-3.5 px-4 py-5 md:px-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-[26px] font-semibold">
+            <h1 className="text-2xl font-semibold">
               {groupLabel} <span className="meta num">· {t("{n, plural, other {# món}}", { n: list.length })}</span>
             </h1>
             {missing > 0 && (
@@ -154,7 +154,7 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
             {pendingAi.map((d) => (
               <input key={d.id} type="hidden" name="id" value={d.id} />
             ))}
-            <span className="flex-1 text-[15px]">
+            <span className="flex-1 text-base">
               AI chỉ đoán theo tên món. Xem từng dòng, sửa món nào chưa đúng, rồi nhận. Món chưa nhận vẫn được cảnh báo mức &quot;có thể&quot;.
             </span>
             <SubmitButton pendingText="Đang nhận…">Nhận tất cả {pendingAi.length} gợi ý</SubmitButton>

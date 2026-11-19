@@ -51,7 +51,7 @@ export function PasswordForm({ username, min, forced }: { username: string; min:
       className="card flex w-full max-w-[440px] flex-col gap-4 self-start p-6"
     >
       {forced && !state?.ok && (
-        <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-d-dtd bg-warn-soft p-3 text-[15px]">
+        <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-d-dtd bg-warn-soft p-3 text-base">
           <span className="text-d-dtd">
             <Icon name="key" size={22} />
           </span>
@@ -61,7 +61,7 @@ export function PasswordForm({ username, min, forced }: { username: string; min:
         </div>
       )}
       {state?.ok && (
-        <div role="status" className="flex items-start gap-2 rounded-xl bg-ok-soft p-3 text-[15px] text-ok">
+        <div role="status" className="flex items-start gap-2 rounded-xl bg-ok-soft p-3 text-base text-ok">
           <Icon name="check" size={22} />
           {state.message}
         </div>
@@ -69,7 +69,7 @@ export function PasswordForm({ username, min, forced }: { username: string; min:
       <input type="text" name="username" value={username} autoComplete="username" readOnly hidden />
       {(Object.keys(LABEL) as PasswordField[]).map((k) => (
         <label key={k} className="flex flex-col gap-1.5">
-          <span className="text-[15px] font-semibold">{LABEL[k]}</span>
+          <span className="text-base font-semibold">{LABEL[k]}</span>
           <PasswordInput
             name={k}
             maxLength={200}

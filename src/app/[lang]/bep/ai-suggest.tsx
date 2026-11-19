@@ -23,19 +23,19 @@ export function AiSuggestChips({
         <Icon name="sparkle" size={14} />
         AI gợi ý
       </span>
-      {category && <span className="rounded-full border border-dashed border-muted/60 px-2 py-0.5 text-[13px] text-muted">{CATEGORY_LABEL[category] ?? category}</span>}
+      {category && <span className="rounded-full border border-dashed border-muted/60 px-2 py-0.5 text-sm text-muted">{CATEGORY_LABEL[category] ?? category}</span>}
       {traits.length ? (
         traits.map((t) => (
-          <span key={t} className="rounded-full border border-dashed border-primary/70 bg-primary-soft/40 px-2 py-0.5 text-[13px] font-semibold text-primary">
+          <span key={t} className="rounded-full border border-dashed border-primary/70 bg-primary-soft/40 px-2 py-0.5 text-sm font-semibold text-primary">
             {TRAIT_LABEL[t] ?? t}
           </span>
         ))
       ) : (
-        <span className="rounded-full border border-dashed border-primary/70 px-2 py-0.5 text-[13px] text-primary">Không có thẻ</span>
+        <span className="rounded-full border border-dashed border-primary/70 px-2 py-0.5 text-sm text-primary">Không có thẻ</span>
       )}
-      {!!diets?.length && dietName && <span className="text-[13px] text-muted">· hợp {diets.map((d) => dietName[d] ?? d).join(", ")}</span>}
+      {!!diets?.length && dietName && <span className="text-sm text-muted">· hợp {diets.map((d) => dietName[d] ?? d).join(", ")}</span>}
       {unsure && (
-        <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-d-dtd">
+        <span className="inline-flex items-center gap-1 text-sm font-semibold text-d-dtd">
           <Icon name="warn" size={14} />
           không chắc
         </span>

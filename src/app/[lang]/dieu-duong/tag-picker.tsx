@@ -39,7 +39,7 @@ export function TagPicker({ tags, checked = [], ai = false }: { tags: Tag[]; che
     <div ref={ref} className="flex flex-col gap-3">
       {ai && (
         <div className="flex flex-col gap-2">
-          <label htmlFor="f-ghi-chu-an" className="text-[15px] font-semibold">
+          <label htmlFor="f-ghi-chu-an" className="text-base font-semibold">
             Ghi chú ăn uống <span className="font-normal text-muted">(không bắt buộc, không lưu lại)</span>
           </label>
           <div className="flex flex-wrap items-start gap-2">

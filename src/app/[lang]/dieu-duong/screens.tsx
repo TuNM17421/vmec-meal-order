@@ -66,7 +66,7 @@ function Header({ title, meta, back, backLabel, right }: { title: ReactNode; met
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="num text-[26px] leading-8 font-semibold">{title}</h1>
+        <h1 className="num text-2xl leading-8 font-semibold">{title}</h1>
         {meta && <span className="meta num">{meta}</span>}
       </div>
       {right}
@@ -82,7 +82,7 @@ function Header({ title, meta, back, backLabel, right }: { title: ReactNode; met
 function Sec({ title, children, required }: { title: string; children: ReactNode; required?: boolean }) {
   return (
     <fieldset className="flex flex-col gap-2.5">
-      <legend className="mb-2.5 text-[17px] leading-6 font-bold">
+      <legend className="mb-2.5 text-lg leading-6 font-bold">
         {title}
         {required && <span className="text-danger"> *</span>}
       </legend>
@@ -124,7 +124,7 @@ function LockNote({ children }: { children: ReactNode }) {
 }
 
 function ActBtn({ href, icon, children, danger, disabled }: { href: string; icon: IconName; children: ReactNode; danger?: boolean; disabled?: boolean }) {
-  const cls = `flex min-h-[60px] w-full items-center gap-3 rounded-ctl border-[1.5px] px-4 py-2 text-left text-[17px] font-semibold no-underline ${
+  const cls = `flex min-h-[60px] w-full items-center gap-3 rounded-ctl border-[1.5px] px-4 py-2 text-left text-lg font-semibold no-underline ${
     danger ? "border-danger text-danger" : "border-line text-ink"
   } bg-surface hover:bg-soft`;
   if (disabled) {
@@ -197,11 +197,11 @@ export async function DetailScreen({ ctx }: { ctx: Ctx }) {
 
         {review.length > 0 && (
           <div className="note flex flex-col gap-1 border border-d-dtd/40 bg-d-dtd-soft">
-            <b className="flex items-center gap-2 text-[17px] text-d-dtd">
+            <b className="flex items-center gap-2 text-lg text-d-dtd">
               <Icon name="warn" size={20} />
               {t("{n, plural, other {# phiếu}} cần chọn lại món", { n: review.length })}
             </b>
-            <span className="text-[15px]">
+            <span className="text-base">
               {t("Bếp đổi thực đơn hoặc chế độ ăn vừa đổi nên món đã chọn không còn hợp. Phục vụ phòng sẽ hỏi lại khi đi lấy yêu cầu; điều dưỡng cũng có thể bấm vào bữa để chọn giúp:")}{" "}
               {review.slice(0, 4).map((o, i) => (
                 <span key={o.orderId}>
@@ -222,14 +222,14 @@ export async function DetailScreen({ ctx }: { ctx: Ctx }) {
             notice="page"
             confirm={{
               title: t("Xác nhận {name} đã rời phòng {code}?", { name: a.label, code: ctx.room.roomCode }),
-              body: <span className="text-[17px]">{t("Phòng sẽ trống để nhận người mới. Phiếu chưa hủy vẫn nấu và tính phí.")}</span>,
+              body: <span className="text-lg">{t("Phòng sẽ trống để nhận người mới. Phiếu chưa hủy vẫn nấu và tính phí.")}</span>,
               confirmLabel: t("Đã ra viện"),
               danger: false,
             }}
             className="note flex flex-wrap items-center justify-between gap-3"
           >
             <input type="hidden" name="admissionId" value={a.id} />
-            <span className="text-[15px]">
+            <span className="text-base">
               {t.rich("Người bệnh báo ra viện lúc <b>{at}</b>. Khi đã rời phòng, xác nhận để nhận người mới.", { at: vnTime(a.plannedDischargeAt), b: (c) => <b className="num">{c}</b> })}
             </span>
             <SubmitButton variant="secondary" className="btn-sm">
@@ -263,7 +263,7 @@ export async function DetailScreen({ ctx }: { ctx: Ctx }) {
                 className={`flex flex-col gap-2 rounded-ctl px-4 py-3.5 ${canPlace ? "border-2 border-dashed border-d-dtd bg-d-dtd-soft/50" : "border-[1.5px] border-line bg-surface"}`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <b className="text-[17px]">{mt.name(meal)}</b>
+                  <b className="text-lg">{mt.name(meal)}</b>
                   {slot?.locked ? (
                     <LockNote>{t("Chưa đặt · đã chốt")}</LockNote>
                   ) : slot && !slot.dishes.length ? (
@@ -288,7 +288,7 @@ export async function DetailScreen({ ctx }: { ctx: Ctx }) {
               className={`flex flex-col gap-2 rounded-ctl border-[1.5px] bg-surface px-4 py-3.5 text-ink no-underline hover:border-primary ${o.needsReview ? "border-d-dtd" : "border-line"}`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <b className="text-[17px]">{mt.name(meal)}</b>
+                <b className="text-lg">{mt.name(meal)}</b>
                 {o.needsReview ? (
                   <span className="pill pill-warn">{t("Chọn lại")}</span>
                 ) : o.locked ? (
@@ -322,7 +322,7 @@ export async function DetailScreen({ ctx }: { ctx: Ctx }) {
       </div>
 
       <div className="flex flex-col gap-2.5">
-        <span className="text-[13px] font-bold tracking-[.04em] text-muted uppercase">{t("Việc khác")}</span>
+        <span className="text-sm font-bold tracking-[.04em] text-muted uppercase">{t("Việc khác")}</span>
         <ActBtn href={`${ctx.roomBase}&man=che-do`} icon="edit">
           {t("Đổi chế độ ăn, kiêng khem")}
         </ActBtn>
@@ -389,15 +389,15 @@ export async function DietScreen({ ctx }: { ctx: Ctx }) {
       {open.length > 0 && (
         <section className="rounded-2xl border-2 border-d-dtd bg-surface px-[18px] py-1">
           <div className="flex flex-wrap items-center justify-between gap-3 pt-3 pb-1">
-            <span className="text-[17px] font-semibold text-d-dtd">{t("Đổi chế độ thì {n, plural, other {# phiếu}} chưa chốt sẽ cần chọn lại món", { n: open.length })}</span>
+            <span className="text-lg font-semibold text-d-dtd">{t("Đổi chế độ thì {n, plural, other {# phiếu}} chưa chốt sẽ cần chọn lại món", { n: open.length })}</span>
             <span className="meta">{t("PVP sẽ hỏi lại món")}</span>
           </div>
           {open.slice(0, 6).map((o, i) => (
             <Row key={o.orderId} cols="100px minmax(0,1fr) auto" last={i === Math.min(open.length, 6) - 1}>
-              <span className="text-[15px] text-muted">
+              <span className="text-base text-muted">
                 {mt.name(o.meal)} {o.serviceDate.slice(8, 10)}/{o.serviceDate.slice(5, 7)}
               </span>
-              <span className="truncate text-[17px]">{o.patientDish}</span>
+              <span className="truncate text-lg">{o.patientDish}</span>
               <span className="pill pill-warn">{t("Chọn lại")}</span>
             </Row>
           ))}
@@ -478,7 +478,7 @@ export async function EditOrderScreen({ ctx }: { ctx: Ctx }) {
       )}
       <div className="note flex items-center gap-2.5">
         <Icon name={o.locked ? "lock" : "list"} size={20} />
-        <span className="text-[15px]">
+        <span className="text-base">
           {t.rich("Đang là <b>{dish}</b>", { dish: o.patientDish, b: (c) => <b>{c}</b> })}
           {o.locked ? ` · ${t("bếp đã nhận, đổi phải có lý do")}` : ` · ${t("chưa chốt, đổi tự do")}`}
           {o.guests > 0 && ` · ${t("khách × {n, number} giữ nguyên", { n: o.guests })}`}
@@ -556,8 +556,8 @@ export async function CodeScreen({ ctx }: { ctx: Ctx }) {
           <input type="hidden" name="admissionId" value={a.id} />
           <Icon name="lock" size={28} />
           <div className="flex flex-1 flex-col">
-            <b className="text-[17px]">{t("Đang khóa do nhập sai 5 lần")}</b>
-            <span className="num text-[15px]">{t("Tự mở lúc {at}", { at: vnTime(a.lockedUntil) })}</span>
+            <b className="text-lg">{t("Đang khóa do nhập sai 5 lần")}</b>
+            <span className="num text-base">{t("Tự mở lúc {at}", { at: vnTime(a.lockedUntil) })}</span>
           </div>
           <SubmitButton variant="danger" className="min-h-12">
             {t("Mở khóa ngay")}
@@ -569,7 +569,7 @@ export async function CodeScreen({ ctx }: { ctx: Ctx }) {
           <span className="meta">{t("Phòng {code} · mã 4 số", { code: ctx.room.roomCode })}</span>
           <div className="flex gap-3" aria-label={t("Mã {code}", { code: a.verifyCode.split("").join(" ") })}>
             {a.verifyCode.split("").map((c, i) => (
-              <span key={i} className="num flex h-[84px] w-[72px] items-center justify-center rounded-ctl border-2 border-line bg-surface text-[40px] font-bold">
+              <span key={i} className="num flex h-[84px] w-[72px] items-center justify-center rounded-ctl border-2 border-line bg-surface text-4xl font-bold">
                 {c}
               </span>
             ))}
@@ -584,7 +584,7 @@ export async function CodeScreen({ ctx }: { ctx: Ctx }) {
               className="block size-[132px] flex-none overflow-hidden rounded-lg bg-surface [&>svg]:size-full"
               dangerouslySetInnerHTML={{ __html: svg }}
             />
-            <span className="flex flex-col gap-1 text-[15px]">
+            <span className="flex flex-col gap-1 text-base">
               <b>{t("Quét mã QR dán ở phòng")}</b>
               <span className="text-muted">{t("rồi nhập 4 số trên. Dùng Wi-Fi bệnh viện.")}</span>
               <a href={url} target="_blank" rel="noreferrer" className="meta inline-flex min-h-11 items-center break-all text-primary print:hidden">
@@ -604,7 +604,7 @@ export async function CodeScreen({ ctx }: { ctx: Ctx }) {
             notice="page"
             confirm={{
               title: t("Cấp mã mới cho phòng {code}?", { code: ctx.room.roomCode }),
-              body: <span className="text-[17px]">{t("Mã mới là 4 số ngẫu nhiên, không theo PID nữa. Mã cũ hết hiệu lực ngay, máy đang dùng mã cũ phải nhập lại. Đưa mã mới cho người nhà.")}</span>,
+              body: <span className="text-lg">{t("Mã mới là 4 số ngẫu nhiên, không theo PID nữa. Mã cũ hết hiệu lực ngay, máy đang dùng mã cũ phải nhập lại. Đưa mã mới cho người nhà.")}</span>,
               confirmLabel: t("Cấp mã mới"),
               danger: false,
               note: t("Sau khi cấp, không quay lại được mã theo PID."),
@@ -700,11 +700,11 @@ function CancelRows({ orders }: { orders: UpcomingOrder[] }) {
             disabled={o.locked}
             className="size-[26px] accent-danger"
           />
-          <span className="text-[15px] text-muted">
+          <span className="text-base text-muted">
             {mt.name(o.meal)} {o.serviceDate === today ? t("hôm nay") : o.serviceDate === tomorrow ? t("mai") : shortDay(o.serviceDate, locale).replace(/^\S+ /, "")}
           </span>
           <span className="flex min-w-0 flex-col">
-            <span className={`truncate text-[17px] ${o.locked ? "text-muted" : "group-has-checked:text-muted group-has-checked:line-through"}`}>
+            <span className={`truncate text-lg ${o.locked ? "text-muted" : "group-has-checked:text-muted group-has-checked:line-through"}`}>
               {o.patientDish}
               {o.guests > 0 && ` · ${t("khách × {n, number}", { n: o.guests })}`}
             </span>
@@ -738,7 +738,7 @@ export async function DischargeScreen({ ctx }: { ctx: Ctx }) {
         title: t("Hủy các bữa đã chọn của phòng {code}?", { code: ctx.room.roomCode }),
         body: (
           <div className="flex flex-col gap-1.5">
-            <span className="text-[17px]">{t("Bữa đã tick sẽ bị hủy, bữa đã chốt giữ nguyên và vẫn tính phí.")}</span>
+            <span className="text-lg">{t("Bữa đã tick sẽ bị hủy, bữa đã chốt giữ nguyên và vẫn tính phí.")}</span>
           </div>
         ),
         confirmLabel: t("Hủy giúp người bệnh"),
@@ -755,7 +755,7 @@ export async function DischargeScreen({ ctx }: { ctx: Ctx }) {
         planned={planned}
         footer={
           <StickyBar>
-            <span className="num text-[17px]">
+            <span className="num text-lg">
               {t.rich("Hủy được <b>{n, number}</b> phiếu · Giữ <b>{keep, number}</b> phiếu", { n: cancellable, keep: orders.length - cancellable, b: (c) => <b>{c}</b> })}
             </span>
             <SubmitButton variant="danger" className="min-h-16 px-7">
@@ -791,7 +791,7 @@ export async function LateCancelScreen({ ctx }: { ctx: Ctx }) {
       notice="page"
       confirm={{
         title: t("Hủy các bữa đã chọn của phòng {code}?", { code: ctx.room.roomCode }),
-        body: <span className="text-[17px]">{t("{name} đã ra viện. Bữa đã chốt giữ nguyên và vẫn tính phí.", { name: gone.label })}</span>,
+        body: <span className="text-lg">{t("{name} đã ra viện. Bữa đã chốt giữ nguyên và vẫn tính phí.", { name: gone.label })}</span>,
         confirmLabel: t("Hủy các bữa đã chọn"),
       }}
       className="flex flex-1 flex-col gap-4"
@@ -813,7 +813,7 @@ export async function LateCancelScreen({ ctx }: { ctx: Ctx }) {
       <input type="hidden" name="reason" value="Người bệnh nhắc hủy sau khi ra viện" />
       <div className="alert-danger items-center">
         <Icon name="warn" size={26} />
-        <span className="text-[17px]">
+        <span className="text-lg">
           {t.rich("<b>Còn {n, plural, other {# phiếu}} chưa hủy</b> · chưa ai hủy khi ra viện, vẫn tính phí nếu không hủy", { n: orders.length, b: (c) => <b>{c}</b> })}
         </span>
       </div>

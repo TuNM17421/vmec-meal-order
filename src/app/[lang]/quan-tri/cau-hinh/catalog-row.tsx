@@ -101,7 +101,7 @@ export function CatalogRow({
         {kind === "tag" && <span className="meta num text-right">{t("{n, number} BN", { n: inUse })}</span>}
         {changed ? (
           <span className="flex items-center gap-2">
-            <span className="text-[13px] font-semibold whitespace-nowrap text-d-dtd">{t("Chưa lưu")}</span>
+            <span className="text-sm font-semibold whitespace-nowrap text-d-dtd">{t("Chưa lưu")}</span>
             <SubmitButton className="btn-sm" pendingText="…">
               {t("Lưu")}
             </SubmitButton>

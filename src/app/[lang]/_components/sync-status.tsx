@@ -55,7 +55,7 @@ export function OfflineBanner() {
   const online = useOnline();
   if (online) return null;
   return (
-    <div role="alert" className="flex flex-none items-center gap-2.5 bg-danger px-5 py-2.5 text-[15px] font-semibold text-white print:hidden">
+    <div role="alert" className="flex flex-none items-center gap-2.5 bg-danger px-5 py-2.5 text-base font-semibold text-white print:hidden">
       <Icon name="wifiOff" size={22} />
       <span>{t("Mất kết nối mạng. Màn đang hiện dữ liệu cũ; nút Lưu sẽ chờ có mạng. Kiểm tra Wi-Fi của máy.")}</span>
     </div>

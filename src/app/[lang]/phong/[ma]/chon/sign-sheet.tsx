@@ -103,13 +103,13 @@ export function SignSheet(props: {
           </div>
         </div>
         {props.many && (
-          <p className="flex items-center gap-2 text-[15px] font-semibold text-d-dtd">
+          <p className="flex items-center gap-2 text-base font-semibold text-d-dtd">
             <Icon name="warn" size={20} />
             {t("Trên 10 suất khách, kiểm tra lại số lượng trước khi ký")}
           </p>
         )}
         <div className="flex flex-col gap-2">
-          <span className="text-[15px] font-semibold" id="ai-dat">
+          <span className="text-base font-semibold" id="ai-dat">
             {t("Ai đặt?")}
           </span>
           <Seg role="radiogroup" aria-labelledby="ai-dat" className="grid grid-cols-2 seg">
@@ -120,7 +120,7 @@ export function SignSheet(props: {
                 role="radio"
                 aria-checked={signer === s}
                 onClick={() => setSigner(s)}
-                className={`min-h-12 rounded-ctl-in text-[15px] font-semibold ${signer === s ? "bg-surface text-ink shadow-thumb" : "text-muted"}`}
+                className={`min-h-12 rounded-ctl-in text-base font-semibold ${signer === s ? "bg-surface text-ink shadow-thumb" : "text-muted"}`}
               >
                 {s === "PATIENT" ? t("Người bệnh") : t("Người nhà")}
               </button>
@@ -128,10 +128,10 @@ export function SignSheet(props: {
           </Seg>
         </div>
         <div className="flex flex-col gap-2">
-          <span className="text-[15px] font-semibold">{t("Ký vào ô dưới")}</span>
+          <span className="text-base font-semibold">{t("Ký vào ô dưới")}</span>
           <div className="relative h-[132px] rounded-ctl border-2 border-dashed border-line-strong bg-tint">
             <span aria-hidden className="absolute right-[18px] bottom-[30px] left-[18px] border-b-[1.5px] border-line" />
-            {!path && <span className="pointer-events-none absolute inset-x-0 bottom-2 text-center text-[13px] text-muted">{t("Dùng ngón tay ký trong khung")}</span>}
+            {!path && <span className="pointer-events-none absolute inset-x-0 bottom-2 text-center text-sm text-muted">{t("Dùng ngón tay ký trong khung")}</span>}
             <svg
               viewBox={`0 0 ${W} ${H}`}
               preserveAspectRatio="none"

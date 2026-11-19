@@ -53,7 +53,7 @@ function Choices({
   const locale = useLocale();
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 text-[15px] font-semibold">{legend}</legend>
+      <legend className="mb-2 text-base font-semibold">{legend}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
           <label key={o.code} className="chip min-h-11">
@@ -85,7 +85,7 @@ function Comment({
   const t = useExtracted();
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[15px] font-semibold">
+      <span className="text-base font-semibold">
         {label}
         {optional && (
           <span className="font-normal text-muted"> ({t("không bắt buộc")})</span>
@@ -135,7 +135,7 @@ export function SurveyFields({ survey }: { survey: Survey }) {
     <>
       <ContextFields />
       <fieldset className="flex flex-col items-center gap-1.5">
-        <legend className="mb-2 w-full text-center text-[15px] font-semibold">
+        <legend className="mb-2 w-full text-center text-base font-semibold">
           {t("Bạn thấy app dùng thế nào?")}
         </legend>
         <div className="stars flex flex-row-reverse gap-1">
@@ -148,7 +148,7 @@ export function SurveyFields({ survey }: { survey: Survey }) {
                 required
                 className="peer sr-only"
               />
-              <span aria-hidden className="block px-1 text-[40px] leading-none">
+              <span aria-hidden className="block px-1 text-4xl leading-none">
                 ★
               </span>
               <span className="sr-only">
@@ -218,7 +218,7 @@ function OfflineNote() {
   const online = useOnline();
   if (online) return null;
   return (
-    <p role="status" className="flex items-center gap-2 rounded-xl bg-danger-soft px-3 py-2.5 text-[15px] font-semibold text-danger">
+    <p role="status" className="flex items-center gap-2 rounded-xl bg-danger-soft px-3 py-2.5 text-base font-semibold text-danger">
       <Icon name="wifiOff" size={20} />
       {t("Cần có mạng để gửi")}
     </p>
@@ -247,7 +247,7 @@ export function ReportBugButton({
         className={
           compact
             ? "flex size-12 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-line bg-surface text-warn hover:bg-warn-soft"
-            : "flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-line bg-surface px-2.5 text-[15px] font-semibold whitespace-nowrap text-warn hover:bg-warn-soft min-[1000px]:h-10 min-[1000px]:px-3.5"
+            : "flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-line bg-surface px-2.5 text-base font-semibold whitespace-nowrap text-warn hover:bg-warn-soft min-[1000px]:h-10 min-[1000px]:px-3.5"
         }
         onClick={() => {
           setN((x) => x + 1);
@@ -320,7 +320,7 @@ function Nudge({
           <div className="flex items-start gap-3">
             <span
               aria-hidden
-              className="text-[28px] leading-none text-[#f5a623]"
+              className="text-2xl leading-none text-[#f5a623]"
             >
               ★
             </span>
