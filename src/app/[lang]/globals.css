@@ -521,6 +521,38 @@ body {
 [data-seg] > :not([data-seg-thumb]) {
   transition: color 150ms ease;
 }
+/* Thanh trái (side-nav-client.tsx, useNavThumb): nền và vạch xanh của mục đang chọn trượt sang mục vừa bấm.
+   Khi thumb sẵn sàng, mục bỏ nền riêng; màu chữ theo data-nav-on (đổi ngay lúc bấm). */
+[data-nav-thumb="ready"] [data-nav-bar] {
+  display: none;
+}
+[data-nav-thumb="ready"] a[data-nav-item] {
+  position: relative;
+  z-index: 1;
+}
+[data-nav-thumb="ready"] a[data-nav-item][aria-current="page"] {
+  background-color: transparent;
+}
+[data-nav-thumb="ready"] a[data-nav-item]:not([data-nav-on]) {
+  color: var(--color-ink);
+}
+[data-nav-thumb="ready"] a[data-nav-item][data-nav-on] {
+  color: var(--color-primary-hover);
+}
+[data-nav-thumb="ready"] a[data-nav-item][data-nav-on] > svg {
+  color: inherit;
+}
+a[data-nav-item],
+a[data-nav-item] > svg {
+  transition: color 150ms ease;
+}
+.nav-thumb-anim {
+  transition:
+    transform 200ms cubic-bezier(0.2, 0, 0, 1),
+    width 200ms cubic-bezier(0.2, 0, 0, 1),
+    height 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
 /* Thumb nền đậm (thumbClassName="bg-primary"): chữ trắng theo nấc thumb đang nằm dưới, đổi ngay lúc bấm. */
 [data-seg="ready"].seg-solid > :not([data-seg-thumb]) {
   color: var(--color-ink);
@@ -574,6 +606,9 @@ input[type="radio"] {
 
 @media (prefers-reduced-motion: reduce) {
   .seg-anim,
+  .nav-thumb-anim,
+  a[data-nav-item],
+  a[data-nav-item] > svg,
   [data-seg] > :not([data-seg-thumb]),
   .chip,
   button[aria-pressed],
