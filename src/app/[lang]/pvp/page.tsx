@@ -132,7 +132,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
                   {s.label}
                   {s.locked && <Icon name="lock" size={16} />}
                 </span>
-                <small className={`num text-[13px] leading-4 font-medium ${s.on ? "" : "text-muted"}`}>
+                <small className={`num text-sm leading-4 font-medium ${s.on ? "" : "text-muted"}`}>
                   {tx("{n, plural, other {# suất}}", { n: s.portions })}
                   {s.rooms !== null ? ` · ${tx("{rooms}/{total} phòng", { rooms: String(s.rooms), total: String(occupied.length) })}` : ""}
                 </small>
@@ -170,7 +170,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
                     w.slots.map((s, i) => <MealLine key={s.meal} label={SHORT[s.meal]} m={a.meals[i]} locked={s.locked} />)
                   ) : (
                     <>
-                      <span className="flex min-w-0 gap-1.5 text-[15px] leading-5 font-semibold">
+                      <span className="flex min-w-0 gap-1.5 text-base leading-5 font-semibold">
                         <span className="w-9 flex-none text-xs leading-5 font-bold text-primary-hover">{tx("BN")}</span>
                         <span className={`line-clamp-2 min-w-0 ${m.patient ? "" : w.slots[mi].locked ? "text-muted" : "font-bold text-d-dtd"} ${m.patient && !m.patient.onMenu ? "line-through" : ""}`}>
                           {m.patient?.name ?? (w.slots[mi].locked ? tx("Không đặt") : tx("Chưa đặt"))}
@@ -227,14 +227,14 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
           <details className="more" open>
             <summary>{tx("Theo món ({n, number})", { n: t.rows.length })}</summary>
             <div className="body flex flex-col">
-              <div className="grid grid-cols-[minmax(0,1fr)_34px_44px_40px] gap-1.5 text-[13px] font-semibold text-muted">
+              <div className="grid grid-cols-[minmax(0,1fr)_34px_44px_40px] gap-1.5 text-sm font-semibold text-muted">
                 <span>{tx("Món")}</span>
                 <span className="text-right">{tx("BN")}</span>
                 <span className="text-right">{tx("Khách")}</span>
                 <span className="text-right">{tx("Tổng")}</span>
               </div>
               {t.rows.map((d) => (
-                <div key={d.name} className="num grid grid-cols-[minmax(0,1fr)_34px_44px_40px] gap-1.5 border-b border-line py-2 text-[15px]">
+                <div key={d.name} className="num grid grid-cols-[minmax(0,1fr)_34px_44px_40px] gap-1.5 border-b border-line py-2 text-base">
                   <span className="line-clamp-2" title={d.name}>
                     {d.name}
                   </span>
@@ -244,7 +244,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
                 </div>
               ))}
               {t.rows.length > 0 ? (
-                <div className="num grid grid-cols-[minmax(0,1fr)_34px_44px_40px] gap-1.5 border-t-2 border-ink py-2 text-[15px] font-bold">
+                <div className="num grid grid-cols-[minmax(0,1fr)_34px_44px_40px] gap-1.5 border-t-2 border-ink py-2 text-base font-bold">
                   <span>{tx("Cộng")}</span>
                   <span className="text-right">{t.bn}</span>
                   <span className="text-right">{t.g}</span>

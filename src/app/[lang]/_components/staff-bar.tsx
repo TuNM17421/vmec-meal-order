@@ -79,7 +79,7 @@ export async function StaffBar({
         <ReportBugButton action={reportBugAction} types={BUG_TYPES} compact={!!back} />
         <details className="relative">
           <DetailsDismiss />
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 rounded-xl px-1.5 text-[15px] text-muted [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 rounded-xl px-1.5 text-base text-muted [&::-webkit-details-marker]:hidden">
             <span className="flex size-9 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary-hover">
               {initials(staff.displayName)}
             </span>
@@ -95,7 +95,7 @@ export async function StaffBar({
                 {initials(staff.displayName)}
               </span>
               <span className="flex min-w-0 flex-col">
-                <b className="truncate text-[15px]">{staff.displayName}</b>
+                <b className="truncate text-base">{staff.displayName}</b>
                 <span className="meta truncate">
                   {tr(locale, ROLE_LABEL[staff.role])} · <span className="num">{staff.username}</span>
                 </span>
@@ -103,7 +103,7 @@ export async function StaffBar({
             </div>
             <div className="my-1 border-t border-line" />
             <LanguageMenu />
-            <Link href="/doi-mat-khau" className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-[15px] font-medium text-ink no-underline hover:bg-soft">
+            <Link href="/doi-mat-khau" className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-base font-medium text-ink no-underline hover:bg-soft">
               <span className="shrink-0 text-primary">
                 <Icon name="key" size={22} />
               </span>
@@ -113,7 +113,7 @@ export async function StaffBar({
             <form action={logout}>
               <button
                 type="submit"
-                className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-semibold text-danger hover:bg-danger-soft"
+                className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-base font-semibold text-danger hover:bg-danger-soft"
               >
                 <Icon name="exit" size={22} />
                 {t("Đăng xuất")}

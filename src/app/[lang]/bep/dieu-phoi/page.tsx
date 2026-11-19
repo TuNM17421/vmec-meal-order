@@ -75,7 +75,7 @@ async function Board({ searchParams }: Pick<PageProps<"/[lang]/bep/dieu-phoi">, 
       <StaffBar area="kitchen" live={["tat-ca"]} />
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line bg-surface px-4 py-4 md:px-8">
         <div className="flex flex-wrap items-center gap-5">
-          <h1 className="text-[32px] font-bold">
+          <h1 className="text-3xl font-bold">
             {mt.title(meal)} · {labelDay(date, locale)}
           </h1>
           <Seg as="nav" className="flex seg" aria-label={t("Chọn bữa")}>
@@ -215,7 +215,7 @@ async function Board({ searchParams }: Pick<PageProps<"/[lang]/bep/dieu-phoi">, 
                 // Hai cột: mã phòng | tên món ở trên, nhãn kiêng ở dưới. Tên món không bị nhãn ép co lại;
                 // nhãn tự xuống dòng và luôn hiện đủ (không gom "+N"), vì đây là thông tin an toàn cho bếp.
                 <div key={n.roomCode} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 border-b border-line py-3 last:border-0">
-                  <b className="num min-w-14 text-[22px] leading-7">{n.roomCode}</b>
+                  <b className="num min-w-14 text-xl leading-7">{n.roomCode}</b>
                   <div className="flex min-w-0 flex-col gap-1.5">
                     <span className="text-lg leading-7 [overflow-wrap:anywhere]">
                       {x(n.dish)}
@@ -245,7 +245,7 @@ async function Board({ searchParams }: Pick<PageProps<"/[lang]/bep/dieu-phoi">, 
               <AnimatedList as="div" className="flex flex-col">
               {b.changed.slice(0, 6).map((c) => (
                 <div key={`${c.roomCode}-${c.at.getTime()}`} className="flex items-center gap-3 border-b border-line py-3 last:border-0">
-                  <b className="num min-w-14 shrink-0 text-[22px]">{c.roomCode}</b>
+                  <b className="num min-w-14 shrink-0 text-xl">{c.roomCode}</b>
                   <span className="min-w-0 flex-1 text-lg [overflow-wrap:anywhere]">
                     {c.text === "Hủy" ? t("Hủy phiếu") : c.text.split(" · ").map(x).join(" · ")}
                     {c.reason && <span className="meta block">{t("Lý do: {reason}", { reason: x(c.reason) })}</span>}
@@ -275,7 +275,7 @@ async function Board({ searchParams }: Pick<PageProps<"/[lang]/bep/dieu-phoi">, 
             </div>
             {b.unordered.length > 24 && <span className="meta pt-2">{t("và {n, plural, other {# phòng}} khác", { n: b.unordered.length - 24 })}</span>}
             {b.unordered.length > 0 ? (
-              <span className="flex items-start gap-1.5 pt-3 text-[15px]">
+              <span className="flex items-start gap-1.5 pt-3 text-base">
                 <Icon name="warn" size={18} className="mt-0.5 shrink-0 text-d-dtd" />
                 {b.locked
                   ? t("Không có suất mặc định. Các phòng này được đánh dấu ở màn Lấy yêu cầu và màn Điều dưỡng để đi hỏi và báo bếp nếu cần nấu thêm.")
@@ -295,9 +295,9 @@ function Kpi({ label, value, of, tone }: { label: string; value: number; of?: nu
   return (
     <div className="flex flex-col gap-1.5 rounded-2xl border border-line bg-surface px-5 py-4">
       <span className="text-base text-muted">{label}</span>
-      <span className={`num text-[52px] leading-[56px] font-bold ${tone ?? "text-ink"}`}>
+      <span className={`num text-5xl leading-[56px] font-bold ${tone ?? "text-ink"}`}>
         {value}
-        {of !== undefined && <span className="text-[28px] text-muted">/{of}</span>}
+        {of !== undefined && <span className="text-2xl text-muted">/{of}</span>}
       </span>
     </div>
   );

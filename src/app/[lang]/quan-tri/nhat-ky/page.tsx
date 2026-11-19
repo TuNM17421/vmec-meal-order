@@ -133,7 +133,7 @@ async function Body({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/nhat-ky">
       {rows.length ? (
         [...days].map(([day, list]) => (
           <section key={day} className="flex flex-col gap-2" aria-label={labelDay(day, locale)}>
-            <h2 className="text-[15px] font-semibold text-muted">{labelDay(day, locale)}</h2>
+            <h2 className="text-base font-semibold text-muted">{labelDay(day, locale)}</h2>
             <ul className="card flex flex-col divide-y divide-line p-0">
               {list.map((r) => (
                 <Row key={r.key} r={r} />
@@ -155,11 +155,11 @@ async function Row({ r }: { r: ActivityRow }) {
   const role = ACTOR_ROLE_LABEL[r.actorRole] ? x(ACTOR_ROLE_LABEL[r.actorRole]) : r.actorRole;
   const head = (
     <>
-      <span className="num w-12 flex-none pt-0.5 text-[15px] text-muted">{vnTime(r.at)}</span>
+      <span className="num w-12 flex-none pt-0.5 text-base text-muted">{vnTime(r.at)}</span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <span className={`pill ${CAT_PILL[r.category] ?? "pill-lock"}`}>{x(r.categoryLabel)}</span>
-          <span className="text-[15px]">{x(r.summary)}</span>
+          <span className="text-base">{x(r.summary)}</span>
         </span>
         <span className="meta">
           {r.actorName ? x(r.actorName) : role}
@@ -179,7 +179,7 @@ async function Row({ r }: { r: ActivityRow }) {
             <Icon name="down" size={18} />
           </span>
         </summary>
-        <ul className="mx-4 mb-3 ml-[76px] flex flex-col gap-1 rounded-xl bg-soft px-3 py-2 text-[14px]">
+        <ul className="mx-4 mb-3 ml-[76px] flex flex-col gap-1 rounded-xl bg-soft px-3 py-2 text-sm">
           {r.details.map((d, i) => (
             <li key={i} className="break-words">
               {x(d)}

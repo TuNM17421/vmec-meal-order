@@ -89,7 +89,7 @@ export function DishForm({
         </div>
       )}
       <div className="flex flex-col gap-1.5">
-        <span className="text-[15px] font-semibold">
+        <span className="text-base font-semibold">
           {t("Ảnh món")} <span className="meta font-normal">· {t("không bắt buộc")}</span>
         </span>
         <div className="flex items-stretch gap-3">
@@ -138,7 +138,7 @@ export function DishForm({
         />
         <span className="meta">{t("Khung 4:3, chụp từ trên xuống, nền sáng")}</span>
       </div>
-      <label className="flex flex-col gap-1.5 text-[15px] font-semibold">
+      <label className="flex flex-col gap-1.5 text-base font-semibold">
         {t("Tên món")}
         <input
           id="dish-name"
@@ -157,7 +157,7 @@ export function DishForm({
           </span>
         )}
       </label>
-      <label className="flex flex-col gap-1.5 text-[15px] font-semibold">
+      <label className="flex flex-col gap-1.5 text-base font-semibold">
         {t("Nhóm")}
         <select name="category" defaultValue={value.category || "com"} className="inp font-normal">
           {CATEGORIES.map(([c]) => (
@@ -169,7 +169,7 @@ export function DishForm({
         </select>
       </label>
       <fieldset className="flex flex-col gap-1.5">
-        <legend className="mb-1.5 text-[15px] font-semibold">{t("Luôn có ở bữa")}</legend>
+        <legend className="mb-1.5 text-base font-semibold">{t("Luôn có ở bữa")}</legend>
         <div className="flex flex-wrap gap-2">
           {(["SANG", "TRUA", "TOI"] as const).map((m) => (
             <label key={m} className="chip min-h-11">
@@ -181,7 +181,7 @@ export function DishForm({
         <span className="meta">{t("Không cần thêm vào thực đơn từng ngày. Trưa, tối là món gọi thay suất cơm, không tính thêm phí")}</span>
       </fieldset>
       <fieldset className="flex flex-col gap-1.5">
-        <legend className="mb-1.5 text-[15px] font-semibold">{t("Hợp chế độ")}</legend>
+        <legend className="mb-1.5 text-base font-semibold">{t("Hợp chế độ")}</legend>
         <div className="flex flex-wrap gap-2">
           {diets.map((d) => (
             <label key={d.code} className="chip min-h-11">
@@ -212,7 +212,7 @@ function TraitsField({ initial }: { initial: string[] | null }) {
   const locale = useLocale();
   return (
     <fieldset className="flex flex-col gap-1.5">
-      <legend className="mb-1.5 text-[15px] font-semibold">{tx("Thành phần cần báo")}</legend>
+      <legend className="mb-1.5 text-base font-semibold">{tx("Thành phần cần báo")}</legend>
       {set && <input type="hidden" name="traitsField" value="1" />}
       <div className="flex flex-wrap gap-2">
         {TRAITS.map((t) => (

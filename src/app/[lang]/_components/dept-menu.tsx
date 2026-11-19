@@ -198,7 +198,7 @@ export function DeptMenu({
       >
         <div aria-hidden className="mx-auto mt-2 hidden h-1.5 w-10 rounded-full bg-line max-[999px]:block" />
         <div className="flex items-center justify-between px-4 pt-3 pb-2">
-          <span id={`${uid}-title`} className="text-[13px] font-semibold tracking-wide text-muted uppercase">
+          <span id={`${uid}-title`} className="text-sm font-semibold tracking-wide text-muted uppercase">
             {label}
           </span>
           <button type="button" onClick={() => close()} className="hidden size-10 place-items-center rounded-full text-muted max-[999px]:grid" aria-label={t("Đóng")}>
@@ -253,13 +253,13 @@ export function DeptMenu({
               >
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-base font-semibold">{o.name}</span>
-                  {o.sub && <span className={`text-[13px] ${on ? "text-primary/80" : "text-muted"}`}>{o.sub}</span>}
+                  {o.sub && <span className={`text-sm ${on ? "text-primary/80" : "text-muted"}`}>{o.sub}</span>}
                 </span>
                 {o.count ? (
                   <span
                     title={`${o.count} ${countHint}`}
                     aria-label={`${o.count} ${countHint}`}
-                    className="num flex h-6 min-w-6 items-center justify-center rounded-full bg-d-dtd px-2 text-[13px] leading-none font-bold text-white"
+                    className="num flex h-6 min-w-6 items-center justify-center rounded-full bg-d-dtd px-2 text-sm leading-none font-bold text-white"
                   >
                     {o.count > 99 ? "99+" : o.count}
                   </span>

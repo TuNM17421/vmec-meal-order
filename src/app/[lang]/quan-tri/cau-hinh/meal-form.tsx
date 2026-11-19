@@ -46,7 +46,7 @@ export function MealConfigForm({ meals, days }: { meals: MealConfig[]; days: { t
           ? {
               title: t("Lưu giờ chốt và số món?"),
               body: (
-                <ul className="flex list-disc flex-col gap-1.5 pl-5 text-[15px]">
+                <ul className="flex list-disc flex-col gap-1.5 pl-5 text-base">
                   {changes.map((c) => (
                     <li key={c}>{c}</li>
                   ))}
@@ -79,7 +79,7 @@ export function MealConfigForm({ meals, days }: { meals: MealConfig[]; days: { t
           <h2 className="text-lg font-bold">{t("Giờ chốt và số món mỗi bữa")}</h2>
           <span className="meta">{t("Giờ chốt mới áp dụng từ ngày kế tiếp. Số món áp dụng ngay.")}</span>
         </div>
-        <div className={`grid ${COLS} items-center gap-3 border-b border-line pb-2 text-[13px] font-semibold text-muted`}>
+        <div className={`grid ${COLS} items-center gap-3 border-b border-line pb-2 text-sm font-semibold text-muted`}>
           <span>{t("Bữa")}</span>
           <span>{t("Chốt vào")}</span>
           <span>{t("Giờ chốt")}</span>
@@ -88,7 +88,7 @@ export function MealConfigForm({ meals, days }: { meals: MealConfig[]; days: { t
         {meals.map((m) => (
           <div key={m.meal} className={`grid ${COLS} items-center gap-3 border-b border-line pb-3 last:border-0`}>
             <span className="flex flex-col">
-              <b className="text-[16px]">{mt.title(m.meal)}</b>
+              <b className="text-base">{mt.title(m.meal)}</b>
               <span className="meta num whitespace-nowrap">{t("phát {time}", { time: m.serveTime })}</span>
             </span>
             <span className="flex flex-col gap-1">
@@ -96,7 +96,7 @@ export function MealConfigForm({ meals, days }: { meals: MealConfig[]; days: { t
                 {DAY_OPTIONS.map((v) => (
                   <label
                     key={v}
-                    className="flex min-h-10 cursor-pointer items-center justify-center rounded-ctl-in px-2 text-[15px] font-semibold whitespace-nowrap text-muted has-checked:bg-surface has-checked:text-primary has-checked:shadow-thumb has-focus-visible:outline-2 has-focus-visible:outline-primary"
+                    className="flex min-h-10 cursor-pointer items-center justify-center rounded-ctl-in px-2 text-base font-semibold whitespace-nowrap text-muted has-checked:bg-surface has-checked:text-primary has-checked:shadow-thumb has-focus-visible:outline-2 has-focus-visible:outline-primary"
                   >
                     <input type="radio" name={`${m.meal}.dayOffset`} value={v} defaultChecked={current(m).dayOffset === v} className="sr-only" />
                     {v === -1 ? t("Hôm trước") : t("Cùng ngày")}
@@ -104,7 +104,7 @@ export function MealConfigForm({ meals, days }: { meals: MealConfig[]; days: { t
                 ))}
               </Seg>
               {m.next && (
-                <span className="text-[13px] font-semibold text-d-dtd">
+                <span className="text-sm font-semibold text-d-dtd">
                   {t("Đang dùng {now} · mới từ {from}", { now: when(m.dayOffset, m.time), from: labelDay(m.next.from, locale) })}
                 </span>
               )}

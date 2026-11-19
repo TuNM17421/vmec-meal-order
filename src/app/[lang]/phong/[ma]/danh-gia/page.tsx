@@ -125,7 +125,7 @@ async function Rate({ params, searchParams }: Pick<PageProps<"/[lang]/phong/[ma]
                 {[5, 4, 3, 2, 1].map((s) => (
                   <label key={s} className="cursor-pointer" title={STAR_TEXT[s]}>
                     <input type="radio" name="stars" value={s} defaultChecked={r?.stars === s} required className="peer sr-only" />
-                    <span aria-hidden className="block px-1 text-[44px] leading-none">★</span>
+                    <span aria-hidden className="block px-1 text-4xl leading-none">★</span>
                     <span className="sr-only">{t("{n, plural, other {# sao}}", { n: s })}, {STAR_TEXT[s]}</span>
                   </label>
                 ))}
@@ -133,7 +133,7 @@ async function Rate({ params, searchParams }: Pick<PageProps<"/[lang]/phong/[ma]
             </fieldset>
           </div>
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-[15px] font-semibold">{t("Nhận xét nhanh")}</legend>
+            <legend className="mb-2 text-base font-semibold">{t("Nhận xét nhanh")}</legend>
             <div className="flex flex-wrap gap-2">
               {RATING_TAGS.map((g) => (
                 <label key={g.code} className={`chip min-h-11 ${g.good ? "" : "chip-danger"}`}>
@@ -144,7 +144,7 @@ async function Rate({ params, searchParams }: Pick<PageProps<"/[lang]/phong/[ma]
             </div>
           </fieldset>
           <label className="flex flex-col gap-1.5">
-            <span className="text-[15px] font-semibold">{t("Góp ý cho bếp (không bắt buộc)")}</span>
+            <span className="text-base font-semibold">{t("Góp ý cho bếp (không bắt buộc)")}</span>
             <textarea
               name="comment"
               rows={3}

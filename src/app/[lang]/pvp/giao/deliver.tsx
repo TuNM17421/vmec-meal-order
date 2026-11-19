@@ -211,7 +211,7 @@ export function Deliver({ rows, open, opensAt, reasons }: { rows: DeliveryRow[];
               role="tab"
               aria-selected={tab === x.key}
               onClick={() => setTab(x.key)}
-              className={`num min-h-10 rounded-[9px] px-3.5 text-[15px] font-semibold ${tab === x.key ? "bg-surface text-primary shadow-thumb" : "text-muted"}`}
+              className={`num min-h-10 rounded-[9px] px-3.5 text-base font-semibold ${tab === x.key ? "bg-surface text-primary shadow-thumb" : "text-muted"}`}
             >
               {x.label}
             </button>
@@ -230,7 +230,7 @@ export function Deliver({ rows, open, opensAt, reasons }: { rows: DeliveryRow[];
         </div>
       </div>
       {!open && (
-        <p className="rounded-xl bg-primary-soft px-4 py-3 text-[15px] font-semibold text-primary-hover" role="status">
+        <p className="rounded-xl bg-primary-soft px-4 py-3 text-base font-semibold text-primary-hover" role="status">
           {t("Bữa này mở giao lúc {at}. Trước giờ đó chỉ xem danh sách.", { at: opensAt })}
         </p>
       )}
@@ -254,7 +254,7 @@ export function Deliver({ rows, open, opensAt, reasons }: { rows: DeliveryRow[];
                 {!m.status && <span className="meta">{t("Đợi phục vụ")}</span>}
               </div>
               <div className={`flex min-w-0 flex-col gap-1 ${done ? "text-muted" : ""}`}>
-                <span className="text-[17px] leading-6 font-semibold">{r.dish ? tr(locale, r.dish) : t("Chỉ có suất khách")}</span>
+                <span className="text-lg leading-6 font-semibold">{r.dish ? tr(locale, r.dish) : t("Chỉ có suất khách")}</span>
                 {r.choices.length > 0 && <span className="text-sm text-muted">{r.choices.map((c) => tr(locale, c)).join(" · ")}</span>}
                 {r.guests.length > 0 && (
                   <span className="text-sm text-muted">
@@ -265,11 +265,11 @@ export function Deliver({ rows, open, opensAt, reasons }: { rows: DeliveryRow[];
                   <DietBadge code={r.dietCode} name={tr(locale, r.dietName)} />
                   <span className="meta">{r.label}</span>
                   {r.restrictions.map((x) => (
-                    <span key={x} className="inline-flex h-6 items-center rounded-lg bg-danger-soft px-2 text-[13px] font-bold text-danger">
+                    <span key={x} className="inline-flex h-6 items-center rounded-lg bg-danger-soft px-2 text-sm font-bold text-danger">
                       {t("KIÊNG: {x}", { x: tr(locale, x) })}
                     </span>
                   ))}
-                  {r.lateChange && <span className="inline-flex h-6 items-center rounded-lg bg-warn-soft px-2 text-[13px] font-bold text-warn">{t("Đổi sau giờ chốt")}</span>}
+                  {r.lateChange && <span className="inline-flex h-6 items-center rounded-lg bg-warn-soft px-2 text-sm font-bold text-warn">{t("Đổi sau giờ chốt")}</span>}
                 </span>
               </div>
               <div className="col-span-2 flex flex-col items-stretch gap-1 sm:col-span-1 sm:items-end">
@@ -279,11 +279,11 @@ export function Deliver({ rows, open, opensAt, reasons }: { rows: DeliveryRow[];
                       <Icon name="check" size={22} strokeWidth={2.5} />
                       {t("Đã giao")}
                     </span>
-                    <small className="num text-[13px] text-muted">
+                    <small className="num text-sm text-muted">
                       {wait ? t("Chờ gửi") : [hhmm(m.at), m.by].filter(Boolean).join(" · ")}
                     </small>
                     {r.collected ? (
-                      <small className="text-[13px] text-muted">{t("Đã thu khay")}</small>
+                      <small className="text-sm text-muted">{t("Đã thu khay")}</small>
                     ) : (
                       open && (
                         <button type="button" className="min-h-10 text-sm font-semibold text-primary" onClick={() => unmark(r)}>
@@ -295,7 +295,7 @@ export function Deliver({ rows, open, opensAt, reasons }: { rows: DeliveryRow[];
                 ) : miss ? (
                   <>
                     <span className="text-base font-bold text-warn">{t("Chưa giao được")}</span>
-                    <small className="text-right text-[13px] text-muted">
+                    <small className="text-right text-sm text-muted">
                       {wait ? t("Chờ gửi") : [m.reason && m.reason !== "KHAC" ? reasonShort.get(m.reason) : null, m.note].filter(Boolean).join(": ") || reasonShort.get(m.reason ?? "")}
                     </small>
                     {open && (
@@ -373,7 +373,7 @@ function ReasonDialog({ row, reasons, onCancel, onDone }: { row: DeliveryRow; re
         aria-label={t("{room} · chưa giao được", { room: row.roomCode })}
         className="fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[min(520px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto rounded-dlg bg-surface p-6 shadow-pop"
       >
-        <span className="num text-[22px] font-bold">{t("{room} · chưa giao được", { room: row.roomCode })}</span>
+        <span className="num text-xl font-bold">{t("{room} · chưa giao được", { room: row.roomCode })}</span>
         <span className="text-sm text-muted">{t("Khay vẫn trên xe hoặc mang về bếp. Không đổi tiền suất ăn.")}</span>
         <div role="radiogroup" aria-label={t("Lý do")} className="flex flex-col gap-2">
           {reasons.map((r) => {
@@ -393,7 +393,7 @@ function ReasonDialog({ row, reasons, onCancel, onDone }: { row: DeliveryRow; re
           })}
         </div>
         {reason && (
-          <label className="flex flex-col gap-1.5 text-[15px] font-semibold">
+          <label className="flex flex-col gap-1.5 text-base font-semibold">
             {reason === "KHAC" ? t("Ghi rõ lý do") : t("Ghi chú (không bắt buộc)")}
             <input value={note} maxLength={140} onChange={(e) => setNote(e.target.value)} className="inp font-normal" />
           </label>

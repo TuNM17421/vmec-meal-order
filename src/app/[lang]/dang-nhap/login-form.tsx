@@ -50,20 +50,20 @@ export function LoginForm({ contact }: { contact: string }) {
         <span className="text-primary">
           <Icon name="logo" size={36} />
         </span>
-        <h1 className="text-[26px] font-semibold">{t("Suất ăn nội trú")}</h1>
+        <h1 className="text-2xl font-semibold">{t("Suất ăn nội trú")}</h1>
       </div>
 
       {locked && (
         <div className="alert-danger items-center" role="alert">
           <Icon name="lock" size={28} />
           <div className="flex flex-col">
-            <b className="text-[17px]">{fresh.message}</b>
-            <span className="text-[15px]">{t("Nhập sai nhiều lần. Đăng nhập tài khoản khác thì sửa ô Tên đăng nhập.")}</span>
+            <b className="text-lg">{fresh.message}</b>
+            <span className="text-base">{t("Nhập sai nhiều lần. Đăng nhập tài khoản khác thì sửa ô Tên đăng nhập.")}</span>
           </div>
         </div>
       )}
 
-      <label className="flex flex-col gap-1.5 text-[15px] font-semibold">
+      <label className="flex flex-col gap-1.5 text-base font-semibold">
         {t("Tên đăng nhập")}
         <input
           ref={userRef}
@@ -82,7 +82,7 @@ export function LoginForm({ contact }: { contact: string }) {
         />
         {bad("username") && <FieldError id="user-err">{err?.message}</FieldError>}
       </label>
-      <label className="flex flex-col gap-1.5 text-[15px] font-semibold">
+      <label className="flex flex-col gap-1.5 text-base font-semibold">
         {t("Mật khẩu")}
         <PasswordInput
           name="password"
@@ -100,7 +100,7 @@ export function LoginForm({ contact }: { contact: string }) {
         )}
       </label>
 
-      <button type="submit" disabled={pending || locked} className="btn btn-pri min-h-[60px] w-full text-[17px]">
+      <button type="submit" disabled={pending || locked} className="btn btn-pri min-h-[60px] w-full text-lg">
         {pending ? t("Đang đăng nhập…") : t("Đăng nhập")}
       </button>
       <details className="more self-center">

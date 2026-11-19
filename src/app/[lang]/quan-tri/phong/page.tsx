@@ -76,7 +76,7 @@ async function Rooms({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/phong">,
       }
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[26px] font-semibold">{t("Phòng và mã QR")}</h1>
+        <h1 className="text-2xl font-semibold">{t("Phòng và mã QR")}</h1>
         <div className="flex flex-wrap gap-2">
           {dept && (
             <Link href={`/quan-tri/phong?khoa=${dept.id}&sua-khoa=1`} className="btn btn-ghost btn-sm min-h-12 no-underline">
@@ -93,12 +93,12 @@ async function Rooms({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/phong">,
       {adding && (
         <ActionForm action={addDepartmentAction} className="card flex flex-wrap items-end gap-3 p-4">
           <label className="flex min-w-60 flex-1 flex-col gap-1.5">
-            <span className="text-[15px] font-semibold">{t("Tên khoa")}</span>
+            <span className="text-base font-semibold">{t("Tên khoa")}</span>
             <input name="name" required minLength={2} maxLength={60} placeholder={t("vd. Khoa Nhi")} className="inp" />
             <FieldMessage name="name" />
           </label>
           <label className="flex w-28 flex-col gap-1.5">
-            <span className="text-[15px] font-semibold">{t("Tầng")}</span>
+            <span className="text-base font-semibold">{t("Tầng")}</span>
             <input name="floor" type="number" required min={0} max={99} inputMode="numeric" className="inp num" />
           </label>
           <SubmitButton>{t("Thêm khoa")}</SubmitButton>
@@ -114,7 +114,7 @@ async function Rooms({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/phong">,
               key={d.id}
               href={`/quan-tri/phong?khoa=${d.id}`}
               aria-current={d.id === dept?.id ? "page" : undefined}
-              className={`flex min-h-12 flex-1 items-center justify-center rounded-ctl-in px-2 text-[15px] font-semibold whitespace-nowrap no-underline ${
+              className={`flex min-h-12 flex-1 items-center justify-center rounded-ctl-in px-2 text-base font-semibold whitespace-nowrap no-underline ${
                 d.id === dept?.id ? "bg-surface text-ink shadow-thumb" : "text-muted"
               }`}
             >
@@ -131,12 +131,12 @@ async function Rooms({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/phong">,
             <ActionForm action={updateDepartmentAction} className="card flex flex-wrap items-start gap-3 p-4">
               <input type="hidden" name="id" value={dept.id} />
               <label className="flex min-w-60 flex-1 flex-col gap-1.5">
-                <span className="text-[15px] font-semibold">{t("Tên khoa")}</span>
+                <span className="text-base font-semibold">{t("Tên khoa")}</span>
                 <input name="name" required minLength={2} maxLength={60} defaultValue={dept.name} className="inp" />
                 <FieldMessage name="name" />
               </label>
               <label className="flex w-28 flex-col gap-1.5">
-                <span className="text-[15px] font-semibold">{t("Tầng")}</span>
+                <span className="text-base font-semibold">{t("Tầng")}</span>
                 <input name="floor" type="number" required min={0} max={99} inputMode="numeric" defaultValue={dept.floor} className="inp num" />
                 <FieldMessage name="floor" />
               </label>
@@ -154,7 +154,7 @@ async function Rooms({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/phong">,
               <ActionForm action={updateRoomAction} className="flex flex-wrap items-start gap-3">
                 <input type="hidden" name="id" value={editRoom.id} />
                 <label className="flex w-56 flex-col gap-1.5">
-                  <span className="text-[15px] font-semibold">{t("Số phòng")}</span>
+                  <span className="text-base font-semibold">{t("Số phòng")}</span>
                   <input
                     name="code"
                     required
@@ -169,7 +169,7 @@ async function Rooms({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/phong">,
                   <span className="meta">{t("Đổi số phòng thì cần in lại tờ QR (tờ ghi số cũ)")}</span>
                 </label>
                 <label className="flex w-44 flex-col gap-1.5">
-                  <span className="text-[15px] font-semibold">{t("Hạng phòng")}</span>
+                  <span className="text-base font-semibold">{t("Hạng phòng")}</span>
                   <select name="tier" defaultValue={editRoom.tier} className="inp min-h-12">
                     {(Object.keys(TIER_LABEL) as (keyof typeof TIER_LABEL)[]).map((k) => (
                       <option key={k} value={k}>
@@ -195,7 +195,7 @@ async function Rooms({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/phong">,
                       notice="page"
                       confirm={{
                         title: t("Ngừng dùng phòng {code}?", { code: editRoom.code }),
-                        body: <p className="text-[15px]">{t("Phòng không còn trong danh sách nhận bệnh nhân và chuyển phòng. Phiếu cũ giữ nguyên.")}</p>,
+                        body: <p className="text-base">{t("Phòng không còn trong danh sách nhận bệnh nhân và chuyển phòng. Phiếu cũ giữ nguyên.")}</p>,
                         confirmLabel: t("Ngừng dùng"),
                         note: t("Dùng lại được bất cứ lúc nào."),
                       }}

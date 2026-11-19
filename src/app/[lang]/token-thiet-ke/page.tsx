@@ -44,7 +44,7 @@ function readComponents(css: string): string[] {
 }
 
 /** Đếm cỡ chữ đang dùng trong mã giao diện, để thấy chỗ còn lẻ (chưa gom thành thang chữ). */
-function countTextSizes(): [string, number][] {
+function countTextSizes(scale: Record<string, string>): [string, number][] {
   const counts = new Map<string, number>();
   const walk = (dir: string) => {
     for (const f of readdirSync(dir)) {
@@ -52,16 +52,14 @@ function countTextSizes(): [string, number][] {
       if (statSync(p).isDirectory()) walk(p);
       else if (p.endsWith(".tsx")) {
         const src = readFileSync(p, "utf8");
-        for (const m of src.matchAll(/\btext-(\[\d+(?:\.\d+)?px\]|xs|sm|base|lg|xl|2xl|3xl|4xl)(?![\w-])/g)) counts.set(m[1], (counts.get(m[1]) ?? 0) + 1);
+        for (const m of src.matchAll(/\btext-(\[\d+(?:\.\d+)?px\]|xs|sm|base|lg|xl|2xl|3xl|4xl|5xl|6xl|7xl|8xl|9xl)(?![\w-])/g)) counts.set(m[1], (counts.get(m[1]) ?? 0) + 1);
       }
     }
   };
   walk(path.join(ROOT, "src/app"));
-  const px = (k: string) => Number(k.match(/[\d.]+/)?.[0]) || { xs: 12, sm: 14, base: 16, lg: 18, xl: 20, "2xl": 24, "3xl": 30, "4xl": 36 }[k] || 0;
+  const px = (k: string) => parseFloat(scale[k] ?? k.slice(1, -1)) || 0;
   return [...counts].sort((a, b) => px(a[0]) - px(b[0]) || a[0].localeCompare(b[0]));
 }
-
-const TW_PX: Record<string, string> = { xs: "12px", sm: "14px", base: "16px", lg: "18px", xl: "20px", "2xl": "24px", "3xl": "30px", "4xl": "36px" };
 
 export default function TokenPage() {
   const css = readFileSync(CSS_FILE, "utf8");
@@ -72,12 +70,15 @@ export default function TokenPage() {
   const shadows = tokens.filter((t) => t.name.startsWith("--shadow-"));
   const fonts = tokens.filter((t) => t.name.startsWith("--font-"));
   const components = readComponents(css);
-  const sizes = countTextSizes();
+  const scaleTokens = tokens.filter((t) => /^--text-[\w]+$/.test(t.name));
+  const TW_PX = Object.fromEntries(scaleTokens.map((t) => [t.name.slice(7), t.value]));
+  const sizes = countTextSizes(TW_PX);
+  const counts = new Map(sizes);
 
   return (
     <main className="mx-auto flex max-w-[1100px] flex-col gap-10 px-6 py-8">
       <header className="flex flex-col gap-2">
-        <h1 className="text-[28px] font-bold">Token thiết kế</h1>
+        <h1 className="text-2xl font-bold">Token thiết kế</h1>
         <p className="meta max-w-[720px]">
           Đọc trực tiếp từ <code className="font-mono">src/app/[lang]/globals.css</code> mỗi lần dựng trang. Dùng trong Tailwind bằng tên bỏ tiền tố, ví dụ{" "}
           <code className="font-mono">--color-primary</code> → <code className="font-mono">bg-primary</code>, <code className="font-mono">--radius-ctl</code> →{" "}
@@ -128,7 +129,7 @@ export default function TokenPage() {
           {shadows.map((t) => (
             <div key={t.name} className="flex h-28 flex-col justify-end gap-1 rounded-xl bg-surface p-3" style={{ boxShadow: t.value }}>
               <Code>{t.name}</Code>
-              <span className="meta break-all text-[12px]">{t.value}</span>
+              <span className="meta break-all text-xs">{t.value}</span>
             </div>
           ))}
         </div>
@@ -139,20 +140,20 @@ export default function TokenPage() {
         {fonts.map((t) => (
           <div key={t.name} className="flex flex-col gap-1">
             <Code>{t.name}</Code>
-            <span className="text-[22px]" style={{ fontFamily: t.value }}>
+            <span className="text-xl" style={{ fontFamily: t.value }}>
               Suất ăn nội trú, Bệnh nhân A · 0123456789
             </span>
-            <span className="meta break-all text-[12px]">{t.value}</span>
+            <span className="meta break-all text-xs">{t.value}</span>
           </div>
         ))}
       </Section>
 
-      <Section title="Cỡ chữ đang dùng" count={sizes.length} hint="Đếm số lần xuất hiện trong mã giao diện (src/app). Cỡ chữ chưa gom thành thang chung, nên đây là hiện trạng để rà soát.">
+      <Section title="Thang chữ" count={scaleTokens.length} hint="Chỉ dùng các cỡ trong thang (text-2xs … text-5xl); không viết text-[Npx]. Cột phải: số chỗ đang dùng trong mã giao diện (src/app).">
         <div className="flex flex-col divide-y divide-line rounded-2xl border border-line bg-surface">
-          {sizes.map(([k, n]) => (
-            <div key={k} className="flex items-baseline gap-4 px-4 py-2">
+          {[...Object.keys(TW_PX).map((k) => [k, counts.get(k) ?? 0] as const), ...sizes.filter(([k]) => !(k in TW_PX))].map(([k, n]) => (
+            <div key={k} className={`flex items-baseline gap-4 px-4 py-2 ${k in TW_PX ? "" : "bg-danger-soft"}`}>
               <Code className="w-28 flex-none">text-{k}</Code>
-              <span className="meta num w-16 flex-none">{TW_PX[k] ?? k.slice(1, -1)}</span>
+              <span className="meta num w-16 flex-none">{TW_PX[k] ?? `${k.slice(1, -1)} (lẻ)`}</span>
               <span className="min-w-0 flex-1 truncate" style={{ fontSize: TW_PX[k] ?? k.slice(1, -1) }}>
                 Đặt suất ăn cho phòng 301
               </span>
@@ -160,6 +161,7 @@ export default function TokenPage() {
             </div>
           ))}
         </div>
+        <Notes tokens={scaleTokens} />
       </Section>
 
       <Section title="Lớp dùng chung" count={components.length} hint="Khai báo trong @layer components của globals.css. Dùng lớp này thay vì tự viết lại kiểu.">
@@ -222,7 +224,7 @@ export default function TokenPage() {
           <div className="card flex min-w-[240px] flex-col gap-1 p-4">
             <b>Thẻ .card</b>
             <span className="meta">Dòng phụ .meta</span>
-            <span className="num text-[20px] font-bold">1.234</span>
+            <span className="num text-xl font-bold">1.234</span>
           </div>
           <div className="note min-w-[240px]">Ghi chú .note</div>
           <div className="alert-danger min-w-[280px]">
@@ -254,7 +256,7 @@ export default function TokenPage() {
           {ICON_NAMES.map((n) => (
             <div key={n} className="flex flex-col items-center gap-2 rounded-xl border border-line bg-surface p-3">
               <Icon name={n} />
-              <span className="meta text-[12px]">{n}</span>
+              <span className="meta text-xs">{n}</span>
             </div>
           ))}
         </div>
@@ -267,7 +269,7 @@ function Section({ title, count, hint, children }: { title: string; count: numbe
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1 border-b border-line pb-2">
-        <h2 className="text-[20px] font-bold">
+        <h2 className="text-xl font-bold">
           {title} <span className="meta num font-normal">({count})</span>
         </h2>
         {hint && <p className="meta">{hint}</p>}
@@ -283,8 +285,8 @@ function Swatch({ token }: { token: Token }) {
       <div className="h-16 border-b border-line" style={{ background: token.value }} />
       <div className="flex flex-col gap-0.5 p-2.5">
         <Code>{token.name.replace("--color-", "")}</Code>
-        <span className="meta font-mono text-[12px]">{token.value}</span>
-        {token.note && <span className="meta text-[12px]">{token.note}</span>}
+        <span className="meta font-mono text-xs">{token.value}</span>
+        {token.note && <span className="meta text-xs">{token.note}</span>}
       </div>
     </div>
   );
@@ -311,5 +313,5 @@ function Demo({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function Code({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <code className={`rounded-md bg-soft px-1.5 py-0.5 font-mono text-[13px] text-ink ${className}`}>{children}</code>;
+  return <code className={`rounded-md bg-soft px-1.5 py-0.5 font-mono text-sm text-ink ${className}`}>{children}</code>;
 }

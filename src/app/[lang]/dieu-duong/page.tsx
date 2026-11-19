@@ -185,7 +185,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
             role="tab"
             aria-selected={on}
             href={`${base}${f.key === "tat-ca" ? "" : `&loc=${f.key}`}${compact && selected ? `&phong=${selected.roomId}${man ? `&man=${man}` : ""}` : ""}`}
-            className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-ctl-in px-3 text-[15px] font-semibold whitespace-nowrap no-underline ${
+            className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-ctl-in px-3 text-base font-semibold whitespace-nowrap no-underline ${
               on ? "bg-surface text-ink shadow-thumb" : "text-muted"
             }`}
           >
@@ -279,9 +279,9 @@ async function Ward({ searchParams }: { searchParams: SP }) {
       <div data-room-focus className="flex flex-none flex-wrap items-center gap-3 border-b border-line bg-surface px-4 py-3 sm:flex-nowrap sm:gap-3.5 sm:px-6">
         <StepLink r={prev} base={listBase} label={t("Phòng trước")} icon="left" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="num flex flex-wrap items-center gap-2 text-[28px] leading-8 font-bold">
+          <span className="num flex flex-wrap items-center gap-2 text-2xl leading-8 font-bold">
             {selected.roomCode}
-            {selected.tier !== "THUONG" && <span className="pill pill-lock text-[13px]">{tr(locale, TIER_LABEL[selected.tier])}</span>}
+            {selected.tier !== "THUONG" && <span className="pill pill-lock text-sm">{tr(locale, TIER_LABEL[selected.tier])}</span>}
           </span>
           <RoomSub r={selected} tagLabel={tagLabel} suggestion={suggestion} />
         </div>
@@ -386,7 +386,7 @@ function RoomCard({ r, base }: { r: WardRoom; base: string }) {
         </>
       ) : (
         <>
-          <span className="text-[15px]">{t("Phòng trống")}</span>
+          <span className="text-base">{t("Phòng trống")}</span>
           <span className="mt-auto font-bold text-primary">{t("+ Nhận bệnh nhân")}</span>
         </>
       )}
@@ -406,7 +406,7 @@ function RoomRow({ r, on, base }: { r: WardRoom; on: boolean; base: string }) {
     <Link
       href={roomHref(r, base)}
       aria-current={on ? "true" : undefined}
-      className={`relative flex min-h-[60px] flex-col justify-center gap-0.5 overflow-hidden rounded-xl border-[1.5px] py-2 pr-3 pl-[18px] text-[15px] text-ink no-underline ${
+      className={`relative flex min-h-[60px] flex-col justify-center gap-0.5 overflow-hidden rounded-xl border-[1.5px] py-2 pr-3 pl-[18px] text-base text-ink no-underline ${
         who ? "bg-surface" : "border-dashed bg-soft text-muted"
       } ${on ? "border-primary shadow-[inset_0_0_0_1.5px_var(--color-primary)]" : "border-line"}`}
     >
