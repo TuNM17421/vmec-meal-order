@@ -85,7 +85,7 @@ async function DeliverScreen({ searchParams }: Pick<PageProps<"/[lang]/pvp/giao"
                 className={`flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-xl px-2 sm:flex-row sm:justify-between sm:gap-2.5 sm:px-4 text-lg font-semibold no-underline ${on ? "bg-primary text-white" : canDeliver(date, m.meal, now) ? "text-ink" : "text-muted"}`}
               >
                 {mt.name(m.meal)}
-                {rows.length > 0 && <small className={`num text-[13px] font-medium whitespace-nowrap ${on ? "" : "text-muted"}`}>{t("{done}/{total} đã giao", { done: String(done), total: String(rows.length) })}</small>}
+                {rows.length > 0 && <small className={`num text-sm font-medium whitespace-nowrap ${on ? "" : "text-muted"}`}>{t("{done}/{total} đã giao", { done: String(done), total: String(rows.length) })}</small>}
               </Link>
             );
           })}

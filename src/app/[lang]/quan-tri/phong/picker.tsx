@@ -85,7 +85,7 @@ export function RoomPicker({ rooms, khoa }: { rooms: Room[]; khoa: number }) {
               notice="page"
               confirm={{
                 title: t("Đổi mã QR phòng {code}?", { code: r.code }),
-                body: <p className="text-[15px]">{t("Dùng khi tờ QR bị mất hoặc bị chụp lan ra ngoài. Tờ đang dán hết dùng được ngay, người nhà đang mở trang phải quét tờ mới và nhập lại mã 4 số.")}</p>,
+                body: <p className="text-base">{t("Dùng khi tờ QR bị mất hoặc bị chụp lan ra ngoài. Tờ đang dán hết dùng được ngay, người nhà đang mở trang phải quét tờ mới và nhập lại mã 4 số.")}</p>,
                 confirmLabel: t("Đổi mã QR"),
                 note: t("Nhớ in và dán tờ mới ngay sau khi đổi."),
               }}

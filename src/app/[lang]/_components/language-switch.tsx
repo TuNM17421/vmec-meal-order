@@ -20,7 +20,7 @@ async function choose(l: Locale) {
 export function LanguageMenu() {
   const t = useExtracted();
   return (
-    <div className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-[15px] font-medium text-ink">
+    <div className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-base font-medium text-ink">
       <span className="shrink-0 text-primary">
         <Icon name="globe" size={22} />
       </span>

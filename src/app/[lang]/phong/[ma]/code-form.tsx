@@ -47,7 +47,7 @@ export function CodeForm({ qrToken, pidCode }: { qrToken: string; pidCode: boole
     return (
       <span
         key={i}
-        className={`num flex h-[72px] w-16 items-center justify-center rounded-ctl border-2 text-[32px] font-bold ${
+        className={`num flex h-[72px] w-16 items-center justify-center rounded-ctl border-2 text-3xl font-bold ${
           wrong ? "border-danger bg-danger-tint text-danger" : cur ? "border-primary bg-surface" : "border-line bg-surface"
         }`}
       >
@@ -72,15 +72,15 @@ export function CodeForm({ qrToken, pidCode }: { qrToken: string; pidCode: boole
           <div aria-live="polite" className="flex min-h-6 flex-col items-center gap-1 text-center">
             {wrong && (
               <>
-                <span className="flex items-center gap-1.5 text-[15px] font-semibold text-danger">
+                <span className="flex items-center gap-1.5 text-base font-semibold text-danger">
                   <Icon name="warn" size={18} />
                   {state.message}
                   {typeof state.remaining === "number" && ` · ${t("còn {n, number} lần", { n: state.remaining })}`}
                 </span>
-                <span className="text-[15px] text-muted">{t("Không vào được thì hỏi điều dưỡng khoa.")}</span>
+                <span className="text-base text-muted">{t("Không vào được thì hỏi điều dưỡng khoa.")}</span>
               </>
             )}
-            {pending && <span className="text-[15px] text-muted">{t("Đang kiểm tra…")}</span>}
+            {pending && <span className="text-base text-muted">{t("Đang kiểm tra…")}</span>}
           </div>
         </div>
         <div className="grid grid-cols-3 gap-2.5">
@@ -117,7 +117,7 @@ function Key({ children, onClick, small, label }: { children: React.ReactNode; o
       onClick={onClick}
       aria-label={label}
       className={`flex h-16 items-center justify-center rounded-ctl border border-line bg-surface text-ink active:bg-soft ${
-        small ? "text-[15px] font-medium" : "num text-[26px] font-semibold"
+        small ? "text-base font-medium" : "num text-2xl font-semibold"
       }`}
     >
       {children}

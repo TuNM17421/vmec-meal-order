@@ -62,7 +62,7 @@ async function Week({ searchParams }: { searchParams: PageProps<"/[lang]/bep/thu
     <div className="flex flex-1 flex-col">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-8 py-4">
         <div className="flex flex-col gap-0.5">
-          <h1 className="text-[26px] font-semibold">{t("Thực đơn tuần")}</h1>
+          <h1 className="text-2xl font-semibold">{t("Thực đơn tuần")}</h1>
           <span className="meta">{when} · {t("sáng chọn 1 món, trưa và tối là thành phần của suất cơm · sửa xong lưu ngay")}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -77,7 +77,7 @@ async function Week({ searchParams }: { searchParams: PageProps<"/[lang]/bep/thu
                 key={k}
                 href={`/bep/thuc-don?tuan=${monday}${qs}`}
                 aria-current={k === track ? "page" : undefined}
-                className={`flex min-h-10 items-center rounded-lg px-3.5 text-[15px] font-semibold no-underline ${k === track ? "bg-surface text-ink shadow-thumb" : "text-muted"}`}
+                className={`flex min-h-10 items-center rounded-lg px-3.5 text-base font-semibold no-underline ${k === track ? "bg-surface text-ink shadow-thumb" : "text-muted"}`}
               >
                 {label}
               </Link>
@@ -86,7 +86,7 @@ async function Week({ searchParams }: { searchParams: PageProps<"/[lang]/bep/thu
           <Link href={`/bep/thuc-don?tuan=${addDays(monday, -7)}${q}`} aria-label={t("Tuần trước")} className="btn btn-ghost min-h-12 w-12 px-0">
             <Icon name="left" />
           </Link>
-          <span className="num min-w-[140px] text-center text-[17px] font-semibold">
+          <span className="num min-w-[140px] text-center text-lg font-semibold">
             {t("{from} đến {to}", { from: dm(monday), to: dm(addDays(monday, 6)) })}
           </span>
           <Link href={`/bep/thuc-don?tuan=${addDays(monday, 7)}${q}`} aria-label={t("Tuần sau")} className="btn btn-ghost min-h-12 w-12 px-0">
@@ -131,7 +131,7 @@ async function Grid({ menu, dishes }: { menu: WeekMenu; dishes: Dish[] }) {
         <tr>
           <th className="w-24" />
           {menu.days[0].meals.map((m) => (
-            <th key={m.meal} scope="col" className="px-2 text-left text-[13px] font-semibold text-muted">
+            <th key={m.meal} scope="col" className="px-2 text-left text-sm font-semibold text-muted">
               {mt.name(m.meal)}
             </th>
           ))}
@@ -140,7 +140,7 @@ async function Grid({ menu, dishes }: { menu: WeekMenu; dishes: Dish[] }) {
       <tbody>
         {menu.days.map((day) => (
           <tr key={day.date}>
-            <th scope="row" className="num w-24 px-1.5 py-2.5 text-left align-top text-[15px] font-bold">
+            <th scope="row" className="num w-24 px-1.5 py-2.5 text-left align-top text-base font-bold">
               {shortDay(day.date, locale)}
             </th>
             {day.meals.map((slot) => {
@@ -158,7 +158,7 @@ async function Grid({ menu, dishes }: { menu: WeekMenu; dishes: Dish[] }) {
                   <div className="flex flex-col gap-1">
                     {slot.dishes.map((d) =>
                       slot.locked ? (
-                        <span key={d.dishId} className="flex min-h-11 items-center rounded-lg bg-ground px-2.5 py-1.5 text-[14px] leading-snug font-medium [overflow-wrap:anywhere]">
+                        <span key={d.dishId} className="flex min-h-11 items-center rounded-lg bg-ground px-2.5 py-1.5 text-sm leading-snug font-medium [overflow-wrap:anywhere]">
                           {d.name}
                         </span>
                       ) : (
@@ -170,12 +170,12 @@ async function Grid({ menu, dishes }: { menu: WeekMenu; dishes: Dish[] }) {
                             d.orders
                               ? {
                                   title: t("Bỏ {dish} khỏi {meal} {date}?", { dish: d.name, meal: mt.title(slot.meal).toLowerCase(), date: dm(day.date) }),
-                                  body: <span className="text-[17px]">{t("{n, plural, other {# phiếu}} đã chọn món này sẽ được đánh dấu để PVP hỏi lại.", { n: d.orders })}</span>,
+                                  body: <span className="text-lg">{t("{n, plural, other {# phiếu}} đã chọn món này sẽ được đánh dấu để PVP hỏi lại.", { n: d.orders })}</span>,
                                   confirmLabel: t("Bỏ món"),
                                 }
                               : undefined
                           }
-                          className="flex min-h-11 items-center gap-1 rounded-lg bg-ground py-1 pr-0.5 pl-2.5 text-[14px] leading-snug font-medium"
+                          className="flex min-h-11 items-center gap-1 rounded-lg bg-ground py-1 pr-0.5 pl-2.5 text-sm leading-snug font-medium"
                         >
                           <input type="hidden" name="serviceDate" value={day.date} />
                           <input type="hidden" name="meal" value={slot.meal} />
@@ -194,7 +194,7 @@ async function Grid({ menu, dishes }: { menu: WeekMenu; dishes: Dish[] }) {
                     {!slot.locked && <AddDish date={day.date} meal={slot.meal} track={menu.track} dishes={dishes.filter((x) => !slot.dishes.some((d) => d.dishId === x.id))} />}
                   </div>
                   {slot.locked && (
-                    <span className="mt-1 inline-flex items-center gap-1 text-[13px]">
+                    <span className="mt-1 inline-flex items-center gap-1 text-sm">
                       <Icon name="lock" size={14} />
                       {t("Đã chốt")}
                     </span>
@@ -223,7 +223,7 @@ async function AddDish({ date, meal, track, dishes }: { date: string; meal: stri
   return (
     <details className="relative">
       <DetailsDismiss />
-      <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-lg border-[1.5px] border-dashed border-primary bg-surface px-2.5 text-[14px] font-semibold text-primary-hover [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-lg border-[1.5px] border-dashed border-primary bg-surface px-2.5 text-sm font-semibold text-primary-hover [&::-webkit-details-marker]:hidden">
         + {t("Thêm món")}
       </summary>
       <ActionForm
@@ -240,7 +240,7 @@ async function AddDish({ date, meal, track, dishes }: { date: string; meal: stri
             type="submit"
             name="dishId"
             value={d.id}
-            className="flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-left text-[15px] hover:bg-soft"
+            className="flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-left text-base hover:bg-soft"
           >
             {d.name}
             <span className="meta text-xs">{categoryText(locale, d.category)}</span>
@@ -270,7 +270,7 @@ async function StandingList({ standing }: { standing: { id: number; name: string
       </summary>
       <div className="body flex flex-col gap-1.5">
         {rows.map((r) => (
-          <p key={r.label} className="text-[15px]">
+          <p key={r.label} className="text-base">
             <b>{r.label}:</b> {r.names.join(", ")}
           </p>
         ))}

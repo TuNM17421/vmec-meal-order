@@ -56,7 +56,7 @@ async function Body({ params, searchParams }: Pick<PageProps<"/[lang]/phong/[ma]
           </SubmitButton>
         </ActionForm>
         <p className="meta text-center">{t("Cần đổi món gấp hoặc không đặt được bữa sắp chốt? Báo điều dưỡng khoa.")}</p>
-        <Link href={bug ? `${base}/gop-y` : `${base}/gop-y?loai=loi`} className="mx-auto min-h-11 content-center text-[15px] font-semibold text-primary">
+        <Link href={bug ? `${base}/gop-y` : `${base}/gop-y?loai=loi`} className="mx-auto min-h-11 content-center text-base font-semibold text-primary">
           {bug ? t("Góp ý về app") : t("Gặp sự cố? Báo lỗi")}
         </Link>
       </main>

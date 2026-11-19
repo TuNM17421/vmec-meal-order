@@ -102,7 +102,7 @@ async function Room({ params, searchParams }: Pick<PageProps<"/[lang]/phong/[ma]
           <p className="text-base text-muted">{t("Đã nhập sai mã 5 lần")}</p>
           <div className="card px-6 py-3.5">
             <span className="meta">{t("Thử lại lúc")}</span>
-            <div className="num text-[34px] font-bold">{vnTime(gate.lockedUntil)}</div>
+            <div className="num text-3xl font-bold">{vnTime(gate.lockedUntil)}</div>
           </div>
           <details className="more">
             <summary>{t("Cần đặt ngay?")}</summary>
@@ -180,7 +180,7 @@ async function Overview({ qrToken, patient, ngay }: { qrToken: string; patient: 
         )}
         {toRate && (
           <Link href={`${base}/danh-gia?phieu=${toRate.orderId}`} className="card flex min-h-16 items-center gap-3 px-4 py-3 text-ink no-underline">
-            <span aria-hidden className="text-[28px] leading-none text-[#f5a623]">★</span>
+            <span aria-hidden className="text-2xl leading-none text-[#f5a623]">★</span>
             <span className="flex min-w-0 flex-1 flex-col">
               <b className="text-base">
                 {toRate.date === today
@@ -251,11 +251,11 @@ async function Overview({ qrToken, patient, ngay }: { qrToken: string; patient: 
         </AnimatedGroup>
 
         {!admission.plannedDischargeAt && cancellable > 0 && (
-          <Link href={`${base}/huy`} className="meta mx-auto min-h-11 content-center text-[15px] font-semibold text-primary">
+          <Link href={`${base}/huy`} className="meta mx-auto min-h-11 content-center text-base font-semibold text-primary">
             {t("Sắp ra viện? Tự hủy bữa chưa chốt")}
           </Link>
         )}
-        <Link href={`${base}/gop-y?loai=loi`} className="meta mx-auto min-h-11 content-center text-[15px] text-primary">
+        <Link href={`${base}/gop-y?loai=loi`} className="meta mx-auto min-h-11 content-center text-base text-primary">
           {t("Trang chạy không đúng? Báo sự cố")}
         </Link>
       </main>

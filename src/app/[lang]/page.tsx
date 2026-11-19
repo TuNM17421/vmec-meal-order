@@ -51,7 +51,7 @@ function Kpi({ label, value, tone, href }: { label: string; value: number | stri
   const body = (
     <>
       <span className="meta">{label}</span>
-      <b className={`num text-[32px] leading-[38px] ${tone === "warn" ? "text-d-dtd" : tone === "pri" ? "text-primary" : "text-ink"}`}>{value}</b>
+      <b className={`num text-3xl leading-[38px] ${tone === "warn" ? "text-d-dtd" : tone === "pri" ? "text-primary" : "text-ink"}`}>{value}</b>
     </>
   );
   const cls = `flex flex-col gap-1 rounded-ctl bg-surface px-4 py-3.5 text-ink no-underline ${
@@ -103,7 +103,7 @@ function Blocked({ role, path }: { role: keyof typeof ROLE_LABEL; path: string }
   const key = activeNav(NAV_GROUPS, path);
   const item = NAV_GROUPS.flatMap((g) => g.items).find((i) => i.key === key);
   return (
-    <div role="alert" className="flex items-start gap-3 rounded-ctl border border-d-dtd bg-warn-soft px-4 py-3 text-[15px] text-ink">
+    <div role="alert" className="flex items-start gap-3 rounded-ctl border border-d-dtd bg-warn-soft px-4 py-3 text-base text-ink">
       <span className="text-d-dtd">
         <Icon name="lock" size={22} />
       </span>
@@ -135,9 +135,9 @@ async function Dashboard({ searchParams }: { searchParams: SP }) {
   return (
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="num text-[26px] font-semibold">{t("Hôm nay")} · {vnDayMonth(toServiceDate(today))}</h1>
+        <h1 className="num text-2xl font-semibold">{t("Hôm nay")} · {vnDayMonth(toServiceDate(today))}</h1>
         {next && (
-          <span className="inline-flex items-center gap-2 text-[15px] text-muted">
+          <span className="inline-flex items-center gap-2 text-base text-muted">
             <Icon name="clock" size={20} />
             {t.rich("Chốt {meal} lúc <b>{time}</b>", {
               meal: `${mt.name(next.meal).toLowerCase()} ${vnDayMonth(toServiceDate(next.serviceDate))}`,
@@ -221,7 +221,7 @@ async function NurseHome({ khoa }: { khoa?: string }) {
                   className="grid min-h-14 grid-cols-[minmax(64px,auto)_minmax(0,1fr)_auto] items-center gap-3 py-2 text-ink no-underline hover:bg-soft"
                 >
                   <b className="num text-lg">{g[0].roomCode}</b>
-                  <span className="flex flex-col gap-0.5 text-[15px]">
+                  <span className="flex flex-col gap-0.5 text-base">
                     {g.map((x, i) => (
                       <span key={i}>{tr(locale, x.text)}</span>
                     ))}
@@ -337,7 +337,7 @@ function AdminTile({ href, icon, title, value, sub, todo }: { href: string; icon
         </span>
         <b className="text-lg">{title}</b>
       </span>
-      <span className="num text-[17px] leading-7 font-semibold">{value}</span>
+      <span className="num text-lg leading-7 font-semibold">{value}</span>
       <span className="meta mt-auto">{sub}</span>
     </Link>
   );

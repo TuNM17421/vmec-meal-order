@@ -193,7 +193,7 @@ export function AdmitForm(props: {
       <input type="hidden" name="label" value={label} />
 
       <div className="grid max-w-[880px] gap-4 md:grid-cols-[1.3fr_1fr]">
-        <div className="relative flex min-w-0 flex-col gap-1.5 text-[15px] font-semibold">
+        <div className="relative flex min-w-0 flex-col gap-1.5 text-base font-semibold">
           <label htmlFor="f-pid">PID</label>
           {/* Nút Quét nằm trong ô: máy quét cầm tay gõ thẳng vào ô, camera là cách dự phòng. */}
           <div className="relative">
@@ -261,7 +261,7 @@ export function AdmitForm(props: {
           <FieldError id="e-label">{errors.label}</FieldError>
         </div>
 
-        <fieldset className="flex min-w-0 flex-col gap-1.5 text-[15px] font-semibold" {...inv("birthDate")}>
+        <fieldset className="flex min-w-0 flex-col gap-1.5 text-base font-semibold" {...inv("birthDate")}>
           <legend className="mb-1.5">{tx("Ngày sinh")}</legend>
           <div className="flex items-center gap-2">
             {(
@@ -296,7 +296,7 @@ export function AdmitForm(props: {
         </fieldset>
       </div>
 
-      <fieldset className="flex flex-col gap-1.5 text-[15px] font-semibold" {...inv("gender")}>
+      <fieldset className="flex flex-col gap-1.5 text-base font-semibold" {...inv("gender")}>
         <legend className="mb-1.5">{tx("Giới tính")}</legend>
         <Seg className="flex self-start seg">
           {GENDERS.map((g, i) => (
@@ -326,7 +326,7 @@ export function AdmitForm(props: {
       </fieldset>
 
       <fieldset className="flex flex-col gap-2.5" {...inv("dietCode")}>
-        <legend className="mb-2.5 text-[17px] leading-6 font-bold">
+        <legend className="mb-2.5 text-lg leading-6 font-bold">
           {tx("Chế độ ăn")}<span className="text-danger"> *</span>
         </legend>
         <div className="flex flex-wrap gap-2">
@@ -352,7 +352,7 @@ export function AdmitForm(props: {
         <FieldError id="e-dietCode">{errors.dietCode}</FieldError>
       </fieldset>
       <fieldset className="flex flex-col gap-2.5">
-        <legend className="mb-2.5 text-[17px] leading-6 font-bold">{tx("Kiêng khem, dị ứng")}</legend>
+        <legend className="mb-2.5 text-lg leading-6 font-bold">{tx("Kiêng khem, dị ứng")}</legend>
         <div className="flex flex-wrap gap-2">
           {props.tags.map((t) => (
             <label key={t.code} className="chip chip-danger min-h-[52px] text-base">

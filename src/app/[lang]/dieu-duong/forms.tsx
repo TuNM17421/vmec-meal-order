@@ -75,7 +75,7 @@ export function OrderForm(props: {
         <input key={k} type="hidden" name={k} value={v} />
       ))}
       <fieldset className="flex flex-col gap-2.5">
-        <legend className="mb-2.5 text-[17px] leading-6 font-bold">{props.current ? t("Đổi suất bệnh nhân sang") : t("Suất bệnh nhân")}</legend>
+        <legend className="mb-2.5 text-lg leading-6 font-bold">{props.current ? t("Đổi suất bệnh nhân sang") : t("Suất bệnh nhân")}</legend>
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           {props.dishes.map((m) => (
             <label key={m.dishId} className={`opt ${m.kind === "MAM" ? "sm:col-span-3" : ""} ${m.warn.length ? "border-danger!" : ""}`}>
@@ -88,7 +88,7 @@ export function OrderForm(props: {
                   {m.dishId === props.current && <span className="meta font-normal"> · {t("đang chọn")}</span>}
                 </span>
                 {m.kind === "MAM" && <span className="meta">{m.components.join(" · ")}</span>}
-                {m.warn.length > 0 && <span className="text-[13px] font-semibold text-danger">{m.warn.join(" · ")}</span>}
+                {m.warn.length > 0 && <span className="text-sm font-semibold text-danger">{m.warn.join(" · ")}</span>}
               </span>
             </label>
           ))}
@@ -97,7 +97,7 @@ export function OrderForm(props: {
       </fieldset>
       {props.locked && (
         <fieldset className="flex flex-col gap-2.5">
-          <legend className="mb-2.5 text-[17px] leading-6 font-bold">
+          <legend className="mb-2.5 text-lg leading-6 font-bold">
             {t("Lý do đổi sau giờ chốt")}<span className="text-danger"> *</span>
           </legend>
           <div className="flex flex-wrap gap-2">
@@ -138,7 +138,7 @@ export function TransferForm(props: {
     <ActionForm action={props.action} notice="page" className="flex flex-1 flex-col gap-4">
       <input type="hidden" name="admissionId" value={props.admissionId} />
       <div className="flex max-w-[420px] flex-col gap-1.5">
-        <span className="text-[17px] font-bold">{t("Khoa")}</span>
+        <span className="text-lg font-bold">{t("Khoa")}</span>
         <DeptMenu
           size="field"
           label={t("Chọn khoa chuyển đến")}
@@ -152,7 +152,7 @@ export function TransferForm(props: {
         />
       </div>
       <fieldset className="flex flex-col gap-2.5">
-        <legend className="mb-2.5 text-[17px] leading-6 font-bold">
+        <legend className="mb-2.5 text-lg leading-6 font-bold">
           {t("Chọn phòng trống")}<span className="text-danger"> *</span>
         </legend>
         {props.rooms.length ? (
@@ -170,13 +170,13 @@ export function TransferForm(props: {
         )}
       </fieldset>
       <section className="card flex flex-wrap items-center gap-3.5 px-[18px] py-3.5">
-        <span className="num text-[26px] font-semibold">{props.fromCode}</span>
+        <span className="num text-2xl font-semibold">{props.fromCode}</span>
         <span className="text-primary">
           <Icon name="swap" size={28} />
         </span>
-        <span className={`num text-[26px] font-semibold ${to ? "" : "text-[17px] font-normal text-muted"}`}>{to ? to.code : t("phòng mới")}</span>
+        <span className={`num text-2xl font-semibold ${to ? "" : "text-lg font-normal text-muted"}`}>{to ? to.code : t("phòng mới")}</span>
         <span className="flex-1" />
-        <span className="text-[17px]">
+        <span className="text-lg">
           {t.rich("<b>{n, number}</b> phiếu từ hôm nay đi theo người bệnh", { n: props.moving, b: (c) => <b className="num">{c}</b> })}
         </span>
       </section>
@@ -204,7 +204,7 @@ export function DischargeTime({ planned, children, footer }: { planned: string |
   return (
     <>
       <fieldset className="flex flex-col gap-2.5">
-        <legend className="mb-2.5 text-[17px] leading-6 font-bold">
+        <legend className="mb-2.5 text-lg leading-6 font-bold">
           {tx("Giờ ra viện")}<span className="text-danger"> *</span>
         </legend>
         <div className="flex flex-wrap items-center gap-2">
@@ -233,7 +233,7 @@ export function DischargeTime({ planned, children, footer }: { planned: string |
       {chosen ? (
         <>
           <div className="flex flex-col">
-            <span className="pb-1 text-[17px] font-semibold">{tx("Phiếu bị ảnh hưởng khi ra viện lúc {at}", { at: chosen })}</span>
+            <span className="pb-1 text-lg font-semibold">{tx("Phiếu bị ảnh hưởng khi ra viện lúc {at}", { at: chosen })}</span>
             {children}
           </div>
           {footer}

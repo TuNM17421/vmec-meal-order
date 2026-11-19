@@ -92,7 +92,7 @@ async function Tray({ searchParams }: Pick<PageProps<"/[lang]/pvp/thu-khay">, "s
               <Link key={m.meal} href={`${base}&ngay=${date}&bua=${m.meal}`} aria-current={on ? "page" : undefined} className={cls}>
                 {mt.name(m.meal)}
                 {l && l.rows.length > 0 && (
-                  <small className={`num text-[13px] font-medium ${on ? "" : "text-muted"}`}>
+                  <small className={`num text-sm font-medium ${on ? "" : "text-muted"}`}>
                     {t("Đã thu {done}/{total}", { done: String(l.rows.filter((r) => r.level).length), total: String(l.rows.length) })}
                   </small>
                 )}

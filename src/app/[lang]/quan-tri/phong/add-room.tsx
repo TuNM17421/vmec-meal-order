@@ -25,7 +25,7 @@ export function AddRoomForm({ departmentId, codes }: { departmentId: number; cod
     <ActionForm action={addRoomAction} className="card flex flex-wrap items-start gap-3 p-4" onSuccess={() => setCode("")}>
       <input type="hidden" name="departmentId" value={departmentId} />
       <label className="flex w-52 flex-col gap-1.5">
-        <span className="text-[15px] font-semibold">{t("Số phòng")}</span>
+        <span className="text-base font-semibold">{t("Số phòng")}</span>
         <input
           name="code"
           required
@@ -47,7 +47,7 @@ export function AddRoomForm({ departmentId, codes }: { departmentId: number; cod
         )}
       </label>
       <label className="flex w-40 flex-col gap-1.5">
-        <span className="text-[15px] font-semibold">{t("Hạng phòng")}</span>
+        <span className="text-base font-semibold">{t("Hạng phòng")}</span>
         <select name="tier" defaultValue="THUONG" className="inp min-h-12">
           {(Object.keys(TIER_LABEL) as (keyof typeof TIER_LABEL)[]).map((k) => (
             <option key={k} value={k}>

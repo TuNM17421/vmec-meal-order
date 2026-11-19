@@ -143,7 +143,7 @@ export function MealForm(props: {
   if (error && error !== lastError) setLastError(error);
   const errorBox = (
     <Collapse open={!!error} gap={10}>
-      <p role="alert" className="alert-danger text-[15px]">
+      <p role="alert" className="alert-danger text-base">
         <Icon name="warn" />
         {error ?? lastError}
       </p>
@@ -347,7 +347,7 @@ export function MealForm(props: {
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className={`line-clamp-2 ${d.unfit ? "text-muted" : ""}`}>{d.name}</span>
           {d.kind === "MAM" && (
-            <span className="flex flex-col text-[15px] font-normal text-muted">
+            <span className="flex flex-col text-base font-normal text-muted">
               {d.components.map((c) => (
                 <span key={c}>{c}</span>
               ))}
@@ -376,7 +376,7 @@ export function MealForm(props: {
       <PatientHeader title={props.header.title} patient={props.patient} back={props.header.back} />
       <main className="flex flex-1 flex-col gap-[22px] px-5 py-4">
         {props.needsReview && (
-          <p className="note border border-d-dtd/40 bg-d-dtd-soft text-[15px]">
+          <p className="note border border-d-dtd/40 bg-d-dtd-soft text-base">
             {t("Bếp vừa đổi thực đơn hoặc chế độ ăn vừa đổi. Chọn lại món cho người bệnh giúp bếp nhé.")}
           </p>
         )}
@@ -418,7 +418,7 @@ export function MealForm(props: {
           {props.nurseTags.length > 0 && (
             <div className="flex flex-col gap-1 rounded-xl bg-soft px-3.5 py-3">
               <span className="meta">{t("Kiêng khem điều dưỡng đã ghi")}</span>
-              <span className="text-[15px] font-semibold">{props.nurseTags.map((x) => tr(locale, x.label)).join(", ")}</span>
+              <span className="text-base font-semibold">{props.nurseTags.map((x) => tr(locale, x.label)).join(", ")}</span>
             </div>
           )}
           {!noteOpen && (
@@ -426,7 +426,7 @@ export function MealForm(props: {
               type="button"
               aria-expanded={false}
               onClick={() => setNoteOpen(true)}
-              className="flex min-h-[52px] w-full items-center justify-between gap-2.5 rounded-xl border-[1.5px] border-dashed border-line bg-surface px-3.5 text-left text-[15px] font-semibold"
+              className="flex min-h-[52px] w-full items-center justify-between gap-2.5 rounded-xl border-[1.5px] border-dashed border-line bg-surface px-3.5 text-left text-base font-semibold"
             >
               {familyOn(draft).length || draft.note.trim() ? (
                 <span className="min-w-0">

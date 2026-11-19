@@ -80,7 +80,7 @@ function Item({ item, on, badge }: { item: NavItem & { hint?: string }; on: bool
         href={item.href}
         aria-current={on ? "page" : undefined}
         title={item.label}
-        className={`relative flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-center text-[11px] leading-tight font-semibold no-underline navwide:min-h-12 navwide:flex-row navwide:justify-start navwide:gap-3 navwide:px-3 navwide:py-0 navwide:text-left navwide:text-[15px] navwide:font-medium ${
+        className={`relative flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-center text-2xs leading-tight font-semibold no-underline navwide:min-h-12 navwide:flex-row navwide:justify-start navwide:gap-3 navwide:px-3 navwide:py-0 navwide:text-left navwide:text-base navwide:font-medium ${
           on ? "bg-primary-soft text-primary-hover" : "text-ink hover:bg-soft"
         }`}
       >
@@ -91,7 +91,7 @@ function Item({ item, on, badge }: { item: NavItem & { hint?: string }; on: bool
           <span
             aria-label={`${badge} ${item.hint}`}
             title={`${badge} ${item.hint}`}
-            className="num absolute top-1 right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-d-dtd px-1.5 text-[12px] leading-none font-bold text-white navwide:static navwide:ml-auto"
+            className="num absolute top-1 right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-d-dtd px-1.5 text-xs leading-none font-bold text-white navwide:static navwide:ml-auto"
           >
             {badge > 99 ? "99+" : badge}
           </span>
@@ -114,12 +114,12 @@ function FoldGroup({ g, badges, active }: { g: NavGroup; badges: NavBadges; acti
         type="button"
         aria-expanded={shown}
         onClick={() => setOpen(!shown)}
-        className="mx-2 flex min-h-10 items-center justify-center gap-1 rounded-lg px-1 text-[11px] font-bold tracking-wide text-muted uppercase hover:bg-soft navwide:justify-between navwide:px-3 navwide:text-[12px]"
+        className="mx-2 flex min-h-10 items-center justify-center gap-1 rounded-lg px-1 text-2xs font-bold tracking-wide text-muted uppercase hover:bg-soft navwide:justify-between navwide:px-3 navwide:text-xs"
       >
         <span>{g.label}</span>
         <span className="flex items-center gap-1.5">
           {!shown && count > 0 && (
-            <span className="num hidden h-5 min-w-5 items-center justify-center rounded-full bg-d-dtd px-1.5 text-[12px] leading-none font-bold text-white navwide:flex">
+            <span className="num hidden h-5 min-w-5 items-center justify-center rounded-full bg-d-dtd px-1.5 text-xs leading-none font-bold text-white navwide:flex">
               {count > 99 ? "99+" : count}
             </span>
           )}
@@ -145,7 +145,7 @@ function Groups({ groups, badges, active }: { groups: NavGroup[]; badges: NavBad
           {g.label && (
             <>
               <span aria-hidden className="mx-4 border-t border-line navwide:hidden" />
-              <h2 className="hidden px-5 pt-1 pb-0.5 text-[12px] font-bold tracking-wide text-muted uppercase navwide:block">{g.label}</h2>
+              <h2 className="hidden px-5 pt-1 pb-0.5 text-xs font-bold tracking-wide text-muted uppercase navwide:block">{g.label}</h2>
             </>
           )}
           <ul className="flex flex-col gap-1">
@@ -201,7 +201,7 @@ function Brand({ className = "border-b border-line" }: { className?: string }) {
       <span className="text-primary">
         <Icon name="logo" size={28} />
       </span>
-      <span className="hidden truncate text-[17px] font-semibold navwide:inline">{t("Suất ăn nội trú")}</span>
+      <span className="hidden truncate text-lg font-semibold navwide:inline">{t("Suất ăn nội trú")}</span>
     </Link>
   );
 }
@@ -265,7 +265,7 @@ export function SideNav({ groups: raw, badges, collapsed: initial }: { groups: N
           onClick={toggle}
           aria-label={collapsed ? t("Mở rộng thanh điều hướng") : t("Thu gọn thanh điều hướng")}
           aria-expanded={!collapsed}
-          className="hidden min-h-12 flex-none items-center justify-center gap-3 border-t border-line px-5 text-[15px] font-medium text-muted hover:bg-soft xl:flex navwide:justify-start"
+          className="hidden min-h-12 flex-none items-center justify-center gap-3 border-t border-line px-5 text-base font-medium text-muted hover:bg-soft xl:flex navwide:justify-start"
         >
           <Icon name="panel" size={22} className={`transition-transform duration-200 motion-reduce:transition-none ${collapsed ? "rotate-180" : ""}`} />
           <span className="hidden navwide:inline">{t("Thu gọn")}</span>
