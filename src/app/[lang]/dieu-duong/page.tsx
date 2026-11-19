@@ -78,7 +78,8 @@ export default function NursePage({ searchParams }: PageProps<"/[lang]/dieu-duon
 
 type WardRoom = Awaited<ReturnType<typeof wardRooms>>[number];
 
-const FILTERS = [{ key: "tat-ca" }, { key: "co-bn" }, { key: "trong" }, { key: "xu-ly" }] as const;
+// Chỉ hai bộ lọc: Tất cả, Có bệnh nhân (bỏ Trống, Cần xử lý theo góp ý 19/11; nhãn trạng thái trên từng phòng vẫn báo việc cần làm).
+const FILTERS = [{ key: "tat-ca" }, { key: "co-bn" }] as const;
 type Filter = (typeof FILTERS)[number]["key"];
 
 const leftover = (r: WardRoom) => r.discharged.reduce((n, d) => n + d.upcomingOrders, 0);
@@ -130,8 +131,6 @@ function useRoomStatus(r: WardRoom): { text: string; short?: string; cls: string
 
 function matches(r: WardRoom, f: Filter) {
   if (f === "co-bn") return !!r.admission;
-  if (f === "trong") return !r.admission;
-  if (f === "xu-ly") return !!statusKind(r);
   return true;
 }
 
@@ -140,7 +139,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
   const staff = await requireStaff("nurse");
   const t = await getExtracted();
   const locale = await getLocale();
-  const filterLabel: Record<Filter, string> = { "tat-ca": t("Tất cả"), "co-bn": t("Có bệnh nhân"), trong: t("Trống"), "xu-ly": t("Cần xử lý") };
+  const filterLabel: Record<Filter, string> = { "tat-ca": t("Tất cả"), "co-bn": t("Có bệnh nhân") };
   const sp = await searchParams;
   const man = one(sp.man);
   const { dept, departments, hint } = await pickDept(one(sp.khoa));
@@ -175,7 +174,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
   const meta = t("{n, plural, other {# bệnh nhân}} · {empty, plural, other {# phòng trống}}", { n: occupied.length, empty: rooms.length - occupied.length });
 
   const filterBar = (compact: boolean) => (
-    <Seg className={`flex seg ${compact ? "flex-wrap" : "w-full max-w-[640px]"}`} role="tablist" aria-label={t("Lọc phòng")}>
+    <Seg className={`flex seg ${compact ? "flex-wrap" : "w-full max-w-[360px]"}`} role="tablist" aria-label={t("Lọc phòng")}>
       {FILTERS.map((f) => {
         const n = rooms.filter((r) => matches(r, f.key)).length;
         const on = f.key === loc;
@@ -190,7 +189,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
             }`}
           >
             {filterLabel[f.key]}
-            <span className={`num text-sm ${f.key === "xu-ly" && n > 0 ? "text-d-dtd" : ""}`}>{n}</span>
+            <span className="num text-sm">{n}</span>
           </Link>
         );
       })}

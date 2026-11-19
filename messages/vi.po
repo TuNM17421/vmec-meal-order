@@ -2276,7 +2276,6 @@ msgid "Chọn phòng trống"
 msgstr "Chọn phòng trống"
 
 #: src/app/[lang]/dieu-duong/forms.tsx
-#: src/app/[lang]/dieu-duong/page.tsx
 #: src/app/[lang]/quan-tri/phong/picker.tsx
 msgctxt "qFUX7Z"
 msgid "Trống"
@@ -2437,12 +2436,6 @@ msgstr "Tất cả"
 msgctxt "u6kvpm"
 msgid "Có bệnh nhân"
 msgstr "Có bệnh nhân"
-
-#: src/app/[lang]/dieu-duong/page.tsx
-#: src/app/[lang]/page.tsx
-msgctxt "24nXDg"
-msgid "Cần xử lý"
-msgstr "Cần xử lý"
 
 #: src/app/[lang]/dieu-duong/page.tsx
 #: src/app/[lang]/pvp/di-buong/page.tsx
@@ -3438,6 +3431,11 @@ msgstr "Hủy giúp khi ra viện"
 msgctxt "s8Lbr_"
 msgid "Khi người bệnh nhờ hủy bữa"
 msgstr "Khi người bệnh nhờ hủy bữa"
+
+#: src/app/[lang]/page.tsx
+msgctxt "24nXDg"
+msgid "Cần xử lý"
+msgstr "Cần xử lý"
 
 #: src/app/[lang]/page.tsx
 msgctxt "tuFW6u"
