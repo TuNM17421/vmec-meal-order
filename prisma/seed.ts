@@ -190,8 +190,8 @@ async function main() {
       data: {
         roomId: room.id,
         label: `Bệnh nhân ${letterLabel(i)}`,
-        // Dữ liệu giả: PID mock TEST0001…, ngày sinh rải từ 1950 tới 2000.
-        pid: `TEST${String(i + 1).padStart(4, "0")}`,
+        // Dữ liệu giả: PID mock 9 số 100000001…, ngày sinh rải từ 1950 tới 2000.
+        pid: String(100000000 + i + 1),
         // Mã đặt món ban đầu là 4 số cuối PID, như khi điều dưỡng nhận bệnh nhân.
         verifyCode: String(i + 1).padStart(4, "0"),
         gender: i % 2 ? "NU" : "NAM",

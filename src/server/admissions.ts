@@ -38,10 +38,10 @@ export function isPidCode(a: { pid: string | null; verifyCode: string }): boolea
 }
 
 /**
- * PID nhập tay hoặc quét mã vạch (máy quét gõ như bàn phím): 4–20 chữ in hoa hoặc số.
+ * PID nhập tay hoặc quét mã vạch (máy quét gõ như bàn phím): đúng 9 chữ số.
  * Đây là dữ liệu thật của người bệnh, chỉ nằm trong DB trên máy chạy hệ thống.
  */
-export const PID_RE = /^[A-Z0-9]{4,20}$/;
+export const PID_RE = /^\d{9}$/;
 export const GENDER_LABEL: Record<Gender, string> = { NAM: "Nam", NU: "Nữ" };
 
 export type PatientInfo = { label: string; pid: string; gender: Gender; birthDate: string };
@@ -55,8 +55,8 @@ export function checkPatientInfo(input: { label: string; pid: string; gender: st
       'Giai đoạn thử chỉ nhập nhãn dạng "Bệnh nhân A" (chữ in hoa A–Z). Không nhập tên thật.',
     );
   }
-  const pid = input.pid.replace(/\s+/g, "").toUpperCase();
-  if (!PID_RE.test(pid)) throw new OrderError("INVALID_PID", "PID gồm 4–20 chữ hoặc số, không dấu cách");
+  const pid = input.pid.replace(/\s+/g, "");
+  if (!PID_RE.test(pid)) throw new OrderError("INVALID_PID", "PID gồm đúng 9 chữ số");
   if (input.gender !== "NAM" && input.gender !== "NU") throw new OrderError("INVALID_PATIENT", "Chưa chọn giới tính");
   const d = input.birthDate.trim();
   const t = /^\d{4}-\d{2}-\d{2}$/.test(d) ? toServiceDate(d) : null;

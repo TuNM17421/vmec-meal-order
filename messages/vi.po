@@ -2495,9 +2495,19 @@ msgid "Năm sinh quá xa, xem lại năm"
 msgstr "Năm sinh quá xa, xem lại năm"
 
 #: src/app/[lang]/(staff)/dieu-duong/patient-fields.tsx
-msgctxt "M5Bpkg"
-msgid "PID gồm 4 đến 20 chữ hoặc số, không dấu cách"
-msgstr "PID gồm 4 đến 20 chữ hoặc số, không dấu cách"
+msgctxt "GrEjyp"
+msgid "PID gồm đúng 9 chữ số (còn thiếu {n, plural, other {# số}})"
+msgstr "PID gồm đúng 9 chữ số (còn thiếu {n, plural, other {# số}})"
+
+#: src/app/[lang]/(staff)/dieu-duong/patient-fields.tsx
+msgctxt "No6sZb"
+msgid "Đang tra cứu HIS, đợi một chút"
+msgstr "Đang tra cứu HIS, đợi một chút"
+
+#: src/app/[lang]/(staff)/dieu-duong/patient-fields.tsx
+msgctxt "V4Zh7O"
+msgid "Không tìm thấy PID này trên HIS"
+msgstr "Không tìm thấy PID này trên HIS"
 
 #: src/app/[lang]/(staff)/dieu-duong/patient-fields.tsx
 msgctxt "mM8cZJ"
@@ -2510,9 +2520,9 @@ msgid "Nhãn có dạng \"Bệnh nhân A\", không nhập họ tên"
 msgstr "Nhãn có dạng \"Bệnh nhân A\", không nhập họ tên"
 
 #: src/app/[lang]/(staff)/dieu-duong/patient-fields.tsx
-msgctxt "uWhqB3"
-msgid "Gõ hoặc quét mã vạch"
-msgstr "Gõ hoặc quét mã vạch"
+msgctxt "2d7w4H"
+msgid "9 chữ số, gõ hoặc quét mã vạch"
+msgstr "9 chữ số, gõ hoặc quét mã vạch"
 
 #: src/app/[lang]/(staff)/dieu-duong/patient-fields.tsx
 msgctxt "9GdwKd"
@@ -2530,9 +2540,19 @@ msgid "Máy này không mở được camera: đưa mã vạch vào máy quét c
 msgstr "Máy này không mở được camera: đưa mã vạch vào máy quét cầm tay, PID sẽ tự vào ô."
 
 #: src/app/[lang]/(staff)/dieu-duong/patient-fields.tsx
-msgctxt "g-4-He"
-msgid "PID đã có: dùng lại nhãn {label}, điền sẵn giới tính, ngày sinh từ lượt nằm viện trước. Sửa được nếu sai."
-msgstr "PID đã có: dùng lại nhãn {label}, điền sẵn giới tính, ngày sinh từ lượt nằm viện trước. Sửa được nếu sai."
+msgctxt "0LWFQ7"
+msgid "Đang tra cứu HIS…"
+msgstr "Đang tra cứu HIS…"
+
+#: src/app/[lang]/(staff)/dieu-duong/patient-fields.tsx
+msgctxt "NlG4ru"
+msgid "Đã lấy thông tin từ HIS. Từng nằm viện: dùng lại nhãn {label}."
+msgstr "Đã lấy thông tin từ HIS. Từng nằm viện: dùng lại nhãn {label}."
+
+#: src/app/[lang]/(staff)/dieu-duong/patient-fields.tsx
+msgctxt "LV80pA"
+msgid "Đã lấy thông tin từ HIS."
+msgstr "Đã lấy thông tin từ HIS."
 
 #: src/app/[lang]/(staff)/dieu-duong/patient-fields.tsx
 msgctxt "PYkG8Y"
@@ -2555,6 +2575,11 @@ msgid "Ngày sinh"
 msgstr "Ngày sinh"
 
 #: src/app/[lang]/(staff)/dieu-duong/patient-fields.tsx
+msgctxt "PlLZRd"
+msgid "(từ HIS)"
+msgstr "(từ HIS)"
+
+#: src/app/[lang]/(staff)/dieu-duong/patient-fields.tsx
 #: src/app/[lang]/(staff)/dieu-duong/screens.tsx
 #: src/app/[lang]/(staff)/quan-tri/nhat-ky/xuat/route.ts
 msgctxt "6TAmbO"
@@ -2570,6 +2595,26 @@ msgstr "Tháng"
 msgctxt "vgENVy"
 msgid "Năm"
 msgstr "Năm"
+
+#: src/app/[lang]/(staff)/dieu-duong/patient-fields.tsx
+msgctxt "D6h-3S"
+msgid "Họ tên"
+msgstr "Họ tên"
+
+#: src/app/[lang]/(staff)/dieu-duong/patient-fields.tsx
+msgctxt "3R7oVs"
+msgid "(từ HIS, chỉ để đối chiếu, không lưu)"
+msgstr "(từ HIS, chỉ để đối chiếu, không lưu)"
+
+#: src/app/[lang]/(staff)/dieu-duong/patient-fields.tsx
+msgctxt "GWTpj9"
+msgid "Đang tra cứu…"
+msgstr "Đang tra cứu…"
+
+#: src/app/[lang]/(staff)/dieu-duong/patient-fields.tsx
+msgctxt "_j9sU5"
+msgid "Tự hiện khi nhập đủ 9 số PID"
+msgstr "Tự hiện khi nhập đủ 9 số PID"
 
 #: src/app/[lang]/(staff)/dieu-duong/patient-fields.tsx
 msgctxt "rVCyCp"

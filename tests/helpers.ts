@@ -63,9 +63,9 @@ export async function seedFixture() {
   return { dishes: { chao, pho, com, banhmi, thit, canh }, rooms: { room501, room502 }, admissions: { a, b } };
 }
 
-/** Thông tin người bệnh mock cho admitPatient: PID TEST0001…, nam, sinh 20/05/1980. */
+/** Thông tin người bệnh mock cho admitPatient: PID 9 số 100000001…, nam, sinh 20/05/1980. */
 export function P(n = 1) {
-  return { pid: `TEST${String(n).padStart(4, "0")}`, gender: "NAM", birthDate: "1980-05-20" };
+  return { pid: String(100000000 + n), gender: "NAM", birthDate: "1980-05-20" };
 }
 
 export async function expectCode(p: Promise<unknown>, code: string) {

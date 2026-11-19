@@ -24,17 +24,16 @@ describe("nhập viện", () => {
     expect(r.verifyCode).toBe("0001");
     const a = await db.admission.findUniqueOrThrow({ where: { id: r.admissionId } });
     expect(a.label).toBe("Bệnh nhân C");
-    expect(a.pid).toBe("TEST0001");
+    expect(a.pid).toBe("100000001");
     expect(a.gender).toBe("NAM");
     expect(a.birthDate?.toISOString().slice(0, 10)).toBe("1980-05-20");
   });
 
-  it("PID 4–20 chữ hoặc số; giới tính, ngày sinh phải hợp lệ", () => {
-    const base = { label: "Bệnh nhân C", pid: " ab 0012 ", gender: "NU", birthDate: "1990-02-28" };
-    expect(checkPatientInfo(base, "2026-11-15").pid).toBe("AB0012");
-    expect(checkPatientInfo({ ...base, pid: "2400123456" }, "2026-11-15").pid).toBe("2400123456");
+  it("PID đúng 9 chữ số; giới tính, ngày sinh phải hợp lệ", () => {
+    const base = { label: "Bệnh nhân C", pid: " 240 012 345 ", gender: "NU", birthDate: "1990-02-28" };
+    expect(checkPatientInfo(base, "2026-11-15").pid).toBe("240012345");
     const bad = (x: Partial<typeof base>) => () => checkPatientInfo({ ...base, ...x }, "2026-11-15");
-    for (const pid of ["A12", "A".repeat(21), "PID-0012", ""]) expect(bad({ pid })).toThrow(/PID/);
+    for (const pid of ["12345678", "1234567890", "24001234A", "AB0012345", ""]) expect(bad({ pid })).toThrow(/PID/);
     expect(bad({ gender: "" })).toThrow(/giới tính/);
     for (const birthDate of ["1990-02-30", "2026-11-16", "1900-01-01", "28/02/1990", ""]) expect(bad({ birthDate })).toThrow(/Ngày sinh/);
     expect(ageOn(new Date("1990-11-16T00:00:00Z"), "2026-11-15")).toBe(35);
@@ -47,12 +46,12 @@ describe("nhập viện", () => {
     await db.admission.update({ where: { id: fx.admissions.b.id }, data: { dischargedAt: new Date() } });
     await expectCode(admitPatient(db, { roomId: fx.rooms.room502.id, label: "Bệnh nhân D", ...P(7), dietCode: "BT" }), "PATIENT_ADMITTED");
 
-    expect(await searchPatients(db, "TEST0007")).toEqual([{ label: "Bệnh nhân C", pid: "TEST0007", gender: "NAM", birthDate: "1980-05-20", roomCode: "501" }]);
-    expect((await searchPatients(db, "nhân c")).map((h) => h.pid)).toEqual(["TEST0007"]);
-    expect(await searchPatients(db, "T")).toEqual([]);
+    expect(await searchPatients(db, "100000007")).toEqual([{ label: "Bệnh nhân C", pid: "100000007", gender: "NAM", birthDate: "1980-05-20", roomCode: "501" }]);
+    expect((await searchPatients(db, "nhân c")).map((h) => h.pid)).toEqual(["100000007"]);
+    expect(await searchPatients(db, "1")).toEqual([]);
 
     await db.admission.update({ where: { id: r.admissionId }, data: { dischargedAt: new Date() } });
-    expect((await searchPatients(db, "test00"))[0].roomCode).toBeNull();
+    expect((await searchPatients(db, "1000000"))[0].roomCode).toBeNull();
     await admitPatient(db, { roomId: fx.rooms.room502.id, label: "Bệnh nhân C", ...P(7), dietCode: "BT" });
   });
 
@@ -124,8 +123,8 @@ describe("đếm số lần nhập sai mã", () => {
 
 describe("mã đặt món theo PID", () => {
   it("isPidCode cho biết mã đang dùng có phải 4 số cuối PID (màn nhập mã dùng để chọn lời gợi ý)", async () => {
-    expect(isPidCode({ pid: "TEST0001", verifyCode: "0001" })).toBe(true);
-    expect(isPidCode({ pid: "TEST0001", verifyCode: "1234" })).toBe(false);
+    expect(isPidCode({ pid: "100000001", verifyCode: "0001" })).toBe(true);
+    expect(isPidCode({ pid: "100000001", verifyCode: "1234" })).toBe(false);
     expect(isPidCode({ pid: null, verifyCode: "1234" })).toBe(false);
     await db.admission.update({ where: { id: fx.admissions.a.id }, data: { dischargedAt: new Date() } });
     const r = await admitPatient(db, { roomId: fx.rooms.room501.id, label: "Bệnh nhân C", ...P(), dietCode: "BT" });
@@ -137,7 +136,7 @@ describe("mã đặt món theo PID", () => {
   it("mã ban đầu là 4 chữ số cuối PID, cấp mã mới thì ngẫu nhiên và khác mã cũ", async () => {
     expect([pidVerifyCode("TEST0001"), pidVerifyCode("24A00123B"), pidVerifyCode("AB12C"), pidVerifyCode(null)]).toEqual(["0001", "0123", null, null]);
     await db.admission.update({ where: { id: fx.admissions.a.id }, data: { dischargedAt: new Date() } });
-    const r = await admitPatient(db, { roomId: fx.rooms.room501.id, label: "Bệnh nhân C", ...P(), pid: "BV25004567", dietCode: "BT" });
+    const r = await admitPatient(db, { roomId: fx.rooms.room501.id, label: "Bệnh nhân C", ...P(), pid: "250004567", dietCode: "BT" });
     expect(r.verifyCode).toBe("4567");
     for (let i = 0; i < 20; i++) {
       const { verifyCode } = await resetVerifyCode(db, { admissionId: r.admissionId });
