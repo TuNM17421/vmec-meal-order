@@ -521,6 +521,18 @@ body {
 [data-seg] > :not([data-seg-thumb]) {
   transition: color 150ms ease;
 }
+/* Thumb nền đậm (thumbClassName="bg-primary"): chữ trắng theo nấc thumb đang nằm dưới, đổi ngay lúc bấm. */
+[data-seg="ready"].seg-solid > :not([data-seg-thumb]) {
+  color: var(--color-ink);
+}
+[data-seg="ready"].seg-solid > :not([data-seg-thumb]) .seg-sub {
+  color: var(--color-muted);
+  transition: color 150ms ease;
+}
+[data-seg="ready"].seg-solid > [data-seg-on],
+[data-seg="ready"].seg-solid > [data-seg-on] .seg-sub {
+  color: #fff;
+}
 .seg-anim {
   transition:
     transform 180ms cubic-bezier(0.2, 0, 0, 1),
