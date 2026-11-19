@@ -139,14 +139,14 @@ async function Board({ searchParams }: Pick<PageProps<"/[lang]/bep/dieu-phoi">, 
                     <td className="border-b border-line px-3.5 py-3 text-left [overflow-wrap:anywhere]">
                       {x(d.name)}
                       {d.diets.some((v) => v.code !== "BT") && (
-                        // Chia suất bệnh nhân của món theo chế độ ăn, để bếp biết bao nhiêu suất nấu riêng. Toàn suất thường thì không hiện.
+                        // Số suất nấu riêng theo chế độ ăn. Không hiện Bình thường: phần còn lại của cột Bệnh nhân là suất thường.
                         <ul aria-label={t("Theo chế độ ăn")} className="mt-1.5 flex flex-wrap gap-1.5">
-                          {d.diets.map((v) => (
+                          {d.diets.filter((v) => v.code !== "BT").map((v) => (
                             <li
                               key={v.code}
-                              className={`inline-flex h-8 items-center gap-1.5 rounded-full text-base font-semibold ${v.code === "BT" ? "pr-1 text-muted" : `px-2.5 ${dietStyle(v.code).bg} ${dietStyle(v.code).text}`}`}
+                              className={`inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-base font-semibold ${dietStyle(v.code).bg} ${dietStyle(v.code).text}`}
                             >
-                              {v.code !== "BT" && <span aria-hidden className={`size-2 flex-none rounded-full ${dietStyle(v.code).bar}`} />}
+                              <span aria-hidden className={`size-2 flex-none rounded-full ${dietStyle(v.code).bar}`} />
                               {v.name}
                               <b className="num">{v.count}</b>
                             </li>
