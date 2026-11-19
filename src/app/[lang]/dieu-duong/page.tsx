@@ -36,6 +36,7 @@ import { getExtracted, getLocale } from "next-intl/server";
 import { useExtracted, useLocale } from "next-intl";
 import { tr } from "@/i18n/server-text";
 import { ScrollCurrentOnOpen } from "./scroll-current";
+import { DetailsDismiss } from "@/app/[lang]/_components/details-dismiss";
 
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -175,7 +176,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
   const meta = t("{n, plural, other {# bệnh nhân}} · {empty, plural, other {# phòng trống}}", { n: occupied.length, empty: rooms.length - occupied.length });
 
   const filterBar = (compact: boolean) => (
-    <Seg className={`flex gap-1 rounded-[14px] bg-soft p-1 ${compact ? "flex-wrap" : "w-full max-w-[640px]"}`} role="tablist" aria-label={t("Lọc phòng")}>
+    <Seg className={`flex seg ${compact ? "flex-wrap" : "w-full max-w-[640px]"}`} role="tablist" aria-label={t("Lọc phòng")}>
       {FILTERS.map((f) => {
         const n = rooms.filter((r) => matches(r, f.key)).length;
         const on = f.key === loc;
@@ -185,8 +186,8 @@ async function Ward({ searchParams }: { searchParams: SP }) {
             role="tab"
             aria-selected={on}
             href={`${base}${f.key === "tat-ca" ? "" : `&loc=${f.key}`}${compact && selected ? `&phong=${selected.roomId}${man ? `&man=${man}` : ""}` : ""}`}
-            className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[11px] px-3 text-[15px] font-semibold whitespace-nowrap no-underline ${
-              on ? "bg-surface text-ink shadow-[0_1px_3px_rgba(28,42,56,.2)]" : "text-muted"
+            className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-ctl-in px-3 text-[15px] font-semibold whitespace-nowrap no-underline ${
+              on ? "bg-surface text-ink shadow-thumb" : "text-muted"
             }`}
           >
             {filterLabel[f.key]}
@@ -288,11 +289,12 @@ async function Ward({ searchParams }: { searchParams: SP }) {
         </div>
         <details className="relative order-last w-full sm:order-none sm:w-auto">
           <ScrollCurrentOnOpen />
+          <DetailsDismiss />
           <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-xl border-[1.5px] border-line bg-surface px-3.5 text-base font-semibold whitespace-nowrap hover:bg-soft [&::-webkit-details-marker]:hidden">
             {filterLabel[loc]} <span className="num">{shown.length}</span>
             <Icon name="down" size={20} />
           </summary>
-          <div className="card absolute top-[calc(100%+8px)] right-0 z-30 flex max-h-[70dvh] w-[min(560px,calc(100vw-32px))] flex-col gap-2 overflow-y-auto p-3 shadow-[0_12px_32px_rgba(28,42,56,.18)]">
+          <div className="card absolute top-[calc(100%+8px)] right-0 z-30 flex max-h-[70dvh] w-[min(560px,calc(100vw-32px))] flex-col gap-2 overflow-y-auto p-3 shadow-pop">
             {filterBar(true)}
             <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-1.5">
               {shown.map((r) => (
@@ -366,7 +368,7 @@ function RoomCard({ r, base }: { r: WardRoom; base: string }) {
   return (
     <Link
       href={roomHref(r, base)}
-      className={`relative flex min-h-[132px] flex-col gap-1.5 overflow-hidden rounded-[14px] border-[1.5px] py-3 pr-3.5 pl-[18px] text-ink no-underline hover:border-primary ${
+      className={`relative flex min-h-[132px] flex-col gap-1.5 overflow-hidden rounded-ctl border-[1.5px] py-3 pr-3.5 pl-[18px] text-ink no-underline hover:border-primary ${
         who ? "border-line bg-surface" : "border-dashed border-line bg-soft text-muted"
       }`}
     >

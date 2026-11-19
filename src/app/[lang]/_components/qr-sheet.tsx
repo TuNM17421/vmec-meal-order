@@ -13,7 +13,7 @@ export function QrSheet({ code, department, floor, svg }: { code: string; depart
     ["key", t("Nhập 4 số cuối mã người bệnh (PID). Chưa biết mã thì hỏi điều dưỡng")],
   ];
   return (
-    <section className="flex h-[520px] w-[360px] flex-col items-center gap-3 rounded-md bg-surface px-7 py-6 text-center shadow-[0_6px_20px_rgba(28,42,56,.18)] print:h-[210mm] print:w-[148mm] print:break-after-page print:justify-center print:gap-5 print:rounded-none print:shadow-none">
+    <section className="flex h-[520px] w-[360px] flex-col items-center gap-3 rounded-md bg-surface px-7 py-6 text-center shadow-pop print:h-[210mm] print:w-[148mm] print:break-after-page print:justify-center print:gap-5 print:rounded-none print:shadow-none">
       <span className="flex items-center gap-2 font-bold text-primary print:text-2xl">
         <Icon name="logo" />
         {t("Suất ăn tại phòng")}

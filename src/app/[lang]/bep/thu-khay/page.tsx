@@ -45,7 +45,7 @@ const dm = (iso: string) => `${Number(iso.slice(8, 10))}/${Number(iso.slice(5, 7
 
 function Kpi({ label, value, tone }: { label: string; value: string; tone?: "pri" | "warn" }) {
   return (
-    <div className="flex flex-col gap-1 rounded-[14px] border border-line bg-surface px-4 py-3.5 print:border-ink">
+    <div className="flex flex-col gap-1 rounded-ctl border border-line bg-surface px-4 py-3.5 print:border-ink">
       <span className="meta">{label}</span>
       <b className={`num text-[32px] leading-[38px] ${tone === "pri" ? "text-primary" : tone === "warn" ? "text-d-dtd" : ""}`}>{value}</b>
     </div>

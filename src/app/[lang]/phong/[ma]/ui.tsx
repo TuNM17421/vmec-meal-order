@@ -94,7 +94,7 @@ export function StatusScreen({
         <h1 className="text-2xl font-semibold">{title}</h1>
         {children}
       </main>
-      {footer && <footer className="flex flex-none flex-col gap-2 bg-surface px-5 py-4 shadow-[0_-2px_8px_rgba(28,42,56,.06)]">{footer}</footer>}
+      {footer && <footer className="flex flex-none flex-col gap-2 bg-surface px-5 py-4 shadow-bar">{footer}</footer>}
     </>
   );
 }

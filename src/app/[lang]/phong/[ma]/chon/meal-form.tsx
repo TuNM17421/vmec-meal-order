@@ -6,6 +6,7 @@ import type { Meal } from "@prisma/client";
 import type { PatientContext, PatientDish } from "@/server/patient";
 import { Collapse } from "@/app/[lang]/_components/collapse";
 import { Icon } from "@/app/[lang]/_components/icons";
+import { Stepper } from "@/app/[lang]/_components/stepper";
 import { DishPhoto } from "@/app/[lang]/_components/dish-photo";
 import { maybeConflicts, safeAlternatives, traitConflicts } from "@/server/traits";
 import { saveMealAction, type Draft } from "../actions";
@@ -153,7 +154,7 @@ export function MealForm(props: {
     <dialog
       ref={sheet}
       aria-label={t("Xác nhận số suất khách")}
-      className="mx-auto mt-auto mb-0 w-full max-w-[480px] rounded-t-[20px] bg-surface p-5 pb-6 text-ink backdrop:bg-[rgba(28,42,56,.45)]"
+      className="sheet"
     >
       <div className="flex flex-col gap-3.5">
         <span aria-hidden className="h-[5px] w-11 self-center rounded bg-line" />
@@ -202,7 +203,7 @@ export function MealForm(props: {
   );
 
   const footer = (label: string, onClick: () => void) => (
-    <footer className="sticky bottom-0 flex flex-none flex-col gap-2 bg-surface px-5 py-4 shadow-[0_-2px_8px_rgba(28,42,56,.06)]">
+    <footer className="sticky bottom-0 flex flex-none flex-col gap-2 bg-surface px-5 py-4 shadow-bar">
       <div className="flex items-baseline justify-between">
         <span className="text-sm text-muted">{guestCount ? t("1 suất bệnh nhân + {n, plural, other {# suất khách}}", { n: guestCount }) : t("1 suất bệnh nhân")}</span>
         <span className="num text-base">
@@ -275,7 +276,7 @@ export function MealForm(props: {
                 const set = (q: number) => () => setDraft((s) => ({ ...s, guests: { ...s.guests, [id]: q } }));
                 const cur = draft.guests[id] ?? 0;
                 return (
-                  <div key={id} className="flex flex-col gap-2.5 rounded-[14px] border-2 border-ink bg-surface p-3">
+                  <div key={id} className="flex flex-col gap-2.5 rounded-ctl border-2 border-ink bg-surface p-3">
                     <div className="flex items-baseline justify-between">
                       <span className="text-base font-semibold">{d.name}</span>
                       <span className="meta num">{vnd(guestPrice)}</span>
@@ -309,17 +310,7 @@ export function MealForm(props: {
           <span className="line-clamp-2 text-base">{d.name}</span>
           {d.kind === "MAM" && <span className="meta line-clamp-2">{d.components.join(", ")}</span>}
         </div>
-        <div className="flex flex-none items-center rounded-xl border-[1.5px] border-line">
-          <button type="button" onClick={() => setGuest(d.dishId, -1)} disabled={!q} aria-label={t("Bớt một suất {dish}", { dish: d.name })} className="size-12 text-2xl text-ink disabled:text-line">
-            −
-          </button>
-          <span className="num w-8 text-center text-lg font-semibold" aria-live="polite">
-            {q}
-          </span>
-          <button type="button" onClick={() => setGuest(d.dishId, 1)} aria-label={t("Thêm một suất {dish}", { dish: d.name })} className="size-12 text-2xl text-primary">
-            +
-          </button>
-        </div>
+        <Stepper value={q} onChange={(n) => setGuest(d.dishId, n - q)} lessLabel={t("Bớt một suất {dish}", { dish: d.name })} moreLabel={t("Thêm một suất {dish}", { dish: d.name })} />
       </div>
     );
   };
@@ -341,9 +332,9 @@ export function MealForm(props: {
           setDraft((s) => ({ ...s, patientDishId: d.dishId }));
           setError(null);
         }}
-        className={`flex items-center gap-3 rounded-[14px] border-[1.5px] bg-surface px-4 py-2.5 text-left text-base font-medium transition-[border-color,box-shadow] duration-150 ${
+        className={`flex items-center gap-3 rounded-ctl border-[1.5px] bg-surface px-4 py-2.5 text-left text-base font-medium transition-[border-color,box-shadow] duration-150 ${
           reasons.length
-            ? `border-danger bg-[#FFFBFA] ${on ? "shadow-[inset_0_0_0_2px_var(--color-danger)]" : ""}`
+            ? `border-danger bg-danger-tint ${on ? "shadow-[inset_0_0_0_2px_var(--color-danger)]" : ""}`
             : on
               ? "border-primary shadow-[inset_0_0_0_1.5px_var(--color-primary)]"
               : "border-line"
@@ -416,7 +407,7 @@ export function MealForm(props: {
           <div role="radiogroup" aria-labelledby="bn-h" className="flex flex-col gap-2.5">
             {listed.map((d) => radio(d))}
             {tray && draft.patientDishId === tray.dishId && props.trayChoices.length > 0 && (
-              <div className="flex flex-col gap-2 rounded-[14px] bg-soft px-4 py-3">
+              <div className="flex flex-col gap-2 rounded-ctl bg-soft px-4 py-3">
                 <span className="text-sm text-muted">{t("Đổi trong suất cơm (không chọn thì bếp làm như thường)")}</span>
                 <div className="flex flex-wrap gap-2">
                   {props.trayChoices.map((c) => (

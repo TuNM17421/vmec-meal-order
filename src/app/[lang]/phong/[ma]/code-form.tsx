@@ -47,8 +47,8 @@ export function CodeForm({ qrToken, pidCode }: { qrToken: string; pidCode: boole
     return (
       <span
         key={i}
-        className={`num flex h-[72px] w-16 items-center justify-center rounded-[14px] border-2 text-[32px] font-bold ${
-          wrong ? "border-danger bg-[#FFFBFA] text-danger" : cur ? "border-primary bg-surface" : "border-line bg-surface"
+        className={`num flex h-[72px] w-16 items-center justify-center rounded-ctl border-2 text-[32px] font-bold ${
+          wrong ? "border-danger bg-danger-tint text-danger" : cur ? "border-primary bg-surface" : "border-line bg-surface"
         }`}
       >
         {ch ?? ""}
@@ -100,7 +100,7 @@ export function CodeForm({ qrToken, pidCode }: { qrToken: string; pidCode: boole
       </main>
       {/* Đủ 4 số là tự gửi nên không cần nút "Vào đặt món"; chỉ hiện "Thử lại" khi sai. */}
       {wrong && (
-        <footer className="flex flex-none flex-col gap-2 bg-surface px-5 py-4 shadow-[0_-2px_8px_rgba(28,42,56,.06)]">
+        <footer className="flex flex-none flex-col gap-2 bg-surface px-5 py-4 shadow-bar">
           <button type="button" className="btn btn-pri min-h-14 w-full" onClick={() => setCode("")}>
             {t("Thử lại")}
           </button>
@@ -116,7 +116,7 @@ function Key({ children, onClick, small, label }: { children: React.ReactNode; o
       type="button"
       onClick={onClick}
       aria-label={label}
-      className={`flex h-16 items-center justify-center rounded-[14px] border border-line bg-surface text-ink active:bg-soft ${
+      className={`flex h-16 items-center justify-center rounded-ctl border border-line bg-surface text-ink active:bg-soft ${
         small ? "text-[15px] font-medium" : "num text-[26px] font-semibold"
       }`}
     >

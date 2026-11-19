@@ -51,6 +51,32 @@
   --color-ok-soft: #e0f3ec;
   --color-warn: #8a4b00;
   --color-warn-soft: #fdf3e1;
+  --color-warn-ink: #7a3a00;
+  --color-danger-hover: #8f1e18;
+  --color-danger-ink: #7a1a14;
+  --color-danger-tint: #fffbfa;
+  /* Viền đậm hơn line (ô ký, ô nét đứt), nền rất nhạt cho vùng nhập đặc biệt. */
+  --color-line-strong: #9aa8b6;
+  --color-tint: #fafcfe;
+  /* Lớp phủ sau hộp thoại, ngăn kéo, tấm dưới. */
+  --color-scrim: rgb(28 42 56 / 0.45);
+  /* Thông báo nền tối (toast): nút chữ, biểu tượng thành công. */
+  --color-toast-link: #8ab4f8;
+  --color-toast-ok: #81c995;
+  --color-star: #f5a623;
+
+  /* Bo góc: ctl = khung nút chuyển, ô chọn lớn, cảnh báo; ctl-in = nấc bên trong khung đó;
+     dlg = hộp thoại giữa màn; sheet = tấm trượt từ dưới lên. (xl = 12px nút, ô nhập; 2xl = 16px thẻ.) */
+  --radius-ctl: 14px;
+  --radius-ctl-in: 11px;
+  --radius-dlg: 18px;
+  --radius-sheet: 20px;
+
+  /* Bóng: thumb = nấc đang chọn; pop = menu sổ, hộp thoại, tấm nổi; toast = thông báo nổi; bar = thanh dính đáy. */
+  --shadow-thumb: 0 1px 3px rgb(28 42 56 / 0.2);
+  --shadow-pop: 0 12px 32px rgb(28 42 56 / 0.2);
+  --shadow-toast: 0 8px 24px rgb(28 42 56 / 0.25);
+  --shadow-bar: 0 -2px 8px rgb(28 42 56 / 0.06);
 
   /* Chế độ ăn: chữ, nền nhạt, vạch */
   --color-d-bt: #1f5faf;
@@ -129,12 +155,63 @@ body {
     color: #fff;
   }
   .btn-danger:not(:disabled):hover {
-    background: #8f1e18;
+    background: var(--color-danger-hover);
   }
   .btn-sm {
     min-height: 44px;
     padding: 0 14px;
     font-size: 15px;
+  }
+
+  /* Khung nút chuyển nhiều nấc (Seg): nền xám, nấc bên trong bo ctl-in. */
+  .seg {
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--radius-ctl);
+    background: var(--color-soft);
+  }
+
+  /* Hộp thoại giữa màn (<dialog>): rộng 460px, hộp nhiều nội dung đặt riêng bằng w-[…]. */
+  .dlg {
+    margin: auto;
+    width: 460px;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    padding: 24px;
+    border-radius: var(--radius-dlg);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-pop);
+  }
+  /* Tấm trượt từ dưới lên (<dialog>), tối đa 480px. */
+  .sheet {
+    margin: auto auto 0;
+    width: 100%;
+    max-width: 480px;
+    max-height: 95dvh;
+    overflow-y: auto;
+    padding: 20px 20px 24px;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    background: var(--color-surface);
+    color: var(--color-ink);
+  }
+  .dlg::backdrop,
+  .sheet::backdrop {
+    background: var(--color-scrim);
+  }
+  /* Thông báo nổi nền tối (lưu xong, hoàn tác). */
+  .toast {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 12px 16px;
+    border-radius: var(--radius-ctl);
+    background: var(--color-ink);
+    color: #fff;
+    font-size: 15px;
+    box-shadow: var(--shadow-toast);
   }
 
   .card {
@@ -159,7 +236,7 @@ body {
   }
   .inp[aria-invalid="true"] {
     border: 2px solid var(--color-danger);
-    background: #fffbfa;
+    background: var(--color-danger-tint);
   }
   .inp-sm {
     min-height: 48px;
@@ -215,7 +292,7 @@ body {
   .stars label:has(input:checked) ~ label,
   .stars:hover label:hover,
   .stars:hover label:hover ~ label {
-    color: #f5a623;
+    color: var(--color-star);
   }
   .stars:hover label:has(~ label:hover) {
     color: var(--color-line);
@@ -298,7 +375,7 @@ body {
     padding: 14px 16px;
     border-radius: 14px;
     background: var(--color-danger-soft);
-    color: #7a1a14;
+    color: var(--color-danger-ink);
     border: 1px solid rgb(179 38 30 / 0.35);
   }
   .note {

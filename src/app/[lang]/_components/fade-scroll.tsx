@@ -26,7 +26,7 @@ export function FadeScroll({ children, className = "", label }: { children: Reac
       </nav>
       <span
         aria-hidden
-        className={`pointer-events-none absolute inset-y-0 right-0 w-14 rounded-r-[14px] bg-linear-to-l from-ground to-transparent transition-opacity ${more ? "opacity-100" : "opacity-0"}`}
+        className={`pointer-events-none absolute inset-y-0 right-0 w-14 rounded-r-ctl bg-linear-to-l from-ground to-transparent transition-opacity ${more ? "opacity-100" : "opacity-0"}`}
       />
     </div>
   );

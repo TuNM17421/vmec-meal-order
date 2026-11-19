@@ -300,12 +300,12 @@ export function AdmitForm(props: {
 
       <fieldset className="flex flex-col gap-1.5 text-[15px] font-semibold" {...inv("gender")}>
         <legend className="mb-1.5">{tx("Giới tính")}</legend>
-        <Seg className="flex gap-1 self-start rounded-[14px] bg-soft p-1">
+        <Seg className="flex self-start seg">
           {GENDERS.map((g, i) => (
             <label
               key={g.value}
-              className={`flex min-h-12 min-w-[96px] cursor-pointer items-center justify-center rounded-[11px] px-5 text-base has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-primary ${
-                gender === g.value ? "bg-surface text-ink shadow-[0_1px_3px_rgba(28,42,56,.2)]" : "text-muted"
+              className={`flex min-h-12 min-w-[96px] cursor-pointer items-center justify-center rounded-ctl-in px-5 text-base has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-primary ${
+                gender === g.value ? "bg-surface text-ink shadow-thumb" : "text-muted"
               }`}
             >
               <input

@@ -7,6 +7,7 @@ import type { Meal } from "@prisma/client";
 import type { WardRoom } from "@/server/rounds";
 import { Icon } from "@/app/[lang]/_components/icons";
 import { Collapse } from "@/app/[lang]/_components/collapse";
+import { Stepper } from "@/app/[lang]/_components/stepper";
 import { DishPhoto } from "@/app/[lang]/_components/dish-photo";
 import { DietBadge, RestrictionPill } from "@/app/[lang]/_components/diet";
 import { maybeConflicts, safeAlternatives, traitConflicts } from "@/server/traits";
@@ -346,7 +347,7 @@ export function Rounds(props: {
     return (
       <div
         key={d.dishId}
-        className={`${wide ? "col-span-2" : ""} relative flex min-w-0 flex-col overflow-hidden rounded-[14px] border-[1.5px] bg-surface transition-[border-color,box-shadow] duration-150 ${
+        className={`${wide ? "col-span-2" : ""} relative flex min-w-0 flex-col overflow-hidden rounded-ctl border-[1.5px] bg-surface transition-[border-color,box-shadow] duration-150 ${
           bad
             ? `border-danger ${on ? "shadow-[inset_0_0_0_2px_var(--color-danger)]" : "shadow-[inset_0_0_0_0.5px_var(--color-danger)]"}`
             : on
@@ -527,16 +528,16 @@ export function Rounds(props: {
         {step(after, tx("Phòng sau"), "right")}
         {picker && (
           <>
-            <button type="button" aria-label={tx("Đóng")} onClick={() => setPicker(false)} className="fixed inset-0 z-30 cursor-default bg-[rgba(28,42,56,.45)]" />
-            <div className="card absolute top-[calc(100%+8px)] right-4 z-40 flex max-h-[70dvh] w-[min(520px,calc(100vw-32px))] flex-col gap-2.5 overflow-y-auto rounded-[18px] p-4 shadow-[0_12px_32px_rgba(28,42,56,.3)]">
-              <Seg className="flex gap-1 self-start rounded-xl bg-soft p-1" thumbClassName="bg-surface shadow-[0_1px_2px_rgba(28,42,56,.15)]">
+            <button type="button" aria-label={tx("Đóng")} onClick={() => setPicker(false)} className="fixed inset-0 z-30 cursor-default bg-scrim" />
+            <div className="card absolute top-[calc(100%+8px)] right-4 z-40 flex max-h-[70dvh] w-[min(520px,calc(100vw-32px))] flex-col gap-2.5 overflow-y-auto p-4 shadow-pop">
+              <Seg className="flex self-start seg" >
                 {(["todo", "all"] as const).map((f) => (
                   <button
                     key={f}
                     type="button"
                     aria-pressed={filter === f}
                     onClick={() => setFilter(f)}
-                    className={`min-h-10 rounded-[9px] px-3.5 text-[15px] font-semibold ${filter === f ? "bg-surface text-primary shadow-[0_1px_2px_rgba(28,42,56,.15)]" : "text-muted"}`}
+                    className={`min-h-10 rounded-[9px] px-3.5 text-[15px] font-semibold ${filter === f ? "bg-surface text-primary shadow-thumb" : "text-muted"}`}
                   >
                     {f === "todo" ? tx("Cần hỏi · {n, number}", { n: askCount }) : tx("Tất cả · {n, number}", { n: rooms.length })}
                   </button>
@@ -570,7 +571,7 @@ export function Rounds(props: {
 
       <main className="flex min-w-0 flex-1 flex-col gap-3.5 px-4 py-3.5">
         <Collapse open={reviewMeals.length > 0} gap={0}>
-          <div className="flex items-center gap-3 rounded-[14px] bg-d-dtd-soft px-4 py-3 text-[#7A3A00]">
+          <div className="flex items-center gap-3 rounded-ctl bg-d-dtd-soft px-4 py-3 text-warn-ink">
             <Icon name="refresh" />
             <div className="flex flex-1 flex-col">
               <b className="text-base">
@@ -598,7 +599,7 @@ export function Rounds(props: {
                 role="tab"
                 aria-selected={on}
                 onClick={() => setMeal(s.meal)}
-                className={`flex min-h-[68px] min-w-0 flex-col items-start justify-center gap-1 rounded-[14px] px-4 py-2 text-left text-[15px] text-muted ${
+                className={`flex min-h-[68px] min-w-0 flex-col items-start justify-center gap-1 rounded-ctl px-4 py-2 text-left text-[15px] text-muted ${
                   on ? "border-[2.5px] border-primary bg-primary-soft" : "border-[1.5px] border-line bg-surface"
                 }`}
               >
@@ -646,7 +647,7 @@ export function Rounds(props: {
               )}
             </div>
             {removed && (
-              <div className="flex min-h-14 items-center gap-3 rounded-[14px] border-[1.5px] border-dashed border-line bg-soft px-3 text-muted">
+              <div className="flex min-h-14 items-center gap-3 rounded-ctl border-[1.5px] border-dashed border-line bg-soft px-3 text-muted">
                 <span className="flex-1 text-[17px] font-semibold line-through">{removed}</span>
                 <span className="pill pill-lock">{tx("Đã bỏ")}</span>
               </div>
@@ -678,7 +679,7 @@ export function Rounds(props: {
       </main>
 
       {/* Thanh lưu dính đáy: suất khách, bữa còn thiếu, nút lưu sang phòng sau. */}
-      <div className="sticky bottom-0 z-10 flex flex-none flex-col gap-2 border-t border-line bg-surface px-4 py-3 shadow-[0_-2px_8px_rgba(28,42,56,.06)]">
+      <div className="sticky bottom-0 z-10 flex flex-none flex-col gap-2 border-t border-line bg-surface px-4 py-3 shadow-bar">
         {errors}
         {askBox}
         <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap sm:gap-4">
@@ -749,7 +750,7 @@ function Sheet({ label, onClose, children }: { label: string; onClose: () => voi
   }, [onClose]);
   return (
     <>
-      <button type="button" aria-label={t("Đóng")} onClick={onClose} className="fixed inset-0 z-40 cursor-default bg-[rgba(28,42,56,.45)]" />
+      <button type="button" aria-label={t("Đóng")} onClick={onClose} className="fixed inset-0 z-40 cursor-default bg-scrim" />
       <div role="dialog" aria-modal="true" aria-label={label} className="fixed inset-y-0 right-0 z-50 flex w-[min(520px,100vw)] flex-col gap-4 overflow-y-auto bg-surface px-6 py-[22px] shadow-[-8px_0_32px_rgba(28,42,56,.25)]">
         {children}
       </div>
@@ -853,15 +854,7 @@ function GuestSheet(props: { roomCode: string; slot: Slot; guests: Record<number
             <div key={d.dishId} className={`flex min-h-[72px] items-center gap-3 border-b border-line py-2 ${q ? "" : "text-ink"}`}>
               <DishPhoto src={d.photo} alt={d.name} width={64} plain />
               <span className={`min-w-0 flex-1 text-[17px] font-semibold ${q ? "text-primary-hover" : ""}`}>{tr(locale, d.name)}</span>
-              <span className="flex flex-none items-center gap-1">
-                <button type="button" disabled={!q} onClick={() => set(d.dishId, q - 1)} aria-label={t("Bớt suất khách {dish}", { dish: d.name })} className="flex size-12 items-center justify-center rounded-xl border-[1.5px] border-line text-2xl disabled:opacity-40">
-                  −
-                </button>
-                <b className="num w-9 text-center text-lg">{q}</b>
-                <button type="button" onClick={() => set(d.dishId, q + 1)} aria-label={t("Thêm suất khách {dish}", { dish: d.name })} className="flex size-12 items-center justify-center rounded-xl border-[1.5px] border-line text-2xl text-primary">
-                  +
-                </button>
-              </span>
+              <Stepper value={q} onChange={(n) => set(d.dishId, n)} lessLabel={t("Bớt suất khách {dish}", { dish: d.name })} moreLabel={t("Thêm suất khách {dish}", { dish: d.name })} />
             </div>
           );
         })}

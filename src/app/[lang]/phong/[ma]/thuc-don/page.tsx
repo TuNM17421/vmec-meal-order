@@ -62,7 +62,7 @@ async function Menu({ params, searchParams }: Pick<PageProps<"/[lang]/phong/[ma]
         <span className="meta num">
           {t("{from} đến {to}", { from: dm(dates[0]), to: dm(dates[6]) })}
         </span>
-        <Seg as="nav" className="grid grid-cols-2 gap-1 rounded-[14px] bg-soft p-1" aria-label={t("Loại suất")}>
+        <Seg as="nav" className="grid grid-cols-2 seg" aria-label={t("Loại suất")}>
           {[
             { on: !guest, href: `${base}/thuc-don`, label: t("Suất bệnh nhân") },
             { on: guest, href: `${base}/thuc-don?xem=khach`, label: t("Suất khách, có giá") },
@@ -72,7 +72,7 @@ async function Menu({ params, searchParams }: Pick<PageProps<"/[lang]/phong/[ma]
               href={tab.href}
               aria-current={tab.on ? "page" : undefined}
               className={`flex min-h-11 items-center justify-center rounded-[10px] text-[15px] font-semibold no-underline ${
-                tab.on ? "bg-surface text-ink shadow-[0_1px_2px_rgba(28,42,56,.15)]" : "text-muted"
+                tab.on ? "bg-surface text-ink shadow-thumb" : "text-muted"
               }`}
             >
               {tab.label}
