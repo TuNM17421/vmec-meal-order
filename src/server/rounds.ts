@@ -243,6 +243,8 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
   const dishName = new Map(dishes.map((d) => [d.id, d.name]));
 
   const byDish = new Map<number, { name: string; patient: number; guest: number }>();
+  // Suất bệnh nhân của từng món chia theo chế độ ăn: cùng một món, bếp nấu riêng phần giảm muối, kiêng đường…
+  const dishDiet = new Map<number, Map<string, number>>();
   // Lựa chọn trong suất cơm (gạo lứt, sữa chua): tổng số suất bệnh nhân chọn, để bếp chuẩn bị.
   const byChoice = new Map<string, number>();
   const byDiet = new Map<string, number>();
@@ -267,6 +269,9 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
         trayChoices.set(p.dishId, m);
       }
       byDiet.set(o.admission.dietCode, (byDiet.get(o.admission.dietCode) ?? 0) + 1);
+      const dd = dishDiet.get(p.dishId) ?? new Map<string, number>();
+      dd.set(o.admission.dietCode, (dd.get(o.admission.dietCode) ?? 0) + p.quantity);
+      dishDiet.set(p.dishId, dd);
       const restricted = [...new Set([...o.admission.restrictions, ...p.tags])];
       if (restricted.length || p.note) notes.push({ roomCode: o.room.code, dish: p.dish.name, tags: restricted.map((t) => tagLabel.get(t) ?? t), note: p.note });
     }
@@ -296,9 +301,12 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
     }
   }
   const dishRows = [...byDish.entries()]
-    .map(([id, d]): { name: string; patient: number; guest: number; parts?: { name: string; count: number }[] } => {
+    .map(([id, d]): { name: string; patient: number; guest: number; diets: { code: string; name: string; count: number }[]; parts?: { name: string; count: number }[] } => {
       const parts = trays.get(id);
-      return parts?.length ? { ...d, parts } : d;
+      const dd = dishDiet.get(id);
+      // Theo thứ tự chế độ ăn trong danh mục, giống khối tổng theo chế độ ăn.
+      const byDietRow = diets.map((x) => ({ code: x.code, name: x.name, count: dd?.get(x.code) ?? 0 })).filter((x) => x.count > 0);
+      return parts?.length ? { ...d, diets: byDietRow, parts } : { ...d, diets: byDietRow };
     })
     .sort((a, b) => b.patient + b.guest - (a.patient + a.guest) || a.name.localeCompare(b.name, "vi"));
   return {

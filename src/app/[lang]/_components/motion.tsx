@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { LayoutGroup, MotionConfig, motion } from "motion/react";
+import { LayoutGroup, MotionConfig, motion, useReducedMotion } from "motion/react";
+export { AnimatePresence } from "motion/react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 
 /** Đường cong chung: nhanh lúc đầu, êm lúc cuối, không nảy. */
@@ -77,5 +78,30 @@ export function AnimatedList({
     <Tag ref={ref as any} className={className} {...rest}>
       {children}
     </Tag>
+  );
+}
+
+/**
+ * Phần tử của danh sách bằng lưới (grid, subgrid), nơi AutoAnimate không chạy đúng: AutoAnimate cho phần tử đang rời
+ * danh sách "position: absolute", nên nó mất subgrid, vỡ bố cục và đè lên hàng bên dưới, còn các hàng còn lại nhảy lên ngay.
+ * Ở đây phần tử rời đi mờ dần và co chiều cao về 0, nên các hàng bên dưới trượt lên theo từng khung hình;
+ * đổi thứ tự (phòng đã giao xuống cuối) thì dời chỗ mượt bằng layout. Đặt các phần tử trong <AnimatePresence initial={false}>.
+ * Khoảng cách giữa các hàng phải nằm trong phần tử (padding dưới), không dùng gap của lưới, để co về 0 là liền mạch.
+ * Giảm chuyển động: đổi ngay, không hiệu ứng.
+ */
+export function CollapseItem({ children, className }: { children: ReactNode; className?: string }) {
+  const reduce = useReducedMotion();
+  const transition = reduce ? { duration: 0 } : { duration: 0.22, ease: EASE };
+  return (
+    <motion.div
+      layout={reduce ? false : "position"}
+      initial={{ opacity: 0, height: 0, overflow: "hidden" }}
+      animate={{ opacity: 1, height: "auto", transitionEnd: { overflow: "visible" } }}
+      exit={{ opacity: 0, height: 0, overflow: "hidden" }}
+      transition={transition}
+      className={className}
+    >
+      {children}
+    </motion.div>
   );
 }

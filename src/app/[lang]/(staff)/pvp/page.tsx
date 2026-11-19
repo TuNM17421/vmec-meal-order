@@ -14,6 +14,7 @@ import { pickDate, pickDept } from "./date";
 import { DeptPicker } from "./dept-picker";
 import { DietBadge, dietStyle } from "@/app/[lang]/_components/diet";
 import { Icon } from "@/app/[lang]/_components/icons";
+import { Seg } from "@/app/[lang]/_components/seg";
 import { getExtracted } from "next-intl/server";
 import { useExtracted } from "next-intl";
 import { getMealText } from "@/app/[lang]/_components/meal-text-server";
@@ -120,7 +121,8 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
               {tx("Lấy yêu cầu")}
             </Link>
           </div>
-          <nav aria-label={tx("Chọn bữa")} className="grid grid-cols-4 gap-1 rounded-2xl border border-line bg-surface p-1">
+          {/* Thumb xanh trượt dưới bữa đang chọn (Seg), chữ đổi màu theo thumb. */}
+          <Seg as="nav" aria-label={tx("Chọn bữa")} thumbClassName="bg-primary" className="seg-solid grid grid-cols-4 gap-1 rounded-2xl border border-line bg-surface p-1">
             {tabs.map((s) => (
               <Link
                 key={s.key}
@@ -132,13 +134,13 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
                   {s.label}
                   {s.locked && <Icon name="lock" size={16} />}
                 </span>
-                <small className={`num text-sm leading-4 font-medium ${s.on ? "" : "text-muted"}`}>
+                <small className={`seg-sub num text-sm leading-4 font-medium ${s.on ? "" : "text-muted"}`}>
                   {tx("{n, plural, other {# suất}}", { n: s.portions })}
                   {s.rooms !== null ? ` · ${tx("{rooms}/{total} phòng", { rooms: String(s.rooms), total: String(occupied.length) })}` : ""}
                 </small>
               </Link>
             ))}
-          </nav>
+          </Seg>
           {occupied.length === 0 && <p className="note">{tx("Khoa chưa có người bệnh nào.")}</p>}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
             {occupied.map((r) => {

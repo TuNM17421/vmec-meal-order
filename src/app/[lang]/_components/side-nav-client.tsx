@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePath } from "@/app/[lang]/_components/use-path";
 import { useExtracted } from "next-intl";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { NAV_COOKIE, activeNav, type NavBadges, type NavGroup, type NavItem, type NavKey, } from "@/server/nav-model";
 import { Icon, type IconName } from "./icons";
 import { setDrawer, useDrawer } from "./nav-drawer";
@@ -75,18 +76,21 @@ function useLocalGroups(groups: NavGroup[]): NavGroup[] {
 function Item({ item, on, badge }: { item: NavItem & { hint?: string }; on: boolean; badge?: number }) {
   return (
     <li className="relative px-2">
-      {on && <span aria-hidden className="absolute inset-y-1.5 left-0 w-1 rounded-r-full bg-primary" />}
+      {/* Vạch xanh bên trái: bản tĩnh lúc trang chưa chạy JS; khi NavThumb sẵn sàng thì ẩn, dùng vạch trượt chung. */}
+      {on && <span aria-hidden data-nav-bar="" className="absolute inset-y-1.5 left-0 w-1 rounded-r-full bg-primary" />}
       <Link
         href={item.href}
+        data-nav-item=""
         aria-current={on ? "page" : undefined}
-        title={item.label}
-        className={`relative flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-center text-2xs leading-tight font-semibold no-underline navwide:min-h-12 navwide:flex-row navwide:justify-start navwide:gap-3 navwide:px-3 navwide:py-0 navwide:text-left navwide:text-base navwide:font-medium ${
+        className={`relative flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-center text-2xs leading-tight font-semibold no-underline navwide:min-h-12 navwide:flex-row navwide:justify-start navwide:gap-3 navwide:px-3 navwide:py-0 navwide:text-left navwide:text-base navwide:font-medium ${
           on ? "bg-primary-soft text-primary-hover" : "text-ink hover:bg-soft"
         }`}
       >
         <Icon name={ICON[item.key]} size={24} className={on ? "" : "text-muted"} />
-        <span className="navwide:hidden">{item.short}</span>
-        <span className="hidden min-w-0 truncate navwide:inline">{item.label}</span>
+        {/* Thu gọn (rail): chỉ icon, tên mục hiện bằng tooltip khi rê chuột hoặc focus (NavTooltip); vẫn đọc được bằng trình đọc màn hình. */}
+        <span data-nav-label="" className="sr-only min-w-0 truncate navwide:not-sr-only">
+          {item.label}
+        </span>
         {badge ? (
           <span
             aria-label={`${badge} ${item.hint}`}
@@ -104,8 +108,12 @@ function Item({ item, on, badge }: { item: NavItem & { hint?: string }; on: bool
 /** Nhóm gập được (Khoa, Bếp của quản trị): mặc định gập, tự mở khi đang ở một mục trong nhóm. */
 function FoldGroup({ g, badges, active }: { g: NavGroup; badges: NavBadges; active: NavKey | null }) {
   const inside = g.items.some((it) => it.key === active);
+  // Mở sẵn khi đang ở một mục trong nhóm, nhưng vẫn gập được (trước đây "đang ở trong nhóm" ép luôn mở).
   const [open, setOpen] = useState(inside);
-  const shown = open || inside;
+  useEffect(() => {
+    if (inside) setOpen(true);
+  }, [inside]);
+  const shown = open;
   const count = g.items.reduce((n, it) => n + (badges[it.key] ?? 0), 0);
   return (
     <section aria-label={g.label ?? undefined} className="flex flex-col gap-1">
@@ -114,7 +122,8 @@ function FoldGroup({ g, badges, active }: { g: NavGroup; badges: NavBadges; acti
         type="button"
         aria-expanded={shown}
         onClick={() => setOpen(!shown)}
-        className="mx-2 flex min-h-10 items-center justify-center gap-1 rounded-lg px-1 text-2xs font-bold tracking-wide text-muted uppercase hover:bg-soft navwide:justify-between navwide:px-3 navwide:text-xs"
+        // Thu gọn (rail): không có nút nhóm, chỉ đường kẻ mờ phân cách; các mục trong nhóm luôn hiện.
+        className="mx-2 hidden min-h-10 items-center gap-1 rounded-lg text-xs font-bold tracking-wide text-muted uppercase hover:bg-soft navwide:flex navwide:justify-between navwide:px-3"
       >
         <span>{g.label}</span>
         <span className="flex items-center gap-1.5">
@@ -126,20 +135,133 @@ function FoldGroup({ g, badges, active }: { g: NavGroup; badges: NavBadges; acti
           <Icon name="down" size={16} className={`transition-transform duration-200 motion-reduce:transition-none ${shown ? "rotate-180" : ""}`} />
         </span>
       </button>
-      {shown && (
-        <ul className="flex flex-col gap-1">
-          {g.items.map((it) => (
-            <Item key={it.key} item={it} on={it.key === active} badge={badges[it.key]} />
-          ))}
-        </ul>
-      )}
+      <ul className={`flex flex-col gap-1 ${shown ? "" : "navwide:hidden"}`}>
+        {g.items.map((it) => (
+          <Item key={it.key} item={it} on={it.key === active} badge={badges[it.key]} />
+        ))}
+      </ul>
     </section>
   );
 }
 
+type Box = { x: number; y: number; w: number; h: number };
+/**
+ * Chỗ thumb lần cuối. Mỗi trang dựng thanh trái mới (trang cũ được Next giữ ẩn), nên thanh mới bắt đầu
+ * từ chỗ cũ rồi trượt sang mục của trang mới; nhờ vậy thấy được chuyển động khi đổi màn.
+ */
+let lastBox: Box | null = null;
+
+/**
+ * Nền mục đang chọn và vạch xanh bên trái trượt sang mục vừa bấm (giống nút chuyển Seg), thay vì nhảy ngay.
+ * Giảm chuyển động: không trượt (globals.css).
+ */
+function useNavThumb() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState<Box | null>(null);
+  const [anim, setAnim] = useState(false);
+  const started = useRef(false);
+  const place = useCallback((el?: Element | null) => {
+    const root = ref.current;
+    if (!root) return;
+    const a = el ?? root.querySelector('a[data-nav-item][aria-current="page"]');
+    for (const x of root.querySelectorAll("a[data-nav-on]")) if (x !== a) x.removeAttribute("data-nav-on");
+    a?.setAttribute("data-nav-on", "");
+    // Thanh đang ẩn (ngăn kéo điện thoại đóng, trang cũ Next giữ ẩn): không đo, không ghi đè chỗ cũ.
+    if (!root.offsetParent) return;
+    // Mục đang chọn nằm trong nhóm vừa gập: ẩn thumb.
+    if (!(a instanceof HTMLElement) || !a.offsetParent) return setBox(null);
+    const r = a.getBoundingClientRect();
+    const c = root.getBoundingClientRect();
+    const next = { x: r.left - c.left, y: r.top - c.top, w: r.width, h: r.height };
+    lastBox = next;
+    setBox((b) => (b && b.x === next.x && b.y === next.y && b.w === next.w && b.h === next.h ? b : next));
+  }, []);
+  // Lần dựng đầu: đặt thumb ở chỗ cũ (nếu có), đợi trình duyệt vẽ rồi mới trượt sang chỗ mới.
+  useLayoutEffect(() => {
+    let raf = 0;
+    if (lastBox && ref.current?.offsetParent) {
+      setBox(lastBox);
+      setAnim(true);
+      raf = requestAnimationFrame(() => {
+        raf = requestAnimationFrame(() => {
+          started.current = true;
+          place();
+        });
+      });
+    } else {
+      started.current = true;
+      place();
+      raf = requestAnimationFrame(() => setAnim(true));
+    }
+    return () => cancelAnimationFrame(raf);
+  }, [place]);
+  useLayoutEffect(() => {
+    if (started.current) place();
+  });
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const ro = new ResizeObserver(() => started.current && place());
+    ro.observe(root);
+    return () => ro.disconnect();
+  }, [place]);
+  const onClickCapture = (e: React.MouseEvent) => {
+    const a = (e.target as Element).closest("a[data-nav-item]");
+    if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey) place(a);
+  };
+  return { ref, box, anim, onClickCapture };
+}
+
+/**
+ * Tooltip tên mục khi thanh thu gọn (rail): hiện bên phải icon lúc rê chuột hoặc focus bằng phím.
+ * Dùng position: fixed để không bị vùng cuộn của thanh cắt mất. Thanh mở rộng có chữ thì không hiện.
+ */
+function useNavTooltip() {
+  const [tip, setTip] = useState<{ label: string; top: number; left: number } | null>(null);
+  const show = (e: React.SyntheticEvent) => {
+    const a = (e.target as Element).closest("a[data-nav-item]");
+    const label = a?.querySelector("[data-nav-label]");
+    // sr-only (position: absolute) nghĩa là đang thu gọn, chữ không hiện.
+    if (!a || !label || getComputedStyle(label).position !== "absolute") return setTip(null);
+    const r = a.getBoundingClientRect();
+    setTip({ label: label.textContent ?? "", top: r.top + r.height / 2, left: r.right + 10 });
+  };
+  const hide = () => setTip(null);
+  const handlers = { onPointerOver: show, onPointerLeave: hide, onFocus: show, onBlur: hide, onScrollCapture: hide, onClick: hide };
+  // Gắn vào body: thanh trái là sticky (tạo lớp xếp chồng riêng) nên z-index bên trong không vượt được nội dung trang.
+  const node = tip && createPortal(
+    <span
+      role="tooltip"
+      className="nav-tip pointer-events-none fixed z-50 -translate-y-1/2 rounded-lg bg-ink px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-white shadow-pop"
+      style={{ top: tip.top, left: tip.left }}
+    >
+      {tip.label}
+    </span>,
+    document.body,
+  );
+  return { handlers, node };
+}
+
 function Groups({ groups, badges, active }: { groups: NavGroup[]; badges: NavBadges; active: NavKey | null }) {
+  const { ref, box, anim, onClickCapture } = useNavThumb();
+  const tip = useNavTooltip();
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={ref} onClickCapture={onClickCapture} {...tip.handlers} data-nav-thumb={box ? "ready" : undefined} className="relative flex flex-col gap-3">
+      {tip.node}
+      {box && (
+        <>
+          <span
+            aria-hidden
+            className={`pointer-events-none absolute top-0 left-0 rounded-xl bg-primary-soft ${anim ? "nav-thumb-anim" : ""}`}
+            style={{ transform: `translate(${box.x}px, ${box.y}px)`, width: box.w, height: box.h }}
+          />
+          <span
+            aria-hidden
+            className={`pointer-events-none absolute top-0 left-0 w-1 rounded-r-full bg-primary ${anim ? "nav-thumb-anim" : ""}`}
+            style={{ transform: `translate(0px, ${box.y + 6}px)`, height: box.h - 12 }}
+          />
+        </>
+      )}
       {groups.map((g, i) => g.fold ? <FoldGroup key={g.label ?? i} g={g} badges={badges} active={active} /> : (
         <section key={g.label ?? i} aria-label={g.label ?? undefined} className="flex flex-col gap-1">
           {g.label && (
@@ -194,10 +316,10 @@ function Scroller({ children }: { children: ReactNode }) {
   );
 }
 
-function Brand({ className = "border-b border-line" }: { className?: string }) {
+function Brand({ className = "flex border-b border-line" }: { className?: string }) {
   const t = useExtracted();
   return (
-    <Link href="/" className={`flex h-16 flex-none items-center justify-center gap-3 px-4 ${className} text-ink no-underline navwide:justify-start navwide:px-5`}>
+    <Link href="/" className={`h-16 flex-none items-center justify-center gap-3 px-4 ${className} text-ink no-underline navwide:justify-start navwide:px-5`}>
       <span className="text-primary">
         <Icon name="logo" size={28} />
       </span>
@@ -256,7 +378,8 @@ export function SideNav({ groups: raw, badges, collapsed: initial }: { groups: N
         data-few={few ? "" : undefined}
         className="snav sticky top-0 hidden h-dvh w-[76px] flex-none flex-col border-r border-line bg-surface md:flex navwide:w-[248px] print:hidden"
       >
-        <Brand />
+        {/* Thu gọn (rail): bỏ logo, mục Trang chủ lên trên cùng. */}
+        <Brand className="hidden border-b border-line navwide:flex" />
         <Scroller>
           <Groups groups={groups} badges={badges} active={active} />
         </Scroller>
@@ -281,7 +404,7 @@ export function SideNav({ groups: raw, badges, collapsed: initial }: { groups: N
       >
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between border-b border-line pr-2">
-            <Brand className="flex-1" />
+            <Brand className="flex flex-1" />
             <button type="button" onClick={() => setDrawer(false)} aria-label={t("Đóng menu")} className="flex size-11 items-center justify-center rounded-xl">
               <Icon name="close" />
             </button>

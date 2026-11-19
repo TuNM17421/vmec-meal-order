@@ -12,7 +12,7 @@ import { addDays, mondayOf, vnToday } from "@/server/time";
 import { StaffBar, StaffBarSkeleton } from "@/app/[lang]/_components/staff-bar";
 import { CardSkeleton, EmptyState } from "@/app/[lang]/_components/states";
 import { Icon } from "@/app/[lang]/_components/icons";
-import { PrintButton } from "@/app/[lang]/dieu-duong/print-button";
+import { PrintButton } from "@/app/[lang]/(staff)/dieu-duong/print-button";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getExtracted();

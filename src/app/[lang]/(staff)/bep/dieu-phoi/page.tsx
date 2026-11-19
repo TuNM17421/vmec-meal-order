@@ -14,7 +14,7 @@ import { getMealText } from "@/app/[lang]/_components/meal-text-server";
 import { tr } from "@/i18n/server-text";
 import { StaffBar, StaffBarSkeleton } from "@/app/[lang]/_components/staff-bar";
 import { CardSkeleton } from "@/app/[lang]/_components/states";
-import { DietBadge, dietStyle } from "@/app/[lang]/_components/diet";
+import { dietStyle } from "@/app/[lang]/_components/diet";
 import { Icon } from "@/app/[lang]/_components/icons";
 import { AnimatedList } from "@/app/[lang]/_components/motion";
 import { DateJump } from "./date-jump";
@@ -68,7 +68,15 @@ async function Board({ searchParams }: Pick<PageProps<"/[lang]/bep/dieu-phoi">, 
   const mins = Math.round((b.cutoffAt.getTime() - now.getTime()) / 60000);
   const left = mins >= 60 ? t("{h, number} giờ {m, number} phút", { h: Math.floor(mins / 60), m: mins % 60 }) : t("{m, number} phút", { m: mins });
   const base = `/bep/dieu-phoi?ngay=${date}`;
-  const maxDiet = Math.max(1, ...b.diets.map((d) => d.count));
+  // Lưu ý kiêng theo món, theo thứ tự bảng Tổng theo món; trong món xếp theo phòng. summary: số suất của từng nhãn, nhiều trước.
+  const order = new Map(b.dishes.map((d, i) => [d.name, i]));
+  const noteGroups = [...Map.groupBy(b.notes, (n) => n.dish)]
+    .map(([dish, rows]) => {
+      const count = new Map<string, number>();
+      for (const r of rows) for (const tag of r.tags) count.set(tag, (count.get(tag) ?? 0) + 1);
+      return { dish, rows, summary: [...count].sort((p, q) => q[1] - p[1] || p[0].localeCompare(q[0], "vi")) };
+    })
+    .sort((p, q) => (order.get(p.dish) ?? 99) - (order.get(q.dish) ?? 99));
 
   return (
     <>
@@ -139,6 +147,21 @@ async function Board({ searchParams }: Pick<PageProps<"/[lang]/bep/dieu-phoi">, 
                   <tr key={d.name}>
                     <td className="border-b border-line px-3.5 py-3 text-left [overflow-wrap:anywhere]">
                       {x(d.name)}
+                      {d.diets.some((v) => v.code !== "BT") && (
+                        // Số suất nấu riêng theo chế độ ăn. Không hiện Bình thường: phần còn lại của cột Bệnh nhân là suất thường.
+                        <ul aria-label={t("Theo chế độ ăn")} className="mt-1.5 flex flex-wrap gap-1.5">
+                          {d.diets.filter((v) => v.code !== "BT").map((v) => (
+                            <li
+                              key={v.code}
+                              className={`inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-base font-semibold ${dietStyle(v.code).bg} ${dietStyle(v.code).text}`}
+                            >
+                              <span aria-hidden className={`size-2 flex-none rounded-full ${dietStyle(v.code).bar}`} />
+                              {v.name}
+                              <b className="num">{v.count}</b>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                       {d.parts && d.parts.length > 0 && (
                         // Thành phần của suất cơm trong bữa, kèm số suất phải nấu.
                         <ul className="mt-1.5 flex flex-col gap-0.5 text-lg text-muted">
@@ -189,20 +212,6 @@ async function Board({ searchParams }: Pick<PageProps<"/[lang]/bep/dieu-phoi">, 
                 ))}
               </div>
             )}
-            {b.diets.length > 0 && (
-              <div className="mt-auto flex flex-col gap-2.5 pt-2">
-                <b className="text-base">{t("Suất bệnh nhân theo chế độ ăn")}</b>
-                <div className="grid grid-cols-[170px_minmax(0,1fr)_40px] items-center gap-x-3 gap-y-2">
-                  {b.diets.map((d) => (
-                    <div key={d.code} className="contents">
-                      <DietBadge code={d.code} name={d.name} large />
-                      <div className={`h-3.5 rounded-full ${dietStyle(d.code).bar}`} style={{ width: `${Math.max(4, (d.count / maxDiet) * 100)}%` }} />
-                      <span className="num text-right text-lg">{d.count}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </section>
 
           <div className="flex min-h-0 flex-col gap-5">
@@ -211,29 +220,39 @@ async function Board({ searchParams }: Pick<PageProps<"/[lang]/bep/dieu-phoi">, 
                 <h2 className={`text-2xl font-bold ${b.notes.length ? "text-danger" : ""}`}>{t("Lưu ý kiêng khem")}</h2>
                 <span className={`num text-lg ${b.notes.length ? "text-danger" : "text-muted"}`}>{t("{n, plural, other {# suất}}", { n: b.notes.length })}</span>
               </div>
-              {b.notes.slice(0, 8).map((n) => (
-                // Hai cột: mã phòng | tên món ở trên, nhãn kiêng ở dưới. Tên món không bị nhãn ép co lại;
-                // nhãn tự xuống dòng và luôn hiện đủ (không gom "+N"), vì đây là thông tin an toàn cho bếp.
-                <div key={n.roomCode} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 border-b border-line py-3 last:border-0">
-                  <b className="num min-w-14 text-xl leading-7">{n.roomCode}</b>
-                  <div className="flex min-w-0 flex-col gap-1.5">
-                    <span className="text-lg leading-7 [overflow-wrap:anywhere]">
-                      {x(n.dish)}
-                      {n.note && <span className="meta block">{n.note}</span>}
-                    </span>
-                    {n.tags.length > 0 && (
-                      <span className="flex flex-wrap gap-1.5">
-                        {n.tags.map((tag) => (
-                          <span key={tag} className="pill pill-warn">
+              {/* Nhóm theo món: tên món ghi một lần kèm tổng từng nhãn kiêng, mỗi phòng một dòng để chia khay.
+                  Hiện đủ mọi suất (thông tin an toàn cho bếp); dài quá thì cuộn trong thẻ, không phân trang. */}
+              <div className="-mr-3 flex max-h-[70dvh] flex-col overflow-y-auto pr-3">
+                {noteGroups.map((g) => (
+                  <div key={g.dish} className="flex flex-col border-b border-line py-3 last:border-0">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <b className="text-lg leading-7 [overflow-wrap:anywhere]">{x(g.dish)}</b>
+                      <span className="num flex-none text-base text-muted">{t("{n, plural, other {# suất}}", { n: g.rows.length })}</span>
+                    </div>
+                    {g.summary.length > 0 && (
+                      <span className="mt-1 flex flex-wrap gap-1.5">
+                        {g.summary.map(([tag, n]) => (
+                          <span key={tag} className="pill pill-warn gap-1.5">
                             {x(tag)}
+                            <b className="num">{n}</b>
                           </span>
                         ))}
                       </span>
                     )}
+                    <ul className="mt-1.5 flex flex-col">
+                      {g.rows.map((n) => (
+                        <li key={n.roomCode} className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 py-1">
+                          <b className="num min-w-14 text-lg">{n.roomCode}</b>
+                          <span className="text-base [overflow-wrap:anywhere]">
+                            {n.tags.map(x).join(", ")}
+                            {n.note && <span className="meta block">{n.note}</span>}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                </div>
-              ))}
-              {b.notes.length > 8 && <span className="meta pt-2">{t("Còn {n, plural, other {# suất}} nữa trong phiếu tích món", { n: b.notes.length - 8 })}</span>}
+                ))}
+              </div>
               {!b.notes.length && <span className="meta pt-2">{t("Không có suất nào cần kiêng")}</span>}
             </section>
             <section className="card flex flex-col px-6 py-5">
@@ -274,16 +293,7 @@ async function Board({ searchParams }: Pick<PageProps<"/[lang]/bep/dieu-phoi">, 
               ))}
             </div>
             {b.unordered.length > 24 && <span className="meta pt-2">{t("và {n, plural, other {# phòng}} khác", { n: b.unordered.length - 24 })}</span>}
-            {b.unordered.length > 0 ? (
-              <span className="flex items-start gap-1.5 pt-3 text-base">
-                <Icon name="warn" size={18} className="mt-0.5 shrink-0 text-d-dtd" />
-                {b.locked
-                  ? t("Không có suất mặc định. Các phòng này được đánh dấu ở màn Lấy yêu cầu và màn Điều dưỡng để đi hỏi và báo bếp nếu cần nấu thêm.")
-                  : t("Không có suất mặc định. Các phòng này được đánh dấu ở màn Lấy yêu cầu và màn Điều dưỡng để đi hỏi.")}
-              </span>
-            ) : (
-              <span className="meta pt-2">{t("Phòng nào cũng đã đặt")}</span>
-            )}
+            {b.unordered.length === 0 && <span className="meta pt-2">{t("Phòng nào cũng đã đặt")}</span>}
           </section>
         </div>
       </div>

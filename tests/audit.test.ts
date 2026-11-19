@@ -57,7 +57,7 @@ describe("ghi nhật ký người bệnh", () => {
       ["DISCHARGE", "509", "Bệnh nhân C", "ĐD 01 (dd01)", "NURSE"],
     ]);
     const text = JSON.stringify(l);
-    expect(text).not.toContain("TEST0007");
+    expect(text).not.toContain("100000007");
     expect(text).not.toContain(`"${verifyCode}"`);
     expect(l[2]).toMatchObject({ before: { room: "501" }, after: { room: "509", movedOrders: 0 } });
   });

@@ -5,7 +5,7 @@ import { db } from "@/server/db";
 import { navBadges, navGroups } from "@/server/nav";
 import { requireStaff } from "@/server/session";
 import { NAV_COOKIE } from "@/server/nav-model";
-import { DEPT_COOKIE } from "@/app/[lang]/pvp/dept-cookie";
+import { DEPT_COOKIE } from "@/app/[lang]/(staff)/pvp/dept-cookie";
 import { SideNav, SideNavSkeleton } from "./side-nav-client";
 
 async function StaffNav() {
