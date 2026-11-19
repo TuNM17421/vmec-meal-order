@@ -84,7 +84,7 @@ describe("bảng điều phối của bếp", () => {
     let b = await kitchenBoard(db, { date: DAY, meal: "TRUA", now });
     expect(b).toMatchObject({ locked: false, roomsOrdered: 1, openAdmissions: 2, totalPatient: 1, totalGuest: 1 });
     expect(b.dishes).toEqual([
-      { name: "Cơm", patient: 1, guest: 1, parts: [{ name: "Thịt kho", count: 2 }, { name: "Canh rau", count: 2 }] },
+      { name: "Cơm", patient: 1, guest: 1, diets: [{ code: "BT", name: "Bình thường", count: 1 }], parts: [{ name: "Thịt kho", count: 2 }, { name: "Canh rau", count: 2 }] },
     ]);
     expect(b.diets).toEqual([{ code: "BT", name: "Bình thường", count: 1 }]);
     expect(b.notes).toEqual([{ roomCode: "501", dish: "Cơm", tags: ["Kiêng bò"], note: "Cắt nhỏ" }]);
@@ -114,6 +114,24 @@ describe("bảng điều phối của bếp", () => {
 
     const t = await kitchenTickets(db, { date: DAY, meal: "TRUA" });
     expect(t).toMatchObject([{ roomCode: "501", label: "Bệnh nhân A", patient: { name: "Cơm", choices: [], restrictions: ["Ăn nhạt", "Kiêng bò"] }, guests: [{ name: "Cơm", quantity: 2, price: 40000, total: 80000 }], guestTotal: 80000 }]);
+  });
+  it("suất bệnh nhân của từng món chia theo chế độ ăn (suất khách không tính)", async () => {
+    await db.dietCode.create({ data: { code: "GM", name: "Giảm muối" } });
+    await db.admission.update({ where: { id: fx.admissions.b.id }, data: { dietCode: "GM" } });
+    for (const a of [fx.admissions.a, fx.admissions.b]) {
+      await saveOrder(db, {
+        admissionId: a.id,
+        serviceDate: DAY,
+        meal: "TRUA",
+        expectedVersion: null,
+        patient: { dishId: fx.dishes.com.id },
+        guests: a === fx.admissions.a ? [{ dishId: fx.dishes.com.id, quantity: 1 }] : [],
+        actor: { channel: "QR" },
+        now,
+      });
+    }
+    const b = await kitchenBoard(db, { date: DAY, meal: "TRUA", now });
+    expect(b.dishes[0]).toMatchObject({ name: "Cơm", patient: 2, guest: 1, diets: [{ code: "BT", count: 1 }, { code: "GM", name: "Giảm muối", count: 1 }] });
   });
 });
 

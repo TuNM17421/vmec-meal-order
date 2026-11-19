@@ -14,7 +14,7 @@ import { getMealText } from "@/app/[lang]/_components/meal-text-server";
 import { tr } from "@/i18n/server-text";
 import { StaffBar, StaffBarSkeleton } from "@/app/[lang]/_components/staff-bar";
 import { CardSkeleton } from "@/app/[lang]/_components/states";
-import { DietBadge, dietStyle } from "@/app/[lang]/_components/diet";
+import { dietStyle } from "@/app/[lang]/_components/diet";
 import { Icon } from "@/app/[lang]/_components/icons";
 import { AnimatedList } from "@/app/[lang]/_components/motion";
 import { DateJump } from "./date-jump";
@@ -68,7 +68,6 @@ async function Board({ searchParams }: Pick<PageProps<"/[lang]/bep/dieu-phoi">, 
   const mins = Math.round((b.cutoffAt.getTime() - now.getTime()) / 60000);
   const left = mins >= 60 ? t("{h, number} giờ {m, number} phút", { h: Math.floor(mins / 60), m: mins % 60 }) : t("{m, number} phút", { m: mins });
   const base = `/bep/dieu-phoi?ngay=${date}`;
-  const maxDiet = Math.max(1, ...b.diets.map((d) => d.count));
 
   return (
     <>
@@ -139,6 +138,21 @@ async function Board({ searchParams }: Pick<PageProps<"/[lang]/bep/dieu-phoi">, 
                   <tr key={d.name}>
                     <td className="border-b border-line px-3.5 py-3 text-left [overflow-wrap:anywhere]">
                       {x(d.name)}
+                      {d.diets.some((v) => v.code !== "BT") && (
+                        // Chia suất bệnh nhân của món theo chế độ ăn, để bếp biết bao nhiêu suất nấu riêng. Toàn suất thường thì không hiện.
+                        <ul aria-label={t("Theo chế độ ăn")} className="mt-1.5 flex flex-wrap gap-1.5">
+                          {d.diets.map((v) => (
+                            <li
+                              key={v.code}
+                              className={`inline-flex h-8 items-center gap-1.5 rounded-full text-base font-semibold ${v.code === "BT" ? "pr-1 text-muted" : `px-2.5 ${dietStyle(v.code).bg} ${dietStyle(v.code).text}`}`}
+                            >
+                              {v.code !== "BT" && <span aria-hidden className={`size-2 flex-none rounded-full ${dietStyle(v.code).bar}`} />}
+                              {v.name}
+                              <b className="num">{v.count}</b>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                       {d.parts && d.parts.length > 0 && (
                         // Thành phần của suất cơm trong bữa, kèm số suất phải nấu.
                         <ul className="mt-1.5 flex flex-col gap-0.5 text-lg text-muted">
@@ -187,20 +201,6 @@ async function Board({ searchParams }: Pick<PageProps<"/[lang]/bep/dieu-phoi">, 
                     <b className="num">{c.count}</b>
                   </div>
                 ))}
-              </div>
-            )}
-            {b.diets.length > 0 && (
-              <div className="mt-auto flex flex-col gap-2.5 pt-2">
-                <b className="text-base">{t("Suất bệnh nhân theo chế độ ăn")}</b>
-                <div className="grid grid-cols-[170px_minmax(0,1fr)_40px] items-center gap-x-3 gap-y-2">
-                  {b.diets.map((d) => (
-                    <div key={d.code} className="contents">
-                      <DietBadge code={d.code} name={d.name} large />
-                      <div className={`h-3.5 rounded-full ${dietStyle(d.code).bar}`} style={{ width: `${Math.max(4, (d.count / maxDiet) * 100)}%` }} />
-                      <span className="num text-right text-lg">{d.count}</span>
-                    </div>
-                  ))}
-                </div>
               </div>
             )}
           </section>
