@@ -7,7 +7,7 @@ import { tr } from "@/i18n/server-text";
 import { Icon } from "@/app/[lang]/_components/icons";
 import { DietBadge } from "@/app/[lang]/_components/diet";
 import { Seg } from "@/app/[lang]/_components/seg";
-import { AnimatedList } from "@/app/[lang]/_components/motion";
+import { AnimatePresence, CollapseItem } from "@/app/[lang]/_components/motion";
 import { useOnline } from "@/app/[lang]/_components/sync-status";
 import { markDeliveryAction, type DeliveryMarkResult } from "../actions";
 import { markLiveSaved } from "@/app/[lang]/_components/live-refresh";
@@ -218,15 +218,16 @@ export function Deliver({ rows, open, opensAt, reasons }: { rows: DeliveryRow[];
           ))}
         </Seg>
         <div className="flex items-center gap-3">
+          <span className="num text-base font-bold">{t("{done}/{total} phòng đã giao", { done: String(counts.done), total: String(rows.length) })}</span>
+          <span className="h-2.5 w-[180px] overflow-hidden rounded-full bg-soft" aria-hidden>
+            <i className="block h-full bg-ok transition-[width] duration-200 motion-reduce:transition-none" style={{ width: `${(counts.done / rows.length) * 100}%` }} />
+          </span>
+          {/* Sau thanh tiến độ: hiện hay ẩn cũng không đẩy dòng "x/y phòng đã giao" sang bên. */}
           {(!online || queue.length > 0) && (
             <span className={`sync ${online ? "" : "off"}`} role="status">
               {!online ? t("Ngoại tuyến · {n, plural, other {# thao tác}} chờ gửi", { n: queue.length }) : t("Đang gửi {n, plural, other {# thao tác}}…", { n: queue.length })}
             </span>
           )}
-          <span className="num text-base font-bold">{t("{done}/{total} phòng đã giao", { done: String(counts.done), total: String(rows.length) })}</span>
-          <span className="h-2.5 w-[180px] overflow-hidden rounded-full bg-soft" aria-hidden>
-            <i className="block h-full bg-ok transition-[width] duration-200 motion-reduce:transition-none" style={{ width: `${(counts.done / rows.length) * 100}%` }} />
-          </span>
         </div>
       </div>
       {!open && (
@@ -235,7 +236,9 @@ export function Deliver({ rows, open, opensAt, reasons }: { rows: DeliveryRow[];
         </p>
       )}
       {/* Một lưới chung, mỗi hàng là subgrid: cột mã phòng rộng theo mã dài nhất, các hàng thẳng cột. */}
-      <AnimatedList as="div" className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)_168px]">
+      {/* Khoảng cách giữa các hàng là pb-2 của CollapseItem (không dùng gap-y), để hàng rời đi co về 0 liền mạch. */}
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 sm:grid-cols-[auto_minmax(0,1fr)_168px]">
+        <AnimatePresence initial={false}>
         {shown.map((r) => {
           const m = mark(r);
           const wait = queued.has(r.orderId);
@@ -243,8 +246,8 @@ export function Deliver({ rows, open, opensAt, reasons }: { rows: DeliveryRow[];
           const done = m.status === "DELIVERED";
           const miss = m.status === "NOT_DELIVERED";
           return (
+            <CollapseItem key={r.orderId} className="col-span-full grid grid-cols-subgrid pb-2">
             <div
-              key={r.orderId}
               className={`col-span-full grid grid-cols-subgrid items-center gap-y-2.5 rounded-ctl border-[1.5px] py-3 pr-3.5 pl-[18px] transition-colors duration-150 motion-reduce:transition-none ${
                 err ? "border-danger bg-surface" : done ? "border-ok/25 bg-ok-soft/60" : miss ? "border-warn/30 bg-warn-soft" : r.orderId === nextId && open ? "border-primary bg-surface shadow-[0_0_0_4px_var(--color-primary-soft)]" : "border-line bg-surface"
               }`}
@@ -328,9 +331,11 @@ export function Deliver({ rows, open, opensAt, reasons }: { rows: DeliveryRow[];
                 </p>
               )}
             </div>
+            </CollapseItem>
           );
         })}
-      </AnimatedList>
+        </AnimatePresence>
+      </div>
       {!shown.length && <p className="meta py-6 text-center">{tab === "todo" ? t("Đã giao hết phòng bữa này") : t("Chưa có phòng nào")}</p>}
       {ask && <ReasonDialog row={ask} reasons={reasons} onCancel={() => setAsk(null)} onDone={(reason, note) => notDelivered(ask, reason, note)} />}
       {toast && (
