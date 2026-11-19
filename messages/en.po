@@ -4865,6 +4865,11 @@ msgid "Danh sách giao suất"
 msgstr "Delivery list"
 
 #: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "dGFh10"
+msgid "{done}/{total} phòng đã giao"
+msgstr "{done}/{total} rooms delivered"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
 msgctxt "axJ-9Q"
 msgid "Ngoại tuyến · {n, plural, other {# thao tác}} chờ gửi"
 msgstr "Offline · {n, plural, one {# action} other {# actions}} waiting"
@@ -4873,11 +4878,6 @@ msgstr "Offline · {n, plural, one {# action} other {# actions}} waiting"
 msgctxt "SBi7rU"
 msgid "Đang gửi {n, plural, other {# thao tác}}…"
 msgstr "Sending {n, plural, one {# action} other {# actions}}…"
-
-#: src/app/[lang]/pvp/giao/deliver.tsx
-msgctxt "dGFh10"
-msgid "{done}/{total} phòng đã giao"
-msgstr "{done}/{total} rooms delivered"
 
 #: src/app/[lang]/pvp/giao/deliver.tsx
 msgctxt "ghTuSH"

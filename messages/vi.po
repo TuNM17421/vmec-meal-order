@@ -4865,6 +4865,11 @@ msgid "Danh sách giao suất"
 msgstr "Danh sách giao suất"
 
 #: src/app/[lang]/pvp/giao/deliver.tsx
+msgctxt "dGFh10"
+msgid "{done}/{total} phòng đã giao"
+msgstr "{done}/{total} phòng đã giao"
+
+#: src/app/[lang]/pvp/giao/deliver.tsx
 msgctxt "axJ-9Q"
 msgid "Ngoại tuyến · {n, plural, other {# thao tác}} chờ gửi"
 msgstr "Ngoại tuyến · {n, plural, other {# thao tác}} chờ gửi"
@@ -4873,11 +4878,6 @@ msgstr "Ngoại tuyến · {n, plural, other {# thao tác}} chờ gửi"
 msgctxt "SBi7rU"
 msgid "Đang gửi {n, plural, other {# thao tác}}…"
 msgstr "Đang gửi {n, plural, other {# thao tác}}…"
-
-#: src/app/[lang]/pvp/giao/deliver.tsx
-msgctxt "dGFh10"
-msgid "{done}/{total} phòng đã giao"
-msgstr "{done}/{total} phòng đã giao"
 
 #: src/app/[lang]/pvp/giao/deliver.tsx
 msgctxt "ghTuSH"
