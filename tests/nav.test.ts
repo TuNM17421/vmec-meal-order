@@ -30,7 +30,7 @@ describe("thanh điều hướng trái (NV-04)", () => {
     expect(keys("KITCHEN").map((g) => g[0])).toEqual([null, "Bếp"]);
     expect(keys("PVP")).toEqual([
       [null, ["home"]],
-      ["Khoa", ["ward", "rounds", "trays"]],
+      ["Khoa", ["ward", "rounds", "deliver", "trays"]],
     ]);
     // Quản trị: nhóm Quản trị ngay dưới Trang chủ, Khoa và Bếp gập lại.
     expect(navGroups("ADMIN").map((g) => [g.label, !!g.fold])).toEqual([
@@ -49,6 +49,7 @@ describe("thanh điều hướng trái (NV-04)", () => {
     expect(activeNav(g, "/bep/dieu-phoi/in")).toBe("board");
     expect(activeNav(g, "/pvp")).toBe("ward");
     expect(activeNav(g, "/pvp/thu-khay")).toBe("trays");
+    expect(activeNav(g, "/pvp/giao")).toBe("deliver");
     expect(activeNav(g, "/bep/thu-khay")).toBe("feedback");
     expect(activeNav(g, "/doi-mat-khau")).toBeNull();
   });
@@ -66,6 +67,9 @@ describe("thanh điều hướng trái (NV-04)", () => {
 
     // Trưa 1/12: 2 khay bữa trưa chưa thu. Điều dưỡng không thấy số của PVP,
     // nhưng thấy 2 phòng chưa đặt bữa chiều trong "Cần xử lý" (bếp không nấu suất mặc định).
+    // Chỉ khay đã giao mới cần thu.
+    expect((await navBadges(db, { role: "PVP", now: noon })).trays).toBeUndefined();
+    await db.mealOrder.updateMany({ where: { meal: "TRUA" }, data: { deliveryStatus: "DELIVERED", deliveredAt: noon } });
     const atNoon = await navBadges(db, { role: "PVP", now: noon });
     expect(atNoon.trays).toBe(2);
     expect(await navBadges(db, { role: "NURSE", now: noon })).toEqual({ rooms: 2 });

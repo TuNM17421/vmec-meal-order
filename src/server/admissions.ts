@@ -4,6 +4,7 @@
 import { randomInt } from "node:crypto";
 import { Prisma, type Gender, type Meal, type PrismaClient } from "@prisma/client";
 import { OrderError } from "./errors";
+import { audit, auditOp, whoIs, type Actor } from "./audit";
 import { toServiceDate, vnToday } from "./time";
 
 type Db = PrismaClient;
@@ -29,6 +30,11 @@ export function newVerifyCode(except: (string | null | undefined)[] = []): strin
 export function pidVerifyCode(pid: string | null | undefined): string | null {
   const digits = (pid ?? "").replace(/\D/g, "");
   return digits.length >= 4 ? digits.slice(-4) : null;
+}
+
+/** Mã đang dùng có phải 4 số cuối PID không (để màn nhập mã và màn điều dưỡng ghi đúng lời hướng dẫn). */
+export function isPidCode(a: { pid: string | null; verifyCode: string }): boolean {
+  return pidVerifyCode(a.pid) === a.verifyCode;
 }
 
 /**
@@ -62,7 +68,7 @@ export function checkPatientInfo(input: { label: string; pid: string; gender: st
 
 export async function admitPatient(
   db: Db,
-  params: { roomId: number; label: string; pid: string; gender: string; birthDate: string; dietCode: string; restrictions?: string[]; now?: Date },
+  params: { roomId: number; label: string; pid: string; gender: string; birthDate: string; dietCode: string; restrictions?: string[]; now?: Date; by?: Actor },
 ): Promise<{ admissionId: number; verifyCode: string }> {
   const info = checkPatientInfo(params);
   const [room, diet, sameFile] = await Promise.all([
@@ -77,8 +83,10 @@ export async function admitPatient(
   const restrictions = await checkRestrictions(db, params.restrictions ?? []);
 
   const verifyCode = pidVerifyCode(info.pid) ?? newVerifyCode();
+  const who = await whoIs(db, params.by);
   try {
-    const admission = await db.admission.create({
+    return await db.$transaction(async (tx) => {
+    const admission = await tx.admission.create({
       data: {
         roomId: room.id,
         label: info.label,
@@ -91,7 +99,17 @@ export async function admitPatient(
         admittedAt: params.now ?? new Date(),
       },
     });
+    await audit(tx, who, {
+      category: "ADMISSION",
+      action: "ADMIT",
+      summary: `Nhận ${info.label} vào phòng ${room.code}, chế độ ăn ${diet.code}`,
+      subject: info.label,
+      roomCode: room.code,
+      admissionId: admission.id,
+      after: { dietCode: diet.code, restrictions },
+    });
     return { admissionId: admission.id, verifyCode };
+    });
   } catch (e) {
     // Index có điều kiện: mỗi phòng một lượt nằm viện đang mở (admission_one_open_per_room), mỗi PID một lượt (admission_one_open_per_pid).
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
@@ -156,17 +174,34 @@ async function checkRestrictions(db: Db, codes: string[]): Promise<string[]> {
 }
 
 async function openAdmission(db: Db, admissionId: number) {
-  const admission = await db.admission.findUnique({ where: { id: admissionId } });
+  const admission = await db.admission.findUnique({ where: { id: admissionId }, include: { room: { select: { code: true } } } });
   if (!admission) throw new OrderError("ADMISSION_NOT_FOUND", "Không tìm thấy lượt nằm viện");
   if (admission.dischargedAt) throw new OrderError("ADMISSION_CLOSED", "Bệnh nhân đã ra viện");
   return admission;
 }
 
+/** Phần chung của dòng nhật ký về một lượt nằm viện. */
+function at(a: { id: number; label: string; room: { code: string } }) {
+  return { category: "ADMISSION" as const, subject: a.label, roomCode: a.room.code, admissionId: a.id };
+}
+
 /** Ghi kiêng khem của người bệnh. Màn hình đặt món sẽ dùng để cảnh báo món không hợp. */
-export async function setRestrictions(db: Db, params: { admissionId: number; restrictions: string[] }) {
-  await openAdmission(db, params.admissionId);
+export async function setRestrictions(db: Db, params: { admissionId: number; restrictions: string[]; by?: Actor }) {
+  const a = await openAdmission(db, params.admissionId);
   const restrictions = await checkRestrictions(db, params.restrictions);
-  await db.admission.update({ where: { id: params.admissionId }, data: { restrictions } });
+  const same = JSON.stringify([...a.restrictions].sort()) === JSON.stringify([...restrictions].sort());
+  if (same) return { restrictions };
+  const who = await whoIs(db, params.by);
+  await db.$transaction([
+    db.admission.update({ where: { id: params.admissionId }, data: { restrictions } }),
+    auditOp(db, who, {
+      ...at(a),
+      action: "SET_RESTRICTIONS",
+      summary: `Đổi kiêng khem của ${a.label}: ${restrictions.length ? restrictions.join(", ") : "không kiêng"}`,
+      before: { restrictions: a.restrictions },
+      after: { restrictions },
+    }),
+  ]);
   return { restrictions };
 }
 
@@ -176,7 +211,7 @@ export async function setRestrictions(db: Db, params: { admissionId: number; res
  */
 export async function transferRoom(
   db: Db,
-  params: { admissionId: number; toRoomId: number; now?: Date },
+  params: { admissionId: number; toRoomId: number; now?: Date; by?: Actor },
 ): Promise<{ fromCode: string; toCode: string; movedOrders: number }> {
   const now = params.now ?? new Date();
   const admission = await openAdmission(db, params.admissionId);
@@ -187,12 +222,21 @@ export async function transferRoom(
   if (!to) throw new OrderError("ROOM_NOT_FOUND", "Không tìm thấy phòng");
   if (!to.active) throw new OrderError("ROOM_INACTIVE", `Phòng ${to.code} đang ngừng dùng`);
   if (to.id === from.id) throw new OrderError("ROOM_OCCUPIED", "Người bệnh đang ở phòng này");
+  const who = await whoIs(db, params.by);
   try {
     return await db.$transaction(async (tx) => {
       await tx.admission.update({ where: { id: admission.id }, data: { roomId: to.id } });
       const { count } = await tx.mealOrder.updateMany({
         where: { admissionId: admission.id, serviceDate: { gte: toServiceDate(vnToday(now)) } },
         data: { roomId: to.id },
+      });
+      await audit(tx, who, {
+        ...at(admission),
+        action: "TRANSFER",
+        summary: `Chuyển ${admission.label} từ phòng ${from.code} sang ${to.code} (${count} phiếu đi theo)`,
+        roomCode: to.code,
+        before: { room: from.code },
+        after: { room: to.code, movedOrders: count },
       });
       return { fromCode: from.code, toCode: to.code, movedOrders: count };
     });
@@ -205,29 +249,48 @@ export async function transferRoom(
 }
 
 /** Cấp mã mới ngẫu nhiên, không theo PID nữa (ví dụ người ngoài biết mã), và mở khóa nếu đang bị khóa vì nhập sai. */
-export async function resetVerifyCode(db: Db, params: { admissionId: number }): Promise<{ verifyCode: string }> {
+export async function resetVerifyCode(db: Db, params: { admissionId: number; by?: Actor }): Promise<{ verifyCode: string }> {
   const admission = await openAdmission(db, params.admissionId);
   const verifyCode = newVerifyCode([admission.verifyCode, pidVerifyCode(admission.pid)]);
-  await db.admission.update({
-    where: { id: admission.id },
-    data: { verifyCode, codeIssuedAt: new Date(), failedAttempts: 0, lockedUntil: null },
-  });
+  const who = await whoIs(db, params.by);
+  // Không ghi mã vào nhật ký: ai đọc nhật ký cũng không lấy được mã để vào trang đặt món.
+  await db.$transaction([
+    db.admission.update({
+      where: { id: admission.id },
+      data: { verifyCode, codeIssuedAt: new Date(), failedAttempts: 0, lockedUntil: null },
+    }),
+    auditOp(db, who, { ...at(admission), action: "RESET_CODE", summary: `Cấp mã đặt món mới cho ${admission.label}, mã cũ hết hiệu lực` }),
+  ]);
   return { verifyCode };
 }
 
 /** Mở khóa mã đặt món (người nhà nhập sai nhiều lần) mà không đổi mã. */
-export async function unlockVerifyCode(db: Db, params: { admissionId: number }): Promise<void> {
+export async function unlockVerifyCode(db: Db, params: { admissionId: number; by?: Actor }): Promise<void> {
   const admission = await openAdmission(db, params.admissionId);
-  await db.admission.update({ where: { id: admission.id }, data: { failedAttempts: 0, lockedUntil: null } });
+  const who = await whoIs(db, params.by);
+  await db.$transaction([
+    db.admission.update({ where: { id: admission.id }, data: { failedAttempts: 0, lockedUntil: null } }),
+    auditOp(db, who, { ...at(admission), action: "UNLOCK_CODE", summary: `Mở khóa mã đặt món của ${admission.label}` }),
+  ]);
 }
 
 /**
  * Ghi giờ ra viện dự kiến (người bệnh báo sẽ về). Phòng vẫn mở tới khi điều dưỡng xác nhận ra viện.
  * Truyền null để bỏ giờ đã ghi.
  */
-export async function setPlannedDischarge(db: Db, params: { admissionId: number; at: Date | null }): Promise<void> {
+export async function setPlannedDischarge(db: Db, params: { admissionId: number; at: Date | null; by?: Actor }): Promise<void> {
   const admission = await openAdmission(db, params.admissionId);
-  await db.admission.update({ where: { id: admission.id }, data: { plannedDischargeAt: params.at } });
+  const who = await whoIs(db, params.by);
+  await db.$transaction([
+    db.admission.update({ where: { id: admission.id }, data: { plannedDischargeAt: params.at } }),
+    auditOp(db, who, {
+      ...at(admission),
+      action: "PLAN_DISCHARGE",
+      summary: params.at ? `Ghi giờ ra viện dự kiến của ${admission.label}` : `Bỏ giờ ra viện dự kiến của ${admission.label}`,
+      before: { plannedDischargeAt: admission.plannedDischargeAt?.toISOString() ?? null },
+      after: { plannedDischargeAt: params.at?.toISOString() ?? null },
+    }),
+  ]);
 }
 
 /**

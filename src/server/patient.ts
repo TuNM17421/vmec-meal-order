@@ -1,5 +1,5 @@
 // Trang QR của người bệnh và người nhà (BN01–BN07).
-// Người nhà quét QR dán ở phòng, nhập mã 4 số điều dưỡng đưa, rồi đặt món cho 3 bữa và suất khách.
+// Người nhà quét QR dán ở phòng, nhập mã 4 số (mặc định 4 số cuối PID), rồi đặt món cho 3 bữa và suất khách.
 // Phiên lưu trong bảng patient_session (cookie chỉ giữ token ngẫu nhiên). Phiên mất hiệu lực khi:
 //  - điều dưỡng cấp mã mới (phiên tạo trước code_issued_at),
 //  - người bệnh ra viện hoặc chuyển phòng (phiên gắn với phòng của mã QR),
@@ -7,6 +7,8 @@
 
 import { createHash, randomBytes } from "node:crypto";
 import type { Meal, PrismaClient } from "@prisma/client";
+import { isPidCode } from "./admissions";
+import { checkSignature, purgeOldSignatures, type Signature } from "./signature";
 import { OrderError } from "./errors";
 import { MEALS } from "./menu";
 import { admissionTrack, guestPrices, mealOptions, type MealOption } from "./options";
@@ -34,7 +36,7 @@ export async function roomGate(db: Db, params: { qrToken: string; now?: Date }) 
   if (admission.lockedUntil && admission.lockedUntil > now) {
     return { kind: "locked" as const, roomCode: room.code, lockedUntil: admission.lockedUntil };
   }
-  return { kind: "code" as const, roomCode: room.code };
+  return { kind: "code" as const, roomCode: room.code, pidCode: isPidCode(admission) };
 }
 
 /** Nhập đúng mã thì mở phiên mới. Sai mã: lỗi WRONG_CODE (còn N lần) hoặc LOCKED. */
@@ -92,13 +94,13 @@ export async function closePatientSession(db: Db, token: string | undefined) {
 export type PatientDish = {
   dishId: number;
   name: string;
-  /** MAM: cả mâm cơm (components = các thành phần); MON: một món. */
+  /** MAM: cả suất cơm (components = các thành phần); MON: một món. */
   kind: "MAM" | "MON";
   components: string[];
-  /** Món gọi thay mâm hoặc món mặc định buổi sáng. */
+  /** Món gọi thay suất cơm hoặc món mặc định buổi sáng. */
   standing: boolean;
   photoVersion: number | null;
-  /** Thẻ thành phần bếp gắn (mâm cơm: gộp các món trong mâm); tagged = đã gắn thẻ. */
+  /** Thẻ thành phần bếp gắn (suất cơm: gộp các món trong suất cơm); tagged = đã gắn thẻ. */
   traits: string[];
   tagged: boolean;
   /** Thẻ AI gợi ý, bếp chưa xác nhận: chỉ cảnh báo mức "có thể". */
@@ -221,11 +223,13 @@ export type PatientOrderInput = {
   expectedVersion: number | null;
   patientDishId: number;
   tags: string[];
-  /** Lựa chọn trong mâm (gạo lứt, sữa chua). */
+  /** Lựa chọn trong suất cơm (gạo lứt, sữa chua). */
   choices?: string[];
   note?: string;
   guests: { dishId: number; quantity: number }[];
   confirmLargeGuestCount?: boolean;
+  /** Ký xác nhận khi phiếu có suất khách mới hoặc đổi suất khách (BN-03c). */
+  signature?: Signature | null;
   now?: Date;
 };
 
@@ -241,7 +245,36 @@ export async function patientSaveOrder(db: Db, input: PatientOrderInput): Promis
   if (!fitsDiet(dish.diets, admission.dietCode)) {
     throw new OrderError("DISH_NOT_ON_MENU", `${dish.name} không hợp chế độ ăn của người bệnh, chọn món khác`);
   }
+  // Người nhà chỉ tự thêm mục y tế, tôn giáo (BN-03); mục điều dưỡng đã ghi hoặc phiếu đã có thì giữ nguyên.
+  const extra = input.tags.filter((c) => !admission.restrictions.includes(c));
+  if (extra.length) {
+    const [selectable, existing] = await Promise.all([
+      db.restrictionTag.findMany({ where: { code: { in: extra }, patientSelectable: true, active: true }, select: { code: true } }),
+      // Mục đã có trên phiếu của lượt nằm viện này (PVP, điều dưỡng ghi; "Đặt giống hôm nay" chép sang).
+      db.orderLine.findMany({ where: { kind: "PATIENT", order: { admissionId: input.admissionId }, tags: { hasSome: extra } }, select: { tags: true } }),
+    ]);
+    const ok = new Set([...selectable.map((t) => t.code), ...existing.flatMap((l) => l.tags)]);
+    const bad = extra.filter((c) => !ok.has(c));
+    if (bad.length) throw new OrderError("INVALID_TAG", "Mục kiêng này do điều dưỡng ghi, người nhà báo điều dưỡng khoa", { tags: bad });
+  }
+  // Suất khách tính phí: người bệnh, người nhà tự đặt thì ký xác nhận khi thêm hoặc đổi suất khách.
+  // Bớt hết suất khách, hay lưu lại mà suất khách không đổi, thì không cần ký lại.
+  const guests = input.guests.filter((g) => g.quantity > 0);
+  let signature: Signature | undefined;
+  if (guests.length) {
+    const prev = await db.orderLine.findMany({
+      where: { kind: "GUEST", order: { admissionId: input.admissionId, serviceDate: toServiceDate(input.serviceDate), meal: input.meal, status: "OPEN" } },
+      select: { dishId: true, quantity: true },
+    });
+    const key = (xs: { dishId: number; quantity: number }[]) => xs.map((g) => `${g.dishId}:${g.quantity}`).sort().join();
+    if (key(prev) !== key(guests)) {
+      if (!input.signature) throw new OrderError("SIGNATURE_REQUIRED", "Ký xác nhận suất khách trước khi đặt", { guestTotal: guests.reduce((s, g) => s + g.quantity, 0) });
+      signature = checkSignature(input.signature);
+    }
+  }
+  if (Math.random() < 0.02) void purgeOldSignatures(db).catch(() => undefined);
   return saveOrder(db, {
+    signature,
     admissionId: input.admissionId,
     serviceDate: input.serviceDate,
     meal: input.meal,

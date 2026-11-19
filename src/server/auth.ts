@@ -6,6 +6,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { PrismaClient, StaffRole } from "@prisma/client";
 import { OrderError } from "./errors";
 import { hashPassword, verifyPassword } from "./password";
+import { auditOp, whoIs } from "./audit";
 
 type Db = PrismaClient;
 
@@ -28,8 +29,13 @@ export async function authenticate(
 ): Promise<Staff> {
   const now = params.now ?? new Date();
   const user = await db.staffUser.findUnique({ where: { username: params.username.trim().toLowerCase() } });
+  const typed = params.username.trim().toLowerCase().slice(0, 40);
+  const anon = { id: null, name: null, role: "SYSTEM" };
   if (!user || !user.active) {
     verifyPassword(params.password, DUMMY_HASH);
+    await db.auditLog.create({
+      data: { actorRole: "SYSTEM", category: "LOGIN", action: "LOGIN_FAILED", subject: typed, summary: user ? `Đăng nhập tài khoản đã khóa: ${typed}` : `Đăng nhập sai, không có tài khoản "${typed}"` },
+    });
     throw new OrderError("LOGIN_FAILED", "Sai tên đăng nhập hoặc mật khẩu");
   }
   if (user.lockedUntil && user.lockedUntil > now) {
@@ -41,10 +47,18 @@ export async function authenticate(
     const attempts = user.failedAttempts + 1;
     const lock = attempts >= MAX_LOGIN_ATTEMPTS;
     const lockedUntil = new Date(now.getTime() + LOGIN_LOCK_MINUTES * 60_000);
-    await db.staffUser.update({
-      where: { id: user.id },
-      data: lock ? { failedAttempts: 0, lockedUntil } : { failedAttempts: attempts },
-    });
+    await db.$transaction([
+      db.staffUser.update({
+        where: { id: user.id },
+        data: lock ? { failedAttempts: 0, lockedUntil } : { failedAttempts: attempts },
+      }),
+      auditOp(db, anon, {
+        category: "LOGIN",
+        action: lock ? "LOGIN_LOCKED" : "LOGIN_FAILED",
+        subject: user.username,
+        summary: lock ? `Sai mật khẩu ${MAX_LOGIN_ATTEMPTS} lần, tạm khóa ${user.username} ${LOGIN_LOCK_MINUTES} phút` : `Sai mật khẩu ${user.username} (lần ${attempts})`,
+      }),
+    ]);
     if (lock) {
       throw new OrderError("LOGIN_LOCKED", `Tạm khóa ${LOGIN_LOCK_MINUTES} phút vì nhập sai nhiều lần`, {
         lockedUntil: lockedUntil.toISOString(),
@@ -66,9 +80,13 @@ export async function createSession(db: Db, params: { staffId: number; now?: Dat
   const expiresAt = new Date(now.getTime() + SESSION_HOURS * 3600_000);
   // Dọn phiên hết hạn của chính người này cho bảng khỏi phình.
   await db.staffSession.deleteMany({ where: { staffId: params.staffId, expiresAt: { lte: now } } });
-  await db.staffSession.create({ data: { tokenHash: hashToken(token), staffId: params.staffId, expiresAt } });
   // Mỗi lần tạo phiên là một lần đăng nhập (cột "Đăng nhập gần nhất" ở AD01; phiên có thể bị xóa khi đăng xuất).
-  await db.staffUser.update({ where: { id: params.staffId }, data: { lastLoginAt: now } });
+  const who = await whoIs(db, { channel: "SYSTEM", userId: params.staffId });
+  await db.$transaction([
+    db.staffSession.create({ data: { tokenHash: hashToken(token), staffId: params.staffId, expiresAt } }),
+    db.staffUser.update({ where: { id: params.staffId }, data: { lastLoginAt: now } }),
+    auditOp(db, who, { category: "LOGIN", action: "LOGIN", subject: who.name?.match(/\(([^)]+)\)$/)?.[1] ?? null, summary: "Đăng nhập" }),
+  ]);
   return { token, expiresAt };
 }
 
@@ -84,7 +102,13 @@ export async function findSession(db: Db, params: { token: string; now?: Date })
 }
 
 export async function deleteSession(db: Db, params: { token: string }) {
-  await db.staffSession.deleteMany({ where: { tokenHash: hashToken(params.token) } });
+  const s = await db.staffSession.findUnique({ where: { tokenHash: hashToken(params.token) }, select: { staffId: true } });
+  if (!s) return;
+  const who = await whoIs(db, { channel: "SYSTEM", userId: s.staffId });
+  await db.$transaction([
+    db.staffSession.deleteMany({ where: { tokenHash: hashToken(params.token) } }),
+    auditOp(db, who, { category: "LOGIN", action: "LOGOUT", summary: "Đăng xuất" }),
+  ]);
 }
 
 export const PASSWORD_MIN = 8;
@@ -103,7 +127,9 @@ export async function changeOwnPassword(
   if (params.next.length < PASSWORD_MIN) throw new OrderError("PASSWORD_INVALID", `Mật khẩu mới cần ít nhất ${PASSWORD_MIN} ký tự`);
   if (params.next === params.current) throw new OrderError("PASSWORD_INVALID", "Mật khẩu mới phải khác mật khẩu đang dùng");
   const keep = params.keepToken ? hashToken(params.keepToken) : undefined;
+  const who = await whoIs(db, { channel: "SYSTEM", userId: user.id });
   await db.$transaction([
+    auditOp(db, who, { category: "ACCOUNT", action: "PASSWORD_CHANGE", subject: user.username, summary: `${user.username} tự đổi mật khẩu, đăng xuất các máy khác` }),
     db.staffUser.update({ where: { id: user.id }, data: { passwordHash: hashPassword(params.next), failedAttempts: 0, lockedUntil: null, mustChangePassword: false } }),
     db.staffSession.deleteMany({ where: { staffId: user.id, ...(keep ? { tokenHash: { not: keep } } : {}) } }),
   ]);

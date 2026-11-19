@@ -1,0 +1,474 @@
+@import "tailwindcss";
+
+/*
+ * Thanh điều hướng trái (NV-04). Mặc định là rail 76px (icon kèm nhãn ngắn).
+ * navwide: áp khi thanh mở rộng 248px: luôn trong ngăn kéo điện thoại (.snav-wide),
+ * và từ 1280px trở lên khi người dùng chưa bấm Thu gọn (.snav[data-open]);
+ * từ 1024px khi vai trò ít mục (.snav[data-few]), trừ màn làm việc gọn có [data-rail] (Lấy yêu cầu, Điều dưỡng xem phòng):
+ * ở đó dưới 1280px luôn là rail 76px.
+ */
+/* Ẩn thanh cuộn nhưng vẫn cuộn được (thanh điều hướng trái): cuộn bằng chuột, chạm hoặc phím. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@custom-variant navwide {
+  &:where(.snav-wide, .snav-wide *) {
+    @slot;
+  }
+  @media (width >= 80rem) {
+    &:where(.snav[data-open], .snav[data-open] *) {
+      @slot;
+    }
+  }
+  @media (64rem <= width < 80rem) {
+    &:where(body:not(:has([data-rail])) .snav[data-few], body:not(:has([data-rail])) .snav[data-few] *) {
+      @slot;
+    }
+  }
+}
+
+/*
+ * Hệ màu theo tài liệu UI/UX (09/11): nền xám mát, thẻ trắng, chữ xám than, xanh y tế cho nút chính.
+ * Màu chỉ dành cho chế độ ăn; đỏ chỉ cho dị ứng, kiêng khem, ra viện.
+ */
+@theme {
+  --color-primary: #1a73e8;
+  --color-primary-hover: #1557b0;
+  --color-primary-soft: #e8f1fd;
+  --color-ground: #f0f4f8;
+  --color-surface: #ffffff;
+  --color-ink: #1c2a38;
+  --color-muted: #4a5a6a;
+  --color-line: #d5dee8;
+  --color-soft: #e6edf5;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fbe9e7;
+  --color-ok: #0b6e55;
+  --color-ok-soft: #e0f3ec;
+  --color-warn: #8a4b00;
+  --color-warn-soft: #fdf3e1;
+
+  /* Chế độ ăn: chữ, nền nhạt, vạch */
+  --color-d-bt: #1f5faf;
+  --color-d-bt-soft: #e4eefb;
+  --color-d-bt-bar: #4a90e2;
+  --color-d-gm: #0b6e55;
+  --color-d-gm-soft: #e0f3ec;
+  --color-d-dtd: #b85400;
+  --color-d-dtd-soft: #fcebda;
+  --color-d-long: #6b3fa0;
+  --color-d-long-soft: #efe7f8;
+  --color-d-mem: #8a5a2b;
+  --color-d-mem-soft: #f3eae0;
+
+  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+body {
+  background: var(--color-ground);
+  color: var(--color-ink);
+}
+
+/* ------------------------------------------------------------------
+ * Thành phần dùng chung, theo canvas UI/UX (NV, BEP, DD, ST01).
+ * Vùng bấm tối thiểu 44px, nút chính 56–60px trên máy tính bảng.
+ * ------------------------------------------------------------------ */
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 0 20px;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn > svg {
+    flex-shrink: 0;
+  }
+  /* Nút có chữ dài trong ô hẹp: cho xuống dòng thay vì tràn khỏi ô. */
+  .btn-wrap {
+    min-width: 0;
+    white-space: normal;
+    text-align: left;
+    padding-block: 8px;
+  }
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .btn-pri {
+    background: var(--color-primary);
+    color: #fff;
+  }
+  .btn-pri:not(:disabled):hover {
+    background: var(--color-primary-hover);
+  }
+  .btn-ghost {
+    background: var(--color-surface);
+    color: var(--color-ink);
+    border: 1.5px solid var(--color-line);
+  }
+  .btn-ghost:not(:disabled):hover {
+    background: var(--color-soft);
+  }
+  .btn-danger {
+    background: var(--color-danger);
+    color: #fff;
+  }
+  .btn-danger:not(:disabled):hover {
+    background: #8f1e18;
+  }
+  .btn-sm {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 15px;
+  }
+
+  .card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: 16px;
+  }
+
+  .inp {
+    width: 100%;
+    min-height: 56px;
+    padding: 0 16px;
+    border: 1.5px solid var(--color-line);
+    border-radius: 12px;
+    background: var(--color-surface);
+    font-size: 17px;
+    color: var(--color-ink);
+  }
+  .inp:focus {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 1px;
+  }
+  .inp[aria-invalid="true"] {
+    border: 2px solid var(--color-danger);
+    background: #fffbfa;
+  }
+  .inp-sm {
+    min-height: 48px;
+    font-size: 15px;
+  }
+  /* Ô chọn dạng danh sách thả của trình duyệt: cùng viền với ô nhập, mũi tên tự vẽ trong ô xám nhỏ như ô chọn khoa. */
+  select.inp {
+    appearance: none;
+    padding-right: 52px;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='8' fill='%23e6edf5'/%3E%3Cpath d='M9.5 12l4.5 4.5 4.5-4.5' fill='none' stroke='%234a5a6a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 28px 28px;
+  }
+  select.inp:hover {
+    border-color: color-mix(in srgb, var(--color-muted) 50%, var(--color-line));
+  }
+
+  /* Chip chọn (radio/checkbox ẩn bên trong label). */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1.5px solid var(--color-line);
+    background: var(--color-surface);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--color-ink);
+    cursor: pointer;
+    user-select: none;
+  }
+  .chip:has(input:checked),
+  .chip[aria-pressed="true"],
+  .chip.on {
+    border: 2px solid var(--color-primary);
+    background: var(--color-primary-soft);
+    color: var(--color-primary-hover);
+    font-weight: 600;
+  }
+  .chip:has(input:focus-visible) {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  /* Chọn sao (BN08): DOM xếp 5→1, hiển thị đảo lại; sao được chọn và các sao thấp hơn tô màu. */
+  .stars label {
+    color: var(--color-line);
+  }
+  .stars label:has(input:checked),
+  .stars label:has(input:checked) ~ label,
+  .stars:hover label:hover,
+  .stars:hover label:hover ~ label {
+    color: #f5a623;
+  }
+  .stars:hover label:has(~ label:hover) {
+    color: var(--color-line);
+  }
+  .stars label:has(input:focus-visible) {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+  .chip-danger:has(input:checked) {
+    border-color: var(--color-danger);
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+  }
+
+  /* Lựa chọn dạng ô lớn (chọn món, chọn phòng). */
+  .opt {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 10px 16px;
+    border-radius: 14px;
+    border: 1.5px solid var(--color-line);
+    background: var(--color-surface);
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+  }
+  .opt:has(input:checked) {
+    border: 3px solid var(--color-primary);
+    padding: 8.5px 14.5px;
+  }
+  .opt:has(input:focus-visible) {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  .radio {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--color-muted);
+  }
+  .opt:has(input:checked) .radio {
+    border: 7px solid var(--color-primary);
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .pill-warn {
+    background: var(--color-d-dtd-soft);
+    color: var(--color-d-dtd);
+  }
+  .pill-lock {
+    background: var(--color-soft);
+    color: var(--color-muted);
+  }
+  .pill-todo {
+    background: var(--color-primary-soft);
+    color: var(--color-primary-hover);
+  }
+  .pill-off {
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+  }
+
+  .alert-danger {
+    display: flex;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--color-danger-soft);
+    color: #7a1a14;
+    border: 1px solid rgb(179 38 30 / 0.35);
+  }
+  .note {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--color-soft);
+    color: var(--color-ink);
+  }
+  .meta {
+    font-size: 14px;
+    color: var(--color-muted);
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  details.more > summary {
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--color-primary);
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    list-style: none;
+  }
+  details.more > summary::-webkit-details-marker {
+    display: none;
+  }
+  /* Mở "Xem thêm" mượt trên trình duyệt hỗ trợ ::details-content; trình duyệt cũ mở ngay như trước. */
+  details.more {
+    interpolate-size: allow-keywords;
+  }
+  details.more::details-content {
+    block-size: 0;
+    overflow: hidden;
+    transition:
+      block-size 220ms cubic-bezier(0.2, 0, 0, 1),
+      content-visibility 220ms allow-discrete;
+  }
+  details.more[open]::details-content {
+    block-size: auto;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    details.more::details-content {
+      transition: none;
+    }
+  }
+  details.more > .body {
+    font-size: 15px;
+    color: var(--color-muted);
+    padding-bottom: 8px;
+  }
+
+  /* Chấm đồng bộ ở thanh trên. */
+  .sync {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--color-muted);
+  }
+  .sync::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #1e8e3e;
+  }
+  .sync.off::before {
+    background: var(--color-danger);
+  }
+
+  /* Khung ảnh món: chưa có ảnh thì viền đứt và biểu tượng máy ảnh. */
+  .im-no {
+    background: var(--color-surface);
+    border: 1.5px dashed #7b838b;
+    color: var(--color-muted);
+  }
+
+  .skl {
+    border-radius: 8px;
+    background: linear-gradient(100deg, #e1e8f0 30%, #edf2f7 50%, #e1e8f0 70%);
+    background-size: 200% 100%;
+    animation: sk 1.6s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skl {
+      animation: none;
+    }
+  }
+}
+
+/* Danh sách vừa đổi bộ lọc: chỉ mờ dần vào, không dời chỗ hay co giãn. */
+@media (prefers-reduced-motion: no-preference) {
+  .list-in {
+    animation: list-in 120ms ease-out;
+  }
+}
+@keyframes list-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sk {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Nút chuyển nhiều nấc (_components/seg.tsx): thumb trượt dưới nấc đang chọn, nấc chỉ đổi màu chữ. */
+[data-seg="ready"] > :not([data-seg-thumb]) {
+  position: relative;
+  z-index: 1;
+  background-color: transparent;
+  box-shadow: none;
+}
+[data-seg] > :not([data-seg-thumb]) {
+  transition: color 150ms ease;
+}
+.seg-anim {
+  transition:
+    transform 180ms cubic-bezier(0.2, 0, 0, 1),
+    width 180ms cubic-bezier(0.2, 0, 0, 1),
+    height 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Chip, nút bật tắt, ô chọn: đổi màu nền, viền, chữ mượt. */
+.chip,
+button[aria-pressed],
+input[type="checkbox"],
+input[type="radio"] {
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+/*
+ * Thanh trái: chỉ chuyển động khi người dùng bấm Thu gọn / Mở rộng (lớp snav-anim gắn tạm lúc bấm).
+ * Bề rộng trượt 200ms; nội dung mờ đi lúc bố cục đổi giữa rail và thanh rộng rồi hiện lại, để chữ không tràn.
+ */
+.snav.snav-anim {
+  transition: width 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.snav.snav-anim > * {
+  animation: snav-fade 280ms cubic-bezier(0.2, 0, 0, 1);
+}
+@keyframes snav-fade {
+  0%,
+  35% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seg-anim,
+  [data-seg] > :not([data-seg-thumb]),
+  .chip,
+  button[aria-pressed],
+  input[type="checkbox"],
+  input[type="radio"],
+  .snav.snav-anim {
+    transition: none;
+  }
+  .snav.snav-anim > * {
+    animation: none;
+  }
+}

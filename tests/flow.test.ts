@@ -1,4 +1,4 @@
-// Kiểm thử trọn luồng một ngày: điều dưỡng nhận bệnh nhân -> người nhà quét QR đặt món -> PVP đi buồng
+// Kiểm thử trọn luồng một ngày: điều dưỡng nhận bệnh nhân -> người nhà quét QR đặt món -> PVP lấy yêu cầu
 // hỏi phòng chưa đặt -> bếp xem bảng điều phối -> chốt, điều dưỡng sửa sau chốt -> PVP thu khay
 // -> người nhà đánh giá -> bếp trưởng xem báo cáo tuần -> ra viện, người nhà nhắc hủy bữa chưa chốt.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -7,7 +7,8 @@ import { openPatientSession, findPatientSession, patientCancel, patientSaveOrder
 import { kitchenBoard, kitchenTickets, pvpSaveRoom, roomTodo, wardMeals } from "@/server/rounds";
 import { dischargeAdmission, saveOrder, upcomingOrders } from "@/server/orders";
 import { rateMeal, saveTray, trayList, weeklyReport } from "@/server/feedback";
-import { DAY, NEXT_DAY, db, expectCode, seedFixture, P } from "./helpers";
+import { deliveryList, markDelivery } from "@/server/delivery";
+import { DAY, NEXT_DAY, db, expectCode, seedFixture, P, SIG } from "./helpers";
 
 type Fx = Awaited<ReturnType<typeof seedFixture>>;
 let fx: Fx;
@@ -53,12 +54,12 @@ describe("trọn luồng một ngày", () => {
     ] as const) {
       await patientSaveOrder(db, {
         admissionId: c.admissionId, serviceDate: DAY, meal, expectedVersion: null, patientDishId: dishId,
-        tags: ["KIENG_BO"], guests: [...guests], now: T.family,
+        tags: ["KIENG_BO"], guests: [...guests], signature: guests.length ? SIG : null, now: T.family,
       });
     }
   });
 
-  it("3. PVP đi buồng: thấy phòng 501, 502 chưa đặt, đặt giúp phòng 502", async () => {
+  it("3. PVP lấy yêu cầu: thấy phòng 501, 502 chưa đặt, đặt giúp phòng 502", async () => {
     const dep = fx.rooms.room501.departmentId;
     const w = await wardMeals(db, { departmentId: dep, date: DAY, now: T.rounds });
     const todo = Object.fromEntries(w.rooms.map((r) => [r.roomCode, roomTodo(r, w.slots)]));
@@ -100,8 +101,11 @@ describe("trọn luồng một ngày", () => {
     expect(tickets.find((t) => t.roomCode === "503")).toMatchObject({ guestTotal: 120000 });
   });
 
-  it("6. sau bữa trưa: PVP thu khay, người nhà đánh giá", async () => {
+  it("6. bữa trưa: PVP giao suất trên xe, sau bữa thu khay, người nhà đánh giá", async () => {
     const dep = fx.rooms.room501.departmentId;
+    const cart = await deliveryList(db, { departmentId: dep, date: DAY, meal: "TRUA", now: T.afterLunch });
+    expect(cart.rows.map((r) => [r.roomCode, r.status])).toEqual([["502", null], ["503", null]]);
+    for (const r of cart.rows) await markDelivery(db, { orderId: r.orderId, action: "DELIVER", actorId: 3, now: T.afterLunch });
     const list = await trayList(db, { departmentId: dep, date: DAY, meal: "TRUA", now: T.afterLunch });
     expect(list.rows.map((r) => r.roomCode)).toEqual(["502", "503"]);
     await saveTray(db, { orderId: list.rows[0].orderId, level: "ALL", actorId: 3, now: T.afterLunch });

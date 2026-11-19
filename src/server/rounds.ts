@@ -9,6 +9,7 @@ import { MEALS } from "./menu";
 import { saveOrder, type Actor } from "./orders";
 import { cutoffInstant, formatServiceDate, isPastCutoff, toServiceDate } from "./time";
 import { maybeConflicts, maybeTraits, traitConflicts } from "./traits";
+import { lateChangeWhere } from "./delivery";
 
 type Db = PrismaClient;
 
@@ -230,7 +231,7 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
         admission: true,
         // Đổi sau giờ chốt: chỉ điều dưỡng hoặc bếp làm được, luôn kèm lý do.
         events: {
-          where: { OR: [{ action: "UPDATE_AFTER_CUTOFF" }, { createdAt: { gt: cutoffAt }, reason: { not: null }, action: { not: "CANCEL_ON_REQUEST" } }] },
+          where: lateChangeWhere(cutoffAt),
           orderBy: { createdAt: "desc" },
         },
       },
@@ -258,13 +259,13 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
   const dishName = new Map(dishes.map((d) => [d.id, d.name]));
 
   const byDish = new Map<number, { name: string; patient: number; guest: number }>();
-  // Lựa chọn trong mâm (gạo lứt, sữa chua): tổng số suất bệnh nhân chọn, để bếp chuẩn bị.
+  // Lựa chọn trong suất cơm (gạo lứt, sữa chua): tổng số suất bệnh nhân chọn, để bếp chuẩn bị.
   const byChoice = new Map<string, number>();
   const byDiet = new Map<string, number>();
   // Kiêng khem: luôn lấy kiêng khem điều dưỡng khai cho người bệnh, cộng nhãn và ghi chú riêng của phiếu.
   // clash: món trùng kiêng chắc chắn (đỏ, bếp đổi món trong suất); maybe: AI gợi ý, bếp chưa xác nhận thẻ.
   const notes: { roomCode: string; dish: string; tags: string[]; note: string | null; clash: string[]; maybe: string[] }[] = [];
-  // Mâm cơm: số người bệnh đổi trong mâm theo từng mâm (chung, ở cữ).
+  // Suất cơm: số người bệnh đổi trong suất cơm theo từng suất cơm (chung, ở cữ).
   const trayChoices = new Map<number, Map<string, number>>();
   const changed: { roomCode: string; text: string; at: Date; reason: string | null }[] = [];
   for (const o of orders) {
@@ -303,7 +304,7 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
     .filter((a) => !ordered.has(a.id))
     .map((a) => ({ roomCode: a.room.code, department: a.room.department.name.replace("Khoa ", "") }))
     .sort((a, b) => a.roomCode.localeCompare(b.roomCode));
-  // Thành phần của mỗi mâm trong bữa, kèm số suất bếp phải nấu (cơm trắng và gạo lứt, hoa quả và sữa chua tách riêng).
+  // Thành phần của mỗi suất cơm trong bữa, kèm số suất bếp phải nấu (cơm trắng và gạo lứt, hoa quả và sữa chua tách riêng).
   const trays = new Map<number, { name: string; count: number }[]>();
   if (isTrayMeal(params.meal)) {
     const menus = await Promise.all((["CHUNG", "O_CU"] as const).map((track) => mealOptions(db, { date: params.date, track, meals: [params.meal] })));
@@ -343,7 +344,7 @@ const RICE = /cơm\s*trắng|gạo\s*lứt/i;
 const FRUIT = /hoa\s*quả|sữa\s*chua/i;
 
 /**
- * Thành phần một mâm kèm số suất: món của bữa mỗi món đủ số mâm; dòng "Cơm trắng/gạo lứt" và "Hoa quả (sữa chua)"
+ * Thành phần một suất cơm kèm số suất: món của bữa mỗi món đủ số suất cơm; dòng "Cơm trắng/gạo lứt" và "Hoa quả (sữa chua)"
  * tách theo lựa chọn của người bệnh (khách luôn ăn cơm trắng, hoa quả).
  */
 export function trayParts(components: string[], total: number, choices: Map<string, number>): { name: string; count: number }[] {
@@ -386,7 +387,7 @@ export async function kitchenTickets(db: Db, params: { date: string; meal: Meal 
       patient: p
         ? {
             name: p.dish.name,
-            // Lựa chọn trong mâm (in chữ thường, có ô tích) tách khỏi kiêng khem (in đậm "KIÊNG:").
+            // Lựa chọn trong suất cơm (in chữ thường, có ô tích) tách khỏi kiêng khem (in đậm "KIÊNG:").
             choices: p.choices.map((c) => TRAY_CHOICE_LABEL[c] ?? c),
             restrictions: [...new Set([...o.admission.restrictions, ...p.tags])].map((t) => tagLabel.get(t) ?? t),
             note: p.note,

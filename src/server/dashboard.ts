@@ -87,7 +87,7 @@ export type DeptOption = { id: number; name: string; floor: number; rooms: numbe
 
 /**
  * Danh sách khoa cho ô chọn khoa: tầng, số phòng đang dùng, số phòng có bệnh nhân chưa có phiếu
- * cho bữa sắp chốt (cùng cách đếm với số trên mục Đi buồng). hint là chữ đi kèm số đó.
+ * cho bữa sắp chốt (cùng cách đếm với số trên mục Lấy yêu cầu). hint là chữ đi kèm số đó.
  */
 export async function departmentOptions(db: Db, now: Date = new Date()): Promise<{ options: DeptOption[]; hint: string | null }> {
   const [departments, rooms, next] = await Promise.all([

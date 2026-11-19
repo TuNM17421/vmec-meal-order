@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { admitPatient, ageOn, checkPatientInfo, pidVerifyCode, resetVerifyCode, searchPatients, setPlannedDischarge, setRestrictions, transferRoom, unlockVerifyCode, wardRooms } from "@/server/admissions";
+import { admitPatient, ageOn, checkPatientInfo, isPidCode, pidVerifyCode, resetVerifyCode, searchPatients, setPlannedDischarge, setRestrictions, transferRoom, unlockVerifyCode, wardRooms } from "@/server/admissions";
 import { cancelUpcomingOrders, changeDiet, dischargeAdmission, saveOrder, upcomingOrders, verifyRoomAccess } from "@/server/orders";
 import { BEFORE_ALL_CUTOFFS, DAY, NEXT_DAY, P, db, expectCode, seedFixture } from "./helpers";
 
@@ -91,7 +91,49 @@ describe("cấp lại mã", () => {
   });
 });
 
+describe("đếm số lần nhập sai mã", () => {
+  const at = (min: number) => new Date(new Date("2026-11-30T03:00:00Z").getTime() + min * 60_000);
+  const wrong = (now: Date) => verifyRoomAccess(db, { qrToken: "token-501", code: "0000", now }).then(() => null, (e) => e.code as string);
+  const right = (now: Date) => verifyRoomAccess(db, { qrToken: "token-501", code: "1234", now });
+
+  it("sai 4 lần rồi nhập đúng: số lần sai cũ bị xóa, lần sau sai vẫn còn đủ lượt", async () => {
+    for (let i = 0; i < 4; i++) expect(await wrong(at(i))).toBe("WRONG_CODE");
+    await right(at(5));
+    const a = await db.admission.findUniqueOrThrow({ where: { id: fx.admissions.a.id } });
+    expect([a.failedAttempts, a.lastFailedAt, a.lockedUntil]).toEqual([0, null, null]);
+    // Quét lại lúc khác (hoặc ngay sau đó), sai lần đầu: không bị khóa, còn 4 lần.
+    for (const t of [6, 120]) {
+      const e = await verifyRoomAccess(db, { qrToken: "token-501", code: "0000", now: at(t) }).catch((x) => x);
+      expect([e.code, e.details.remaining]).toEqual(["WRONG_CODE", 4]);
+      await right(at(t + 1));
+    }
+  });
+
+  it("lần sai cách lần trước hơn 15 phút thì đếm lại từ đầu", async () => {
+    for (let i = 0; i < 4; i++) await wrong(at(i));
+    const e = await verifyRoomAccess(db, { qrToken: "token-501", code: "0000", now: at(30) }).catch((x) => x);
+    expect([e.code, e.details.remaining]).toEqual(["WRONG_CODE", 4]);
+  });
+
+  it("vẫn khóa khi sai 5 lần liền", async () => {
+    for (let i = 0; i < 4; i++) expect(await wrong(at(i))).toBe("WRONG_CODE");
+    expect(await wrong(at(4))).toBe("LOCKED");
+    await expectCode(right(at(5)), "LOCKED");
+  });
+});
+
 describe("mã đặt món theo PID", () => {
+  it("isPidCode cho biết mã đang dùng có phải 4 số cuối PID (màn nhập mã dùng để chọn lời gợi ý)", async () => {
+    expect(isPidCode({ pid: "TEST0001", verifyCode: "0001" })).toBe(true);
+    expect(isPidCode({ pid: "TEST0001", verifyCode: "1234" })).toBe(false);
+    expect(isPidCode({ pid: null, verifyCode: "1234" })).toBe(false);
+    await db.admission.update({ where: { id: fx.admissions.a.id }, data: { dischargedAt: new Date() } });
+    const r = await admitPatient(db, { roomId: fx.rooms.room501.id, label: "Bệnh nhân C", ...P(), dietCode: "BT" });
+    expect(isPidCode(await db.admission.findUniqueOrThrow({ where: { id: r.admissionId } }))).toBe(true);
+    await resetVerifyCode(db, { admissionId: r.admissionId });
+    expect(isPidCode(await db.admission.findUniqueOrThrow({ where: { id: r.admissionId } }))).toBe(false);
+  });
+
   it("mã ban đầu là 4 chữ số cuối PID, cấp mã mới thì ngẫu nhiên và khác mã cũ", async () => {
     expect([pidVerifyCode("TEST0001"), pidVerifyCode("24A00123B"), pidVerifyCode("AB12C"), pidVerifyCode(null)]).toEqual(["0001", "0123", null, null]);
     await db.admission.update({ where: { id: fx.admissions.a.id }, data: { dischargedAt: new Date() } });

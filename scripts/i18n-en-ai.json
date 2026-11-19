@@ -1,0 +1,21 @@
+{
+ "AI gợi ý đang tắt": "AI suggestions are off",
+ "Thiếu kết quả AI đọc file, bấm kiểm tra lại": "The AI reading of the file is missing, press Check again",
+ "AI chưa đọc được file này. Thử lại, hoặc chép sang file mẫu.": "AI couldn't read this file. Try again, or copy it into the template.",
+ "Gợi ý AI chờ duyệt": "AI suggestions to review",
+ "Không còn gợi ý chờ duyệt": "No suggestions left to review",
+ "Mọi gợi ý đã được nhận hoặc bỏ": "Every suggestion has been accepted or dismissed",
+ "Trùng kiêng khem của bệnh nhân đang nằm": "Clashes with current patients' restrictions",
+ "{n, plural, other {# bệnh nhân}} {what} sẽ gặp {dish} ở bữa {meal} {date}": "{n, plural, one {# patient} other {# patients}} ({what}) will get {dish} at {meal} {date}",
+ "(có thể, theo AI gợi ý)": "(possible, per AI suggestion)",
+ "Còn {n, plural, other {# dòng}} nữa": "{n, plural, one {# more line} other {# more lines}}",
+ "Vẫn đăng được; người nhà, PVP và điều dưỡng sẽ thấy cảnh báo khi chọn món.": "You can still publish; families, room service and nurses will see a warning when choosing.",
+ "AI gợi ý nhóm món, thẻ thành phần và chế độ ăn. Nhận tất cả thì gắn luôn khi đăng; không thì gợi ý chờ duyệt ở Danh mục món. Muốn sửa riêng món nào thì bấm tên món.": "AI suggests the group, ingredient tags and diets. Accept all to apply them on publish; otherwise they wait for review in the Dish catalog. Tap a dish name to edit it.",
+ "✓ Đã nhận tất cả gợi ý AI": "✓ All AI suggestions accepted",
+ "Nhận tất cả gợi ý AI ({n, plural, other {# món}})": "Accept all AI suggestions ({n, plural, one {# dish} other {# dishes}})",
+ "(AI gợi ý)": "(AI suggestion)",
+ "Món hợp kiêng khem:": "Dishes that fit the restrictions:",
+ "Đã tắt AI gợi ý": "AI suggestions turned off",
+ "Đã bật AI gợi ý": "AI suggestions turned on",
+ "Đã bật, nhưng AI chỉ chạy khi máy chủ có OPENAI_API_KEY": "Turned on, but AI only runs when the server has OPENAI_API_KEY"
+}

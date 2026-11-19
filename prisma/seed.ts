@@ -3,7 +3,7 @@
 
 import { randomBytes } from "node:crypto";
 import { PrismaClient, type Meal, type MenuTrack } from "@prisma/client";
-import { guessCategory } from "../src/app/bep/categories";
+import { guessCategory } from "../src/app/[lang]/bep/categories";
 import { normalizeDishName } from "../src/server/menu";
 import { SEED_MENU } from "./seed-menu";
 import { hashPassword } from "../src/server/password";
@@ -51,16 +51,17 @@ async function main() {
   await db.restrictionTag.createMany({
     data: [
       { code: "KIENG_BO", label: "Kiêng bò" },
-      { code: "KIENG_HAI_SAN", label: "Kiêng hải sản" },
+      { code: "KIENG_HAI_SAN", label: "Kiêng hải sản", patientSelectable: true },
       { code: "AN_NHAT", label: "Ăn nhạt" },
       { code: "KHONG_MO", label: "Không mỡ" },
       { code: "KHONG_CAY", label: "Không cay" },
-      { code: "CHAY", label: "Ăn chay" },
-      { code: "HALAL", label: "Halal" },
+      { code: "CHAY", label: "Ăn chay", patientSelectable: true },
+      { code: "HALAL", label: "Halal", patientSelectable: true },
+      { code: "DI_UNG", label: "Dị ứng", patientSelectable: true },
     ],
   });
 
-  // Chế độ ăn hợp với từng nhóm món (mock, để thử cảnh báo "Không hợp Ăn mềm"). Mâm cơm không gắn chế độ: hợp mọi chế độ.
+  // Chế độ ăn hợp với từng nhóm món (mock, để thử cảnh báo "Không hợp Ăn mềm"). Suất cơm không gắn chế độ: hợp mọi chế độ.
   const ALL = ["BT", "GM", "DTD", "MEM", "LONG"];
   const dietsFor: Record<string, string[]> = {
     chao: ALL,
@@ -72,20 +73,20 @@ async function main() {
     com: ["BT", "GM", "DTD"],
     khac: ["BT", "GM", "DTD"],
   };
-  // Mâm cơm của từng loại thực đơn: món trưa, tối của ngày là thành phần của mâm.
+  // Suất cơm của từng loại thực đơn: món trưa, tối của ngày là thành phần của suất cơm.
   await db.dish.createMany({
     data: [
-      { name: "Mâm cơm", category: "Mâm cơm", mamTrack: "CHUNG" },
-      { name: "Mâm cơm ở cữ", category: "Mâm cơm", mamTrack: "O_CU" },
+      { name: "Suất cơm", category: "Suất cơm", mamTrack: "CHUNG" },
+      { name: "Suất cơm ở cữ", category: "Suất cơm", mamTrack: "O_CU" },
     ],
   });
-  // Món thường trực: sáng luôn có cháo thịt lợn và ngũ cốc; trưa, tối gọi thay mâm, không tính thêm phí.
+  // Món thường trực: sáng luôn có cháo thịt lợn và ngũ cốc; trưa, tối gọi thay suất cơm, không tính thêm phí.
   const STANDING: [string, string, Meal[]][] = [
     ["Cháo thịt lợn", "chao", ["SANG", "TRUA", "TOI"]],
-    ["Ngũ cốc", "ngucoc", ["SANG"]],
+    ["Ngũ cốc + sữa nóng", "ngucoc", ["SANG"]],
     ["Gà ác hầm hạt sen thuốc bắc kèm cơm", "com", ["TRUA", "TOI"]],
     ["Mỳ Ý hải sản", "bun", ["TRUA", "TOI"]],
-    ["Mỳ Ý bò bằm", "bun", ["TRUA", "TOI"]],
+    ["Mỳ Ý sốt bò bằm", "bun", ["TRUA", "TOI"]],
     ["Cháo gà", "chao", ["TRUA", "TOI"]],
     ["Cháo bò", "chao", ["TRUA", "TOI"]],
     ["Cháo tôm", "chao", ["TRUA", "TOI"]],
@@ -99,7 +100,18 @@ async function main() {
   });
   // Món trong thực đơn ngày, lấy từ file thực đơn của viện.
   const known = new Map((await db.dish.findMany()).map((d) => [normalizeDishName(d.name), d.id]));
+  // Giữ nguyên tên trong file thực đơn nguồn, gộp tên tương đương khi tạo danh mục.
+  const aliases: Record<string, string> = {
+    "Hoa quả/ Sữa chua": "Hoa quả (sữa chua)",
+    "Canh mùng tơi nấu tôm": "Canh mồng tơi nấu tôm",
+    "Thịt rang cháy cạnh": "Heo rang cháy cạnh",
+    "Heo quay": "Thịt heo quay giòn bì",
+    "Đậu nhồi thịt sốt cà": "Đậu nhồi thịt sốt cà chua",
+    "Thịt heo xào nấm": "Thịt lợn xào nấm",
+    "Đậu phụ sốt thịt": "Đậu hũ sốt thịt",
+  };
   const dishId = async (name: string, meal: Meal) => {
+    name = aliases[name] ?? name;
     const key = normalizeDishName(name);
     let id = known.get(key);
     if (!id) {

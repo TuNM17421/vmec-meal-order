@@ -18,7 +18,7 @@ afterAll(async () => {
   await db.$disconnect();
 });
 
-describe("đi buồng (PVP)", () => {
+describe("lấy yêu cầu (PVP)", () => {
   it("liệt kê phòng của khoa với 3 bữa, đếm bữa còn thiếu và phiếu cần chọn lại", async () => {
     const dep = fx.rooms.room501.departmentId;
     await saveOrder(db, { admissionId: fx.admissions.a.id, serviceDate: DAY, meal: "SANG", expectedVersion: null, patient: { dishId: fx.dishes.pho.id }, actor: { channel: "QR" }, now });
@@ -26,7 +26,7 @@ describe("đi buồng (PVP)", () => {
     // Bếp rút món phở khỏi bữa sáng: phiếu sáng của A cần chọn lại.
     await removeMenuItem(db, { serviceDate: DAY, meal: "SANG", dishId: fx.dishes.pho.id, now });
     const w = await wardMeals(db, { departmentId: dep, date: DAY, now });
-    // Trưa: mâm cơm; tối: mâm cơm và cháo gọi thay mâm.
+    // Trưa: suất cơm; tối: suất cơm và cháo gọi thay suất cơm.
     expect(w.slots.map((s) => [s.meal, s.dishes.length, s.locked])).toEqual([["SANG", 1, false], ["TRUA", 1, false], ["TOI", 2, false]]);
     expect(w.slots[2].dishes[0]).toMatchObject({ name: "Cơm", kind: "MAM", components: ["Thịt kho", "Canh rau"] });
     expect(w.slots[2].guestPrice).toBe(40000);
@@ -117,7 +117,7 @@ describe("bảng điều phối của bếp", () => {
   });
 });
 
-describe("thành phần mâm cơm trên bảng điều phối", () => {
+describe("thành phần suất cơm trên bảng điều phối", () => {
   it("tách cơm trắng và gạo lứt, hoa quả và sữa chua theo lựa chọn của bệnh nhân", () => {
     const parts = trayParts(["Cơm trắng", "Cá kho", "Canh bí", "Hoa quả"], 10, new Map([["GAO_LUT", 3], ["SUA_CHUA", 10]]));
     expect(parts).toEqual([
@@ -128,7 +128,7 @@ describe("thành phần mâm cơm trên bảng điều phối", () => {
       { name: "Sữa chua", count: 10 },
     ]);
   });
-  it("không có cơm hay hoa quả trong mâm và không ai chọn thì không thêm dòng", () => {
+  it("không có cơm hay hoa quả trong suất cơm và không ai chọn thì không thêm dòng", () => {
     expect(trayParts(["Thịt kho"], 2, new Map())).toEqual([{ name: "Thịt kho", count: 2 }]);
   });
 });

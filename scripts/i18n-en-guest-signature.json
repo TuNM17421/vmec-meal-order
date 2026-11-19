@@ -1,0 +1,19 @@
+{
+ "Xác nhận đặt {meal}": "Confirm {meal} order",
+ "Ký xác nhận suất khách": "Sign to confirm guest meals",
+ "Người bệnh · {dish}": "Patient · {dish}",
+ "Khách · {dish}": "Guest · {dish}",
+ "Trên 10 suất khách, kiểm tra lại số lượng trước khi ký": "More than 10 guest meals, check the quantity before signing",
+ "Ai đặt?": "Who is ordering?",
+ "Người bệnh": "Patient",
+ "Người nhà": "Family",
+ "Ký vào ô dưới": "Sign in the box below",
+ "Dùng ngón tay ký trong khung": "Sign inside the box with your finger",
+ "Đã ký": "Signed",
+ "Ô ký tên": "Signature box",
+ "Ký lại": "Clear",
+ "Sau {at} không hủy được suất khách, vẫn tính phí.": "After {at} guest meals can't be cancelled and are still charged.",
+ "Ký và đặt": "Sign and order",
+ "Sửa lại": "Go back",
+ "Chữ ký của {who}": "Signature of {who}"
+}

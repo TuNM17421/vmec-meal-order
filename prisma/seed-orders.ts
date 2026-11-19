@@ -3,14 +3,14 @@
 import { PrismaClient, type Meal } from "@prisma/client";
 import { saveOrder } from "../src/server/orders";
 import { addDays, mondayOf, vnToday } from "../src/server/time";
-import { isServed } from "../src/server/feedback";
+import { isServed, lastServedMeal, serveInstant } from "../src/server/feedback";
 import { admissionTrack, mealOptions } from "../src/server/options";
 const db = new PrismaClient();
 /** Suất khách luôn theo thực đơn Chung. */
 async function guestOptions(date: string, meal: Meal) {
   return (await mealOptions(db, { date, track: "CHUNG", meals: [meal] })).get(meal) ?? [];
 }
-/** Lựa chọn suất bệnh nhân của một bữa theo thực đơn của khoa (mâm cơm trước, món thường trực sau). */
+/** Lựa chọn suất bệnh nhân của một bữa theo thực đơn của khoa (suất cơm trước, món thường trực sau). */
 async function options(admissionId: number, date: string, meal: Meal) {
   const track = await admissionTrack(db, admissionId);
   return (await mealOptions(db, { date, track, meals: [meal] })).get(meal) ?? [];
@@ -26,8 +26,8 @@ async function options(admissionId: number, date: string, meal: Meal) {
         if ((i + n) % 5 === 4) { n++; continue; }
         const items = await options(a.id, day, meal);
         if (!items.length) { n++; continue; }
-        // Trưa, tối phần lớn chọn mâm (vài người gọi món thay mâm, vài người đổi gạo lứt, sữa chua).
-        const dish = meal === "SANG" || (i + n) % 4 ? items[meal === "SANG" ? (i + n) % items.length : 0] : items[1 + ((i + n) % (items.length - 1))];
+        // Trưa, tối phần lớn chọn suất cơm (vài người gọi món thay suất cơm, vài người đổi gạo lứt, sữa chua).
+        const dish = (meal === "SANG" || (i + n) % 4 ? items[meal === "SANG" ? (i + n) % items.length : 0] : items[1 + ((i + n) % (items.length - 1))]) ?? items[0];
         const choices = dish.kind === "MAM" ? [["GAO_LUT"], ["SUA_CHUA"], [], ["GAO_LUT", "SUA_CHUA"], []][(i + n) % 5] : [];
         await saveOrder(db, {
           admissionId: a.id, serviceDate: day, meal, expectedVersion: null,
@@ -90,10 +90,15 @@ async function options(admissionId: number, date: string, meal: Meal) {
     where: { status: "OPEN", serviceDate: { gte: new Date(`${mondayOf(today)}T00:00:00Z`), lte: new Date(`${today}T00:00:00Z`) } },
     include: { lines: { where: { kind: "PATIENT" }, include: { dish: true } } },
   })).filter((o) => o.lines.length && isServed(o.serviceDate.toISOString().slice(0, 10), o.meal, new Date()));
-  const reasonsFor: Record<string, string[]> = { "Mâm cơm": ["KHAU_VI"], "Cháo sườn": ["NHAT"], "Cháo thịt lợn": ["NHAT"], "Phở bò": ["IT_THIT"] };
+  const reasonsFor: Record<string, string[]> = { "Suất cơm": ["KHAU_VI"], "Cháo sườn": ["NHAT"], "Cháo thịt lợn": ["NHAT"], "Phở bò": ["IT_THIT"] };
   const comments = ["Cháo hơi nhạt, xin thêm muối riêng", "Cơm mềm, vừa ăn", "Cá nhiều xương, người già khó ăn", "Giao đúng giờ, còn nóng", "Phở ngon", "Canh hơi nguội"];
+  // Giao suất (PVP-06): bữa đã phát coi như đã giao, trừ bữa vừa phát gần nhất để còn việc trên màn Giao suất.
+  const last = lastServedMeal(new Date());
   let c = 0;
   for (const o of served) {
+    const date = o.serviceDate.toISOString().slice(0, 10);
+    if (date === last.date && o.meal === last.meal) continue;
+    await db.mealOrder.update({ where: { id: o.id }, data: { deliveryStatus: "DELIVERED", deliveredAt: serveInstant(date, o.meal) } });
     const r = (o.id * 37) % 100;
     if (r < 12) continue; // chưa ghi mức ăn
     const dish = o.lines[0].dish.name;

@@ -6,7 +6,9 @@ import { canAccess, type Area } from "./auth";
 import { NAV_GROUPS, type NavBadges, type NavGroup, type NavKey } from "./nav-model";
 import { nextOpenMeal, wardDashboard } from "./dashboard";
 import { lastServedMeal } from "./feedback";
+import { newBugCount } from "./app-feedback";
 import { cutoffInstant, toServiceDate, vnToday } from "./time";
+import { lateChangeWhere } from "./delivery";
 
 type Db = PrismaClient;
 
@@ -23,7 +25,7 @@ export function navGroups(role: StaffRole): NavGroup[] {
 /**
  * Số việc cần xử lý (số màu cam). Chỉ đếm cho mục vai trò thấy được, mỗi số một câu đếm nhẹ.
  *  - Danh sách phòng: phiếu từ hôm nay cần chọn lại món (bếp đổi thực đơn hoặc chế độ ăn vừa đổi).
- *  - Đi buồng: phòng có bệnh nhân chưa có phiếu cho bữa sắp chốt.
+ *  - Lấy yêu cầu: phòng có bệnh nhân chưa có phiếu cho bữa sắp chốt.
  *  - Thu khay: khay của bữa vừa phát chưa ghi mức ăn.
  *  - Bảng điều phối: phiếu hôm nay bị đổi sau giờ chốt.
  */
@@ -55,7 +57,7 @@ export async function navBadges(db: Db, params: { role: StaffRole; now?: Date; d
     jobs.push(
       db.mealOrder
         .count({
-          where: { serviceDate: toServiceDate(served.date), meal: served.meal, status: "OPEN", lines: { some: { kind: "PATIENT" } }, feedback: null },
+          where: { serviceDate: toServiceDate(served.date), meal: served.meal, status: "OPEN", deliveryStatus: "DELIVERED", lines: { some: { kind: "PATIENT" } }, feedback: null },
         })
         .then((n) => void (out.trays = n)),
     );
@@ -69,7 +71,7 @@ export async function navBadges(db: Db, params: { role: StaffRole; now?: Date; d
             db.orderEvent.count({
               where: {
                 order: { serviceDate: today, meal: r.meal, status: "OPEN" },
-                OR: [{ action: "UPDATE_AFTER_CUTOFF" }, { createdAt: { gt: cutoffInstant(today, r) }, reason: { not: null }, action: { not: "CANCEL_ON_REQUEST" } }],
+                ...lateChangeWhere(cutoffInstant(today, r)),
               },
             }),
           ),
@@ -78,6 +80,7 @@ export async function navBadges(db: Db, params: { role: StaffRole; now?: Date; d
       }),
     );
   }
+  if (can("admin")) jobs.push(newBugCount(db).then((n) => void (out.appFeedback = n)));
   await Promise.all(jobs);
   for (const k of Object.keys(out) as NavKey[]) if (!out[k]) delete out[k];
   return out;

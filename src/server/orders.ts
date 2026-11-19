@@ -11,8 +11,10 @@ import {
 } from "@prisma/client";
 import { z } from "zod";
 import { OrderError } from "./errors";
+import { audit, whoIs } from "./audit";
 import { TRAY_CHOICE_CODES, admissionTrack, mealOptions } from "./options";
 import { cutoffInstant, formatServiceDate, isPastCutoff, toServiceDate, vnToday } from "./time";
+import type { Signature } from "./signature";
 
 /** Trên số suất khách này trong một bữa thì phải xác nhận lại để tránh bấm nhầm. */
 export const GUEST_CONFIRM_THRESHOLD = 10;
@@ -28,7 +30,7 @@ export type Actor = { channel: Channel; userId?: number };
 const lineSchema = z.object({
   dishId: z.number().int().positive(),
   tags: z.array(z.string().min(1)).max(20).default([]),
-  /** Lựa chọn trong mâm cơm (gạo lứt, sữa chua). Chỉ dùng cho suất bệnh nhân chọn Mâm cơm. */
+  /** Lựa chọn trong suất cơm (gạo lứt, sữa chua). Chỉ dùng cho suất bệnh nhân chọn Suất cơm. */
   choices: z.array(z.string().min(1)).max(5).default([]),
   note: z.string().trim().max(300).optional(),
 });
@@ -47,6 +49,8 @@ const saveOrderSchema = z.object({
 export type SaveOrderInput = z.input<typeof saveOrderSchema> & {
   actor: Actor;
   now?: Date;
+  /** Chữ ký xác nhận suất khách (BN-03c), đã kiểm tra ở patientSaveOrder; ghi vào order_event của lần lưu này. */
+  signature?: Signature;
 };
 
 export type OrderSnapshot = {
@@ -85,7 +89,8 @@ async function getCutoffRule(tx: Tx, meal: Meal) {
  * Trả về phiếu sau khi lưu.
  */
 export async function saveOrder(db: Db, rawInput: SaveOrderInput): Promise<OrderSnapshot> {
-  const { actor, now = new Date(), ...rest } = rawInput;
+  const { actor, now = new Date(), signature, ...rest } = rawInput;
+  const signed = signature ? { signer: signature.signer, signature: signature.path } : {};
   const input = saveOrderSchema.parse(rest);
   const serviceDate = toServiceDate(input.serviceDate);
   const meal = input.meal as Meal;
@@ -123,7 +128,7 @@ export async function saveOrder(db: Db, rawInput: SaveOrderInput): Promise<Order
       const isTray = patientOptions.find((o) => o.dishId === input.patient.dishId)?.kind === "MAM";
       const choices = isTray ? [...new Set(input.patient.choices)] : [];
       const badChoice = choices.filter((c) => !TRAY_CHOICE_CODES.includes(c));
-      if (badChoice.length) throw new OrderError("INVALID_TAG", "Lựa chọn trong mâm không hợp lệ", { choices: badChoice });
+      if (badChoice.length) throw new OrderError("INVALID_TAG", "Lựa chọn trong suất cơm không hợp lệ", { choices: badChoice });
 
       const tagCodes = [...new Set(allLines.flatMap((l) => l.tags))];
       if (tagCodes.length) {
@@ -172,6 +177,7 @@ export async function saveOrder(db: Db, rawInput: SaveOrderInput): Promise<Order
             channel: actor.channel,
             actorId: actor.userId,
             reason: input.override?.reason,
+            ...signed,
             after: after as unknown as Prisma.InputJsonValue,
           },
         });
@@ -206,6 +212,7 @@ export async function saveOrder(db: Db, rawInput: SaveOrderInput): Promise<Order
           channel: actor.channel,
           actorId: actor.userId,
           reason: input.override?.reason,
+          ...signed,
           before: before as unknown as Prisma.InputJsonValue,
           after: after as unknown as Prisma.InputJsonValue,
         },
@@ -233,10 +240,19 @@ export async function dischargeAdmission(
 ): Promise<{ openOrders: number[] }> {
   const at = params.at ?? new Date();
   return db.$transaction(async (tx) => {
-    const admission = await tx.admission.findUnique({ where: { id: params.admissionId } });
+    const admission = await tx.admission.findUnique({ where: { id: params.admissionId }, include: { room: { select: { code: true } } } });
     if (!admission) throw new OrderError("ADMISSION_NOT_FOUND", "Không tìm thấy lượt nằm viện");
     if (!admission.dischargedAt) {
       await tx.admission.update({ where: { id: admission.id }, data: { dischargedAt: at } });
+      await audit(tx, await whoIs(tx, params.actor), {
+        category: "ADMISSION",
+        action: "DISCHARGE",
+        summary: `Cho ${admission.label} ra viện, trả phòng ${admission.room.code}`,
+        subject: admission.label,
+        roomCode: admission.room.code,
+        admissionId: admission.id,
+        after: { dischargedAt: at.toISOString() },
+      });
     }
     const open = await tx.mealOrder.findMany({
       where: { admissionId: admission.id, status: "OPEN", serviceDate: { gte: toServiceDate(vnToday(at)) } },
@@ -371,6 +387,17 @@ export async function changeDiet(
     const diet = await tx.dietCode.findUnique({ where: { code: params.dietCode } });
     if (!diet) throw new OrderError("DIET_NOT_FOUND", "Không có chế độ ăn này");
     await tx.admission.update({ where: { id: admission.id }, data: { dietCode: params.dietCode } });
+    const room = await tx.room.findUniqueOrThrow({ where: { id: admission.roomId }, select: { code: true } });
+    await audit(tx, await whoIs(tx, params.actor), {
+      category: "ADMISSION",
+      action: "CHANGE_DIET",
+      summary: `Đổi chế độ ăn của ${admission.label} từ ${admission.dietCode} sang ${params.dietCode}`,
+      subject: admission.label,
+      roomCode: room.code,
+      admissionId: admission.id,
+      before: { dietCode: admission.dietCode },
+      after: { dietCode: params.dietCode },
+    });
 
     const rules = new Map((await tx.mealCutoff.findMany()).map((r) => [r.meal, r]));
     const orders = await tx.mealOrder.findMany({ where: { admissionId: admission.id, status: "OPEN" } });
@@ -447,7 +474,8 @@ export async function kitchenSummary(db: Db, params: { serviceDate: string; meal
 
 /**
  * Bệnh nhân quét QR phòng rồi nhập mã 4 số.
- * Sai quá MAX_CODE_ATTEMPTS lần thì khóa LOCK_MINUTES phút.
+ * Sai MAX_CODE_ATTEMPTS lần liên tiếp thì khóa LOCK_MINUTES phút.
+ * Nhập đúng thì xóa hết số lần sai cũ. Lần sai cách lần sai trước hơn LOCK_MINUTES phút cũng đếm lại từ 1.
  */
 export async function verifyRoomAccess(db: Db, params: { qrToken: string; code: string; now?: Date }) {
   const now = params.now ?? new Date();
@@ -464,21 +492,21 @@ export async function verifyRoomAccess(db: Db, params: { qrToken: string; code: 
   const b = Buffer.from(admission.verifyCode.padEnd(8));
   const ok = a.length === b.length && timingSafeEqual(a, b);
   if (!ok) {
-    const attempts = admission.failedAttempts + 1;
+    const recent = !!admission.lastFailedAt && now.getTime() - admission.lastFailedAt.getTime() < LOCK_MINUTES * 60 * 1000;
+    const attempts = (recent ? admission.failedAttempts : 0) + 1;
     const lock = attempts >= MAX_CODE_ATTEMPTS;
     await db.admission.update({
       where: { id: admission.id },
       data: lock
-        ? { failedAttempts: 0, lockedUntil: new Date(now.getTime() + LOCK_MINUTES * 60 * 1000) }
-        : { failedAttempts: attempts },
+        ? { failedAttempts: 0, lastFailedAt: null, lockedUntil: new Date(now.getTime() + LOCK_MINUTES * 60 * 1000) }
+        : { failedAttempts: attempts, lastFailedAt: now },
     });
     throw new OrderError(lock ? "LOCKED" : "WRONG_CODE", lock ? "Nhập sai quá nhiều lần, vui lòng thử lại sau" : "Mã không đúng", {
       remaining: lock ? 0 : MAX_CODE_ATTEMPTS - attempts,
     });
   }
 
-  if (admission.failedAttempts > 0 || admission.lockedUntil) {
-    await db.admission.update({ where: { id: admission.id }, data: { failedAttempts: 0, lockedUntil: null } });
-  }
+  // Luôn ghi lại (không dựa vào bản đọc ở trên), để lần sai của máy khác chen giữa cũng bị xóa.
+  await db.$transaction([db.admission.update({ where: { id: admission.id }, data: { failedAttempts: 0, lastFailedAt: null, lockedUntil: null } })]);
   return { admissionId: admission.id, label: admission.label, roomCode: room.code, dietCode: admission.dietCode };
 }

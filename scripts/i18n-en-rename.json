@@ -1,0 +1,8 @@
+{
+ "Lấy yêu cầu": "Collect requests",
+ "Lấy yêu cầu · Phục vụ phòng": "Collect requests · Room service",
+ "Món đã chọn bị bỏ khỏi thực đơn hoặc chế độ ăn vừa đổi. Phục vụ phòng đang hỏi lại người bệnh ở màn Lấy yêu cầu; điều dưỡng khoa cũng sửa được. Bếp không cần làm gì thêm.": "The chosen dish was removed from the menu or the diet just changed. Room service is asking the patient again on the Collect requests screen; ward nurses can also edit. The kitchen doesn't need to do anything.",
+ "Không có suất mặc định. Các phòng này được đánh dấu ở màn Lấy yêu cầu và màn Điều dưỡng để đi hỏi và báo bếp nếu cần nấu thêm.": "No default meal. These rooms are flagged on the Collect requests and Nurse screens so staff ask them, and tell the kitchen if extra cooking is needed.",
+ "Không có suất mặc định. Các phòng này được đánh dấu ở màn Lấy yêu cầu và màn Điều dưỡng để đi hỏi.": "No default meal. These rooms are flagged on the Collect requests and Nurse screens so staff ask them.",
+ "Bếp đổi thực đơn hoặc chế độ ăn vừa đổi nên món đã chọn không còn hợp. Phục vụ phòng sẽ hỏi lại khi đi lấy yêu cầu; điều dưỡng cũng có thể bấm vào bữa để chọn giúp:": "The kitchen changed the menu or the diet just changed, so the chosen dish no longer fits. Room service will ask again when collecting requests; nurses can also tap a meal to choose for them:"
+}

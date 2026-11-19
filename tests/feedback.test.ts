@@ -13,6 +13,9 @@ async function order(admissionId: number, meal: "SANG" | "TRUA" | "TOI", dishId:
   return saveOrder(db, { admissionId, serviceDate: DAY, meal, expectedVersion: null, patient: { dishId }, actor: { channel: "QR" }, now });
 }
 
+/** PVP đã giao mọi suất (thu khay chỉ với suất đã giao). */
+const delivered = () => db.mealOrder.updateMany({ data: { deliveryStatus: "DELIVERED", deliveredAt: noon } });
+
 beforeEach(async () => {
   fx = await seedFixture();
 });
@@ -25,6 +28,10 @@ describe("thu khay (PVP-03)", () => {
     const a = await order(fx.admissions.a.id, "TRUA", fx.dishes.com.id);
     const t = await order(fx.admissions.a.id, "TOI", fx.dishes.com.id);
     const dep = fx.rooms.room501.departmentId;
+    // Chưa giao thì chưa có khay để thu.
+    expect((await trayList(db, { departmentId: dep, date: DAY, meal: "TRUA", now: noon })).rows).toEqual([]);
+    await expectCode(saveTray(db, { orderId: a.orderId, level: "ALL", now: noon }), "NOT_SERVED");
+    await delivered();
 
     const list = await trayList(db, { departmentId: dep, date: DAY, meal: "TRUA", now: noon });
     expect(list.served).toBe(true);
@@ -78,6 +85,7 @@ describe("báo cáo tuần (BEP-05)", () => {
     const c = await order(fx.admissions.a.id, "SANG", fx.dishes.pho.id);
     await order(fx.admissions.b.id, "SANG", fx.dishes.chao.id);
     await order(fx.admissions.a.id, "TOI", fx.dishes.com.id); // chưa phát, không tính
+    await delivered();
     await saveTray(db, { orderId: a.orderId, level: "HALF", reasons: ["NHAT"], now: noon });
     await saveTray(db, { orderId: b.orderId, level: "LITTLE", reasons: ["NHAT", "DAI"], now: noon });
     await saveTray(db, { orderId: c.orderId, level: "ALL", now: noon });

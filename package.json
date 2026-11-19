@@ -13,7 +13,9 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
-    "db:seed:phieu": "tsx prisma/seed-orders.ts"
+    "db:seed:phieu": "tsx prisma/seed-orders.ts",
+    "i18n": "node scripts/i18n-extract.mjs",
+    "i18n:check": "node scripts/i18n-extract.mjs --check"
   },
   "dependencies": {
     "@formkit/auto-animate": "^0.10.2",
@@ -22,6 +24,7 @@
     "jszip": "^3.10.2",
     "motion": "^14.11.1",
     "next": "16.4.5",
+    "next-intl": "^4.15.1",
     "openai": "^7.57.0",
     "qrcode": "^1.5.4",
     "react": "19.3.0",

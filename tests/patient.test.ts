@@ -12,7 +12,11 @@ import {
 import { resetVerifyCode } from "@/server/admissions";
 import { dischargeAdmission, saveOrder } from "@/server/orders";
 import { OrderError } from "@/server/errors";
-import { BEFORE_ALL_CUTOFFS, DAY, NEXT_DAY, db, expectCode, seedFixture } from "./helpers";
+import { BEFORE_ALL_CUTOFFS, DAY, NEXT_DAY, SIG, db, expectCode, seedFixture } from "./helpers";
+import { pvpSaveRoom } from "@/server/rounds";
+import { listActivity } from "@/server/activity";
+import { purgeOldSignatures } from "@/server/signature";
+import { vnToday } from "@/server/time";
 
 type Fx = Awaited<ReturnType<typeof seedFixture>>;
 let fx: Fx;
@@ -68,6 +72,7 @@ describe("vào trang QR", () => {
 describe("người nhà đặt món", () => {
   it("không cho chọn món không hợp chế độ ăn cho suất bệnh nhân, suất khách thì được", async () => {
     await db.dish.update({ where: { id: fx.dishes.pho.id }, data: { diets: ["GM"] } });
+    await db.admission.update({ where: { id: fx.admissions.a.id }, data: { restrictions: ["KIENG_BO"] } });
     const day = await patientDay(db, { admissionId: fx.admissions.a.id, dietCode: "BT", date: DAY, now });
     expect(day.find((m) => m.meal === "SANG")!.dishes.find((d) => d.dishId === fx.dishes.pho.id)!.unfit).toBe(true);
     await expectCode(
@@ -82,11 +87,23 @@ describe("người nhà đặt món", () => {
       patientDishId: fx.dishes.chao.id,
       tags: ["KIENG_BO"],
       guests: [{ dishId: fx.dishes.pho.id, quantity: 2 }, { dishId: fx.dishes.chao.id, quantity: 0 }],
+      signature: SIG,
       now,
     });
     expect(o.lines).toHaveLength(2);
     const ev = await db.orderEvent.findFirstOrThrow({ where: { orderId: o.orderId } });
     expect(ev.channel).toBe("QR");
+  });
+
+  it("người nhà chỉ tự thêm mục kiêng y tế, tôn giáo; mục điều dưỡng đã ghi thì giữ (BN-03)", async () => {
+    await db.restrictionTag.create({ data: { code: "DI_UNG", label: "Dị ứng", patientSelectable: true } });
+    await db.admission.update({ where: { id: fx.admissions.a.id }, data: { restrictions: ["KIENG_BO"] } });
+    const base = { admissionId: fx.admissions.a.id, serviceDate: DAY, meal: "TRUA" as const, expectedVersion: null, patientDishId: fx.dishes.com.id, guests: [], now };
+    // Kiêng bò không phải mục người nhà chọn được, nhưng điều dưỡng đã ghi nên vẫn lưu được.
+    const o = await patientSaveOrder(db, { ...base, tags: ["KIENG_BO", "DI_UNG"], note: "Dị ứng đậu phộng" });
+    expect((await db.orderLine.findFirstOrThrow({ where: { orderId: o.orderId, kind: "PATIENT" } })).tags.sort()).toEqual(["DI_UNG", "KIENG_BO"]);
+    await db.admission.update({ where: { id: fx.admissions.b.id }, data: { restrictions: [] } });
+    await expectCode(patientSaveOrder(db, { ...base, admissionId: fx.admissions.b.id, tags: ["KIENG_BO"] }), "INVALID_TAG");
   });
 
   it("PVP vừa sửa thì lần lưu của người nhà bị từ chối để xem lại (BN05)", async () => {
@@ -100,7 +117,8 @@ describe("người nhà đặt món", () => {
 
   it("đặt giống hôm nay: chép món suất bệnh nhân của bữa chưa đặt, bỏ qua bữa đã đặt và suất khách", async () => {
     const a = fx.admissions.a.id;
-    await patientSaveOrder(db, { admissionId: a, serviceDate: DAY, meal: "TRUA", expectedVersion: null, patientDishId: fx.dishes.com.id, tags: ["KIENG_BO"], guests: [{ dishId: fx.dishes.com.id, quantity: 1 }], now: morning });
+    await db.admission.update({ where: { id: a }, data: { restrictions: ["KIENG_BO"] } });
+    await patientSaveOrder(db, { admissionId: a, serviceDate: DAY, meal: "TRUA", expectedVersion: null, patientDishId: fx.dishes.com.id, tags: ["KIENG_BO"], guests: [{ dishId: fx.dishes.com.id, quantity: 1 }], signature: SIG, now: morning });
     await patientSaveOrder(db, { admissionId: a, serviceDate: DAY, meal: "TOI", expectedVersion: null, patientDishId: fx.dishes.chao.id, tags: [], guests: [], now: morning });
     await patientSaveOrder(db, { admissionId: a, serviceDate: NEXT_DAY, meal: "TOI", expectedVersion: null, patientDishId: fx.dishes.com.id, tags: [], guests: [], now: morning });
     const r = await copyFromToday(db, { admissionId: a, dietCode: "BT", date: NEXT_DAY, now: morning });
@@ -122,11 +140,47 @@ describe("người nhà đặt món", () => {
   });
 });
 
+describe("ký xác nhận suất khách (BN-03c)", () => {
+  it("người nhà thêm hoặc đổi suất khách thì phải ký; không đổi thì không ký lại; PVP không cần ký", async () => {
+    const a = fx.admissions.a.id;
+    const guests = [{ dishId: fx.dishes.com.id, quantity: 2 }];
+    const base = { admissionId: a, serviceDate: DAY, meal: "TRUA" as const, patientDishId: fx.dishes.com.id, tags: [], now };
+    // Không có suất khách: không ký.
+    const o1 = await patientSaveOrder(db, { ...base, expectedVersion: null, guests: [] });
+    await expectCode(patientSaveOrder(db, { ...base, expectedVersion: o1.version, guests }), "SIGNATURE_REQUIRED");
+    await expectCode(patientSaveOrder(db, { ...base, expectedVersion: o1.version, guests, signature: { signer: "FAMILY", path: "M1,1" } }), "SIGNATURE_REQUIRED");
+    await expectCode(patientSaveOrder(db, { ...base, expectedVersion: o1.version, guests, signature: { signer: "FAMILY", path: '<script>alert(1)</script>' } }), "SIGNATURE_REQUIRED");
+    const o2 = await patientSaveOrder(db, { ...base, expectedVersion: o1.version, guests, signature: { ...SIG, signer: "PATIENT" } });
+    const ev = await db.orderEvent.findFirstOrThrow({ where: { orderId: o2.orderId }, orderBy: { id: "desc" } });
+    expect(ev).toMatchObject({ signer: "PATIENT", signature: SIG.path, channel: "QR" });
+    // Lưu lại, suất khách giữ nguyên: không ký lại. Đổi số suất: ký lại.
+    const o3 = await patientSaveOrder(db, { ...base, expectedVersion: o2.version, note: "Ít cơm", guests });
+    await expectCode(patientSaveOrder(db, { ...base, expectedVersion: o3.version, guests: [{ dishId: fx.dishes.com.id, quantity: 3 }] }), "SIGNATURE_REQUIRED");
+    // PVP đặt giúp suất khách: không ký.
+    const r = await pvpSaveRoom(db, {
+      admissionId: fx.admissions.b.id,
+      date: DAY,
+      meals: [{ meal: "TRUA", version: null, patientDishId: fx.dishes.com.id, tags: [], guests: [{ dishId: fx.dishes.com.id, quantity: 1 }] }],
+      actor: { channel: "PVP", userId: 1 },
+      now,
+    });
+    expect(r.saved).toEqual(["TRUA"]);
+
+    // Nhật ký: quản trị thấy ai ký và nét ký; quá 90 ngày thì xóa nét ký, giữ dòng.
+    const log = await listActivity(db, { from: vnToday(), to: vnToday(), category: "ORDER" });
+    expect(log.rows.find((x) => x.signature)?.signature).toEqual({ signer: "Người bệnh", path: SIG.path });
+    expect(await purgeOldSignatures(db, new Date(Date.now() + 91 * 86_400_000))).toBe(1);
+    expect(await db.orderEvent.count({ where: { signer: "PATIENT", signature: null } })).toBe(1);
+    // Ngoài việc xóa nét ký, lịch sử phiếu vẫn không sửa được.
+    await expect(db.orderEvent.updateMany({ where: { signer: "PATIENT" }, data: { signer: "FAMILY" } })).rejects.toThrow(/append-only/);
+  });
+});
+
 describe("người bệnh tự hủy bữa (BN06)", () => {
   it("hủy bữa chưa chốt, giữ bữa đã chốt; hoàn tác mở lại đúng phiếu đó với các món cũ", async () => {
     const a = fx.admissions.a.id;
     const sang = await patientSaveOrder(db, { admissionId: a, serviceDate: DAY, meal: "SANG", expectedVersion: null, patientDishId: fx.dishes.chao.id, tags: [], guests: [], now });
-    const toi = await patientSaveOrder(db, { admissionId: a, serviceDate: DAY, meal: "TOI", expectedVersion: null, patientDishId: fx.dishes.com.id, tags: [], guests: [{ dishId: fx.dishes.chao.id, quantity: 2 }], now });
+    const toi = await patientSaveOrder(db, { admissionId: a, serviceDate: DAY, meal: "TOI", expectedVersion: null, patientDishId: fx.dishes.com.id, tags: [], guests: [{ dishId: fx.dishes.chao.id, quantity: 2 }], signature: SIG, now });
     await expectCode(patientCancel(db, { admissionId: a, orderIds: [], now: morning }), "CANCEL_REASON_REQUIRED");
     const r = await patientCancel(db, { admissionId: a, orderIds: [sang.orderId, toi.orderId], now: morning });
     expect(r).toEqual({ cancelled: [toi.orderId], kept: [sang.orderId] });

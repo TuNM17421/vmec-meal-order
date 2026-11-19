@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 
+// Ngôn ngữ không nằm trên đường dẫn: src/proxy.ts viết lại /x thành /vi/x hoặc /en/x (giữ nguyên query).
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
@@ -19,4 +20,15 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Câu chữ viết thẳng bằng tiếng Việt trong mã (t("Lưu")); khi build, next-intl gom vào messages/vi.po
+// và thêm dòng trống vào messages/en.po để dịch (xem docs/i18n.md).
+const withNextIntl = createNextIntlPlugin({
+  requestConfig: "./src/i18n/request.ts",
+  experimental: {
+    srcPath: "./src",
+    extract: true,
+    messages: { path: "./messages", format: "po", locales: "infer", sourceLocale: "vi" },
+  },
+});
+
+export default withNextIntl(nextConfig);

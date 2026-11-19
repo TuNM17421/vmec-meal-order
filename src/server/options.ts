@@ -1,7 +1,7 @@
 // Lựa chọn của một bữa theo thực đơn của viện:
 //  - Sáng: chọn 1 trong các món của ngày, cộng món thường trực buổi sáng (cháo thịt lợn, ngũ cốc).
-//  - Trưa, tối: "Mâm cơm" gồm mọi thành phần của ngày (2 món mặn, rau, canh, cơm, tráng miệng),
-//    hoặc gọi 1 món thường trực thay mâm (gà ác hầm, mỳ Ý, cháo, cơm rang), không mất thêm phí.
+//  - Trưa, tối: "Suất cơm" gồm mọi thành phần của ngày (2 món mặn, rau, canh, cơm, tráng miệng),
+//    hoặc gọi 1 món thường trực thay suất cơm (gà ác hầm, mỳ Ý, cháo, cơm rang), không mất thêm phí.
 // Người bệnh xem thực đơn theo khoa (Chung hoặc Ở cữ). Người nhà luôn đặt theo thực đơn Chung.
 // Suất khách tính giá theo bữa (meal_cutoff.guest_price), không theo món.
 
@@ -14,12 +14,12 @@ type Db = PrismaClient | Prisma.TransactionClient;
 export const TRACK_LABEL: Record<MenuTrack, string> = { CHUNG: "Chung", O_CU: "Ở cữ An Nhiên" };
 export const MENU_TRACKS: MenuTrack[] = ["CHUNG", "O_CU"];
 
-/** Bữa có mâm cơm: thực đơn của ngày là các thành phần mâm, không phải các món để chọn 1. */
+/** Bữa có suất cơm: thực đơn của ngày là các thành phần suất cơm, không phải các món để chọn 1. */
 export function isTrayMeal(meal: Meal): boolean {
   return meal === "TRUA" || meal === "TOI";
 }
 
-/** Lựa chọn nhỏ trong mâm. Không chọn thì bếp làm mặc định (cơm trắng, hoa quả). */
+/** Lựa chọn nhỏ trong suất cơm. Không chọn thì bếp làm mặc định (cơm trắng, hoa quả). */
 export const TRAY_CHOICES = [
   { code: "GAO_LUT", label: "Gạo lứt", instead: "Cơm trắng" },
   { code: "SUA_CHUA", label: "Sữa chua", instead: "Hoa quả" },
@@ -31,15 +31,15 @@ export const TRAY_CHOICE_LABEL: Record<string, string> = Object.fromEntries(TRAY
 export type MealOption = {
   dishId: number;
   name: string;
-  /** MAM: cả mâm cơm; MON: một món. */
+  /** MAM: cả suất cơm; MON: một món. */
   kind: "MAM" | "MON";
-  /** Thành phần mâm (chỉ MAM). */
+  /** Thành phần suất cơm (chỉ MAM). */
   components: string[];
-  /** Món thường trực (gọi thay mâm, hoặc món mặc định buổi sáng). */
+  /** Món thường trực (gọi thay suất cơm, hoặc món mặc định buổi sáng). */
   standing: boolean;
   diets: string[];
   photoVersion: number | null;
-  /** Thẻ thành phần (mâm cơm: gộp các món trong mâm) và bếp đã gắn thẻ chưa. */
+  /** Thẻ thành phần (suất cơm: gộp các món trong suất cơm) và bếp đã gắn thẻ chưa. */
   traits: string[];
   tagged: boolean;
   /** Thẻ AI gợi ý cho phần bếp chưa gắn thẻ: chỉ cảnh báo mức "có thể". */
@@ -61,7 +61,7 @@ type DishRow = {
 
 /**
  * Lựa chọn của từng bữa trong một ngày, cho một loại thực đơn.
- * Trưa, tối chưa có thành phần mâm nào thì không có lựa chọn Mâm cơm (bếp chưa đăng),
+ * Trưa, tối chưa có thành phần suất cơm nào thì không có lựa chọn Suất cơm (bếp chưa đăng),
  * khi đó cũng không mở món thường trực để tránh đặt khi bếp chưa lên thực đơn.
  */
 export async function mealOptions(db: Db, params: { date: string; track: MenuTrack; meals?: Meal[] }): Promise<Map<Meal, MealOption[]>> {

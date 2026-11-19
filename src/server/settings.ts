@@ -1,6 +1,7 @@
 // Cấu hình chung do quản trị sửa ở màn Cấu hình. Khóa cố định trong mã, giá trị là chữ.
 
 import type { PrismaClient } from "@prisma/client";
+import { auditOp, whoIs, type Actor } from "./audit";
 
 type Db = PrismaClient;
 
@@ -18,11 +19,15 @@ export async function getSetting(db: Db, key: SettingKey): Promise<string> {
   return row?.value.trim() || SETTING_DEFAULTS[key];
 }
 
-export async function saveSetting(db: Db, key: SettingKey, value: string): Promise<void> {
+export async function saveSetting(db: Db, key: SettingKey, value: string, by?: Actor): Promise<void> {
   const v = value.trim().slice(0, 200);
+  const old = (await db.appSetting.findUnique({ where: { key } }))?.value ?? null;
+  if ((old ?? "") === v) return;
+  const who = await whoIs(db, by);
+  const log = auditOp(db, who, { category: "CONFIG", action: "SETTING_UPDATE", subject: key, summary: `Đổi cấu hình "${key}"`, before: { value: old }, after: { value: v || null } });
   if (!v) {
-    await db.appSetting.deleteMany({ where: { key } });
+    await db.$transaction([db.appSetting.deleteMany({ where: { key } }), log]);
     return;
   }
-  await db.appSetting.upsert({ where: { key }, create: { key, value: v }, update: { value: v } });
+  await db.$transaction([db.appSetting.upsert({ where: { key }, create: { key, value: v }, update: { value: v } }), log]);
 }

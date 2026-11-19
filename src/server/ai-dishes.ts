@@ -7,7 +7,7 @@ import type { PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { askJson, type AiClient } from "./ai";
 import { TRAITS, TRAIT_CODES } from "./traits";
-import { CATEGORIES } from "@/app/bep/categories";
+import { CATEGORIES } from "@/app/[lang]/bep/categories";
 
 type Db = PrismaClient;
 

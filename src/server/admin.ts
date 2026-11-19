@@ -2,9 +2,10 @@
 // Không phụ thuộc Next.js để kiểm thử được.
 
 import { randomBytes, randomInt } from "node:crypto";
-import type { Meal, PrismaClient, StaffRole } from "@prisma/client";
+import type { Meal, Prisma, PrismaClient, StaffRole } from "@prisma/client";
 import { z } from "zod";
 import { OrderError } from "./errors";
+import { audit, auditOp, whoIs, type Actor, type AuditEntry } from "./audit";
 import { MEAL_SERVE_END, MEAL_SERVE_TIME } from "./feedback";
 import { MEALS, USUAL_MAX_DISHES } from "./menu";
 import { hashPassword } from "./password";
@@ -55,13 +56,27 @@ const staffSchema = z.object({
   role: roleSchema,
 });
 
-export async function createStaff(db: Db, raw: z.input<typeof staffSchema>) {
+/** Thao tác chính và dòng nhật ký trong cùng một giao dịch. */
+async function logged<T>(db: Db, by: Actor | undefined, entry: AuditEntry, op: Prisma.PrismaPromise<T>): Promise<T> {
+  const who = await whoIs(db, by);
+  const [r] = await db.$transaction([op, auditOp(db, who, entry)]);
+  return r;
+}
+const acct = (username: string) => ({ category: "ACCOUNT" as const, subject: username });
+const ROLE_VI: Record<StaffRole, string> = { KITCHEN: "Bếp", PVP: "Phục vụ phòng", NURSE: "Điều dưỡng", ADMIN: "Quản trị" };
+
+export async function createStaff(db: Db, raw: z.input<typeof staffSchema>, by?: Actor) {
   const input = staffSchema.parse(raw);
   if (await db.staffUser.findUnique({ where: { username: input.username } })) {
     throw new OrderError("USERNAME_TAKEN", `Đã có tài khoản ${input.username}, chọn tên khác`, { field: "username" });
   }
   const password = tempPassword();
-  const staff = await db.staffUser.create({ data: { ...input, passwordHash: hashPassword(password), mustChangePassword: true } });
+  const staff = await logged(
+    db,
+    by,
+    { ...acct(input.username), action: "STAFF_CREATE", summary: `Tạo tài khoản ${input.username} (${input.displayName}, ${ROLE_VI[input.role]})`, after: { displayName: input.displayName, role: input.role } },
+    db.staffUser.create({ data: { ...input, passwordHash: hashPassword(password), mustChangePassword: true } }),
+  );
   return { staff, password };
 }
 
@@ -73,26 +88,45 @@ async function getStaff(db: Db, id: number) {
 
 export async function updateStaff(
   db: Db,
-  params: { id: number; displayName: string; role: StaffRole; actorId: number },
+  params: { id: number; displayName: string; role: StaffRole; actorId: number; by?: Actor },
 ) {
   const s = await getStaff(db, params.id);
   const input = staffSchema.pick({ displayName: true, role: true }).parse(params);
   if (s.id === params.actorId && input.role !== s.role) {
     throw new OrderError("CANNOT_CHANGE_SELF", "Không tự đổi vai trò của chính mình");
   }
-  return db.staffUser.update({ where: { id: s.id }, data: input });
+  if (input.displayName === s.displayName && input.role === s.role) return s;
+  return logged(
+    db,
+    params.by ?? { channel: "SYSTEM", userId: params.actorId },
+    {
+      ...acct(s.username),
+      action: "STAFF_UPDATE",
+      summary: `Sửa tài khoản ${s.username}${input.role !== s.role ? `: vai trò ${ROLE_VI[s.role]} → ${ROLE_VI[input.role]}` : ""}${input.displayName !== s.displayName ? `, tên "${s.displayName}" → "${input.displayName}"` : ""}`,
+      before: { displayName: s.displayName, role: s.role },
+      after: { displayName: input.displayName, role: input.role },
+    },
+    db.staffUser.update({ where: { id: s.id }, data: input }),
+  );
 }
 
-export async function unlockStaff(db: Db, params: { id: number }) {
-  await getStaff(db, params.id);
-  return db.staffUser.update({ where: { id: params.id }, data: { failedAttempts: 0, lockedUntil: null } });
+export async function unlockStaff(db: Db, params: { id: number; by?: Actor }) {
+  const s = await getStaff(db, params.id);
+  return logged(
+    db,
+    params.by,
+    { ...acct(s.username), action: "STAFF_UNLOCK", summary: `Mở khóa đăng nhập cho ${s.username}` },
+    db.staffUser.update({ where: { id: params.id }, data: { failedAttempts: 0, lockedUntil: null } }),
+  );
 }
 
 /** Đặt lại mật khẩu: trả về mật khẩu tạm, đăng xuất mọi phiên đang mở của người đó. */
-export async function resetStaffPassword(db: Db, params: { id: number }) {
+export async function resetStaffPassword(db: Db, params: { id: number; by?: Actor }) {
   const { username } = await getStaff(db, params.id);
   const password = tempPassword();
+  const who = await whoIs(db, params.by);
   await db.$transaction([
+    auditOp(db, who, { ...acct(username), action: "STAFF_RESET_PASSWORD", summary: `Đặt lại mật khẩu cho ${username}, đăng xuất mọi phiên` }),
     db.staffUser.update({
       where: { id: params.id },
       data: { passwordHash: hashPassword(password), failedAttempts: 0, lockedUntil: null, mustChangePassword: true },
@@ -103,7 +137,7 @@ export async function resetStaffPassword(db: Db, params: { id: number }) {
 }
 
 /** Khóa (nghỉ việc, mất máy) hoặc mở lại tài khoản. Khóa thì đăng xuất ngay mọi phiên. */
-export async function setStaffActive(db: Db, params: { id: number; active: boolean; actorId: number }) {
+export async function setStaffActive(db: Db, params: { id: number; active: boolean; actorId: number; by?: Actor }) {
   await getStaff(db, params.id);
   if (params.id === params.actorId && !params.active) {
     throw new OrderError("CANNOT_CHANGE_SELF", "Không tự khóa tài khoản của chính mình");
@@ -115,7 +149,14 @@ export async function setStaffActive(db: Db, params: { id: number; active: boole
       throw new OrderError("CANNOT_CHANGE_SELF", "Phải còn ít nhất một tài khoản quản trị");
     }
   }
+  const target = await getStaff(db, params.id);
+  const who = await whoIs(db, params.by ?? { channel: "SYSTEM", userId: params.actorId });
   await db.$transaction([
+    auditOp(db, who, {
+      ...acct(target.username),
+      action: params.active ? "STAFF_ACTIVATE" : "STAFF_DEACTIVATE",
+      summary: params.active ? `Mở lại tài khoản ${target.username}` : `Khóa tài khoản ${target.username}, đăng xuất mọi phiên`,
+    }),
     db.staffUser.update({ where: { id: params.id }, data: { active: params.active, failedAttempts: 0, lockedUntil: null } }),
     ...(params.active ? [] : [db.staffSession.deleteMany({ where: { staffId: params.id } })]),
   ]);
@@ -146,7 +187,7 @@ const roomSchema = z.object({
   tier: z.enum(["THUONG", "VVIP", "TONG_THONG"]).default("THUONG"),
 });
 
-export async function addRoom(db: Db, raw: z.input<typeof roomSchema>) {
+export async function addRoom(db: Db, raw: z.input<typeof roomSchema>, by?: Actor) {
   const input = roomSchema.parse(raw);
   if (!(await db.department.findUnique({ where: { id: input.departmentId } }))) {
     throw new OrderError("DEPARTMENT_NOT_FOUND", "Không tìm thấy khoa");
@@ -154,7 +195,12 @@ export async function addRoom(db: Db, raw: z.input<typeof roomSchema>) {
   if (await db.room.findUnique({ where: { code: input.code } })) {
     throw new OrderError("ROOM_EXISTS", `Đã có phòng ${input.code}`, { field: "code" });
   }
-  return db.room.create({ data: { ...input, qrToken: randomBytes(24).toString("base64url") } });
+  return logged(
+    db,
+    by,
+    { category: "CONFIG", action: "ROOM_CREATE", subject: `Phòng ${input.code}`, roomCode: input.code, summary: `Thêm phòng ${input.code}`, after: { tier: input.tier, departmentId: input.departmentId } },
+    db.room.create({ data: { ...input, qrToken: randomBytes(24).toString("base64url") } }),
+  );
 }
 
 const departmentSchema = z.object({
@@ -162,55 +208,84 @@ const departmentSchema = z.object({
   floor: z.number().int().min(0).max(99),
 });
 
-export async function addDepartment(db: Db, raw: z.input<typeof departmentSchema>) {
+export async function addDepartment(db: Db, raw: z.input<typeof departmentSchema>, by?: Actor) {
   const input = departmentSchema.parse(raw);
   if (await db.department.findUnique({ where: { name: input.name } })) {
     throw new OrderError("CODE_TAKEN", `Đã có khoa "${input.name}"`, { field: "name" });
   }
-  return db.department.create({ data: input });
+  return logged(db, by, { category: "CONFIG", action: "DEPT_CREATE", subject: input.name, summary: `Thêm khoa "${input.name}", tầng ${input.floor}` }, db.department.create({ data: input }));
 }
 
 /** Sửa tên, tầng của khoa. */
-export async function updateDepartment(db: Db, params: { id: number } & z.input<typeof departmentSchema>) {
+export async function updateDepartment(db: Db, params: { id: number; by?: Actor } & z.input<typeof departmentSchema>) {
   const input = departmentSchema.parse(params);
   const dup = await db.department.findUnique({ where: { name: input.name } });
   if (dup && dup.id !== params.id) throw new OrderError("CODE_TAKEN", `Đã có khoa "${input.name}"`, { field: "name" });
-  return db.department.update({ where: { id: params.id }, data: input });
+  const old = await db.department.findUnique({ where: { id: params.id } });
+  return logged(
+    db,
+    params.by,
+    { category: "CONFIG", action: "DEPT_UPDATE", subject: input.name, summary: `Sửa khoa "${old?.name ?? input.name}"`, before: old ? { name: old.name, floor: old.floor } : null, after: input },
+    db.department.update({ where: { id: params.id }, data: input }),
+  );
 }
 
 /** Sửa số phòng, hạng phòng. Đổi số phòng không đổi mã QR (tờ đang dán vẫn dùng được, nhưng nên in lại vì tờ ghi số cũ). */
-export async function updateRoom(db: Db, params: { id: number; code: string; tier: string }) {
+export async function updateRoom(db: Db, params: { id: number; code: string; tier: string; by?: Actor }) {
   const input = roomSchema.omit({ departmentId: true }).parse(params);
   const room = await db.room.findUnique({ where: { id: params.id } });
   if (!room) throw new OrderError("ROOM_NOT_FOUND", "Không tìm thấy phòng");
   const dup = await db.room.findUnique({ where: { code: input.code } });
   if (dup && dup.id !== room.id) throw new OrderError("ROOM_EXISTS", `Đã có phòng ${input.code}`, { field: "code" });
-  return db.room.update({
-    where: { id: room.id },
-    // Số phòng in trên tờ QR: đổi số thì nhắc in lại.
-    data: { ...input, ...(input.code !== room.code ? { qrPrintedAt: null } : {}) },
-  });
+  return logged(
+    db,
+    params.by,
+    {
+      category: "CONFIG",
+      action: "ROOM_UPDATE",
+      subject: `Phòng ${input.code}`,
+      roomCode: input.code,
+      summary: `Sửa phòng ${room.code}${input.code !== room.code ? ` thành ${input.code}` : ""}`,
+      before: { code: room.code, tier: room.tier },
+      after: { code: input.code, tier: input.tier },
+    },
+    db.room.update({
+      where: { id: room.id },
+      // Số phòng in trên tờ QR: đổi số thì nhắc in lại.
+      data: { ...input, ...(input.code !== room.code ? { qrPrintedAt: null } : {}) },
+    }),
+  );
 }
 
 /** Ngừng dùng phòng đang trống (ẩn khỏi danh sách nhận bệnh nhân, giữ phiếu cũ) hoặc dùng lại. */
-export async function setRoomActive(db: Db, params: { id: number; active: boolean }) {
+export async function setRoomActive(db: Db, params: { id: number; active: boolean; by?: Actor }) {
   const room = await db.room.findUnique({ where: { id: params.id }, include: { admissions: { where: { dischargedAt: null }, select: { id: true } } } });
   if (!room) throw new OrderError("ROOM_NOT_FOUND", "Không tìm thấy phòng");
   if (!params.active && room.admissions.length) throw new OrderError("ROOM_OCCUPIED", `Phòng ${room.code} đang có bệnh nhân, chưa ngừng dùng được`);
-  return db.room.update({ where: { id: room.id }, data: { active: params.active } });
+  return logged(
+    db,
+    params.by,
+    { category: "CONFIG", action: params.active ? "ROOM_ACTIVATE" : "ROOM_DEACTIVATE", subject: `Phòng ${room.code}`, roomCode: room.code, summary: params.active ? `Dùng lại phòng ${room.code}` : `Ngừng dùng phòng ${room.code}` },
+    db.room.update({ where: { id: room.id }, data: { active: params.active } }),
+  );
 }
 
 /**
  * Đổi mã QR của phòng (tờ QR bị mất, bị chụp lan ra ngoài). Tờ cũ hết dùng được ngay,
  * phiên người nhà đang mở ở phòng này cũng hết hiệu lực; cần in tờ mới.
  */
-export async function rotateRoomQr(db: Db, params: { roomId: number }) {
+export async function rotateRoomQr(db: Db, params: { roomId: number; by?: Actor }) {
   const room = await db.room.findUnique({ where: { id: params.roomId } });
   if (!room) throw new OrderError("ROOM_NOT_FOUND", "Không tìm thấy phòng");
-  return db.room.update({
-    where: { id: room.id },
-    data: { qrToken: randomBytes(24).toString("base64url"), qrPrintedAt: null },
-  });
+  return logged(
+    db,
+    params.by,
+    { category: "CONFIG", action: "ROOM_ROTATE_QR", subject: `Phòng ${room.code}`, roomCode: room.code, summary: `Đổi mã QR phòng ${room.code}, tờ cũ hết dùng được` },
+    db.room.update({
+      where: { id: room.id },
+      data: { qrToken: randomBytes(24).toString("base64url"), qrPrintedAt: null },
+    }),
+  );
 }
 
 export async function markQrPrinted(db: Db, params: { roomIds: number[]; now?: Date }) {
@@ -274,20 +349,23 @@ const mealConfigSchema = z.object({
  * mà cả giờ chốt cũ lẫn mới đều còn sau 24:00 hôm nay, để không bữa nào đang mở bị khóa sớm
  * hay mở lại sau khi bếp đã chốt.
  */
-export async function saveMealConfig(db: Db, params: { meals: z.input<typeof mealConfigSchema>[]; now?: Date }) {
+export async function saveMealConfig(db: Db, params: { meals: z.input<typeof mealConfigSchema>[]; now?: Date; by?: Actor }) {
   const now = params.now ?? new Date();
   const meals = z.array(mealConfigSchema).parse(params.meals);
   await foldDueCutoffs(db, now);
   const today = vnToday(now);
   const endOfToday = vnInstant(addDays(today, 1), "00:00");
   const changes: { meal: Meal; from: string | null }[] = [];
+  const who = await whoIs(db, params.by);
+  return db.$transaction(async (tx) => {
+  const before = await tx.mealCutoff.findMany({ orderBy: { meal: "asc" } });
   for (const m of meals) {
     if (m.dayOffset === 0 && m.time >= MEAL_SERVE_TIME[m.meal]) {
       throw new OrderError("CONFIG_INVALID", `Giờ chốt bữa ${MEALS.find((x) => x.meal === m.meal)!.label.toLowerCase()} phải trước giờ phát ${MEAL_SERVE_TIME[m.meal]}`);
     }
-    const rule = await db.mealCutoff.findUnique({ where: { meal: m.meal } });
+    const rule = await tx.mealCutoff.findUnique({ where: { meal: m.meal } });
     if (!rule) {
-      await db.mealCutoff.create({ data: m });
+      await tx.mealCutoff.create({ data: m });
       continue;
     }
     const same = rule.dayOffset === m.dayOffset && rule.time === m.time;
@@ -305,9 +383,21 @@ export async function saveMealConfig(db: Db, params: { meals: z.input<typeof mea
       next = { nextDayOffset: m.dayOffset, nextTime: m.time, nextFrom: toServiceDate(d) };
       changes.push({ meal: m.meal, from: d });
     }
-    await db.mealCutoff.update({ where: { meal: m.meal }, data: { usualMax: m.usualMax, ...next } });
+    await tx.mealCutoff.update({ where: { meal: m.meal }, data: { usualMax: m.usualMax, ...next } });
+  }
+  const after = await tx.mealCutoff.findMany({ orderBy: { meal: "asc" } });
+  const pick = (r: (typeof before)[number]) => ({ meal: r.meal, dayOffset: r.dayOffset, time: r.time, usualMax: r.usualMax, next: r.nextFrom ? `${r.nextDayOffset}|${r.nextTime} từ ${formatServiceDate(r.nextFrom)}` : null });
+  if (JSON.stringify(before.map(pick)) !== JSON.stringify(after.map(pick))) {
+    await audit(tx, who, {
+      category: "CONFIG",
+      action: "CUTOFF_UPDATE",
+      summary: changes.length ? `Đổi giờ chốt: ${changes.map((c) => `bữa ${MEALS.find((x) => x.meal === c.meal)!.label.toLowerCase()} ${c.from ? `áp dụng từ ${c.from}` : "giữ như cũ"}`).join("; ")}` : "Sửa số món mỗi bữa",
+      before: before.map(pick),
+      after: after.map(pick),
+    });
   }
   return { changes };
+  });
 }
 
 /** "Ăn mềm" -> "AN_MEM": mã viết tắt không dấu, dùng làm khóa trong cơ sở dữ liệu. */
@@ -334,35 +424,67 @@ export async function listCatalogs(db: Db) {
   for (const a of usage) for (const t of a.restrictions) tagUse.set(t, (tagUse.get(t) ?? 0) + 1);
   return {
     diets: diets.map((d) => ({ code: d.code, name: d.name, active: d.active, inUse: d._count.admissions })),
-    tags: tags.map((t) => ({ code: t.code, label: t.label, active: t.active, inUse: tagUse.get(t.code) ?? 0 })),
+    tags: tags.map((t) => ({ code: t.code, label: t.label, active: t.active, patientSelectable: t.patientSelectable, inUse: tagUse.get(t.code) ?? 0 })),
   };
 }
 
 /** Thêm chế độ ăn (code rỗng) hoặc đổi tên chế độ đã có. Mã không đổi vì phiếu cũ và món ăn đang dùng. */
-export async function saveDiet(db: Db, params: { code?: string; name: string }) {
+export async function saveDiet(db: Db, params: { code?: string; name: string; by?: Actor }) {
   const name = labelSchema.parse(params.name);
   if (params.code) {
-    if (!(await db.dietCode.findUnique({ where: { code: params.code } }))) throw new OrderError("DIET_NOT_FOUND", "Không tìm thấy chế độ ăn");
-    return db.dietCode.update({ where: { code: params.code }, data: { name } });
+    const old = await db.dietCode.findUnique({ where: { code: params.code } });
+    if (!old) throw new OrderError("DIET_NOT_FOUND", "Không tìm thấy chế độ ăn");
+    return logged(
+      db,
+      params.by,
+      { category: "CONFIG", action: "DIET_UPDATE", subject: params.code, summary: `Đổi tên chế độ ăn ${params.code}: "${old.name}" → "${name}"`, before: { name: old.name }, after: { name } },
+      db.dietCode.update({ where: { code: params.code }, data: { name } }),
+    );
   }
   const code = codeFromLabel(name);
   if (!code || (await db.dietCode.findUnique({ where: { code } }))) throw new OrderError("CODE_TAKEN", `Đã có chế độ ăn mã ${code}`);
-  return db.dietCode.create({ data: { code, name } });
+  return logged(db, params.by, { category: "CONFIG", action: "DIET_CREATE", subject: code, summary: `Thêm chế độ ăn "${name}" (${code})` }, db.dietCode.create({ data: { code, name } }));
 }
 
-export async function saveTag(db: Db, params: { code?: string; label: string }) {
+export async function saveTag(db: Db, params: { code?: string; label: string; by?: Actor }) {
   const label = labelSchema.parse(params.label);
   if (params.code) {
-    if (!(await db.restrictionTag.findUnique({ where: { code: params.code } }))) throw new OrderError("INVALID_TAG", "Không tìm thấy mục kiêng khem");
-    return db.restrictionTag.update({ where: { code: params.code }, data: { label } });
+    const old = await db.restrictionTag.findUnique({ where: { code: params.code } });
+    if (!old) throw new OrderError("INVALID_TAG", "Không tìm thấy mục kiêng khem");
+    return logged(
+      db,
+      params.by,
+      { category: "CONFIG", action: "TAG_UPDATE", subject: params.code, summary: `Đổi tên mục kiêng ${params.code}: "${old.label}" → "${label}"`, before: { label: old.label }, after: { label } },
+      db.restrictionTag.update({ where: { code: params.code }, data: { label } }),
+    );
   }
   const code = codeFromLabel(label);
   if (!code || (await db.restrictionTag.findUnique({ where: { code } }))) throw new OrderError("CODE_TAKEN", `Đã có mục kiêng khem mã ${code}`);
-  return db.restrictionTag.create({ data: { code, label } });
+  return logged(db, params.by, { category: "CONFIG", action: "TAG_CREATE", subject: code, summary: `Thêm mục kiêng "${label}" (${code})` }, db.restrictionTag.create({ data: { code, label } }));
+}
+
+/** Cho hay không cho người nhà tự chọn mục kiêng ở trang QR (BN-03: chỉ mục y tế, tôn giáo). */
+export async function setTagPatientSelectable(db: Db, params: { code: string; value: boolean; by?: Actor }) {
+  const t = await db.restrictionTag.findUnique({ where: { code: params.code } });
+  if (!t) throw new OrderError("INVALID_TAG", "Không tìm thấy mục kiêng khem");
+  if (t.patientSelectable === params.value) return t;
+  return logged(
+    db,
+    params.by,
+    {
+      category: "CONFIG",
+      action: "TAG_PATIENT_SELECTABLE",
+      subject: t.code,
+      summary: `${params.value ? "Cho" : "Không cho"} người nhà tự chọn mục kiêng "${t.label}"`,
+      before: { patientSelectable: t.patientSelectable },
+      after: { patientSelectable: params.value },
+    },
+    db.restrictionTag.update({ where: { code: t.code }, data: { patientSelectable: params.value } }),
+  );
 }
 
 /** Ngừng dùng chế độ ăn hoặc mục kiêng khi không còn bệnh nhân nào dùng: ẩn khỏi lựa chọn mới, giữ dữ liệu cũ. */
-export async function setCatalogActive(db: Db, params: { kind: "diet" | "tag"; code: string; active: boolean }) {
+export async function setCatalogActive(db: Db, params: { kind: "diet" | "tag"; code: string; active: boolean; by?: Actor }) {
   if (params.kind === "diet") {
     const d = await db.dietCode.findUnique({ where: { code: params.code } });
     if (!d) throw new OrderError("DIET_NOT_FOUND", "Không tìm thấy chế độ ăn");
@@ -370,7 +492,12 @@ export async function setCatalogActive(db: Db, params: { kind: "diet" | "tag"; c
       const n = await db.admission.count({ where: { dietCode: d.code, dischargedAt: null } });
       if (n) throw new OrderError("IN_USE", `Còn ${n} bệnh nhân đang dùng "${d.name}", chưa ngừng dùng được`);
     }
-    return db.dietCode.update({ where: { code: d.code }, data: { active: params.active } });
+    return logged(
+      db,
+      params.by,
+      { category: "CONFIG", action: params.active ? "DIET_ACTIVATE" : "DIET_DEACTIVATE", subject: d.code, summary: `${params.active ? "Dùng lại" : "Ngừng dùng"} chế độ ăn "${d.name}"` },
+      db.dietCode.update({ where: { code: d.code }, data: { active: params.active } }),
+    );
   }
   const t = await db.restrictionTag.findUnique({ where: { code: params.code } });
   if (!t) throw new OrderError("INVALID_TAG", "Không tìm thấy mục kiêng khem");
@@ -378,5 +505,10 @@ export async function setCatalogActive(db: Db, params: { kind: "diet" | "tag"; c
     const n = await db.admission.count({ where: { restrictions: { has: t.code }, dischargedAt: null } });
     if (n) throw new OrderError("IN_USE", `Còn ${n} bệnh nhân đang kiêng "${t.label}", chưa ngừng dùng được`);
   }
-  return db.restrictionTag.update({ where: { code: t.code }, data: { active: params.active } });
+  return logged(
+    db,
+    params.by,
+    { category: "CONFIG", action: params.active ? "TAG_ACTIVATE" : "TAG_DEACTIVATE", subject: t.code, summary: `${params.active ? "Dùng lại" : "Ngừng dùng"} mục kiêng "${t.label}"` },
+    db.restrictionTag.update({ where: { code: t.code }, data: { active: params.active } }),
+  );
 }

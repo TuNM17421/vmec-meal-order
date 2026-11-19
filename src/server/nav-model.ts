@@ -10,6 +10,7 @@ export type NavKey =
   | "rooms"
   | "ward"
   | "rounds"
+  | "deliver"
   | "trays"
   | "board"
   | "menu"
@@ -18,7 +19,9 @@ export type NavKey =
   | "feedback"
   | "staff"
   | "qr"
-  | "config";
+  | "config"
+  | "appFeedback"
+  | "activity";
 
 export type NavItem = { key: NavKey; href: string; label: string; short: string; area: Area };
 export type NavGroup = { label: string | null; items: NavItem[]; /** Gập được, mặc định gập (Khoa, Bếp của quản trị). */ fold?: boolean };
@@ -31,7 +34,8 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { key: "rooms", href: "/dieu-duong", label: "Danh sách phòng", short: "Phòng", area: "nurse" },
       { key: "ward", href: "/pvp", label: "Tổng quan khoa", short: "Tổng quan", area: "pvp" },
-      { key: "rounds", href: "/pvp/di-buong", label: "Đi buồng", short: "Đi buồng", area: "pvp" },
+      { key: "rounds", href: "/pvp/di-buong", label: "Lấy yêu cầu", short: "Lấy yêu cầu", area: "pvp" },
+      { key: "deliver", href: "/pvp/giao", label: "Giao suất", short: "Giao suất", area: "pvp" },
       { key: "trays", href: "/pvp/thu-khay", label: "Thu khay", short: "Thu khay", area: "pvp" },
     ],
   },
@@ -51,6 +55,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { key: "staff", href: "/quan-tri/tai-khoan", label: "Tài khoản", short: "Tài khoản", area: "admin" },
       { key: "qr", href: "/quan-tri/phong", label: "Phòng và mã QR", short: "Mã QR", area: "admin" },
       { key: "config", href: "/quan-tri/cau-hinh", label: "Cấu hình", short: "Cấu hình", area: "admin" },
+      { key: "appFeedback", href: "/quan-tri/phan-hoi", label: "Phản hồi app", short: "Góp ý", area: "admin" },
+      { key: "activity", href: "/quan-tri/nhat-ky", label: "Nhật ký hoạt động", short: "Nhật ký", area: "admin" },
     ],
   },
 ];
@@ -76,4 +82,5 @@ export const NAV_BADGE_HINT: Partial<Record<NavKey, string>> = {
   rounds: "phòng chưa đặt bữa sắp tới",
   trays: "khay chưa thu của bữa vừa phát",
   board: "phiếu đổi sau giờ chốt hôm nay",
+  appFeedback: "báo lỗi chưa xem",
 };

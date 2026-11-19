@@ -99,6 +99,8 @@ export async function trayList(
       serviceDate: toServiceDate(params.date),
       meal: params.meal,
       status: "OPEN",
+      // Chỉ khay đã giao tới phòng (PVP-06) mới thu.
+      deliveryStatus: "DELIVERED",
       room: { departmentId: params.departmentId },
       lines: { some: { kind: "PATIENT" } },
     },
@@ -139,10 +141,13 @@ export async function saveTray(
   if (!isServed(formatServiceDate(order.serviceDate), order.meal, now)) {
     throw new OrderError("NOT_SERVED", "Bữa này chưa phát, chưa thu khay được");
   }
+  if (order.deliveryStatus !== "DELIVERED") throw new OrderError("NOT_SERVED", "Suất này chưa giao, chưa thu khay được");
   // Ăn hết thì không có lý do bỏ thừa; mã lạ bị bỏ qua.
   const reasons = input.level === "ALL" ? [] : [...new Set(input.reasons)].filter((c) => TRAY_CODES.has(c));
   const data = { eatenLevel: input.level, reasons, collectedById: params.actorId ?? null, collectedAt: now };
-  return db.trayFeedback.upsert({ where: { orderId: order.id }, create: { orderId: order.id, ...data }, update: data });
+  // Trong giao dịch để kèm mã máy (server/db.ts): máy vừa ghi không thấy báo "thay đổi từ máy khác".
+  const [r] = await db.$transaction([db.trayFeedback.upsert({ where: { orderId: order.id }, create: { orderId: order.id, ...data }, update: data })]);
+  return r;
 }
 
 // ---------------------------------------------------------------- đánh giá của người nhà
@@ -205,7 +210,8 @@ export async function rateMeal(
     tags: [...new Set(input.tags)].filter((t) => RATING_CODES.has(t)),
     comment: scrubComment(input.comment),
   };
-  return db.mealRating.upsert({ where: { orderId: input.orderId }, create: { orderId: input.orderId, ...data }, update: data });
+  const [r] = await db.$transaction([db.mealRating.upsert({ where: { orderId: input.orderId }, create: { orderId: input.orderId, ...data }, update: data })]);
+  return r;
 }
 
 // ---------------------------------------------------------------- báo cáo tuần (BEP-05)

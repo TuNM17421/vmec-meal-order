@@ -7,6 +7,7 @@ export type OrderErrorCode =
   | "DISH_NOT_ON_MENU"
   | "INVALID_TAG"
   | "NEEDS_CONFIRMATION"
+  | "SIGNATURE_REQUIRED"
   | "VERSION_CONFLICT"
   | "NO_CUTOFF_CONFIG"
   | "ROOM_NOT_FOUND"
@@ -21,6 +22,7 @@ export type OrderErrorCode =
   | "DISH_EXISTS"
   | "IMPORT_INVALID"
   // Nhập viện, ra viện
+  | "INVALID_FEEDBACK"
   | "INVALID_LABEL"
   | "INVALID_PID"
   | "INVALID_PATIENT"

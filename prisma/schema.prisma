@@ -30,6 +30,12 @@ enum OrderStatus {
   CANCELLED
 }
 
+// Giao suất trên xe (PVP-06). Chưa có giá trị là đang đợi phục vụ.
+enum DeliveryStatus {
+  DELIVERED
+  NOT_DELIVERED
+}
+
 enum LineKind {
   PATIENT
   GUEST
@@ -110,6 +116,8 @@ model RestrictionTag {
   code   String  @id
   label  String
   active Boolean @default(true)
+  // Người nhà tự chọn được ở trang QR (chỉ mục y tế, tôn giáo). Mục khác chỉ điều dưỡng, PVP ghi.
+  patientSelectable Boolean @default(false) @map("patient_selectable")
 
   @@map("restriction_tag")
 }
@@ -133,12 +141,17 @@ model Admission {
   codeIssuedAt   DateTime    @default(now()) @map("code_issued_at")
   failedAttempts Int         @default(0) @map("failed_attempts")
   lockedUntil    DateTime?   @map("locked_until")
+  // Lần nhập sai gần nhất. Sai cách đây hơn LOCK_MINUTES phút thì đếm lại từ đầu.
+  lastFailedAt   DateTime?   @map("last_failed_at")
   admittedAt     DateTime    @default(now()) @map("admitted_at")
   // Giờ ra viện dự kiến điều dưỡng ghi khi người bệnh nhờ hủy bữa; phòng vẫn mở tới khi xác nhận ra viện.
   plannedDischargeAt DateTime? @map("planned_discharge_at")
   dischargedAt   DateTime?   @map("discharged_at")
   orders         MealOrder[]
   patientSessions PatientSession[]
+  // Lần tới được mời góp ý về app (null: 1 ngày sau khi nhận vào). Xem src/server/app-feedback.ts.
+  surveyNextAt   DateTime?   @map("survey_next_at")
+  appFeedback    AppFeedback[]
 
   @@index([roomId])
   @@index([pid])
@@ -219,6 +232,12 @@ model MealOrder {
   status      OrderStatus   @default(OPEN)
   version     Int           @default(1)
   needsReview Boolean       @default(false) @map("needs_review")
+  // Giao suất (PVP-06): ai giao, lúc nào; chưa giao được thì mã lý do (DELIVERY_REASONS) và ghi chú.
+  deliveryStatus DeliveryStatus? @map("delivery_status")
+  deliveredAt    DateTime?       @map("delivered_at")
+  deliveredById  Int?            @map("delivered_by_id")
+  deliveryReason String?         @map("delivery_reason")
+  deliveryNote   String?         @map("delivery_note")
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime      @updatedAt @map("updated_at")
   lines       OrderLine[]
@@ -259,6 +278,10 @@ model OrderEvent {
   reason    String?
   before    Json?
   after     Json?
+  // Ký xác nhận suất khách khi người bệnh, người nhà tự đặt qua QR (BN-03c): ai ký (PATIENT, FAMILY)
+  // và nét ký (chuỗi "M x,y L x,y…" trong khung 350×132). Ảnh ký tự xóa sau SIGNATURE_KEEP_DAYS, giữ dòng nhật ký.
+  signer    String?
+  signature String?
   createdAt DateTime  @default(now()) @map("created_at")
 
   @@index([orderId])
@@ -308,6 +331,9 @@ model StaffUser {
   mustChangePassword Boolean    @default(false) @map("must_change_password")
   lastLoginAt    DateTime?      @map("last_login_at")
   sessions       StaffSession[]
+  // Lần tới được mời góp ý về app (null: chưa hẹn, hẹn ở lần mở đầu tiên). Xem src/server/app-feedback.ts.
+  surveyNextAt   DateTime?      @map("survey_next_at")
+  appFeedback    AppFeedback[]
 
   @@map("staff_user")
 }
@@ -376,4 +402,86 @@ model WeeklySummary {
   createdAt DateTime @default(now()) @map("created_at")
 
   @@map("weekly_summary")
+}
+
+// Nhật ký thay đổi cho màn hình tự cập nhật. Trigger trong DB tự ghi (migration 20261116200000_tu_cap_nhat),
+// code ứng dụng chỉ đọc id lớn nhất theo phạm vi và dọn dòng cũ.
+model LiveChange {
+  id    BigInt   @id @default(autoincrement())
+  scope String
+  at    DateTime @default(now())
+  /// Máy gây ra thay đổi (cookie "may"); NULL khi do job, seed.
+  device String?
+
+  @@index([scope, id])
+  @@map("live_change")
+}
+
+enum FeedbackKind {
+  BUG
+  SURVEY
+}
+
+enum FeedbackStatus {
+  NEW
+  SEEN
+  DONE
+}
+
+// Báo lỗi và khảo sát trải nghiệm app (thử nghiệm tại khoa). Quản trị xem ở Quản trị › Phản hồi app.
+// Không lưu tên người bệnh: người nhà chỉ gắn với lượt nằm viện (nhãn mock) và mã phòng.
+model AppFeedback {
+  id          Int            @id @default(autoincrement())
+  kind        FeedbackKind
+  // KITCHEN, PVP, NURSE, ADMIN hoặc PATIENT (người bệnh, người nhà).
+  role        String
+  staffUserId Int?           @map("staff_user_id")
+  staffUser   StaffUser?     @relation(fields: [staffUserId], references: [id], onDelete: SetNull)
+  admissionId Int?           @map("admission_id")
+  admission   Admission?     @relation(fields: [admissionId], references: [id], onDelete: SetNull)
+  roomCode    String?        @map("room_code")
+  // Khảo sát: 1 đến 5 sao. Báo lỗi: để trống.
+  stars       Int?
+  // Mã lựa chọn: loại lỗi (BUG_TYPES) hoặc câu chọn của khảo sát (SURVEYS).
+  choice      String?
+  comment     String?
+  // Màn đang mở khi gửi và thiết bị (để tìm lại lỗi).
+  page        String?
+  device      String?
+  status      FeedbackStatus @default(NEW)
+  createdAt   DateTime       @default(now()) @map("created_at")
+
+  @@index([kind, createdAt])
+  @@map("app_feedback")
+}
+
+// Nhật ký hoạt động để truy vết sự cố: nhập/ra viện, chuyển phòng, đổi chế độ ăn, mã, thực đơn, món,
+// tài khoản, cấu hình, đăng nhập. Phiếu suất ăn có lịch sử riêng ở order_event.
+// Chỉ thêm dòng: trigger trong migration chặn UPDATE, DELETE, TRUNCATE (kể cả quản trị).
+// Không có khóa ngoại để xóa hay đổi dữ liệu gốc không đụng tới nhật ký; tên người làm lưu lại lúc thao tác.
+// Người bệnh chỉ ghi nhãn mock và phòng, không ghi PID.
+model AuditLog {
+  id          Int      @id @default(autoincrement())
+  createdAt   DateTime @default(now()) @map("created_at")
+  actorId     Int?     @map("actor_id")
+  // "ĐD 07 (dieuduong)" lúc thao tác; người nhà: "Người nhà"; hệ thống: null.
+  actorName   String?  @map("actor_name")
+  // KITCHEN, PVP, NURSE, ADMIN, PATIENT hoặc SYSTEM.
+  actorRole   String   @map("actor_role")
+  // ADMISSION, MENU, ACCOUNT, CONFIG, LOGIN (xem AUDIT_CATEGORY trong src/server/audit.ts).
+  category    String
+  action      String
+  roomCode    String?  @map("room_code")
+  admissionId Int?     @map("admission_id")
+  // Đối tượng: "Bệnh nhân A", "Cơm gà", "dd01", "Phòng 501".
+  subject     String?
+  summary     String
+  before      Json?
+  after       Json?
+
+  @@index([createdAt])
+  @@index([category, createdAt])
+  @@index([roomCode, createdAt])
+  @@index([actorId, createdAt])
+  @@map("audit_log")
 }
