@@ -117,7 +117,8 @@ function FoldGroup({ g, badges, active }: { g: NavGroup; badges: NavBadges; acti
         type="button"
         aria-expanded={shown}
         onClick={() => setOpen(!shown)}
-        className="mx-2 flex min-h-10 items-center justify-center gap-1 rounded-lg px-1 text-2xs font-bold tracking-wide text-muted uppercase hover:bg-soft navwide:justify-between navwide:px-3 navwide:text-xs"
+        // Thu gọn (rail): không có nút nhóm, chỉ đường kẻ mờ phân cách; các mục trong nhóm luôn hiện.
+        className="mx-2 hidden min-h-10 items-center gap-1 rounded-lg text-xs font-bold tracking-wide text-muted uppercase hover:bg-soft navwide:flex navwide:justify-between navwide:px-3"
       >
         <span>{g.label}</span>
         <span className="flex items-center gap-1.5">
@@ -129,13 +130,11 @@ function FoldGroup({ g, badges, active }: { g: NavGroup; badges: NavBadges; acti
           <Icon name="down" size={16} className={`transition-transform duration-200 motion-reduce:transition-none ${shown ? "rotate-180" : ""}`} />
         </span>
       </button>
-      {shown && (
-        <ul className="flex flex-col gap-1">
-          {g.items.map((it) => (
-            <Item key={it.key} item={it} on={it.key === active} badge={badges[it.key]} />
-          ))}
-        </ul>
-      )}
+      <ul className={`flex flex-col gap-1 ${shown ? "" : "navwide:hidden"}`}>
+        {g.items.map((it) => (
+          <Item key={it.key} item={it} on={it.key === active} badge={badges[it.key]} />
+        ))}
+      </ul>
     </section>
   );
 }
@@ -309,10 +308,10 @@ function Scroller({ children }: { children: ReactNode }) {
   );
 }
 
-function Brand({ className = "border-b border-line" }: { className?: string }) {
+function Brand({ className = "flex border-b border-line" }: { className?: string }) {
   const t = useExtracted();
   return (
-    <Link href="/" className={`flex h-16 flex-none items-center justify-center gap-3 px-4 ${className} text-ink no-underline navwide:justify-start navwide:px-5`}>
+    <Link href="/" className={`h-16 flex-none items-center justify-center gap-3 px-4 ${className} text-ink no-underline navwide:justify-start navwide:px-5`}>
       <span className="text-primary">
         <Icon name="logo" size={28} />
       </span>
@@ -371,7 +370,8 @@ export function SideNav({ groups: raw, badges, collapsed: initial }: { groups: N
         data-few={few ? "" : undefined}
         className="snav sticky top-0 hidden h-dvh w-[76px] flex-none flex-col border-r border-line bg-surface md:flex navwide:w-[248px] print:hidden"
       >
-        <Brand />
+        {/* Thu gọn (rail): bỏ logo, mục Trang chủ lên trên cùng. */}
+        <Brand className="hidden border-b border-line navwide:flex" />
         <Scroller>
           <Groups groups={groups} badges={badges} active={active} />
         </Scroller>
@@ -396,7 +396,7 @@ export function SideNav({ groups: raw, badges, collapsed: initial }: { groups: N
       >
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between border-b border-line pr-2">
-            <Brand className="flex-1" />
+            <Brand className="flex flex-1" />
             <button type="button" onClick={() => setDrawer(false)} aria-label={t("Đóng menu")} className="flex size-11 items-center justify-center rounded-xl">
               <Icon name="close" />
             </button>
