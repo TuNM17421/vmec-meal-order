@@ -74,6 +74,8 @@ export async function saveTrayAction(raw: z.input<typeof trayInput>): Promise<Tr
     if (e instanceof OrderError) return { ok: false, message: tr(locale, e.message) };
     throw e;
   }
+  // Tải lại phần máy chủ để số "Đã thu x/y" trên tab bữa cập nhật ngay (các hàng giữ trạng thái của chúng).
+  refresh();
   return { ok: true };
 }
 
