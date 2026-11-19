@@ -274,16 +274,7 @@ async function Board({ searchParams }: Pick<PageProps<"/[lang]/bep/dieu-phoi">, 
               ))}
             </div>
             {b.unordered.length > 24 && <span className="meta pt-2">{t("và {n, plural, other {# phòng}} khác", { n: b.unordered.length - 24 })}</span>}
-            {b.unordered.length > 0 ? (
-              <span className="flex items-start gap-1.5 pt-3 text-base">
-                <Icon name="warn" size={18} className="mt-0.5 shrink-0 text-d-dtd" />
-                {b.locked
-                  ? t("Không có suất mặc định. Các phòng này được đánh dấu ở màn Lấy yêu cầu và màn Điều dưỡng để đi hỏi và báo bếp nếu cần nấu thêm.")
-                  : t("Không có suất mặc định. Các phòng này được đánh dấu ở màn Lấy yêu cầu và màn Điều dưỡng để đi hỏi.")}
-              </span>
-            ) : (
-              <span className="meta pt-2">{t("Phòng nào cũng đã đặt")}</span>
-            )}
+            {b.unordered.length === 0 && <span className="meta pt-2">{t("Phòng nào cũng đã đặt")}</span>}
           </section>
         </div>
       </div>

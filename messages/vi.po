@@ -1188,16 +1188,6 @@ msgid "và {n, plural, other {# phòng}} khác"
 msgstr "và {n, plural, other {# phòng}} khác"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "TxgJ48"
-msgid "Không có suất mặc định. Các phòng này được đánh dấu ở màn Lấy yêu cầu và màn Điều dưỡng để đi hỏi và báo bếp nếu cần nấu thêm."
-msgstr "Không có suất mặc định. Các phòng này được đánh dấu ở màn Lấy yêu cầu và màn Điều dưỡng để đi hỏi và báo bếp nếu cần nấu thêm."
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "OoWhH3"
-msgid "Không có suất mặc định. Các phòng này được đánh dấu ở màn Lấy yêu cầu và màn Điều dưỡng để đi hỏi."
-msgstr "Không có suất mặc định. Các phòng này được đánh dấu ở màn Lấy yêu cầu và màn Điều dưỡng để đi hỏi."
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
 msgctxt "kn2Jlm"
 msgid "Phòng nào cũng đã đặt"
 msgstr "Phòng nào cũng đã đặt"

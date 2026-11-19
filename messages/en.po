@@ -1188,16 +1188,6 @@ msgid "và {n, plural, other {# phòng}} khác"
 msgstr "and {n, plural, one {# more room} other {# more rooms}}"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "TxgJ48"
-msgid "Không có suất mặc định. Các phòng này được đánh dấu ở màn Lấy yêu cầu và màn Điều dưỡng để đi hỏi và báo bếp nếu cần nấu thêm."
-msgstr "No default meal. These rooms are flagged on the Collect requests and Nurse screens so staff ask them, and tell the kitchen if extra cooking is needed."
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "OoWhH3"
-msgid "Không có suất mặc định. Các phòng này được đánh dấu ở màn Lấy yêu cầu và màn Điều dưỡng để đi hỏi."
-msgstr "No default meal. These rooms are flagged on the Collect requests and Nurse screens so staff ask them."
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
 msgctxt "kn2Jlm"
 msgid "Phòng nào cũng đã đặt"
 msgstr "Every room has ordered"
