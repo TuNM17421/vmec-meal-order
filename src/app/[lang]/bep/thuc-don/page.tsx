@@ -16,6 +16,7 @@ import { Icon } from "@/app/[lang]/_components/icons";
 import { CardSkeleton } from "@/app/[lang]/_components/states";
 import { categoryText } from "../categories";
 import { addMenuItemAction, copyPreviousWeekAction, removeMenuItemAction } from "../actions";
+import { DetailsDismiss } from "@/app/[lang]/_components/details-dismiss";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getExtracted();
@@ -221,6 +222,7 @@ async function AddDish({ date, meal, track, dishes }: { date: string; meal: stri
   const locale = await getLocale();
   return (
     <details className="relative">
+      <DetailsDismiss />
       <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-lg border-[1.5px] border-dashed border-primary bg-surface px-2.5 text-[14px] font-semibold text-primary-hover [&::-webkit-details-marker]:hidden">
         + {t("Thêm món")}
       </summary>

@@ -35,6 +35,7 @@ import { getExtracted, getLocale } from "next-intl/server";
 import { useExtracted, useLocale } from "next-intl";
 import { tr } from "@/i18n/server-text";
 import { ScrollCurrentOnOpen } from "./scroll-current";
+import { DetailsDismiss } from "@/app/[lang]/_components/details-dismiss";
 
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -286,6 +287,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
         </div>
         <details className="relative order-last w-full sm:order-none sm:w-auto">
           <ScrollCurrentOnOpen />
+          <DetailsDismiss />
           <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-xl border-[1.5px] border-line bg-surface px-3.5 text-base font-semibold whitespace-nowrap hover:bg-soft [&::-webkit-details-marker]:hidden">
             {filterLabel[loc]} <span className="num">{shown.length}</span>
             <Icon name="down" size={20} />
