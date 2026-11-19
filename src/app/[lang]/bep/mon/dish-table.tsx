@@ -60,7 +60,7 @@ export function DishTable({ rows, editingId, compact }: { rows: DishRow[]; editi
   const all = rows.length > 0 && rows.every((r) => picked.has(r.id));
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex min-h-0 flex-col gap-2.5">
       {picked.size > 0 && !compact && (
         <div className="card sticky top-2 z-10 flex flex-wrap items-center gap-2 border-primary px-4 py-3 shadow-pop">
           <b className="mr-1 text-base">{tx("Gắn thẻ cho {n, number} món:", { n: picked.size })}</b>
@@ -77,9 +77,10 @@ export function DishTable({ rows, editingId, compact }: { rows: DishRow[]; editi
           </button>
         </div>
       )}
-      <div className="card overflow-x-auto">
+      {/* Từ lg bảng tự cuộn bên trong (ẩn thanh cuộn), dòng tiêu đề dính trên cùng. */}
+      <div className="card no-scrollbar min-h-0 overflow-x-auto lg:overflow-y-auto">
         <table className="num w-full border-collapse">
-          <thead>
+          <thead className="lg:sticky lg:top-0 lg:z-[2] lg:bg-surface lg:shadow-[inset_0_-1px_0_var(--color-line)]">
             <tr className="border-b border-line text-left text-sm font-semibold text-muted">
               {!compact && (
                 <th className="w-12 px-3 py-2.5">
