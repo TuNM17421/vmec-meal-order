@@ -28,8 +28,8 @@ import {
   nextLabel,
   type Ctx,
 } from "./screens";
-import { DeptPicker } from "@/app/[lang]/pvp/dept-picker";
-import { pickDept } from "@/app/[lang]/pvp/date";
+import { DeptPicker } from "@/app/[lang]/(staff)/pvp/dept-picker";
+import { pickDept } from "@/app/[lang]/(staff)/pvp/date";
 import { Icon } from "@/app/[lang]/_components/icons";
 import { getExtracted, getLocale } from "next-intl/server";
 import { useExtracted, useLocale } from "next-intl";

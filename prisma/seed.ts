@@ -3,7 +3,7 @@
 
 import { randomBytes } from "node:crypto";
 import { PrismaClient, type Meal, type MenuTrack } from "@prisma/client";
-import { guessCategory } from "../src/app/[lang]/bep/categories";
+import { guessCategory } from "../src/app/[lang]/(staff)/bep/categories";
 import { normalizeDishName } from "../src/server/menu";
 import { SEED_MENU } from "./seed-menu";
 import { hashPassword } from "../src/server/password";

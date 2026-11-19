@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { deptScopes } from "@/server/live";
-import { pickDept } from "@/app/[lang]/pvp/date";
-import { DeptPicker } from "@/app/[lang]/pvp/dept-picker";
+import { pickDept } from "@/app/[lang]/(staff)/pvp/date";
+import { DeptPicker } from "@/app/[lang]/(staff)/pvp/dept-picker";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { db } from "@/server/db";
@@ -15,7 +15,6 @@ import type { WardTodo } from "@/server/dashboard";
 import { requireStaff } from "@/server/session";
 import { toServiceDate, vnDayMonth, vnToday } from "@/server/time";
 import { ROLE_LABEL, StaffBar, StaffBarSkeleton } from "@/app/[lang]/_components/staff-bar";
-import { StaffFrame } from "@/app/[lang]/_components/side-nav";
 import { Icon, type IconName } from "@/app/[lang]/_components/icons";
 import { CardSkeleton } from "@/app/[lang]/_components/states";
 import { useExtracted, useLocale } from "next-intl";
@@ -34,7 +33,7 @@ const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : u
 /** NV02: trang chủ sau đăng nhập. Số liệu hôm nay, lối vào từng màn, việc cần xử lý. */
 export default function Home({ searchParams }: PageProps<"/[lang]">) {
   return (
-    <StaffFrame>
+    <>
       <Suspense fallback={<StaffBarSkeleton />}>
         <HomeBar searchParams={searchParams} />
       </Suspense>
@@ -43,7 +42,7 @@ export default function Home({ searchParams }: PageProps<"/[lang]">) {
           <Dashboard searchParams={searchParams} />
         </Suspense>
       </main>
-    </StaffFrame>
+    </>
   );
 }
 

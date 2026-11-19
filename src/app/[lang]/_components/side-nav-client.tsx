@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePath } from "@/app/[lang]/_components/use-path";
 import { useExtracted } from "next-intl";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { NAV_COOKIE, activeNav, type NavBadges, type NavGroup, type NavItem, type NavKey, } from "@/server/nav-model";
 import { Icon, type IconName } from "./icons";
 import { setDrawer, useDrawer } from "./nav-drawer";
@@ -107,8 +108,12 @@ function Item({ item, on, badge }: { item: NavItem & { hint?: string }; on: bool
 /** Nhóm gập được (Khoa, Bếp của quản trị): mặc định gập, tự mở khi đang ở một mục trong nhóm. */
 function FoldGroup({ g, badges, active }: { g: NavGroup; badges: NavBadges; active: NavKey | null }) {
   const inside = g.items.some((it) => it.key === active);
+  // Mở sẵn khi đang ở một mục trong nhóm, nhưng vẫn gập được (trước đây "đang ở trong nhóm" ép luôn mở).
   const [open, setOpen] = useState(inside);
-  const shown = open || inside;
+  useEffect(() => {
+    if (inside) setOpen(true);
+  }, [inside]);
+  const shown = open;
   const count = g.items.reduce((n, it) => n + (badges[it.key] ?? 0), 0);
   return (
     <section aria-label={g.label ?? undefined} className="flex flex-col gap-1">
@@ -163,7 +168,8 @@ function useNavThumb() {
     a?.setAttribute("data-nav-on", "");
     // Thanh đang ẩn (ngăn kéo điện thoại đóng, trang cũ Next giữ ẩn): không đo, không ghi đè chỗ cũ.
     if (!root.offsetParent) return;
-    if (!(a instanceof HTMLElement)) return setBox(null);
+    // Mục đang chọn nằm trong nhóm vừa gập: ẩn thumb.
+    if (!(a instanceof HTMLElement) || !a.offsetParent) return setBox(null);
     const r = a.getBoundingClientRect();
     const c = root.getBoundingClientRect();
     const next = { x: r.left - c.left, y: r.top - c.top, w: r.width, h: r.height };
@@ -222,14 +228,16 @@ function useNavTooltip() {
   };
   const hide = () => setTip(null);
   const handlers = { onPointerOver: show, onPointerLeave: hide, onFocus: show, onBlur: hide, onScrollCapture: hide, onClick: hide };
-  const node = tip && (
+  // Gắn vào body: thanh trái là sticky (tạo lớp xếp chồng riêng) nên z-index bên trong không vượt được nội dung trang.
+  const node = tip && createPortal(
     <span
       role="tooltip"
       className="nav-tip pointer-events-none fixed z-50 -translate-y-1/2 rounded-lg bg-ink px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-white shadow-pop"
       style={{ top: tip.top, left: tip.left }}
     >
       {tip.label}
-    </span>
+    </span>,
+    document.body,
   );
   return { handlers, node };
 }

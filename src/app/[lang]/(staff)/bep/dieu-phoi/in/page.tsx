@@ -13,7 +13,7 @@ import { tr } from "@/i18n/server-text";
 import { Icon } from "@/app/[lang]/_components/icons";
 import { DietBadge } from "@/app/[lang]/_components/diet";
 import { CardSkeleton } from "@/app/[lang]/_components/states";
-import { PrintButton } from "@/app/[lang]/dieu-duong/print-button";
+import { PrintButton } from "@/app/[lang]/(staff)/dieu-duong/print-button";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getExtracted();
