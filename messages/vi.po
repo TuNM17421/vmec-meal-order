@@ -1788,9 +1788,9 @@ msgid "{n, plural, other {# món mới}} sẽ vào danh mục"
 msgstr "{n, plural, other {# món mới}} sẽ vào danh mục"
 
 #: src/app/[lang]/(staff)/bep/thuc-don/import-panel.tsx
-msgctxt "f48edw"
-msgid "AI gợi ý nhóm món, thẻ thành phần và chế độ ăn. Nhận tất cả thì gắn luôn khi đăng; không thì gợi ý chờ duyệt ở Danh mục món. Muốn sửa riêng món nào thì bấm tên món."
-msgstr "AI gợi ý nhóm món, thẻ thành phần và chế độ ăn. Nhận tất cả thì gắn luôn khi đăng; không thì gợi ý chờ duyệt ở Danh mục món. Muốn sửa riêng món nào thì bấm tên món."
+msgctxt "lbYHcI"
+msgid "AI gợi ý nhóm món, thẻ thành phần và chế độ ăn. Nhận tất cả thì gắn luôn khi đăng các gợi ý chắc và có thẻ; gợi ý không chắc hoặc không có thẻ vẫn chờ duyệt từng món ở Danh mục món. Muốn sửa riêng món nào thì bấm tên món."
+msgstr "AI gợi ý nhóm món, thẻ thành phần và chế độ ăn. Nhận tất cả thì gắn luôn khi đăng các gợi ý chắc và có thẻ; gợi ý không chắc hoặc không có thẻ vẫn chờ duyệt từng món ở Danh mục món. Muốn sửa riêng món nào thì bấm tên món."
 
 #: src/app/[lang]/(staff)/bep/thuc-don/import-panel.tsx
 msgctxt "IxUimO"

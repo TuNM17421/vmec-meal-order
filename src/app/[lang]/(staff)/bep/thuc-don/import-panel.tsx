@@ -8,6 +8,7 @@ import { Icon } from "@/app/[lang]/_components/icons";
 import { importMenuAction, type ImportState } from "../actions";
 import { DishForm } from "../dish-form";
 import { AiSuggestChips } from "../ai-suggest";
+import { needsOwnReview } from "@/server/traits";
 import { tr } from "@/i18n/server-text";
 import { useExtracted, useLocale } from "next-intl";
 import { useMealText } from "@/app/[lang]/_components/meal-text";
@@ -115,6 +116,8 @@ export function ImportPanel({
   const otherErrors = (shown?.rows ?? []).filter((r) => !/^(Chưa có món|No rice tray dish)/.test(r.message));
   const canPublish = !!plan && !shown?.rows?.length && !pending;
   const aiByName = new Map((shown?.ai ?? []).map((a) => [a.name.toLowerCase(), a]));
+  // "Nhận tất cả" chỉ gắn luôn gợi ý chắc và có thẻ; còn lại chờ bếp duyệt từng món ở Danh mục món.
+  const aiBulk = [...aiByName.values()].filter((a) => !needsOwnReview(a)).length;
   const dietName = Object.fromEntries(diets.map((d) => [d.code, d.name]));
 
   return (
@@ -334,12 +337,12 @@ export function ImportPanel({
                 <div className="body flex flex-col gap-2">
                   <span className="meta">
                     {aiByName.size
-                      ? t("AI gợi ý nhóm món, thẻ thành phần và chế độ ăn. Nhận tất cả thì gắn luôn khi đăng; không thì gợi ý chờ duyệt ở Danh mục món. Muốn sửa riêng món nào thì bấm tên món.")
+                      ? t("AI gợi ý nhóm món, thẻ thành phần và chế độ ăn. Nhận tất cả thì gắn luôn khi đăng các gợi ý chắc và có thẻ; gợi ý không chắc hoặc không có thẻ vẫn chờ duyệt từng món ở Danh mục món. Muốn sửa riêng món nào thì bấm tên món.")
                       : t("Nhóm món đoán theo tên, chưa gắn chế độ ăn. Muốn chọn trước thì bấm tên món; sửa sau ở Danh mục món cũng được.")}
                   </span>
-                  {aiByName.size > 0 && (
+                  {aiBulk > 0 && (
                     <button type="button" aria-pressed={aiAccept} onClick={() => setAiAccept((v) => !v)} className="chip min-h-11 self-start text-sm">
-                      {aiAccept ? t("✓ Đã nhận tất cả gợi ý AI") : t("Nhận tất cả gợi ý AI ({n, plural, other {# món}})", { n: aiByName.size })}
+                      {aiAccept ? t("✓ Đã nhận tất cả gợi ý AI") : t("Nhận tất cả gợi ý AI ({n, plural, other {# món}})", { n: aiBulk })}
                     </button>
                   )}
                   {unknown.map((u) => {
@@ -421,13 +424,14 @@ export function ImportPanel({
             <BigStat label={t("Món bỏ")} value={`−${published.removed}`} />
             <BigStat label={t("Phiếu phải chọn lại")} value={String(published.flagged)} cls="text-d-dtd" warn={published.flagged > 0} />
           </div>
-          {!!published.aiApplied && (
+          {!!(published.aiApplied || published.aiPending) && (
             <p className="note flex flex-wrap items-center gap-2 text-base">
               {published.aiAccepted
-                ? `Đã gắn thẻ theo gợi ý AI cho ${published.aiApplied} món mới.`
+                ? `Đã gắn thẻ theo gợi ý AI cho ${published.aiApplied} món mới.` +
+                  (published.aiPending ? ` ${published.aiPending} món AI không chắc hoặc không có thẻ đang chờ duyệt từng món.` : "")
                 : `${published.aiApplied} món mới có gợi ý thẻ của AI đang chờ duyệt.`}
-              <Link href={published.aiAccepted ? "/bep/mon" : "/bep/mon?the=ai"} className="font-semibold">
-                {published.aiAccepted ? "Xem ở Danh mục món" : "Duyệt ở Danh mục món"}
+              <Link href={published.aiAccepted && !published.aiPending ? "/bep/mon" : "/bep/mon?the=ai"} className="font-semibold">
+                {published.aiAccepted && !published.aiPending ? "Xem ở Danh mục món" : "Duyệt ở Danh mục món"}
               </Link>
             </p>
           )}

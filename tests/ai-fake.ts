@@ -20,3 +20,9 @@ export function fakeAi(answer: (body: Body) => unknown, stop: "end_turn" | "refu
   }));
   return { client: { responses: { parse } } as unknown as AiClient, parse, bodies: () => parse.mock.calls.map((c) => norm(c[0])) };
 }
+
+/** Dữ liệu JSON app gửi trong tin nhắn (dataJson): phần sau dòng đầu. */
+export function sentData<T = unknown>(body: Body): T {
+  const c = body.messages[0].content;
+  return JSON.parse(c.slice(c.indexOf("\n") + 1)) as T;
+}

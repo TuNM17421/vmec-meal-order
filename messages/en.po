@@ -1788,9 +1788,9 @@ msgid "{n, plural, other {# món mới}} sẽ vào danh mục"
 msgstr "{n, plural, one {# new dish} other {# new dishes}} will join the catalog"
 
 #: src/app/[lang]/(staff)/bep/thuc-don/import-panel.tsx
-msgctxt "f48edw"
-msgid "AI gợi ý nhóm món, thẻ thành phần và chế độ ăn. Nhận tất cả thì gắn luôn khi đăng; không thì gợi ý chờ duyệt ở Danh mục món. Muốn sửa riêng món nào thì bấm tên món."
-msgstr "AI suggests the group, ingredient tags and diets. Accept all to apply them on publish; otherwise they wait for review in the Dish catalog. Tap a dish name to edit it."
+msgctxt "lbYHcI"
+msgid "AI gợi ý nhóm món, thẻ thành phần và chế độ ăn. Nhận tất cả thì gắn luôn khi đăng các gợi ý chắc và có thẻ; gợi ý không chắc hoặc không có thẻ vẫn chờ duyệt từng món ở Danh mục món. Muốn sửa riêng món nào thì bấm tên món."
+msgstr "AI suggests the group, ingredient tags and diets. Accept all applies confident suggestions that have tags on publish; unsure or tag-free suggestions still wait for one-by-one review in the Dish catalog. Tap a dish name to edit it."
 
 #: src/app/[lang]/(staff)/bep/thuc-don/import-panel.tsx
 msgctxt "IxUimO"

@@ -107,7 +107,7 @@ export type ImportState = {
   /** Bước 2: AI gợi ý nhóm, thẻ, chế độ ăn cho món mới (khi bật AI). */
   ai?: NamedSuggestion[];
   /** Bước 3: đã đăng. aiApplied: số món mới đã gắn gợi ý AI (nhận luôn, hoặc chờ duyệt ở Danh mục món). */
-  published?: { added: number; removed: number; flagged: number; newDishes: number; aiApplied?: number; aiAccepted?: boolean };
+  published?: { added: number; removed: number; flagged: number; newDishes: number; aiApplied?: number; aiPending?: number; aiAccepted?: boolean };
 } | null;
 
 function isXlsx(f: File) {
@@ -159,7 +159,8 @@ export async function importMenuAction(_: ImportState, formData: FormData): Prom
     } else {
       const read = await aiReadMenu(db, await file.arrayBuffer());
       if (!read) return { ok: false, message: t("AI chưa đọc được file này. Thử lại, hoặc chép sang file mẫu."), fileName: file.name, aiCanRead: true };
-      rows = read;
+      rows = read.rows;
+      skipped = read.dropped;
     }
     aiRows = rows;
   } else {
@@ -183,14 +184,19 @@ export async function importMenuAction(_: ImportState, formData: FormData): Prom
     const r = await importMenu(db, { rows, actorId: staff.id });
     // Gợi ý AI gửi lại từ màn kiểm tra: chỉ là gợi ý bếp đã xem, mã được kiểm lại khi gắn.
     let aiApplied = 0;
+    let aiPending = 0;
     const accept = formData.get("aiAccept") === "1";
     const sent = namedSuggestionsSchema.safeParse(JSON.parse(String(formData.get("aiSuggest") || "[]")));
-    if (r.created.length && sent.success && sent.data.length) aiApplied = await applyNamedSuggestions(db, r.created, sent.data, accept);
+    if (r.created.length && sent.success && sent.data.length) {
+      const got = await applyNamedSuggestions(db, r.created, sent.data, accept);
+      aiApplied = accept ? got.accepted : got.pending;
+      aiPending = accept ? got.pending : 0;
+    }
     refresh();
     return {
       ok: true,
       ...base,
-      published: { added: r.added, removed: r.removed, flagged: r.flagged, newDishes: r.newDishes, aiApplied, aiAccepted: accept },
+      published: { added: r.added, removed: r.removed, flagged: r.flagged, newDishes: r.newDishes, aiApplied, aiPending, aiAccepted: accept },
       message: t("Đã đăng {n, plural, other {# bữa}}: thêm {added, plural, other {# món}}, bỏ {removed, plural, other {# món}}", { n: r.slots, added: r.added, removed: r.removed }) + (r.newDishes ? `, ${t("{n, plural, other {# món}} mới vào danh mục", { n: r.newDishes })}` : ""),
     };
   } catch (e) {
@@ -305,9 +311,11 @@ export async function reviewDishSuggestionsAction(_: ActionState, formData: Form
       refresh();
       return ids.length > 1 ? `Đã bỏ gợi ý của ${ids.length} món` : "Đã bỏ gợi ý";
     }
-    const n = await acceptDishSuggestions(db, ids);
+    const bulk = formData.get("bulk") === "1";
+    const n = await acceptDishSuggestions(db, ids, { bulk });
     refresh();
-    return `Đã nhận gợi ý cho ${n} món`;
+    const left = bulk ? ids.length - n : 0;
+    return `Đã nhận gợi ý cho ${n} món` + (left > 0 ? `. ${left} món AI không chắc hoặc đoán không có thẻ, xem và nhận từng món.` : "");
   });
 }
 

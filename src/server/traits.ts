@@ -104,3 +104,11 @@ export function safeAlternatives<T extends DishTraits & { dishId: number; diets?
     )
     .slice(0, opts.limit ?? 3);
 }
+
+/**
+ * Gợi ý phải được bếp xem riêng, không nhận hàng loạt: AI không chắc, hoặc AI đoán món không có thẻ nào
+ * (nhận vào sẽ thành "đã gắn thẻ, không có gì cần kiêng", tức kết luận an toàn từ phỏng đoán).
+ */
+export function needsOwnReview(s: { unsure: boolean; traits: string[] }): boolean {
+  return s.unsure || !s.traits.length;
+}

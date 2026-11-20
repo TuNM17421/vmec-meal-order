@@ -469,20 +469,20 @@ export async function parseMenuWorkbook(
 }
 
 /**
- * Chữ trong các ô của từng trang tính (không gửi file gốc), để AI đọc file sai mẫu.
- * Mỗi dòng: "số dòng<TAB>ô1<TAB>ô2…"; ô ngày ghi dạng yyyy-mm-dd. Cắt bớt khi quá dài.
+ * Chữ trong các ô của từng trang tính (không gửi file gốc), để AI đọc file sai mẫu, theo số dòng Excel.
+ * Ô ngày ghi dạng yyyy-mm-dd. Tối đa 400 dòng, 30 cột, 80 ký tự một ô; cắt bớt khi quá dài.
  */
-export async function workbookText(data: ArrayBuffer, maxChars = 40_000): Promise<{ sheet: string; text: string }[] | null> {
+export async function workbookCells(data: ArrayBuffer, maxChars = 40_000): Promise<{ sheet: string; rows: { row: number; cells: string[] }[] }[] | null> {
   const wb = new ExcelJS.Workbook();
   try {
     await wb.xlsx.load(await normalizeXlsx(data));
   } catch {
     return null;
   }
-  const out: { sheet: string; text: string }[] = [];
+  const out: { sheet: string; rows: { row: number; cells: string[] }[] }[] = [];
   let used = 0;
   for (const ws of wb.worksheets) {
-    const lines: string[] = [];
+    const rows: { row: number; cells: string[] }[] = [];
     ws.eachRow({ includeEmpty: false }, (row, n) => {
       if (n > 400 || used > maxChars) return;
       const cells: string[] = [];
@@ -492,13 +492,18 @@ export async function workbookText(data: ArrayBuffer, maxChars = 40_000): Promis
       }
       while (cells.length && !cells[cells.length - 1]) cells.pop();
       if (!cells.length) return;
-      const line = `${n}\t${cells.join("\t")}`;
-      used += line.length;
-      lines.push(line);
+      used += cells.join("\t").length + 6;
+      rows.push({ row: n, cells });
     });
-    if (lines.length) out.push({ sheet: ws.name, text: lines.join("\n") });
+    if (rows.length) out.push({ sheet: ws.name, rows });
   }
   return out;
+}
+
+/** Như workbookCells, mỗi dòng một chuỗi "số dòng<TAB>ô<TAB>ô…". */
+export async function workbookText(data: ArrayBuffer, maxChars = 40_000): Promise<{ sheet: string; text: string }[] | null> {
+  const sheets = await workbookCells(data, maxChars);
+  return sheets && sheets.map((s) => ({ sheet: s.sheet, text: s.rows.map((r) => `${r.row}\t${r.cells.join("\t")}`).join("\n") }));
 }
 
 export { validIso };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { suggestTags } from "@/server/ai-tags";
-import { fakeAi } from "./ai-fake";
+import { fakeAi, sentData } from "./ai-fake";
 
 const TAGS = [
   { code: "KIENG_BO", label: "Kiêng bò" },
@@ -14,8 +14,7 @@ describe("gợi ý nhãn kiêng khem từ ghi chú", () => {
     expect(r).toEqual({ codes: ["KIENG_BO"], unsure: false, reason: "Không ăn bò" });
     const body = f.bodies()[0];
     expect(body.messages).toHaveLength(1);
-    expect(body.messages[0].content).toContain("<ghi_chu>không ăn bò</ghi_chu>");
-    expect(body.messages[0].content).toContain("KIENG_BO: Kiêng bò");
+    expect(sentData(body)).toEqual({ danh_muc: [{ ma: "KIENG_BO", nhan: "Kiêng bò" }, { ma: "AN_NHAT", nhan: "Ăn nhạt" }], ghi_chu: "không ăn bò" });
   });
 
   it("ghi chú rỗng thì không gọi AI; từ chối thì trả null", async () => {
@@ -29,6 +28,6 @@ describe("gợi ý nhãn kiêng khem từ ghi chú", () => {
   it("cắt ghi chú quá dài", async () => {
     const f = fakeAi(() => ({ codes: [], unsure: false, reason: "" }));
     await suggestTags(null, "a".repeat(1000), TAGS, f.client);
-    expect(f.bodies()[0].messages[0].content).toContain(`<ghi_chu>${"a".repeat(300)}</ghi_chu>`);
+    expect(sentData<{ ghi_chu: string }>(f.bodies()[0]).ghi_chu).toBe("a".repeat(300));
   });
 });

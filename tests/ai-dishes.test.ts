@@ -1,19 +1,19 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { acceptDishSuggestions, applyNamedSuggestions, dismissDishSuggestions, suggestDishTraits, suggestForNames } from "@/server/ai-dishes";
 import { db, seedFixture } from "./helpers";
-import { fakeAi } from "./ai-fake";
+import { fakeAi, sentData } from "./ai-fake";
 
 /** AI giả: món có chữ "bò" thì thẻ BO, còn lại không thẻ; trả theo số thứ tự trong danh sách gửi đi. */
 const bo = () =>
-  fakeAi((body) => {
-    const lines = body.messages[0].content.split("\n").filter((l) => /^\d+\. /.test(l));
-    return {
-      items: lines.map((l) => {
-        const [i, name] = [Number(l.split(".")[0]), l.slice(l.indexOf(" ") + 1)];
-        return { i, category: "man", traits: /bò/i.test(name) ? ["BO"] : [], diets: ["BT", "LA_CODE"], unsure: /đặc biệt/.test(name) };
-      }),
-    };
-  });
+  fakeAi((body) => ({
+    items: sentData<{ mon: { i: number; ten: string }[] }>(body).mon.map(({ i, ten }) => ({
+      i,
+      category: "man",
+      traits: /bò/i.test(ten) ? ["BO"] : [],
+      diets: ["BT", "LA_CODE"],
+      unsure: /đặc biệt/.test(ten),
+    })),
+  }));
 
 describe("AI gợi ý thẻ món", () => {
   beforeEach(seedFixture);

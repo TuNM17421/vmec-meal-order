@@ -2,7 +2,7 @@ import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 import { aiReadMenu, menuRowsSchema } from "@/server/ai-excel";
 import { parseMenuWorkbook, workbookText } from "@/server/menu";
-import { fakeAi } from "./ai-fake";
+import { fakeAi, sentData } from "./ai-fake";
 
 async function xlsx(rows: (string | Date | null)[][]): Promise<ArrayBuffer> {
   const wb = new ExcelJS.Workbook();
@@ -38,14 +38,15 @@ describe("AI đọc file Excel sai mẫu", () => {
         { row: 3, date: "2026-12-02", meal: "SANG", track: "CHUNG", dish: "  " },
       ],
     }));
-    const rows = await aiReadMenu(null, await xlsx(ODD), { client: f.client });
-    expect(rows).toEqual([
+    const read = await aiReadMenu(null, await xlsx(ODD), { client: f.client });
+    expect(read?.dropped).toEqual([]);
+    expect(read?.rows).toEqual([
       { row: 3, serviceDate: "2026-12-01", meal: "SANG", track: "CHUNG", dishName: "Phở gà" },
       { row: 3, serviceDate: "2026-12-02", meal: "SANG", track: "CHUNG", dishName: "Cháo thịt" },
       { row: 3, serviceDate: "2026-12-02", meal: "SANG", track: "CHUNG", dishName: "Bánh mì" },
     ]);
     expect(f.bodies()[0].model).toBe("gpt-4.1-mini");
-    expect(f.bodies()[0].messages[0].content).toContain('=== Trang tính "Thực đơn tuần" ===');
+    expect(sentData(f.bodies()[0])).toContainEqual(expect.objectContaining({ trang: "Thực đơn tuần" }));
   });
 
   it("dòng gửi lại từ trình duyệt khi đăng được kiểm lại", () => {

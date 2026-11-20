@@ -16,6 +16,7 @@ import { CATEGORIES, categoryText } from "../categories";
 import { getExtracted, getLocale } from "next-intl/server";
 import { getMealText } from "@/app/[lang]/_components/meal-text-server";
 import { aiEnabled } from "@/server/ai";
+import { needsOwnReview } from "@/server/traits";
 import { ActionForm, SubmitButton } from "@/app/[lang]/_components/action-form";
 import { reviewDishSuggestionsAction, suggestDishTraitsAction } from "../actions";
 
@@ -58,6 +59,8 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
   ]);
   // Gợi ý AI chờ duyệt: món chưa gắn thẻ có gợi ý. ?the=ai xem tất cả, không theo nhóm.
   const pendingAi = dishes.filter((d) => !d.traitsSet && d.traitsSuggestedAt);
+  // Nhận hàng loạt chỉ áp cho gợi ý chắc và có thẻ; còn lại bếp xem từng món.
+  const bulkAi = pendingAi.filter((d) => !needsOwnReview({ unsure: d.suggestUnsure, traits: d.traitsSuggested }));
   const askable = dishes.filter((d) => !d.traitsSet && !d.traitsSuggestedAt).length;
   const aiView = one(sp.the) === "ai";
   const groups = CATEGORIES.map(([code]) => ({ code, label: categoryText(locale, code), n: dishes.filter((d) => d.category === code).length })).filter(
@@ -152,13 +155,15 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
 
         {aiView && pendingAi.length > 0 && (
           <ActionForm action={reviewDishSuggestionsAction} notice="page" className="card flex flex-wrap items-center gap-3 border-primary px-4 py-3">
-            {pendingAi.map((d) => (
+            <input type="hidden" name="bulk" value="1" />
+            {bulkAi.map((d) => (
               <input key={d.id} type="hidden" name="id" value={d.id} />
             ))}
             <span className="flex-1 text-base">
               AI chỉ đoán theo tên món. Xem từng dòng, sửa món nào chưa đúng, rồi nhận. Món chưa nhận vẫn được cảnh báo mức &quot;có thể&quot;.
+              {pendingAi.length > bulkAi.length && ` ${pendingAi.length - bulkAi.length} món AI không chắc hoặc đoán không có thẻ phải nhận từng món.`}
             </span>
-            <SubmitButton pendingText="Đang nhận…">Nhận tất cả {pendingAi.length} gợi ý</SubmitButton>
+            {bulkAi.length > 0 && <SubmitButton pendingText="Đang nhận…">Nhận {bulkAi.length} gợi ý chắc chắn</SubmitButton>}
           </ActionForm>
         )}
 
