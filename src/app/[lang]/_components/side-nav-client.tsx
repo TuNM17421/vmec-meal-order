@@ -110,9 +110,12 @@ function FoldGroup({ g, badges, active }: { g: NavGroup; badges: NavBadges; acti
   const inside = g.items.some((it) => it.key === active);
   // Mở sẵn khi đang ở một mục trong nhóm, nhưng vẫn gập được (trước đây "đang ở trong nhóm" ép luôn mở).
   const [open, setOpen] = useState(inside);
-  useEffect(() => {
+  // Vừa chuyển vào một mục của nhóm thì mở ra (chỉnh state ngay khi render, không cần effect).
+  const [wasInside, setWasInside] = useState(inside);
+  if (inside !== wasInside) {
+    setWasInside(inside);
     if (inside) setOpen(true);
-  }, [inside]);
+  }
   const shown = open;
   const count = g.items.reduce((n, it) => n + (badges[it.key] ?? 0), 0);
   return (
