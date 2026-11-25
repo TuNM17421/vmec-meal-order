@@ -14,6 +14,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "db:seed:phieu": "tsx prisma/seed-orders.ts",
+    "db:encrypt": "tsx scripts/encrypt-existing.ts",
     "i18n": "node scripts/i18n-extract.mjs",
     "i18n:check": "node scripts/i18n-extract.mjs --check"
   },

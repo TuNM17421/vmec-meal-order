@@ -368,7 +368,7 @@ export function AdmitScreen({ ctx, suggestion }: { ctx: Ctx; suggestion: string 
 }
 
 /** "Bệnh nhân A · 2400123456 · Nữ, 34 tuổi". Lượt cũ chưa có PID thì chỉ hiện nhãn. */
-async function patientLine(a: { label: string; pid: string | null; gender: "NAM" | "NU" | null; birthDate: Date | null }) {
+async function patientLine(a: { label: string; pid: string | null; gender: "NAM" | "NU" | null; birthDate: string | null }) {
   const t = await getExtracted();
   const locale = await getLocale();
   const bits = [a.label];

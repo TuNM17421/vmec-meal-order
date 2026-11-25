@@ -6,6 +6,7 @@ import { Prisma, type Gender, type Meal, type PrismaClient } from "@prisma/clien
 import { OrderError } from "./errors";
 import { audit, auditOp, whoIs, type Actor } from "./audit";
 import { toServiceDate, vnToday } from "./time";
+import { blindIndex } from "./field-crypto";
 
 type Db = PrismaClient;
 
@@ -92,7 +93,7 @@ export async function admitPatient(
         label: info.label,
         pid: info.pid,
         gender: info.gender,
-        birthDate: toServiceDate(info.birthDate),
+        birthDate: info.birthDate,
         dietCode: diet.code,
         restrictions,
         verifyCode,
@@ -121,8 +122,9 @@ export async function admitPatient(
   }
 }
 
+/** PID lưu bản mã nên tìm theo băm tra cứu pid_hash (xem field-crypto.ts). */
 function openByPid(db: Db, pid: string) {
-  return db.admission.findFirst({ where: { pid, dischargedAt: null }, include: { room: true } });
+  return db.admission.findFirst({ where: { pidHash: blindIndex(pid), dischargedAt: null }, include: { room: true } });
 }
 
 function pidBusy(pid: string, roomCode: string) {
@@ -138,28 +140,29 @@ export type PatientHit = PatientInfo & { roomCode: string | null };
 export async function searchPatients(db: Db, query: string, limit = 8): Promise<PatientHit[]> {
   const q = query.normalize("NFC").trim().replace(/\s+/g, " ");
   if (q.length < 2) return [];
-  const rows = await db.admission.findMany({
-    where: {
-      pid: { not: null },
-      OR: [{ pid: { startsWith: q.toUpperCase() } }, { label: { contains: q, mode: "insensitive" } }],
-    },
+  // PID lưu bản mã nên không tìm theo tiền tố trong SQL được: lấy lượt gần nhất của mỗi PID, giải mã rồi lọc ở đây.
+  // Số người bệnh từng nằm ở các khoa thử chỉ vài nghìn, lọc trong bộ nhớ vẫn nhanh.
+  const upper = q.toUpperCase();
+  const lower = q.toLowerCase();
+  const all = await db.admission.findMany({
+    where: { pidHash: { not: null } },
     include: { room: true },
     orderBy: { admittedAt: "desc" },
-    distinct: ["pid"],
-    take: limit,
+    distinct: ["pidHash"],
   });
+  const rows = all.filter((a) => a.pid!.startsWith(upper) || a.label.toLowerCase().includes(lower)).slice(0, limit);
   return rows.map((a) => ({
     label: a.label,
     pid: a.pid!,
     gender: a.gender!,
-    birthDate: a.birthDate ? a.birthDate.toISOString().slice(0, 10) : "",
+    birthDate: a.birthDate ?? "",
     roomCode: a.dischargedAt ? null : a.room.code,
   }));
 }
 
-/** Tuổi tròn năm theo ngày Việt Nam. */
-export function ageOn(birthDate: Date, today = vnToday()): number {
-  const b = birthDate.toISOString().slice(0, 10);
+/** Tuổi tròn năm theo ngày Việt Nam. Ngày sinh dạng "YYYY-MM-DD" (cột birth_date lưu bản mã của chuỗi này). */
+export function ageOn(birthDate: Date | string, today = vnToday()): number {
+  const b = typeof birthDate === "string" ? birthDate.slice(0, 10) : birthDate.toISOString().slice(0, 10);
   const years = Number(today.slice(0, 4)) - Number(b.slice(0, 4));
   return today.slice(5) < b.slice(5) ? years - 1 : years;
 }

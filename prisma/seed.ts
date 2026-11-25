@@ -3,13 +3,14 @@
 
 import { randomBytes } from "node:crypto";
 import { PrismaClient, type Meal, type MenuTrack } from "@prisma/client";
+import { withFieldEncryption } from "../src/server/encrypted-db";
 import { guessCategory } from "../src/app/[lang]/(staff)/bep/categories";
 import { normalizeDishName } from "../src/server/menu";
 import { SEED_MENU } from "./seed-menu";
 import { hashPassword } from "../src/server/password";
 import { toServiceDate } from "../src/server/time";
 
-const db = new PrismaClient();
+const db = withFieldEncryption(new PrismaClient());
 
 /** 0 -> "A", 25 -> "Z", 26 -> "AA" ... */
 function letterLabel(i: number): string {
@@ -195,7 +196,7 @@ async function main() {
         // Mã đặt món ban đầu là 4 số cuối PID, như khi điều dưỡng nhận bệnh nhân.
         verifyCode: String(i + 1).padStart(4, "0"),
         gender: i % 2 ? "NU" : "NAM",
-        birthDate: new Date(Date.UTC(1950 + ((i * 7) % 51), (i * 5) % 12, 1 + ((i * 11) % 28))),
+        birthDate: new Date(Date.UTC(1950 + ((i * 7) % 51), (i * 5) % 12, 1 + ((i * 11) % 28))).toISOString().slice(0, 10),
         dietCode: diets[i % diets.length],
         // Bệnh nhân B có 5 mục kiêng khem để thử giao diện không tràn.
         restrictions:
