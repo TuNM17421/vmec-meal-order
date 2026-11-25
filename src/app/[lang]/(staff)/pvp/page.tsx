@@ -90,7 +90,6 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
   const tagLabel = new Map((await db.restrictionTag.findMany()).map((t) => [t.code, t.label]));
 
   const t = totals(occupied, idx);
-  const day = allDay ? t : totals(occupied, [0, 1, 2]);
   // Phòng chưa đặt: còn bữa mở chưa có phiếu (bữa đã chốt không đặt thì thôi).
   const missing = (r: Occupied) => idx.filter((i) => !r.admission.meals[i].patient && !w.slots[i].locked && w.slots[i].dishes.length).length;
   const review = (r: Occupied) => idx.some((i) => r.admission.meals[i].needsReview && !w.slots[i].locked);
@@ -98,18 +97,17 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
   const alg = occupied.filter((r) => r.admission.restrictions.length || idx.some((i) => r.admission.meals[i].patient?.tags.length)).length;
   const tabs = [
     ...w.slots.map((s, i) => {
-      const x = totals(occupied, [i]);
       const rooms = occupied.filter((r) => r.admission.meals[i].patient).length;
-      return { key: s.meal as string, label: mt.name(s.meal), locked: s.locked, on: !allDay && s.meal === meal, portions: x.bn + x.g, rooms };
+      return { key: s.meal as string, label: mt.name(s.meal), locked: s.locked, on: !allDay && s.meal === meal, rooms };
     }),
-    { key: "NGAY", label: tx("Cả ngày"), locked: false, on: allDay, portions: day.bn + day.g, rooms: null as number | null },
+    { key: "NGAY", label: tx("Cả ngày"), locked: false, on: allDay, rooms: null as number | null },
   ];
 
   return (
     <>
       <StaffBar area="pvp" title={<DeptPicker value={dept.id} departments={departments} hint={hint} />} meta={dm} live={deptScopes(dept.id)} />
       <div className="flex min-h-0 flex-1 flex-col gap-4 px-5 py-3.5 lg:flex-row">
-        <main className="flex min-w-0 flex-1 flex-col gap-3">
+        <main className="flex min-w-0 flex-none flex-col gap-3 lg:flex-1">
           <div className="flex flex-wrap items-center gap-2">
             {[today, addDays(today, 1)].map((d, i) => (
               <Link key={d} href={`/pvp?khoa=${dept.id}&ngay=${d}&bua=${allDay ? "NGAY" : meal}`} className={`chip min-h-10 no-underline ${d === date ? "on" : ""}`}>
@@ -134,15 +132,17 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
                   {s.label}
                   {s.locked && <Icon name="lock" size={16} />}
                 </span>
-                <small className={`seg-sub num text-sm leading-4 font-medium ${s.on ? "" : "text-muted"}`}>
-                  {tx("{n, plural, other {# suất}}", { n: s.portions })}
-                  {s.rooms !== null ? ` · ${tx("{rooms}/{total} phòng", { rooms: String(s.rooms), total: String(occupied.length) })}` : ""}
-                </small>
+                {/* Chỉ ghi số phòng đã đặt; bỏ số suất (Cả ngày không có dòng phụ). */}
+                {s.rooms !== null && (
+                  <small className={`seg-sub num text-sm leading-4 font-medium ${s.on ? "" : "text-muted"}`}>
+                    {tx("{rooms}/{total} phòng", { rooms: String(s.rooms), total: String(occupied.length) })}
+                  </small>
+                )}
               </Link>
             ))}
           </Seg>
           {occupied.length === 0 && <p className="note">{tx("Khoa chưa có người bệnh nào.")}</p>}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-5">
             {occupied.map((r) => {
               const a = r.admission;
               const notes = [...new Set([...a.restrictions, ...idx.flatMap((i) => a.meals[i].patient?.tags ?? [])])].map((c) => tagLabel.get(c) ?? c);
@@ -214,7 +214,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
             </details>
           )}
         </main>
-        <aside className="card flex flex-none flex-col gap-2 self-start p-4 lg:w-[280px]">
+        <aside className="card flex flex-none flex-col gap-2 p-4 lg:w-[280px] lg:self-start">
           <b className="text-base">{allDay ? tx("Tổng cả ngày") : tx("Tổng {meal}", { meal: mt.title(meal).toLowerCase() })}</b>
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded-xl bg-primary-soft px-3 py-2.5">

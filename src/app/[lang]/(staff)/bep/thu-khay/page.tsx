@@ -104,14 +104,15 @@ async function Report({ searchParams }: Pick<PageProps<"/[lang]/bep/thu-khay">, 
         </div>
 
         <section className="card px-4 pt-2 pb-3 md:px-6 print:border-ink">
-          <div className="hidden gap-4 border-b md:grid md:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] print:grid print:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] border-line py-2.5 text-sm font-semibold text-muted">
+          {/* Bảng 4 cột từ 1024px; máy tính bảng dọc dùng bố cục xếp chồng như điện thoại để cột thanh tỷ lệ không bị bóp mất. */}
+          <div className="hidden gap-4 border-b lg:grid lg:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] print:grid print:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] border-line py-2.5 text-sm font-semibold text-muted">
             <span>{t("Món")}</span>
             <span>{t("Tỷ lệ bỏ thừa")}</span>
             <span className="text-right">%</span>
             <span>{t("Lý do hay gặp")}</span>
           </div>
           {dishes.map((d) => (
-            <div key={d.name} className={`${d.collected < FEW ? "opacity-55" : ""} grid grid-cols-[minmax(0,1fr)_56px] items-center gap-x-4 gap-y-2 md:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] print:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] md:gap-4 border-b border-line py-3.5 last:border-0 break-inside-avoid`}>
+            <div key={d.name} className={`${d.collected < FEW ? "opacity-55" : ""} grid grid-cols-[minmax(0,1fr)_56px] items-center gap-x-4 gap-y-2 lg:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] print:grid-cols-[minmax(0,260px)_minmax(0,1fr)_56px_minmax(0,320px)] lg:gap-4 border-b border-line py-3.5 last:border-0 break-inside-avoid`}>
               <span className="flex min-w-0 flex-col">
                 <b className="truncate text-base" title={d.name}>
                   {x(d.name)}
@@ -120,11 +121,11 @@ async function Report({ searchParams }: Pick<PageProps<"/[lang]/bep/thu-khay">, 
                   {t("{n, number}/{total, number} khay", { n: d.waste, total: d.collected })}{d.collected < FEW && ` · ${t("ít dữ liệu")}`}
                 </span>
               </span>
-              <div className="order-3 col-span-2 h-3.5 overflow-hidden rounded-full bg-soft md:order-none md:col-span-1 print:order-none print:col-span-1 print:border print:border-ink">
+              <div className="order-3 col-span-2 h-3.5 overflow-hidden rounded-full bg-soft lg:order-none lg:col-span-1 print:order-none print:col-span-1 print:border print:border-ink">
                 <div className={`h-full rounded-full ${d.collected < FEW ? "bg-muted" : d.pctWaste >= 30 ? "bg-d-dtd" : "bg-primary"}`} style={{ width: `${Math.min(100, (d.pctWaste / max) * 100)}%` }} />
               </div>
-              <b className="num order-2 text-right md:order-none print:order-none">{d.pctWaste}%</b>
-              <span className="order-4 col-span-2 flex min-w-0 flex-wrap gap-1.5 md:order-none md:col-span-1 print:order-none print:col-span-1">
+              <b className="num order-2 text-right lg:order-none print:order-none">{d.pctWaste}%</b>
+              <span className="order-4 col-span-2 flex min-w-0 flex-wrap gap-1.5 lg:order-none lg:col-span-1 print:order-none print:col-span-1">
                 {d.reasons.length ? (
                   d.reasons.map((rs) => (
                     <span key={rs.label} className="pill pill-lock max-w-full truncate" title={x(rs.label)}>

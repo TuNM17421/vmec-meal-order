@@ -277,23 +277,23 @@ async function Staff({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/tai-khoa
         <table className="num w-full border-collapse text-base">
           <thead>
             <tr className="text-left text-sm text-muted">
-              <th className="border-b border-line px-4 py-2.5 font-semibold">{t("Tên đăng nhập")}</th>
-              <th className="border-b border-line px-4 py-2.5 font-semibold">{t("Tên hiển thị")}</th>
-              <th className="border-b border-line px-4 py-2.5 font-semibold">{t("Vai trò")}</th>
-              <th className="border-b border-line px-4 py-2.5 font-semibold">{t("Trạng thái")}</th>
-              <th className="border-b border-line px-4 py-2.5 font-semibold">{t("Đăng nhập gần nhất")}</th>
-              <th className="border-b border-line px-4 py-2.5" />
+              <th className="border-b border-line px-3 py-2.5 font-semibold whitespace-nowrap lg:px-4">{t("Tên đăng nhập")}</th>
+              <th className="border-b border-line px-3 py-2.5 font-semibold whitespace-nowrap lg:px-4">{t("Tên hiển thị")}</th>
+              <th className="border-b border-line px-3 py-2.5 font-semibold whitespace-nowrap lg:px-4">{t("Vai trò")}</th>
+              <th className="border-b border-line px-3 py-2.5 font-semibold whitespace-nowrap lg:px-4">{t("Trạng thái")}</th>
+              <th className="hidden border-b border-line px-3 py-2.5 font-semibold whitespace-nowrap lg:table-cell lg:px-4">{t("Đăng nhập gần nhất")}</th>
+              <th className="border-b border-line px-3 py-2.5 lg:px-4" />
             </tr>
           </thead>
           <tbody>
             {rows.map((s) => (
               <tr key={s.id} className={s.id === sel?.id ? "bg-primary-soft" : ""}>
-                <td className="border-b border-line px-4 py-3 font-semibold">{s.username}</td>
-                <td className="border-b border-line px-4 py-3">{s.displayName}</td>
-                <td className="border-b border-line px-4 py-3">
-                  <span className={`pill bg-ground ${ROLE_TONE[s.role]}`}>{role(s.role)}</span>
+                <td className="border-b border-line px-3 py-3 font-semibold lg:px-4">{s.username}</td>
+                <td className="border-b border-line px-3 py-3 whitespace-nowrap lg:px-4">{s.displayName}</td>
+                <td className="border-b border-line px-3 py-3 lg:px-4">
+                  <span className={`pill whitespace-nowrap bg-ground ${ROLE_TONE[s.role]}`}>{role(s.role)}</span>
                 </td>
-                <td className="border-b border-line px-4 py-3">
+                <td className="border-b border-line px-3 py-3 lg:px-4">
                   {!s.active ? (
                     <span className="pill pill-off">{t("Đã khóa")}</span>
                   ) : s.lockedUntil ? (
@@ -305,10 +305,10 @@ async function Staff({ searchParams }: Pick<PageProps<"/[lang]/quan-tri/tai-khoa
                     </span>
                   )}
                 </td>
-                <td className="border-b border-line px-4 py-3 whitespace-nowrap text-muted">
+                <td className="hidden border-b border-line px-3 py-3 whitespace-nowrap text-muted lg:table-cell lg:px-4">
                   {s.lastLoginAt ? `${vnTime(s.lastLoginAt)} ${vnDayMonth(s.lastLoginAt)}` : t("Chưa đăng nhập")}
                 </td>
-                <td className="border-b border-line px-4 py-2 text-right">
+                <td className="border-b border-line px-3 py-2 text-right lg:px-4">
                   <Link href={link(s.id)} className="btn btn-ghost btn-sm no-underline">
                     {t("Sửa")}
                   </Link>

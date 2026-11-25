@@ -94,12 +94,12 @@ export function DishTable({ rows, editingId, compact }: { rows: DishRow[]; editi
                 </th>
               )}
               <th className="w-[92px] px-3 py-2.5">{tx("Ảnh")}</th>
-              <th className="px-3 py-2.5">{tx("Tên món")}</th>
+              <th className="px-3 py-2.5 whitespace-nowrap">{tx("Tên món")}</th>
               {!compact && (
                 <>
-                  <th className="px-3 py-2.5">{tx("Luôn có")}</th>
-                  <th className="px-3 py-2.5">{tx("Hợp chế độ")}</th>
-                  <th className="min-w-[220px] px-3 py-2.5">{tx("Thành phần cần báo")}</th>
+                  <th className="hidden px-3 py-2.5 whitespace-nowrap xl:table-cell">{tx("Luôn có")}</th>
+                  <th className="px-3 py-2.5 whitespace-nowrap">{tx("Hợp chế độ")}</th>
+                  <th className="min-w-[180px] px-3 py-2.5 xl:min-w-[220px]">{tx("Thành phần cần báo")}</th>
                   <th />
                 </>
               )}
@@ -132,21 +132,25 @@ export function DishTable({ rows, editingId, compact }: { rows: DishRow[]; editi
                   <td className="px-3 py-2.5">
                     <DishPhoto src={r.photo} alt={r.name} width={64} />
                   </td>
-                  <td className="min-w-40 px-3 py-2.5 text-base font-semibold">
+                  <td className="min-w-32 px-3 py-2.5 text-base font-semibold xl:min-w-40">
                     {compact ? (
                       <Link href={r.editHref} className="text-ink no-underline">
                         {r.name}
                       </Link>
                     ) : (
-                      r.name
+                      <>
+                        {r.name}
+                        {/* Máy tính bảng: cột Luôn có ẩn, ghi gọn dưới tên món. */}
+                        <span className="meta block font-normal xl:hidden">{r.standing ? tx("Luôn có: {meals}", { meals: r.standing }) : tx("Theo thực đơn ngày")}</span>
+                      </>
                     )}
                   </td>
                   {!compact && (
                     <>
-                      <td className="px-3 py-2.5 text-base whitespace-nowrap">{r.standing ?? <span className="meta">{tx("Theo thực đơn ngày")}</span>}</td>
+                      <td className="hidden px-3 py-2.5 text-base whitespace-nowrap xl:table-cell">{r.standing ?? <span className="meta">{tx("Theo thực đơn ngày")}</span>}</td>
                       <td className="px-3 py-2.5">
                         <span className="flex flex-wrap gap-1">
-                          {r.diets.length ? r.diets.map((x) => <DietBadge key={x.code} code={x.code} name={x.name} />) : <span className="meta">{tx("Chưa khai báo")}</span>}
+                          {r.diets.length ? r.diets.map((x) => <DietBadge key={x.code} code={x.code} name={x.name} />) : <span className="meta whitespace-nowrap">{tx("Chưa khai báo")}</span>}
                         </span>
                       </td>
                       <td className="px-3 py-2">

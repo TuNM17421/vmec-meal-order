@@ -656,14 +656,14 @@ msgid "Điều hướng chính"
 msgstr "Điều hướng chính"
 
 #: src/app/[lang]/_components/side-nav-client.tsx
-msgctxt "kJ5_S3"
-msgid "Mở rộng thanh điều hướng"
-msgstr "Mở rộng thanh điều hướng"
-
-#: src/app/[lang]/_components/side-nav-client.tsx
 msgctxt "Schhux"
 msgid "Thu gọn thanh điều hướng"
 msgstr "Thu gọn thanh điều hướng"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "kJ5_S3"
+msgid "Mở rộng thanh điều hướng"
+msgstr "Mở rộng thanh điều hướng"
 
 #: src/app/[lang]/_components/side-nav-client.tsx
 #: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
@@ -1140,7 +1140,6 @@ msgid "Lưu ý kiêng khem"
 msgstr "Lưu ý kiêng khem"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-#: src/app/[lang]/(staff)/pvp/page.tsx
 msgctxt "g0OIp3"
 msgid "{n, plural, other {# suất}}"
 msgstr "{n, plural, other {# suất}}"
@@ -1317,6 +1316,11 @@ msgstr "Luôn có"
 msgctxt "ZH9dKA"
 msgid "Chọn {name}"
 msgstr "Chọn {name}"
+
+#: src/app/[lang]/(staff)/bep/mon/dish-table.tsx
+msgctxt "Al4zpd"
+msgid "Luôn có: {meals}"
+msgstr "Luôn có: {meals}"
 
 #: src/app/[lang]/(staff)/bep/mon/dish-table.tsx
 msgctxt "0DZnTJ"
