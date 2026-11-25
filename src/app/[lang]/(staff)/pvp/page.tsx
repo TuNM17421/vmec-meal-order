@@ -109,7 +109,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
     <>
       <StaffBar area="pvp" title={<DeptPicker value={dept.id} departments={departments} hint={hint} />} meta={dm} live={deptScopes(dept.id)} />
       <div className="flex min-h-0 flex-1 flex-col gap-4 px-5 py-3.5 lg:flex-row">
-        <main className="flex min-w-0 flex-1 flex-col gap-3">
+        <main className="flex min-w-0 flex-none flex-col gap-3 lg:flex-1">
           <div className="flex flex-wrap items-center gap-2">
             {[today, addDays(today, 1)].map((d, i) => (
               <Link key={d} href={`/pvp?khoa=${dept.id}&ngay=${d}&bua=${allDay ? "NGAY" : meal}`} className={`chip min-h-10 no-underline ${d === date ? "on" : ""}`}>
@@ -142,7 +142,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
             ))}
           </Seg>
           {occupied.length === 0 && <p className="note">{tx("Khoa chưa có người bệnh nào.")}</p>}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-5">
             {occupied.map((r) => {
               const a = r.admission;
               const notes = [...new Set([...a.restrictions, ...idx.flatMap((i) => a.meals[i].patient?.tags ?? [])])].map((c) => tagLabel.get(c) ?? c);
@@ -214,7 +214,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
             </details>
           )}
         </main>
-        <aside className="card flex flex-none flex-col gap-2 self-start p-4 lg:w-[280px]">
+        <aside className="card flex flex-none flex-col gap-2 p-4 lg:w-[280px] lg:self-start">
           <b className="text-base">{allDay ? tx("Tổng cả ngày") : tx("Tổng {meal}", { meal: mt.title(meal).toLowerCase() })}</b>
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded-xl bg-primary-soft px-3 py-2.5">

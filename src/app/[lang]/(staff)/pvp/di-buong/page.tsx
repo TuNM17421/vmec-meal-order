@@ -75,8 +75,6 @@ async function Body({ searchParams }: Pick<PageProps<"/[lang]/pvp/di-buong">, "s
 
   return (
     <>
-      {/* Màn làm việc: giữ thanh trái; dưới 1280px luôn là rail 76px (globals.css, data-rail) để nội dung đủ chỗ. */}
-      <span hidden data-rail />
       <StaffBar
         area="pvp"
         title={t("Lấy yêu cầu")}

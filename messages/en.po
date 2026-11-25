@@ -656,14 +656,14 @@ msgid "Điều hướng chính"
 msgstr "Main navigation"
 
 #: src/app/[lang]/_components/side-nav-client.tsx
-msgctxt "kJ5_S3"
-msgid "Mở rộng thanh điều hướng"
-msgstr "Expand navigation"
-
-#: src/app/[lang]/_components/side-nav-client.tsx
 msgctxt "Schhux"
 msgid "Thu gọn thanh điều hướng"
 msgstr "Collapse navigation"
+
+#: src/app/[lang]/_components/side-nav-client.tsx
+msgctxt "kJ5_S3"
+msgid "Mở rộng thanh điều hướng"
+msgstr "Expand navigation"
 
 #: src/app/[lang]/_components/side-nav-client.tsx
 #: src/app/[lang]/phong/[ma]/chon/meal-form.tsx
@@ -1317,6 +1317,11 @@ msgstr "Always available"
 msgctxt "ZH9dKA"
 msgid "Chọn {name}"
 msgstr "Select {name}"
+
+#: src/app/[lang]/(staff)/bep/mon/dish-table.tsx
+msgctxt "Al4zpd"
+msgid "Luôn có: {meals}"
+msgstr "Always available: {meals}"
 
 #: src/app/[lang]/(staff)/bep/mon/dish-table.tsx
 msgctxt "0DZnTJ"

@@ -3,9 +3,10 @@
 /*
  * Thanh điều hướng trái (NV-04). Mặc định là rail 76px (icon kèm nhãn ngắn).
  * navwide: áp khi thanh mở rộng 248px: luôn trong ngăn kéo điện thoại (.snav-wide),
- * và từ 1280px trở lên khi người dùng chưa bấm Thu gọn (.snav[data-open]);
- * từ 1024px khi vai trò ít mục (.snav[data-few]), trừ màn làm việc gọn có [data-rail] (Lấy yêu cầu, Điều dưỡng xem phòng):
- * ở đó dưới 1280px luôn là rail 76px.
+ * từ 1280px trở lên khi người dùng chưa bấm Thu gọn (.snav[data-open]),
+ * và trên máy tính bảng khi bấm Mở rộng (.snav[data-peek], nổi đè lên nội dung).
+ * Máy tính bảng (dưới 1280px, cả ngang 1024 đến 1194px) luôn là rail 76px để nội dung đủ chỗ:
+ * trước đây vai trò ít mục mở rộng 248px từ 1024px, làm thẻ phòng, bảng và thanh trên bị bóp.
  */
 /* Ẩn thanh cuộn nhưng vẫn cuộn được (thanh điều hướng trái): cuộn bằng chuột, chạm hoặc phím. */
 @utility no-scrollbar {
@@ -24,10 +25,21 @@
       @slot;
     }
   }
-  @media (64rem <= width < 80rem) {
-    &:where(body:not(:has([data-rail])) .snav[data-few], body:not(:has([data-rail])) .snav[data-few] *) {
+  @media (48rem <= width < 80rem) {
+    &:where(.snav[data-peek], .snav[data-peek] *) {
       @slot;
     }
+  }
+}
+
+/* Máy tính bảng bấm Mở rộng: thanh 248px nổi đè lên nội dung (chỗ 76px của rail có khối giữ chỗ), không đẩy màn chính. */
+@media (48rem <= width < 80rem) {
+  .snav[data-peek] {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 40;
+    box-shadow: 0 12px 32px rgba(28, 42, 56, 0.25);
   }
 }
 

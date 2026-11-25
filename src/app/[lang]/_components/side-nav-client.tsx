@@ -3,14 +3,11 @@
 import Link from "next/link";
 import { usePath } from "@/app/[lang]/_components/use-path";
 import { useExtracted } from "next-intl";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { NAV_COOKIE, activeNav, type NavBadges, type NavGroup, type NavItem, type NavKey, } from "@/server/nav-model";
 import { Icon, type IconName } from "./icons";
 import { setDrawer, useDrawer } from "./nav-drawer";
-
-/** Số mục tối đa để thanh mở rộng có chữ ngay từ máy tính bảng ngang. */
-export const FEW_ITEMS = 6;
 
 const ICON: Record<NavKey, IconName> = {
   home: "home",
@@ -331,7 +328,7 @@ function Brand({ className = "flex border-b border-line" }: { className?: string
 /**
  * Thanh điều hướng trái (NV-04, NV-04b).
  *  - Điện thoại: ẩn, mở bằng nút ☰ ở thanh trên thành ngăn kéo rộng.
- *  - Máy tính bảng (768 đến 1279px): rail 76px, icon kèm nhãn ngắn.
+ *  - Máy tính bảng (768 đến 1279px, cả dọc lẫn ngang): rail 76px, icon kèm nhãn ngắn.
  *  - Từ 1280px: mở rộng 248px, có nút Thu gọn (ghi vào cookie để lần sau giữ nguyên).
  */
 export function SideNav({ groups: raw, badges, collapsed: initial }: { groups: NavGroup[]; badges: NavBadges; collapsed: boolean }) {
@@ -341,7 +338,6 @@ export function SideNav({ groups: raw, badges, collapsed: initial }: { groups: N
   const active = activeNav(groups, pathname);
   const [collapsed, setCollapsed] = useState(initial);
   const drawerOpen = useDrawer();
-  const few = groups.reduce((n, g) => n + g.items.length, 0) <= FEW_ITEMS;
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -355,6 +351,20 @@ export function SideNav({ groups: raw, badges, collapsed: initial }: { groups: N
 
   const navRef = useRef<HTMLElement>(null);
   const animTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Máy tính bảng (768 đến 1279px): mặc định là rail; bấm Mở rộng thì thanh 248px nổi đè lên nội dung (data-peek),
+  // không đẩy màn chính hẹp lại. Không ghi cookie: chuyển màn, bấm ra ngoài hoặc Esc là thu lại.
+  // Ghi đường dẫn lúc mở: sang màn khác thì tự thu lại.
+  const [peekAt, setPeekAt] = useState<string | null>(null);
+  const peek = peekAt === pathname;
+  const setPeek = (on: boolean) => setPeekAt(on ? pathname : null);
+  const wide = useWide();
+  useEffect(() => {
+    if (!peek) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setPeekAt(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [peek]);
+  const expanded = wide ? !collapsed : peek;
   function toggle() {
     // Chuyển động chỉ khi người dùng bấm: gắn tạm lớp snav-anim (globals.css), gỡ khi xong.
     const el = navRef.current;
@@ -363,6 +373,10 @@ export function SideNav({ groups: raw, badges, collapsed: initial }: { groups: N
       clearTimeout(animTimer.current);
       animTimer.current = setTimeout(() => el.classList.remove("snav-anim"), 320);
     }
+    if (!wide) {
+      setPeek(!peek);
+      return;
+    }
     const next = !collapsed;
     setCollapsed(next);
     document.cookie = `${NAV_COOKIE}=${next ? 1 : 0}; path=/; max-age=31536000; samesite=lax`;
@@ -370,12 +384,18 @@ export function SideNav({ groups: raw, badges, collapsed: initial }: { groups: N
 
   return (
     <>
+      {peek && (
+        <>
+          {/* Giữ chỗ 76px của rail khi thanh nổi lên, và lớp mờ để bấm ra ngoài là thu lại. */}
+          <div aria-hidden className="hidden w-[76px] flex-none md:block xl:hidden print:hidden" />
+          <div aria-hidden onClick={() => setPeek(false)} className="fixed inset-0 z-30 hidden bg-scrim md:block xl:hidden print:hidden" />
+        </>
+      )}
       <nav
         ref={navRef}
         aria-label={t("Điều hướng chính")}
         data-open={collapsed ? undefined : ""}
-        // Ít mục (Điều dưỡng, PVP, Bếp): máy tính bảng ngang (từ 1024px) cũng mở rộng có chữ.
-        data-few={few ? "" : undefined}
+        data-peek={peek ? "" : undefined}
         className="snav sticky top-0 hidden h-dvh w-[76px] flex-none flex-col border-r border-line bg-surface md:flex navwide:w-[248px] print:hidden"
       >
         {/* Thu gọn (rail): bỏ logo, mục Trang chủ lên trên cùng. */}
@@ -386,11 +406,11 @@ export function SideNav({ groups: raw, badges, collapsed: initial }: { groups: N
         <button
           type="button"
           onClick={toggle}
-          aria-label={collapsed ? t("Mở rộng thanh điều hướng") : t("Thu gọn thanh điều hướng")}
-          aria-expanded={!collapsed}
-          className="hidden min-h-12 flex-none items-center justify-center gap-3 border-t border-line px-5 text-base font-medium text-muted hover:bg-soft xl:flex navwide:justify-start"
+          aria-label={expanded ? t("Thu gọn thanh điều hướng") : t("Mở rộng thanh điều hướng")}
+          aria-expanded={expanded}
+          className="flex min-h-12 flex-none items-center justify-center gap-3 border-t border-line px-5 text-base font-medium text-muted hover:bg-soft navwide:justify-start"
         >
-          <Icon name="panel" size={22} className={`transition-transform duration-200 motion-reduce:transition-none ${collapsed ? "rotate-180" : ""}`} />
+          <Icon name="panel" size={22} className={`transition-transform duration-200 motion-reduce:transition-none ${expanded ? "" : "rotate-180"}`} />
           <span className="hidden navwide:inline">{t("Thu gọn")}</span>
         </button>
       </nav>
@@ -415,6 +435,20 @@ export function SideNav({ groups: raw, badges, collapsed: initial }: { groups: N
         </div>
       </dialog>
     </>
+  );
+}
+
+/** Từ 1280px (xl): thanh mở rộng nằm trong bố cục và nhớ bằng cookie; dưới đó là rail, mở rộng thì nổi đè. */
+const WIDE_QUERY = "(min-width: 80rem)";
+function useWide() {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia(WIDE_QUERY);
+      m.addEventListener("change", cb);
+      return () => m.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(WIDE_QUERY).matches,
+    () => true,
   );
 }
 

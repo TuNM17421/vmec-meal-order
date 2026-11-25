@@ -75,9 +75,10 @@ async function Dishes({ searchParams }: { searchParams: SP }) {
 
   return (
     // Từ lg: màn vừa khít chiều cao cửa sổ (trừ thanh trên 4rem), bảng món tự cuộn bên trong thay vì cuộn cả trang.
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:max-h-[calc(100dvh-4rem)] lg:flex-row">
-      <nav aria-label={t("Nhóm món")} className="no-scrollbar flex flex-none gap-1 overflow-x-auto border-b border-line bg-surface px-3.5 py-3 lg:w-[240px] lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0 lg:py-5">
-        <span className="hidden px-3.5 pb-2.5 text-xl font-semibold lg:block">{t("Danh mục món")}</span>
+    // Máy tính bảng ngang (1024 đến 1279px): nhóm món là hàng tab trên cùng để bảng đủ rộng; từ 1280px mới thành cột trái 240px.
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:grid lg:max-h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,1fr)_auto] lg:grid-rows-[auto_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)_auto] xl:grid-rows-[minmax(0,1fr)]">
+      <nav aria-label={t("Nhóm món")} className="no-scrollbar flex flex-none gap-1 overflow-x-auto border-b border-line bg-surface px-3.5 py-3 lg:col-span-2 xl:col-span-1 xl:flex-col xl:overflow-y-auto xl:border-r xl:border-b-0 xl:py-5">
+        <span className="hidden px-3.5 pb-2.5 text-xl font-semibold xl:block">{t("Danh mục món")}</span>
         {groups.map((g) => (
           <Link
             key={g.code}

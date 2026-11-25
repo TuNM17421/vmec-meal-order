@@ -126,7 +126,8 @@ async function Grid({ menu, dishes }: { menu: WeekMenu; dishes: Dish[] }) {
   const locale = await getLocale();
   const mt = await getMealText();
   return (
-    <table className="w-full min-w-[960px] border-separate border-spacing-1.5">
+    // Máy tính bảng (dọc 768px, ngang 1024px) vẫn thấy đủ 3 bữa không phải cuộn ngang; chỉ điện thoại mới cuộn.
+    <table className="w-full min-w-[600px] border-separate border-spacing-1.5 xl:min-w-[960px]">
       <thead>
         <tr>
           <th className="w-24" />
