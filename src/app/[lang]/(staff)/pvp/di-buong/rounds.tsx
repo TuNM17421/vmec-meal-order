@@ -129,6 +129,17 @@ export function Rounds(props: {
   const [sel, setSel] = useState<number | null>(props.initialRoom ?? firstTodo?.roomId ?? rooms[0]?.roomId ?? null);
   const firstOpen = slots.find((s) => !s.locked && s.dishes.length)?.meal ?? "SANG";
   const [meal, setMeal] = useState<Meal>((slots.find((s) => s.meal === props.initialMeal)?.meal as Meal) ?? firstOpen);
+  // Màn được giữ lại khi rời đi (cacheComponents), nên quay lại từ Tổng quan khoa bằng thẻ phòng khác thì state cũ
+  // vẫn còn: phải chọn lại đúng phòng và bữa theo ?phong= &bua= mới, không thì vẫn hiện phòng bấm lần trước.
+  const [opened, setOpened] = useState({ room: props.initialRoom, meal: props.initialMeal });
+  if (opened.room !== props.initialRoom || opened.meal !== props.initialMeal) {
+    setOpened({ room: props.initialRoom, meal: props.initialMeal });
+    // Không có ?phong= (bấm nút Lấy yêu cầu): về phòng cần hỏi đầu tiên như lần mở đầu.
+    setSel(props.initialRoom ?? firstTodo?.roomId ?? rooms[0]?.roomId ?? null);
+    setFilter(props.initialRoom ? "all" : "todo");
+    const m = slots.find((s) => s.meal === props.initialMeal)?.meal as Meal | undefined;
+    if (m) setMeal(m);
+  }
   const [drafts, setDrafts] = useState<Record<number, Draft>>({});
   const [result, setResult] = useState<{ roomId: number; failed: { meal: string; code: string; message: string }[] } | null>(null);
   // Phòng có kiêng khem: bấm Lưu lần đầu thì hiện bước đọc lại kiêng khem, bấm lần nữa mới lưu.
