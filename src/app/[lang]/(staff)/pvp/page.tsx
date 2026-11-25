@@ -90,7 +90,6 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
   const tagLabel = new Map((await db.restrictionTag.findMany()).map((t) => [t.code, t.label]));
 
   const t = totals(occupied, idx);
-  const day = allDay ? t : totals(occupied, [0, 1, 2]);
   // Phòng chưa đặt: còn bữa mở chưa có phiếu (bữa đã chốt không đặt thì thôi).
   const missing = (r: Occupied) => idx.filter((i) => !r.admission.meals[i].patient && !w.slots[i].locked && w.slots[i].dishes.length).length;
   const review = (r: Occupied) => idx.some((i) => r.admission.meals[i].needsReview && !w.slots[i].locked);
@@ -98,11 +97,10 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
   const alg = occupied.filter((r) => r.admission.restrictions.length || idx.some((i) => r.admission.meals[i].patient?.tags.length)).length;
   const tabs = [
     ...w.slots.map((s, i) => {
-      const x = totals(occupied, [i]);
       const rooms = occupied.filter((r) => r.admission.meals[i].patient).length;
-      return { key: s.meal as string, label: mt.name(s.meal), locked: s.locked, on: !allDay && s.meal === meal, portions: x.bn + x.g, rooms };
+      return { key: s.meal as string, label: mt.name(s.meal), locked: s.locked, on: !allDay && s.meal === meal, rooms };
     }),
-    { key: "NGAY", label: tx("Cả ngày"), locked: false, on: allDay, portions: day.bn + day.g, rooms: null as number | null },
+    { key: "NGAY", label: tx("Cả ngày"), locked: false, on: allDay, rooms: null as number | null },
   ];
 
   return (
@@ -134,10 +132,12 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/pvp">, "search
                   {s.label}
                   {s.locked && <Icon name="lock" size={16} />}
                 </span>
-                <small className={`seg-sub num text-sm leading-4 font-medium ${s.on ? "" : "text-muted"}`}>
-                  {tx("{n, plural, other {# suất}}", { n: s.portions })}
-                  {s.rooms !== null ? ` · ${tx("{rooms}/{total} phòng", { rooms: String(s.rooms), total: String(occupied.length) })}` : ""}
-                </small>
+                {/* Chỉ ghi số phòng đã đặt; bỏ số suất (Cả ngày không có dòng phụ). */}
+                {s.rooms !== null && (
+                  <small className={`seg-sub num text-sm leading-4 font-medium ${s.on ? "" : "text-muted"}`}>
+                    {tx("{rooms}/{total} phòng", { rooms: String(s.rooms), total: String(occupied.length) })}
+                  </small>
+                )}
               </Link>
             ))}
           </Seg>

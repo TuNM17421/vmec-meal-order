@@ -1140,7 +1140,6 @@ msgid "Lưu ý kiêng khem"
 msgstr "Dietary notes"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-#: src/app/[lang]/(staff)/pvp/page.tsx
 msgctxt "g0OIp3"
 msgid "{n, plural, other {# suất}}"
 msgstr "{n, plural, one {# meal} other {# meals}}"
