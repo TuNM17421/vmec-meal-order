@@ -80,13 +80,15 @@ Chỉ làm khi chưa có `.env`. Đoạn dưới sinh một mật khẩu ngẫu 
 PG_PORT=5432             # hoặc 5433 theo bước 3
 test -f .env && echo "Đã có .env, không ghi đè" || {
   PW=$(openssl rand -hex 16)
-  sed -e "s/DOI_MAT_KHAU/$PW/g" -e "s/127.0.0.1:5432/127.0.0.1:$PG_PORT/g" .env.example > .env
+  sed -e "s/DOI_MAT_KHAU/$PW/g" -e "s/127.0.0.1:5432/127.0.0.1:$PG_PORT/g" -e "s|DOI_KHOA_MA_HOA|$(openssl rand -base64 32)|" .env.example > .env
   echo "POSTGRES_PORT=$PG_PORT" >> .env
 }
 grep -E '^(POSTGRES_PORT|DATABASE_URL|TEST_DATABASE_URL)=' .env | sed -E 's/:[^:@]+@/:***@/'
 ```
 
 Kiểm tra: 2 URL phải có cùng cổng với `POSTGRES_PORT`.
+
+Đoạn trên cũng sinh `DATA_ENCRYPTION_KEY`, khóa mã hóa PID, ngày sinh, mã đặt món, chữ ký và ghi chú trong DB. Mất khóa là không đọc lại được các dữ liệu đó, kể cả từ bản sao lưu: xem [docs/ma-hoa-du-lieu.md](docs/ma-hoa-du-lieu.md).
 
 Nếu đã có `.env` từ lần thử trước và từng gặp lỗi P1000, cài lại sạch: `mv .env .env.bak && docker compose down -v`, rồi chạy lại đoạn trên.
 
@@ -244,6 +246,7 @@ Bếp (tài khoản `bep`), `/bep/dieu-phoi`: đếm ngược giờ chốt, tổ
 | `npm run lint` | ESLint |
 | `npm run db:migrate` | Tạo hoặc áp dụng migration khi sửa `prisma/schema.prisma` |
 | `npm run db:deploy` | Áp dụng migration đã có khi setup máy hoặc cập nhật mã nguồn |
+| `npm run db:encrypt` | Mã hóa dữ liệu mật còn lưu chữ trần (dữ liệu trước khi có mã hóa). Chạy lại bao nhiêu lần cũng được |
 | `npm run db:seed` | Sinh lại dữ liệu mock |
 | `npm run db:seed:phieu` | Thêm phiếu mock hôm nay và ngày mai cho 12 bệnh nhân đầu (chạy sau `db:seed`) |
 | `npm run db:studio` | Xem dữ liệu trong trình duyệt |

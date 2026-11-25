@@ -1,7 +1,8 @@
 import { PrismaClient, type Meal } from "@prisma/client";
+import { withFieldEncryption } from "@/server/encrypted-db";
 import { toServiceDate } from "@/server/time";
 
-export const db = new PrismaClient();
+export const db = withFieldEncryption(new PrismaClient());
 
 export const DAY = "2026-12-01";
 export const NEXT_DAY = "2026-12-02";

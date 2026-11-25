@@ -26,7 +26,7 @@ describe("nhập viện", () => {
     expect(a.label).toBe("Bệnh nhân C");
     expect(a.pid).toBe("100000001");
     expect(a.gender).toBe("NAM");
-    expect(a.birthDate?.toISOString().slice(0, 10)).toBe("1980-05-20");
+    expect(a.birthDate).toBe("1980-05-20");
   });
 
   it("PID đúng 9 chữ số; giới tính, ngày sinh phải hợp lệ", () => {

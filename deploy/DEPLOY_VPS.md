@@ -77,7 +77,7 @@ Mật khẩu Postgres sinh ngẫu nhiên ngay trên VPS, không ai phải thấy
 ```bash
 ssh $VPS "cd /opt/vmec-meal-order && if test -f .env; then echo 'Đã có .env, không ghi đè'; else
   PW=\$(openssl rand -hex 16)
-  sed -e \"s/DOI_MAT_KHAU/\$PW/g\" .env.example > .env
+  sed -e \"s/DOI_MAT_KHAU/\$PW/g\" -e \"s|DOI_KHOA_MA_HOA|\$(openssl rand -base64 32)|\" .env.example > .env
   echo 'POSTGRES_PORT=5432' >> .env
   echo 'PUBLIC_BASE_URL=\"https://$DOMAIN\"' >> .env
 fi
@@ -88,10 +88,10 @@ chown -R vmec:vmec /opt/vmec-meal-order && chmod 600 .env"
 Kiểm tra (che mật khẩu):
 
 ```bash
-ssh $VPS "cd /opt/vmec-meal-order && grep -E '^(POSTGRES_PORT|DATABASE_URL|PUBLIC_BASE_URL|HOST|PORT)=' .env | sed -E 's/:[^:@]+@/:***@/'; grep -c DOI_MAT_KHAU .env"
+ssh $VPS "cd /opt/vmec-meal-order && grep -E '^(POSTGRES_PORT|DATABASE_URL|PUBLIC_BASE_URL|HOST|PORT)=' .env | sed -E 's/:[^:@]+@/:***@/'; grep -c 'DOI_MAT_KHAU\|DOI_KHOA_MA_HOA' .env"
 ```
 
-Đạt: `DATABASE_URL` có `127.0.0.1:5432/meal_dev`, `PUBLIC_BASE_URL` đúng địa chỉ, `HOST=127.0.0.1`, và dòng cuối in `0` (không còn chữ `DOI_MAT_KHAU`). Không có dòng `COOKIE_SECURE` (để mặc định vì có HTTPS).
+Đạt: `DATABASE_URL` có `127.0.0.1:5432/meal_dev`, `PUBLIC_BASE_URL` đúng địa chỉ, `HOST=127.0.0.1`, và dòng cuối in `0` (không còn chữ `DOI_MAT_KHAU`, `DOI_KHOA_MA_HOA`). `.env` có `DATA_ENCRYPTION_KEY` (khóa mã hóa dữ liệu mật): chủ dự án cất một bản khóa ở nơi khác VPS, xem `docs/ma-hoa-du-lieu.md`. Không có dòng `COOKIE_SECURE` (để mặc định vì có HTTPS).
 
 ## Bước 4. Database, thư viện, build
 
@@ -180,7 +180,7 @@ Agent báo lại cho chủ dự án: địa chỉ, kết quả từng bước 6�
 ssh $VPS 'cd /opt/vmec-meal-order && sudo -u vmec ./deploy/update.sh main 2>&1 | tail -5 && systemctl restart vmec-meal && sleep 5 && systemctl is-active vmec-meal'
 ```
 
-`update.sh` lấy mã mới, `npm ci`, chạy migration, build. Không chạy lại `db:seed` khi cập nhật (lệnh này xóa sạch dữ liệu mock đang có).
+`update.sh` lấy mã mới, `npm ci`, chạy migration, mã hóa dữ liệu mật còn chữ trần (`npm run db:encrypt`), build. Lần đầu cập nhật lên bản có mã hóa mà `.env` chưa có `DATA_ENCRYPTION_KEY` thì `update.sh` tự sinh khóa và nhắc cất một bản. Không chạy lại `db:seed` khi cập nhật (lệnh này xóa sạch dữ liệu mock đang có).
 
 ## Khi có tên miền riêng
 
