@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { requireStaff } from "@/server/session";
 import type { Area } from "@/server/auth";
 import { vnTime } from "@/server/time";
-import { logout } from "@/app/[lang]/dang-nhap/actions";
+import { logout } from "@/app/[lang]/login/actions";
 import { Icon } from "./icons";
 import { NavToggle } from "./nav-toggle";
 import { OfflineBanner, SyncStatus } from "./sync-status";
@@ -12,7 +12,7 @@ import { LiveRefresh } from "./live-refresh";
 import type { LiveScope } from "@/server/live";
 import { db } from "@/server/db";
 import { BUG_TYPES, surveyDue, surveyFor } from "@/server/app-feedback";
-import { reportBugAction, snoozeSurveyAction, surveyAction } from "@/app/[lang]/gop-y/actions";
+import { reportBugAction, snoozeSurveyAction, surveyAction } from "@/app/[lang]/survey/actions";
 import { ReportBugButton, SurveyNudge } from "./app-feedback";
 import { LanguageMenu } from "./language-switch";
 import { getExtracted, getLocale } from "next-intl/server";
@@ -103,7 +103,7 @@ export async function StaffBar({
             </div>
             <div className="my-1 border-t border-line" />
             <LanguageMenu />
-            <Link href="/doi-mat-khau" className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-base font-medium text-ink no-underline hover:bg-soft">
+            <Link href="/account/password" className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-base font-medium text-ink no-underline hover:bg-soft">
               <span className="shrink-0 text-primary">
                 <Icon name="key" size={22} />
               </span>
@@ -126,7 +126,7 @@ export async function StaffBar({
     <OfflineBanner />
     {/* Luôn gắn khi vai trò có khảo sát: gửi xong trang làm mới, thẻ ẩn nhưng thông báo "Cảm ơn" vẫn còn chỗ hiện. */}
     {survey && <SurveyNudge due={askSurvey} survey={survey} action={surveyAction} snooze={snoozeSurveyAction} />}
-    {live?.length ? <LiveRefresh src={`/api/thay-doi?s=${live.join(",")}`} /> : null}
+    {live?.length ? <LiveRefresh src={`/api/v1/changes?scopes=${live.join(",")}`} /> : null}
     </>
   );
 }

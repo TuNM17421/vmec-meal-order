@@ -1,17 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { LOCALE_COOKIE, pickLocale } from "@/i18n/locales";
 import { DEVICE_COOKIE, DEVICE_RE, newDeviceId } from "@/server/device-id";
+import { legacyRedirect } from "@/server/legacy-urls";
 
 // Kiểm tra sớm: chưa có cookie phiên thì chuyển sang trang đăng nhập.
 // Đây chỉ là bước lạc quan; quyền thật được kiểm tra trong requireStaff() ở từng trang và action.
-// /phong: trang QR của người bệnh, kiểm tra bằng mã 4 số và phiên riêng (patient-session.ts).
-const PUBLIC_PATHS = ["/dang-nhap", "/anh-mon", "/phong"];
+// /rooms: trang QR của người bệnh, kiểm tra bằng mã 4 số và phiên riêng (patient-session.ts).
+const PUBLIC_PATHS = ["/login", "/api/v1/dish-photos", "/rooms"];
 
 /**
  * Ngôn ngữ không nằm trên đường dẫn (mã QR đã in vẫn dùng được): /x chạy ngầm trang /vi/x hoặc /en/x theo cookie
  * ngon_ngu, chưa chọn thì theo trình duyệt. Viết lại ở đây (không dùng rewrites trong next.config) để giữ nguyên
  * query: rewrites của next.config báo query rỗng cho bộ định tuyến phía trình duyệt, nên bấm Link chỉ đổi query
- * (?phong=…, ?loc=…) thì trình duyệt dùng lại trang cũ trong bộ nhớ đệm và màn không đổi.
+ * (?room=…, ?filter=…) thì trình duyệt dùng lại trang cũ trong bộ nhớ đệm và màn không đổi.
  * Dùng request.nextUrl.clone() để cùng origin với yêu cầu (chạy "next start -H 127.0.0.1" vẫn là rewrite nội bộ).
  */
 function localized(request: NextRequest, given?: Headers) {
@@ -39,11 +40,16 @@ function localized(request: NextRequest, given?: Headers) {
 }
 
 export function proxy(request: NextRequest) {
+  // Đường dẫn tiếng Việt cũ (QR đã in, link đã chia sẻ): chuyển hẳn sang đường dẫn mới, đổi luôn tên query.
+  if (request.method === "GET" || request.method === "HEAD") {
+    const moved = legacyRedirect(request.nextUrl.pathname, request.nextUrl.search);
+    if (moved) return NextResponse.redirect(new URL(moved, request.url), 308);
+  }
   // Bỏ tiền tố ngôn ngữ (nếu có) trước khi xét trang công khai, đăng nhập.
   const pathname = request.nextUrl.pathname.replace(/^\/(vi|en)(?=\/|$)/, "") || "/";
   if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return localized(request);
   if (!request.cookies.has("meal_session")) {
-    return NextResponse.redirect(new URL("/dang-nhap", request.url));
+    return NextResponse.redirect(new URL("/login", request.url));
   }
   // Đường dẫn đang mở, để trang báo đúng màn khi tài khoản không có quyền (session.ts, PATH_HEADER).
   const headers = new Headers(request.headers);

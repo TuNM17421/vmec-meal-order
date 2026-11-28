@@ -6,7 +6,7 @@ import { PATIENT_COOKIE, findPatientSession, type PatientContext } from "./patie
 import { secureCookies } from "./cookie";
 
 /** Cookie chỉ gửi kèm các trang của đúng phòng này. */
-export const patientPath = (qrToken: string) => `/phong/${qrToken}`;
+export const patientPath = (qrToken: string) => `/rooms/${qrToken}`;
 
 export async function readPatientToken(): Promise<string | undefined> {
   return (await cookies()).get(PATIENT_COOKIE)?.value;
