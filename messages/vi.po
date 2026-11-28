@@ -491,6 +491,7 @@ msgid "Thu khay"
 msgstr "Thu khay"
 
 #: src/app/[lang]/_components/side-nav-client.tsx
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
 #: src/app/[lang]/(staff)/page.tsx
 msgctxt "5qSLVj"
 msgid "Bảng điều phối"
@@ -536,7 +537,6 @@ msgid "Danh mục món"
 msgstr "Danh mục món"
 
 #: src/app/[lang]/_components/side-nav-client.tsx
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
 #: src/app/[lang]/(staff)/bep/thu-khay/page.tsx
 #: src/app/[lang]/(staff)/pvp/page.tsx
 msgctxt "3rHHn-"
@@ -876,10 +876,37 @@ msgctxt "kJ4N_s"
 msgid "Không còn phiếu nào cần chọn lại món"
 msgstr "Không còn phiếu nào cần chọn lại món"
 
-#: src/app/[lang]/(staff)/bep/dieu-phoi/date-jump.tsx
+#: src/app/[lang]/(staff)/bep/dieu-phoi/board-controls.tsx
+#: src/app/[lang]/(staff)/dieu-duong/patient-fields.tsx
+#: src/app/[lang]/(staff)/dieu-duong/screens.tsx
+#: src/app/[lang]/(staff)/quan-tri/nhat-ky/xuat/route.ts
+msgctxt "6TAmbO"
+msgid "Ngày"
+msgstr "Ngày"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/board-controls.tsx
+#: src/app/[lang]/(staff)/pvp/giao/page.tsx
+#: src/app/[lang]/(staff)/pvp/page.tsx
+#: src/app/[lang]/(staff)/pvp/thu-khay/page.tsx
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+msgctxt "56DUVb"
+msgid "Chọn bữa"
+msgstr "Chọn bữa"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/board-controls.tsx
+msgctxt "OJvTTc"
+msgid "Ngày khác"
+msgstr "Ngày khác"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/board-controls.tsx
 msgctxt "jlWDhu"
 msgid "Chọn ngày khác"
 msgstr "Chọn ngày khác"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/board-tabs.tsx
+msgctxt "SiMAV9"
+msgid "Nhóm công việc"
+msgstr "Nhóm công việc"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/in/page.tsx
 msgctxt "bew_O7"
@@ -973,6 +1000,7 @@ msgid "KIÊNG: {items}"
 msgstr "KIÊNG: {items}"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/in/page.tsx
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
 msgctxt "C1vEdz"
 msgid "Ghi chú: {note}"
 msgstr "Ghi chú: {note}"
@@ -993,35 +1021,26 @@ msgid "Bảng điều phối · Bếp"
 msgstr "Bảng điều phối · Bếp"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "2glp_d"
-msgid "{h, number} giờ {m, number} phút"
-msgstr "{h, number} giờ {m, number} phút"
+msgctxt "uVCq3o"
+msgid "Chưa có thực đơn"
+msgstr "Chưa có thực đơn"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "yDGD9f"
-msgid "{m, number} phút"
-msgstr "{m, number} phút"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-#: src/app/[lang]/(staff)/pvp/giao/page.tsx
 #: src/app/[lang]/(staff)/pvp/page.tsx
-#: src/app/[lang]/(staff)/pvp/thu-khay/page.tsx
-#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
-msgctxt "56DUVb"
-msgid "Chọn bữa"
-msgstr "Chọn bữa"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
 #: src/app/[lang]/phong/[ma]/page.tsx
-msgctxt "npFkBm"
-msgid "Chọn ngày"
-msgstr "Chọn ngày"
+msgctxt "ypz6_-"
+msgid "Chưa đặt"
+msgstr "Chưa đặt"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-#: src/app/[lang]/(staff)/pvp/thu-khay/page.tsx
-msgctxt "H1hjJp"
-msgid "Hôm qua"
-msgstr "Hôm qua"
+msgctxt "fZmCPx"
+msgid "Đủ đơn"
+msgstr "Đủ đơn"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "n9ThS_"
+msgid "Một phần"
+msgstr "Một phần"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
 #: src/app/[lang]/(staff)/page.tsx
@@ -1035,10 +1054,216 @@ msgid "Hôm nay"
 msgstr "Hôm nay"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "2glp_d"
+msgid "{h, number} giờ {m, number} phút"
+msgstr "{h, number} giờ {m, number} phút"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "yDGD9f"
+msgid "{m, number} phút"
+msgstr "{m, number} phút"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "jAhd-v"
+msgid "Đủ đơn: {n, number}/{of, number} phòng đã đặt"
+msgstr "Đủ đơn: {n, number}/{of, number} phòng đã đặt"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "YBIlUO"
+msgid "Tổng theo món"
+msgstr "Tổng theo món"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "VIoI2l"
+msgid "Đơn vị: suất"
+msgstr "Đơn vị: suất"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "BR21er"
+msgid "Món / lựa chọn"
+msgstr "Món / lựa chọn"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
 #: src/app/[lang]/(staff)/pvp/page.tsx
-msgctxt "F-SsQp"
-msgid "Ngày mai"
-msgstr "Ngày mai"
+msgctxt "gXm4oJ"
+msgid "BN"
+msgstr "BN"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+#: src/app/[lang]/(staff)/pvp/page.tsx
+#: src/app/[lang]/phong/[ma]/da-luu/page.tsx
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "Z1HY31"
+msgid "Khách"
+msgstr "Khách"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+#: src/app/[lang]/(staff)/pvp/page.tsx
+msgctxt "arXFxs"
+msgid "Tổng"
+msgstr "Tổng"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "aXpzOf"
+msgid "Theo chế độ ăn"
+msgstr "Theo chế độ ăn"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "AD2iRp"
+msgid "Thành phần & số phần cần chuẩn bị"
+msgstr "Thành phần & số phần cần chuẩn bị"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "a-F6As"
+msgid "{n, plural, other {# phần}}"
+msgstr "{n, plural, other {# phần}}"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "V4KkE_"
+msgid "Số phần thành phần không cộng thêm vào tổng số suất."
+msgstr "Số phần thành phần không cộng thêm vào tổng số suất."
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "6cfWg7"
+msgid "Chưa có phiếu nào cho bữa này"
+msgstr "Chưa có phiếu nào cho bữa này"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "A0Abt1"
+msgid "Chưa có thực đơn cho bữa này"
+msgstr "Chưa có thực đơn cho bữa này"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "mLFzIn"
+msgid "Cộng số suất"
+msgstr "Cộng số suất"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "dvli78"
+msgid "Đổi trong suất cơm (người bệnh tự chọn)"
+msgstr "Đổi trong suất cơm (người bệnh tự chọn)"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "-7hwY3"
+msgid "thay {item}"
+msgstr "thay {item}"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "PX0D9k"
+msgid "Thành phần suất cơm là số phần cần chuẩn bị, không cộng thêm vào số suất."
+msgstr "Thành phần suất cơm là số phần cần chuẩn bị, không cộng thêm vào số suất."
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "WL8u2l"
+msgid "Chưa đặt · {n, plural, other {# phòng}}"
+msgstr "Chưa đặt · {n, plural, other {# phòng}}"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "vi900Z"
+msgid "Phòng đang có người bệnh nhưng chưa có phiếu {meal} {date}"
+msgstr "Phòng đang có người bệnh nhưng chưa có phiếu {meal} {date}"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "N-R7Ft"
+msgid "{n, plural, other {# phòng}}"
+msgstr "{n, plural, other {# phòng}}"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "XMDooc"
+msgid "Chưa có phiếu"
+msgstr "Chưa có phiếu"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "kn2Jlm"
+msgid "Phòng nào cũng đã đặt"
+msgstr "Phòng nào cũng đã đặt"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "gcSSSY"
+msgid "Không có phòng nào đang có người bệnh"
+msgstr "Không có phòng nào đang có người bệnh"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "zVK13U"
+msgid "Kiêng khem & ghi chú · {n, plural, other {# suất}}"
+msgstr "Kiêng khem & ghi chú · {n, plural, other {# suất}}"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "KRcOrx"
+msgid "{n, plural, other {# suất}} trùng kiêng"
+msgstr "{n, plural, other {# suất}} trùng kiêng"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "-8rjZC"
+msgid "{n, plural, other {# suất}} cần xác minh (AI gợi ý)"
+msgstr "{n, plural, other {# suất}} cần xác minh (AI gợi ý)"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "vu6pD8"
+msgid "Một suất có thể có nhiều lưu ý. Số suất đếm theo phiếu, không theo số nhãn."
+msgstr "Một suất có thể có nhiều lưu ý. Số suất đếm theo phiếu, không theo số nhãn."
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "CiSeFf"
+msgid "{n, number} trùng kiêng"
+msgstr "{n, number} trùng kiêng"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "Xdqi3k"
+msgid "{n, number} cần xác minh"
+msgstr "{n, number} cần xác minh"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "g0OIp3"
+msgid "{n, plural, other {# suất}}"
+msgstr "{n, plural, other {# suất}}"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "yrYKFM"
+msgid "Trùng kiêng: {list}. Đổi món trong suất."
+msgstr "Trùng kiêng: {list}. Đổi món trong suất."
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "bXDgZj"
+msgid "Có thể trùng (AI gợi ý, cần xác minh): {list}"
+msgstr "Có thể trùng (AI gợi ý, cần xác minh): {list}"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "aP4FEn"
+msgid "Không có suất nào cần kiêng"
+msgstr "Không có suất nào cần kiêng"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+#: src/app/[lang]/(staff)/pvp/giao/deliver.tsx
+msgctxt "n6IdTB"
+msgid "Đổi sau giờ chốt"
+msgstr "Đổi sau giờ chốt"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "bRgPRZ"
+msgid "Người sửa: {name}"
+msgstr "Người sửa: {name}"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "jpn9nv"
+msgid "Người nhà tự đổi qua QR"
+msgstr "Người nhà tự đổi qua QR"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "ZqdtC-"
+msgid "Lý do: {reason}"
+msgstr "Lý do: {reason}"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "Nb9l_M"
+msgid "Hủy phiếu"
+msgstr "Hủy phiếu"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "yu9Cxx"
+msgid "Chưa có phiếu nào đổi sau giờ chốt"
+msgstr "Chưa có phiếu nào đổi sau giờ chốt"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
 msgctxt "KB8shH"
@@ -1051,14 +1276,19 @@ msgid "Chốt {time} · còn {left}"
 msgstr "Chốt {time} · còn {left}"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "uW7va7"
-msgid "In bảng kê suất khách"
-msgstr "In bảng kê suất khách"
+msgctxt "_w9Qfq"
+msgid "In bảng / phiếu"
+msgstr "In bảng / phiếu"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
 msgctxt "nNPoGr"
 msgid "In phiếu tích món"
 msgstr "In phiếu tích món"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "uW7va7"
+msgid "In bảng kê suất khách"
+msgstr "In bảng kê suất khách"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
 msgctxt "bD7GrV"
@@ -1083,108 +1313,30 @@ msgid "Suất khách"
 msgstr "Suất khách"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-#: src/app/[lang]/(staff)/pvp/giao/deliver.tsx
-msgctxt "n6IdTB"
-msgid "Đổi sau giờ chốt"
-msgstr "Đổi sau giờ chốt"
+msgctxt "HfrRhS"
+msgid "Tổng cần chuẩn bị"
+msgstr "Tổng cần chuẩn bị"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "YBIlUO"
-msgid "Tổng theo món"
-msgstr "Tổng theo món"
+msgctxt "zeO9aI"
+msgid "Nấu món"
+msgstr "Nấu món"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-#: src/app/[lang]/(staff)/pvp/page.tsx
-#: src/app/[lang]/phong/[ma]/da-luu/page.tsx
-#: src/app/[lang]/phong/[ma]/huy/page.tsx
-#: src/app/[lang]/phong/[ma]/page.tsx
-msgctxt "Z1HY31"
-msgid "Khách"
-msgstr "Khách"
+msgctxt "NfjN6I"
+msgid "Kiêng khem & ghi chú"
+msgstr "Kiêng khem & ghi chú"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-#: src/app/[lang]/(staff)/pvp/page.tsx
-msgctxt "arXFxs"
-msgid "Tổng"
-msgstr "Tổng"
+msgctxt "hdBPZN"
+msgid "Đổi sau chốt"
+msgstr "Đổi sau chốt"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "aXpzOf"
-msgid "Theo chế độ ăn"
-msgstr "Theo chế độ ăn"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "6cfWg7"
-msgid "Chưa có phiếu nào cho bữa này"
-msgstr "Chưa có phiếu nào cho bữa này"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-#: src/app/[lang]/(staff)/pvp/page.tsx
-msgctxt "zy2MiB"
-msgid "Cộng"
-msgstr "Cộng"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "dvli78"
-msgid "Đổi trong suất cơm (người bệnh tự chọn)"
-msgstr "Đổi trong suất cơm (người bệnh tự chọn)"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "-7hwY3"
-msgid "thay {item}"
-msgstr "thay {item}"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "fPkIUH"
-msgid "Lưu ý kiêng khem"
-msgstr "Lưu ý kiêng khem"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "g0OIp3"
-msgid "{n, plural, other {# suất}}"
-msgstr "{n, plural, other {# suất}}"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "aP4FEn"
-msgid "Không có suất nào cần kiêng"
-msgstr "Không có suất nào cần kiêng"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "Nb9l_M"
-msgid "Hủy phiếu"
-msgstr "Hủy phiếu"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "ZqdtC-"
-msgid "Lý do: {reason}"
-msgstr "Lý do: {reason}"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "yu9Cxx"
-msgid "Chưa có phiếu nào đổi sau giờ chốt"
-msgstr "Chưa có phiếu nào đổi sau giờ chốt"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-#: src/app/[lang]/(staff)/pvp/page.tsx
-#: src/app/[lang]/phong/[ma]/page.tsx
-msgctxt "ypz6_-"
-msgid "Chưa đặt"
-msgstr "Chưa đặt"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "N-R7Ft"
-msgid "{n, plural, other {# phòng}}"
-msgstr "{n, plural, other {# phòng}}"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "7sdhJH"
-msgid "và {n, plural, other {# phòng}} khác"
-msgstr "và {n, plural, other {# phòng}} khác"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "kn2Jlm"
-msgid "Phòng nào cũng đã đặt"
-msgstr "Phòng nào cũng đã đặt"
+#: src/app/[lang]/(staff)/quan-tri/phan-hoi/page.tsx
+msgctxt "-uUsPy"
+msgid "{n, plural, other {# lượt}}"
+msgstr "{n, plural, other {# lượt}}"
 
 #: src/app/[lang]/(staff)/bep/dish-form.tsx
 msgctxt "_AIvD_"
@@ -2569,13 +2721,6 @@ msgid "(từ HIS)"
 msgstr "(từ HIS)"
 
 #: src/app/[lang]/(staff)/dieu-duong/patient-fields.tsx
-#: src/app/[lang]/(staff)/dieu-duong/screens.tsx
-#: src/app/[lang]/(staff)/quan-tri/nhat-ky/xuat/route.ts
-msgctxt "6TAmbO"
-msgid "Ngày"
-msgstr "Ngày"
-
-#: src/app/[lang]/(staff)/dieu-duong/patient-fields.tsx
 msgctxt "T50rHG"
 msgid "Tháng"
 msgstr "Tháng"
@@ -3953,6 +4098,11 @@ msgid "Cả ngày"
 msgstr "Cả ngày"
 
 #: src/app/[lang]/(staff)/pvp/page.tsx
+msgctxt "F-SsQp"
+msgid "Ngày mai"
+msgstr "Ngày mai"
+
+#: src/app/[lang]/(staff)/pvp/page.tsx
 msgctxt "qNQDK3"
 msgid "{rooms}/{total} phòng"
 msgstr "{rooms}/{total} phòng"
@@ -3985,11 +4135,6 @@ msgid "Chưa đặt {n, number}"
 msgstr "Chưa đặt {n, number}"
 
 #: src/app/[lang]/(staff)/pvp/page.tsx
-msgctxt "gXm4oJ"
-msgid "BN"
-msgstr "BN"
-
-#: src/app/[lang]/(staff)/pvp/page.tsx
 msgctxt "2VUXM_"
 msgid "+{n, plural, other {# món}}"
 msgstr "+{n, plural, other {# món}}"
@@ -4015,6 +4160,11 @@ msgid "Theo món ({n, number})"
 msgstr "Theo món ({n, number})"
 
 #: src/app/[lang]/(staff)/pvp/page.tsx
+msgctxt "zy2MiB"
+msgid "Cộng"
+msgstr "Cộng"
+
+#: src/app/[lang]/(staff)/pvp/page.tsx
 msgctxt "s3Q_AW"
 msgid "Chưa có phiếu nào"
 msgstr "Chưa có phiếu nào"
@@ -4028,6 +4178,11 @@ msgstr "Có kiêng khem"
 msgctxt "hS2KZP"
 msgid "Thu khay · Phục vụ phòng"
 msgstr "Thu khay · Phục vụ phòng"
+
+#: src/app/[lang]/(staff)/pvp/thu-khay/page.tsx
+msgctxt "H1hjJp"
+msgid "Hôm qua"
+msgstr "Hôm qua"
 
 #: src/app/[lang]/(staff)/pvp/thu-khay/page.tsx
 msgctxt "fe1njT"
@@ -4584,11 +4739,6 @@ msgstr "Chưa có ai trả lời."
 msgctxt "0wGLhm"
 msgid "Nhân viên được mời góp ý 2 ngày sau lần đầu dùng, rồi 14 ngày một lần. Người nhà được mời một lần, sau 1 ngày nằm viện."
 msgstr "Nhân viên được mời góp ý 2 ngày sau lần đầu dùng, rồi 14 ngày một lần. Người nhà được mời một lần, sau 1 ngày nằm viện."
-
-#: src/app/[lang]/(staff)/quan-tri/phan-hoi/page.tsx
-msgctxt "-uUsPy"
-msgid "{n, plural, other {# lượt}}"
-msgstr "{n, plural, other {# lượt}}"
 
 #: src/app/[lang]/(staff)/quan-tri/phan-hoi/page.tsx
 msgctxt "LrmSjf"
@@ -6044,6 +6194,11 @@ msgstr "Đặt món trên điện thoại có dễ không?"
 msgctxt "zo1uop"
 msgid "30 giây góp ý · chạm để trả lời"
 msgstr "30 giây góp ý · chạm để trả lời"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "npFkBm"
+msgid "Chọn ngày"
+msgstr "Chọn ngày"
 
 #: src/app/[lang]/phong/[ma]/page.tsx
 msgctxt "4dWMs3"

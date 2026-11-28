@@ -252,7 +252,12 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
   const notes: { roomCode: string; dish: string; tags: string[]; note: string | null }[] = [];
   // Suất cơm: số người bệnh đổi trong suất cơm theo từng suất cơm (chung, ở cữ).
   const trayChoices = new Map<number, Map<string, number>>();
-  const changed: { roomCode: string; text: string; at: Date; reason: string | null }[] = [];
+  // Người sửa: tên nhân viên theo actorId; người nhà tự đổi qua QR thì không có tài khoản.
+  const actorIds = [...new Set(orders.flatMap((o) => o.events.map((e) => e.actorId)).filter((x): x is number => x != null))];
+  const actors = new Map(
+    (actorIds.length ? await db.staffUser.findMany({ where: { id: { in: actorIds } }, select: { id: true, displayName: true } }) : []).map((s) => [s.id, s.displayName]),
+  );
+  const changed: { roomCode: string; text: string; at: Date; reason: string | null; by: string | null; channel: string }[] = [];
   for (const o of orders) {
     for (const l of o.lines) {
       const row = byDish.get(l.dishId) ?? { name: l.dish.name, patient: 0, guest: 0 };
@@ -281,6 +286,8 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
         text: describeChange(e.before as Snap, e.after as Snap, (id) => dishName.get(id) ?? `Món ${id}`),
         at: e.createdAt,
         reason: e.reason,
+        by: e.actorId != null ? (actors.get(e.actorId) ?? null) : null,
+        channel: e.channel,
       });
     }
   }
