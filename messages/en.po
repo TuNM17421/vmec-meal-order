@@ -491,6 +491,7 @@ msgid "Thu khay"
 msgstr "Trays"
 
 #: src/app/[lang]/_components/side-nav-client.tsx
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
 #: src/app/[lang]/(staff)/page.tsx
 msgctxt "5qSLVj"
 msgid "Bảng điều phối"
@@ -536,7 +537,6 @@ msgid "Danh mục món"
 msgstr "Dish catalog"
 
 #: src/app/[lang]/_components/side-nav-client.tsx
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
 #: src/app/[lang]/(staff)/bep/thu-khay/page.tsx
 #: src/app/[lang]/(staff)/pvp/page.tsx
 msgctxt "3rHHn-"
@@ -876,10 +876,37 @@ msgctxt "kJ4N_s"
 msgid "Không còn phiếu nào cần chọn lại món"
 msgstr "No orders need a new choice"
 
-#: src/app/[lang]/(staff)/bep/dieu-phoi/date-jump.tsx
+#: src/app/[lang]/(staff)/bep/dieu-phoi/board-controls.tsx
+#: src/app/[lang]/(staff)/dieu-duong/patient-fields.tsx
+#: src/app/[lang]/(staff)/dieu-duong/screens.tsx
+#: src/app/[lang]/(staff)/quan-tri/nhat-ky/xuat/route.ts
+msgctxt "6TAmbO"
+msgid "Ngày"
+msgstr "Day"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/board-controls.tsx
+#: src/app/[lang]/(staff)/pvp/giao/page.tsx
+#: src/app/[lang]/(staff)/pvp/page.tsx
+#: src/app/[lang]/(staff)/pvp/thu-khay/page.tsx
+#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
+msgctxt "56DUVb"
+msgid "Chọn bữa"
+msgstr "Choose a meal"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/board-controls.tsx
+msgctxt "OJvTTc"
+msgid "Ngày khác"
+msgstr "Other date"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/board-controls.tsx
 msgctxt "jlWDhu"
 msgid "Chọn ngày khác"
 msgstr "Pick another date"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/board-tabs.tsx
+msgctxt "SiMAV9"
+msgid "Nhóm công việc"
+msgstr "Work groups"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/in/page.tsx
 msgctxt "bew_O7"
@@ -973,6 +1000,7 @@ msgid "KIÊNG: {items}"
 msgstr "AVOID: {items}"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/in/page.tsx
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
 msgctxt "C1vEdz"
 msgid "Ghi chú: {note}"
 msgstr "Note: {note}"
@@ -993,35 +1021,26 @@ msgid "Bảng điều phối · Bếp"
 msgstr "Coordination board · Kitchen"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "2glp_d"
-msgid "{h, number} giờ {m, number} phút"
-msgstr "{h, number} h {m, number} min"
+msgctxt "uVCq3o"
+msgid "Chưa có thực đơn"
+msgstr "No menu"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "yDGD9f"
-msgid "{m, number} phút"
-msgstr "{m, number} min"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-#: src/app/[lang]/(staff)/pvp/giao/page.tsx
 #: src/app/[lang]/(staff)/pvp/page.tsx
-#: src/app/[lang]/(staff)/pvp/thu-khay/page.tsx
-#: src/app/[lang]/phong/[ma]/danh-gia/page.tsx
-msgctxt "56DUVb"
-msgid "Chọn bữa"
-msgstr "Choose a meal"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
 #: src/app/[lang]/phong/[ma]/page.tsx
-msgctxt "npFkBm"
-msgid "Chọn ngày"
-msgstr "Choose a day"
+msgctxt "ypz6_-"
+msgid "Chưa đặt"
+msgstr "Not ordered"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-#: src/app/[lang]/(staff)/pvp/thu-khay/page.tsx
-msgctxt "H1hjJp"
-msgid "Hôm qua"
-msgstr "Yesterday"
+msgctxt "fZmCPx"
+msgid "Đủ đơn"
+msgstr "All ordered"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "n9ThS_"
+msgid "Một phần"
+msgstr "Partial"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
 #: src/app/[lang]/(staff)/page.tsx
@@ -1035,10 +1054,216 @@ msgid "Hôm nay"
 msgstr "Today"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "2glp_d"
+msgid "{h, number} giờ {m, number} phút"
+msgstr "{h, number} h {m, number} min"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "yDGD9f"
+msgid "{m, number} phút"
+msgstr "{m, number} min"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "jAhd-v"
+msgid "Đủ đơn: {n, number}/{of, number} phòng đã đặt"
+msgstr "All ordered: {n, number}/{of, number} rooms"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "YBIlUO"
+msgid "Tổng theo món"
+msgstr "Totals by dish"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "VIoI2l"
+msgid "Đơn vị: suất"
+msgstr "Unit: meals"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "BR21er"
+msgid "Món / lựa chọn"
+msgstr "Dish / option"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
 #: src/app/[lang]/(staff)/pvp/page.tsx
-msgctxt "F-SsQp"
-msgid "Ngày mai"
-msgstr "Tomorrow"
+msgctxt "gXm4oJ"
+msgid "BN"
+msgstr "Pt"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+#: src/app/[lang]/(staff)/pvp/page.tsx
+#: src/app/[lang]/phong/[ma]/da-luu/page.tsx
+#: src/app/[lang]/phong/[ma]/huy/page.tsx
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "Z1HY31"
+msgid "Khách"
+msgstr "Guest"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+#: src/app/[lang]/(staff)/pvp/page.tsx
+msgctxt "arXFxs"
+msgid "Tổng"
+msgstr "Total"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "aXpzOf"
+msgid "Theo chế độ ăn"
+msgstr "By diet"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "AD2iRp"
+msgid "Thành phần & số phần cần chuẩn bị"
+msgstr "Components & portions to prepare"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "a-F6As"
+msgid "{n, plural, other {# phần}}"
+msgstr "{n, plural, one {# portion} other {# portions}}"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "V4KkE_"
+msgid "Số phần thành phần không cộng thêm vào tổng số suất."
+msgstr "Component portions are not added to the meal total."
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "6cfWg7"
+msgid "Chưa có phiếu nào cho bữa này"
+msgstr "No orders for this meal yet"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "A0Abt1"
+msgid "Chưa có thực đơn cho bữa này"
+msgstr "No menu for this meal"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "mLFzIn"
+msgid "Cộng số suất"
+msgstr "Total meals"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "dvli78"
+msgid "Đổi trong suất cơm (người bệnh tự chọn)"
+msgstr "Rice tray swaps (patient's choice)"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "-7hwY3"
+msgid "thay {item}"
+msgstr "instead of {item}"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "PX0D9k"
+msgid "Thành phần suất cơm là số phần cần chuẩn bị, không cộng thêm vào số suất."
+msgstr "Rice-set components are portions to prepare; they are not added to the meal count."
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "WL8u2l"
+msgid "Chưa đặt · {n, plural, other {# phòng}}"
+msgstr "Not ordered · {n, plural, one {# room} other {# rooms}}"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "vi900Z"
+msgid "Phòng đang có người bệnh nhưng chưa có phiếu {meal} {date}"
+msgstr "Occupied rooms with no order for {meal} {date}"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "N-R7Ft"
+msgid "{n, plural, other {# phòng}}"
+msgstr "{n, plural, one {# room} other {# rooms}}"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "XMDooc"
+msgid "Chưa có phiếu"
+msgstr "No order"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "kn2Jlm"
+msgid "Phòng nào cũng đã đặt"
+msgstr "Every room has ordered"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "gcSSSY"
+msgid "Không có phòng nào đang có người bệnh"
+msgstr "No occupied rooms"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "zVK13U"
+msgid "Kiêng khem & ghi chú · {n, plural, other {# suất}}"
+msgstr "Restrictions & notes · {n, plural, one {# meal} other {# meals}}"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "KRcOrx"
+msgid "{n, plural, other {# suất}} trùng kiêng"
+msgstr "{n, plural, one {# meal} other {# meals}} conflict with restrictions"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "-8rjZC"
+msgid "{n, plural, other {# suất}} cần xác minh (AI gợi ý)"
+msgstr "{n, plural, one {# meal} other {# meals}} to verify (AI suggestion)"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "vu6pD8"
+msgid "Một suất có thể có nhiều lưu ý. Số suất đếm theo phiếu, không theo số nhãn."
+msgstr "One meal can have several notes. Meals are counted per order, not per label."
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "CiSeFf"
+msgid "{n, number} trùng kiêng"
+msgstr "{n, number} conflicting"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "Xdqi3k"
+msgid "{n, number} cần xác minh"
+msgstr "{n, number} to verify"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "g0OIp3"
+msgid "{n, plural, other {# suất}}"
+msgstr "{n, plural, one {# meal} other {# meals}}"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "yrYKFM"
+msgid "Trùng kiêng: {list}. Đổi món trong suất."
+msgstr "Restriction conflict: {list}. Swap the dish in this meal."
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "bXDgZj"
+msgid "Có thể trùng (AI gợi ý, cần xác minh): {list}"
+msgstr "Possible conflict (AI suggestion, verify): {list}"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "aP4FEn"
+msgid "Không có suất nào cần kiêng"
+msgstr "No meals need restrictions"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+#: src/app/[lang]/(staff)/pvp/giao/deliver.tsx
+msgctxt "n6IdTB"
+msgid "Đổi sau giờ chốt"
+msgstr "Changed after cutoff"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "bRgPRZ"
+msgid "Người sửa: {name}"
+msgstr "Changed by: {name}"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "jpn9nv"
+msgid "Người nhà tự đổi qua QR"
+msgstr "Changed by family via QR"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "ZqdtC-"
+msgid "Lý do: {reason}"
+msgstr "Reason: {reason}"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "Nb9l_M"
+msgid "Hủy phiếu"
+msgstr "Order cancelled"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "yu9Cxx"
+msgid "Chưa có phiếu nào đổi sau giờ chốt"
+msgstr "No orders changed after cutoff yet"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
 msgctxt "KB8shH"
@@ -1051,14 +1276,19 @@ msgid "Chốt {time} · còn {left}"
 msgstr "Cutoff {time} · {left} left"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "uW7va7"
-msgid "In bảng kê suất khách"
-msgstr "Print guest meal list"
+msgctxt "_w9Qfq"
+msgid "In bảng / phiếu"
+msgstr "Print sheets"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
 msgctxt "nNPoGr"
 msgid "In phiếu tích món"
 msgstr "Print dish tick sheet"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "uW7va7"
+msgid "In bảng kê suất khách"
+msgstr "Print guest meal list"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
 msgctxt "bD7GrV"
@@ -1083,108 +1313,30 @@ msgid "Suất khách"
 msgstr "Guest meals"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-#: src/app/[lang]/(staff)/pvp/giao/deliver.tsx
-msgctxt "n6IdTB"
-msgid "Đổi sau giờ chốt"
+msgctxt "HfrRhS"
+msgid "Tổng cần chuẩn bị"
+msgstr "Total to prepare"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "zeO9aI"
+msgid "Nấu món"
+msgstr "Cooking"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "NfjN6I"
+msgid "Kiêng khem & ghi chú"
+msgstr "Restrictions & notes"
+
+#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
+msgctxt "hdBPZN"
+msgid "Đổi sau chốt"
 msgstr "Changed after cutoff"
 
 #: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "YBIlUO"
-msgid "Tổng theo món"
-msgstr "Totals by dish"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-#: src/app/[lang]/(staff)/pvp/page.tsx
-#: src/app/[lang]/phong/[ma]/da-luu/page.tsx
-#: src/app/[lang]/phong/[ma]/huy/page.tsx
-#: src/app/[lang]/phong/[ma]/page.tsx
-msgctxt "Z1HY31"
-msgid "Khách"
-msgstr "Guest"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-#: src/app/[lang]/(staff)/pvp/page.tsx
-msgctxt "arXFxs"
-msgid "Tổng"
-msgstr "Total"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "aXpzOf"
-msgid "Theo chế độ ăn"
-msgstr "By diet"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "6cfWg7"
-msgid "Chưa có phiếu nào cho bữa này"
-msgstr "No orders for this meal yet"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-#: src/app/[lang]/(staff)/pvp/page.tsx
-msgctxt "zy2MiB"
-msgid "Cộng"
-msgstr "Total"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "dvli78"
-msgid "Đổi trong suất cơm (người bệnh tự chọn)"
-msgstr "Rice tray swaps (patient's choice)"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "-7hwY3"
-msgid "thay {item}"
-msgstr "instead of {item}"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "fPkIUH"
-msgid "Lưu ý kiêng khem"
-msgstr "Dietary notes"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "g0OIp3"
-msgid "{n, plural, other {# suất}}"
-msgstr "{n, plural, one {# meal} other {# meals}}"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "aP4FEn"
-msgid "Không có suất nào cần kiêng"
-msgstr "No meals need restrictions"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "Nb9l_M"
-msgid "Hủy phiếu"
-msgstr "Order cancelled"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "ZqdtC-"
-msgid "Lý do: {reason}"
-msgstr "Reason: {reason}"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "yu9Cxx"
-msgid "Chưa có phiếu nào đổi sau giờ chốt"
-msgstr "No orders changed after cutoff yet"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-#: src/app/[lang]/(staff)/pvp/page.tsx
-#: src/app/[lang]/phong/[ma]/page.tsx
-msgctxt "ypz6_-"
-msgid "Chưa đặt"
-msgstr "Not ordered"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "N-R7Ft"
-msgid "{n, plural, other {# phòng}}"
-msgstr "{n, plural, one {# room} other {# rooms}}"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "7sdhJH"
-msgid "và {n, plural, other {# phòng}} khác"
-msgstr "and {n, plural, one {# more room} other {# more rooms}}"
-
-#: src/app/[lang]/(staff)/bep/dieu-phoi/page.tsx
-msgctxt "kn2Jlm"
-msgid "Phòng nào cũng đã đặt"
-msgstr "Every room has ordered"
+#: src/app/[lang]/(staff)/quan-tri/phan-hoi/page.tsx
+msgctxt "-uUsPy"
+msgid "{n, plural, other {# lượt}}"
+msgstr "{n, plural, one {# response} other {# responses}}"
 
 #: src/app/[lang]/(staff)/bep/dish-form.tsx
 msgctxt "_AIvD_"
@@ -2569,13 +2721,6 @@ msgid "(từ HIS)"
 msgstr "(from HIS)"
 
 #: src/app/[lang]/(staff)/dieu-duong/patient-fields.tsx
-#: src/app/[lang]/(staff)/dieu-duong/screens.tsx
-#: src/app/[lang]/(staff)/quan-tri/nhat-ky/xuat/route.ts
-msgctxt "6TAmbO"
-msgid "Ngày"
-msgstr "Day"
-
-#: src/app/[lang]/(staff)/dieu-duong/patient-fields.tsx
 msgctxt "T50rHG"
 msgid "Tháng"
 msgstr "Month"
@@ -3953,6 +4098,11 @@ msgid "Cả ngày"
 msgstr "All day"
 
 #: src/app/[lang]/(staff)/pvp/page.tsx
+msgctxt "F-SsQp"
+msgid "Ngày mai"
+msgstr "Tomorrow"
+
+#: src/app/[lang]/(staff)/pvp/page.tsx
 msgctxt "qNQDK3"
 msgid "{rooms}/{total} phòng"
 msgstr "{rooms}/{total} rooms"
@@ -3985,11 +4135,6 @@ msgid "Chưa đặt {n, number}"
 msgstr "Not ordered {n, number}"
 
 #: src/app/[lang]/(staff)/pvp/page.tsx
-msgctxt "gXm4oJ"
-msgid "BN"
-msgstr "Pt"
-
-#: src/app/[lang]/(staff)/pvp/page.tsx
 msgctxt "2VUXM_"
 msgid "+{n, plural, other {# món}}"
 msgstr "+{n, plural, one {# dish} other {# dishes}}"
@@ -4015,6 +4160,11 @@ msgid "Theo món ({n, number})"
 msgstr "By dish ({n, number})"
 
 #: src/app/[lang]/(staff)/pvp/page.tsx
+msgctxt "zy2MiB"
+msgid "Cộng"
+msgstr "Total"
+
+#: src/app/[lang]/(staff)/pvp/page.tsx
 msgctxt "s3Q_AW"
 msgid "Chưa có phiếu nào"
 msgstr "No orders yet"
@@ -4028,6 +4178,11 @@ msgstr "Has restrictions"
 msgctxt "hS2KZP"
 msgid "Thu khay · Phục vụ phòng"
 msgstr "Tray collection · Room service"
+
+#: src/app/[lang]/(staff)/pvp/thu-khay/page.tsx
+msgctxt "H1hjJp"
+msgid "Hôm qua"
+msgstr "Yesterday"
 
 #: src/app/[lang]/(staff)/pvp/thu-khay/page.tsx
 msgctxt "fe1njT"
@@ -4584,11 +4739,6 @@ msgstr "No responses yet."
 msgctxt "0wGLhm"
 msgid "Nhân viên được mời góp ý 2 ngày sau lần đầu dùng, rồi 14 ngày một lần. Người nhà được mời một lần, sau 1 ngày nằm viện."
 msgstr "Staff are invited to give feedback 2 days after first use, then every 14 days. Families are invited once, after 1 day in hospital."
-
-#: src/app/[lang]/(staff)/quan-tri/phan-hoi/page.tsx
-msgctxt "-uUsPy"
-msgid "{n, plural, other {# lượt}}"
-msgstr "{n, plural, one {# response} other {# responses}}"
 
 #: src/app/[lang]/(staff)/quan-tri/phan-hoi/page.tsx
 msgctxt "LrmSjf"
@@ -6044,6 +6194,11 @@ msgstr "Is ordering on your phone easy?"
 msgctxt "zo1uop"
 msgid "30 giây góp ý · chạm để trả lời"
 msgstr "30-second feedback · tap to answer"
+
+#: src/app/[lang]/phong/[ma]/page.tsx
+msgctxt "npFkBm"
+msgid "Chọn ngày"
+msgstr "Choose a day"
 
 #: src/app/[lang]/phong/[ma]/page.tsx
 msgctxt "4dWMs3"
