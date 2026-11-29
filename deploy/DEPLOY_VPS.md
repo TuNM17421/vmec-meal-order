@@ -122,7 +122,7 @@ nano /opt/vmec-meal-order/.env
 exit
 ```
 
-Mật khẩu này dùng chung cho 4 tài khoản thử `bep`, `pvp`, `dieuduong`, `admin`. Sau khi đăng nhập được, có thể đổi riêng từng tài khoản ở `/quan-tri/tai-khoan`.
+Mật khẩu này dùng chung cho 4 tài khoản thử `bep`, `pvp`, `dieuduong`, `admin`. Sau khi đăng nhập được, có thể đổi riêng từng tài khoản ở `/admin/accounts`.
 
 Chủ dự án báo xong thì agent kiểm tra (không in giá trị):
 
@@ -184,7 +184,7 @@ ssh $VPS 'cd /opt/vmec-meal-order && sudo -u vmec ./deploy/update.sh main 2>&1 |
 
 ## Khi có tên miền riêng
 
-Trỏ bản ghi A của tên miền về `160.187.229.99`, rồi trên VPS: sửa `PUBLIC_BASE_URL` trong `.env`, chạy lại bước 8 với `DOMAIN=<tên-miền-mới>`, `systemctl restart vmec-meal`, và in lại tờ QR ở `/quan-tri/phong`.
+Trỏ bản ghi A của tên miền về `160.187.229.99`, rồi trên VPS: sửa `PUBLIC_BASE_URL` trong `.env`, chạy lại bước 8 với `DOMAIN=<tên-miền-mới>`, `systemctl restart vmec-meal`, và in lại tờ QR ở `/admin/rooms`.
 
 ## Lỗi thường gặp
 

@@ -8,7 +8,7 @@ import { secureCookies } from "./cookie";
 export const SESSION_COOKIE = "meal_session";
 /** proxy.ts gắn đường dẫn đang mở vào header này để requireStaff biết màn nào bị chặn. */
 export const PATH_HEADER = "x-duong-dan";
-export const CHANGE_PASSWORD_PATH = "/doi-mat-khau";
+export const CHANGE_PASSWORD_PATH = "/account/password";
 
 /** Nhân viên đang đăng nhập, hoặc null. Đọc cookie nên phải nằm trong <Suspense>. */
 export async function currentStaff(): Promise<Staff | null> {
@@ -23,13 +23,13 @@ export async function currentStaff(): Promise<Staff | null> {
  */
 export async function requireStaff(area: Area = "any"): Promise<Staff> {
   const staff = await currentStaff();
-  if (!staff) redirect("/dang-nhap");
+  if (!staff) redirect("/login");
   // Mật khẩu tạm: chưa đổi thì chỉ vào được màn Đổi mật khẩu.
   if (staff.mustChangePassword && (await headers()).get(PATH_HEADER) !== CHANGE_PASSWORD_PATH) redirect(CHANGE_PASSWORD_PATH);
   if (!canAccess(staff.role, area)) {
     // Về Trang chủ kèm màn vừa bị chặn, để Trang chủ báo "Tài khoản … không mở được màn …".
     const path = (await headers()).get(PATH_HEADER);
-    redirect(path && path.startsWith("/") && path !== "/" ? `/?khong-mo=${encodeURIComponent(path)}` : "/");
+    redirect(path && path.startsWith("/") && path !== "/" ? `/?blocked=${encodeURIComponent(path)}` : "/");
   }
   return staff;
 }

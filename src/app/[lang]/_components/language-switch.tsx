@@ -3,7 +3,7 @@
 import { Seg } from "@/app/[lang]/_components/seg";
 import { useLocale, useExtracted } from "next-intl";
 import { useTransition } from "react";
-import { setLocaleAction } from "@/app/[lang]/ngon-ngu/actions";
+import { setLocaleAction } from "@/app/[lang]/locale/actions";
 import { LOCALES, type Locale } from "@/i18n/locales";
 import { Icon } from "./icons";
 

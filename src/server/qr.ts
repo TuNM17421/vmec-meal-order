@@ -16,7 +16,7 @@ export async function publicOrigin(): Promise<string> {
 }
 
 export async function roomUrl(qrToken: string): Promise<string> {
-  return `${await publicOrigin()}/phong/${qrToken}`;
+  return `${await publicOrigin()}/rooms/${qrToken}`;
 }
 
 /** Mã QR dạng SVG (vẽ ngay trên máy chủ, không gọi dịch vụ ngoài). */

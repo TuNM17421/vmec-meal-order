@@ -44,14 +44,14 @@ describe("thanh điều hướng trái (NV-04)", () => {
   it("mục đang mở là mục khớp đường dẫn dài nhất", () => {
     const g = navGroups("ADMIN");
     expect(activeNav(g, "/")).toBe("home");
-    expect(activeNav(g, "/bep/thuc-don")).toBe("menu");
-    expect(activeNav(g, "/bep/thuc-don/dang")).toBe("publish");
-    expect(activeNav(g, "/bep/dieu-phoi/in")).toBe("board");
-    expect(activeNav(g, "/pvp")).toBe("ward");
-    expect(activeNav(g, "/pvp/thu-khay")).toBe("trays");
-    expect(activeNav(g, "/pvp/giao")).toBe("deliver");
-    expect(activeNav(g, "/bep/thu-khay")).toBe("feedback");
-    expect(activeNav(g, "/doi-mat-khau")).toBeNull();
+    expect(activeNav(g, "/kitchen/menus")).toBe("menu");
+    expect(activeNav(g, "/kitchen/menus/publish")).toBe("publish");
+    expect(activeNav(g, "/kitchen/board/print")).toBe("board");
+    expect(activeNav(g, "/room-service")).toBe("ward");
+    expect(activeNav(g, "/room-service/tray-returns")).toBe("trays");
+    expect(activeNav(g, "/room-service/deliveries")).toBe("deliver");
+    expect(activeNav(g, "/kitchen/tray-returns")).toBe("feedback");
+    expect(activeNav(g, "/account/password")).toBeNull();
   });
 
   it("đếm phòng chưa có phiếu bữa sắp chốt và khay chưa thu, số 0 thì không hiện", async () => {
