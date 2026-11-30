@@ -12,7 +12,7 @@ import { blindIndex, decrypt, encrypt, isEncrypted } from "./field-crypto";
 
 /** Trường chuỗi được mã hóa, theo model. */
 export const ENCRYPTED_FIELDS: Record<string, readonly string[]> = {
-  Admission: ["pid", "birthDate", "verifyCode"],
+  Admission: ["pid", "fullName", "birthDate", "verifyCode"],
   OrderLine: ["note"],
   MealOrder: ["deliveryNote"],
   // reason: lý do gõ tay khi sửa phiếu sau giờ chốt, ghi chú khi giao không được.

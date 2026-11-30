@@ -193,6 +193,8 @@ async function main() {
         label: `Bệnh nhân ${letterLabel(i)}`,
         // Dữ liệu giả: PID mock 9 số 100000001…, ngày sinh rải từ 1950 tới 2000.
         pid: String(100000000 + i + 1),
+        // Họ tên giả (không phải người thật), ghép theo thứ tự.
+        fullName: `${["Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Vũ"][i % 6]} ${i % 2 ? "Thị" : "Văn"} ${["An", "Bình", "Cúc", "Dũng", "Hà", "Lan", "Minh"][i % 7]}`,
         // Mã đặt món ban đầu là 4 số cuối PID, như khi điều dưỡng nhận bệnh nhân.
         verifyCode: String(i + 1).padStart(4, "0"),
         gender: i % 2 ? "NU" : "NAM",

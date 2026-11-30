@@ -44,22 +44,22 @@ describe("field-crypto", () => {
 });
 
 describe("lưu bản mã trong DB", () => {
-  it("PID, ngày sinh, mã đặt món lưu bản mã; đọc qua app ra chữ trần; tìm theo PID vẫn chạy", async () => {
+  it("PID, họ tên, ngày sinh, mã đặt món lưu bản mã; đọc qua app ra chữ trần; tìm theo PID vẫn chạy", async () => {
     await db.admission.update({ where: { id: fx.admissions.a.id }, data: { dischargedAt: now } });
     const { admissionId, verifyCode } = await admitPatient(db, { roomId: fx.rooms.room501.id, label: "Bệnh nhân C", ...P(7), dietCode: "BT", now });
     expect(verifyCode).toBe("0007");
 
     const stored = await raw.admission.findUniqueOrThrow({ where: { id: admissionId } });
-    for (const v of [stored.pid, stored.birthDate, stored.verifyCode]) expect(isEncrypted(v)).toBe(true);
+    for (const v of [stored.pid, stored.fullName, stored.birthDate, stored.verifyCode]) expect(isEncrypted(v)).toBe(true);
     expect(stored.pidHash).toBe(blindIndex("100000007"));
 
     const read = await db.admission.findUniqueOrThrow({ where: { id: admissionId } });
-    expect([read.pid, read.birthDate, read.verifyCode]).toEqual(["100000007", "1980-05-20", "0007"]);
+    expect([read.pid, read.fullName, read.birthDate, read.verifyCode]).toEqual(["100000007", "Nguyễn Văn Thử", "1980-05-20", "0007"]);
     // Đọc lồng qua include cũng giải mã.
     const room = await db.room.findUniqueOrThrow({ where: { id: fx.rooms.room501.id }, include: { admissions: { where: { id: admissionId } } } });
     expect(room.admissions[0].pid).toBe("100000007");
 
-    expect((await searchPatients(db, "100000"))[0]).toMatchObject({ pid: "100000007", birthDate: "1980-05-20", roomCode: "501" });
+    expect((await searchPatients(db, "100000"))[0]).toMatchObject({ pid: "100000007", fullName: "Nguyễn Văn Thử", birthDate: "1980-05-20", roomCode: "501" });
     // Cùng PID đang nằm viện thì không nhận lần nữa (index duy nhất trên pid_hash).
     await expectCode(admitPatient(db, { roomId: fx.rooms.room502.id, label: "Bệnh nhân D", ...P(7), dietCode: "BT", now }), "PATIENT_ADMITTED");
   });

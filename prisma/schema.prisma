@@ -126,8 +126,11 @@ model Admission {
   id             Int         @id @default(autoincrement())
   roomId         Int         @map("room_id")
   room           Room        @relation(fields: [roomId], references: [id])
-  // Giai đoạn 1 chỉ lưu nhãn mock ("Bệnh nhân A"), không lưu tên, PID hay chẩn đoán.
+  // Nhãn ngắn "Bệnh nhân A" hiện ở bếp, phục vụ phòng, phiếu in (không lộ họ tên ra ngoài khu điều dưỡng).
   label          String
+  // Họ tên điều dưỡng nhập tay khi nhận bệnh nhân (bỏ HIS giả lập 30/11). Lưu bản mã AES-256-GCM như PID;
+  // lượt cũ trước khi có cột này để trống.
+  fullName       String?     @map("full_name")
   // Mã người bệnh (PID), giới tính, ngày sinh: điều dưỡng nhập tay vì chưa có API HIS.
   // Là dữ liệu thật (người dùng duyệt 15/11). Seed dùng PID giả TEST0001…; lượt cũ trước khi có cột này để trống.
   // PID và ngày sinh ("YYYY-MM-DD") lưu bản mã AES-256-GCM (src/server/encrypted-db.ts); pid_hash là băm HMAC

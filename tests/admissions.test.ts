@@ -25,15 +25,19 @@ describe("nhập viện", () => {
     const a = await db.admission.findUniqueOrThrow({ where: { id: r.admissionId } });
     expect(a.label).toBe("Bệnh nhân C");
     expect(a.pid).toBe("100000001");
+    expect(a.fullName).toBe("Nguyễn Văn Thử");
     expect(a.gender).toBe("NAM");
     expect(a.birthDate).toBe("1980-05-20");
   });
 
-  it("PID đúng 9 chữ số; giới tính, ngày sinh phải hợp lệ", () => {
-    const base = { label: "Bệnh nhân C", pid: " 240 012 345 ", gender: "NU", birthDate: "1990-02-28" };
+  it("PID đúng 9 chữ số; họ tên, giới tính, ngày sinh phải hợp lệ", () => {
+    const base = { label: "Bệnh nhân C", pid: " 240 012 345 ", fullName: "  Trần   Thị Mẫu ", gender: "NU", birthDate: "1990-02-28" };
     expect(checkPatientInfo(base, "2026-11-15").pid).toBe("240012345");
+    expect(checkPatientInfo(base, "2026-11-15").fullName).toBe("Trần Thị Mẫu");
+    expect(checkPatientInfo({ ...base, fullName: "H'Hen Niê" }, "2026-11-15").fullName).toBe("H'Hen Niê");
     const bad = (x: Partial<typeof base>) => () => checkPatientInfo({ ...base, ...x }, "2026-11-15");
     for (const pid of ["12345678", "1234567890", "24001234A", "AB0012345", ""]) expect(bad({ pid })).toThrow(/PID/);
+    for (const fullName of ["", "   ", "A", "Nguyễn Văn 3", "<b>Lan</b>", "x".repeat(81)]) expect(bad({ fullName })).toThrow(/họ tên|Họ tên/);
     expect(bad({ gender: "" })).toThrow(/giới tính/);
     for (const birthDate of ["1990-02-30", "2026-11-16", "1900-01-01", "28/02/1990", ""]) expect(bad({ birthDate })).toThrow(/Ngày sinh/);
     expect(ageOn(new Date("1990-11-16T00:00:00Z"), "2026-11-15")).toBe(35);
@@ -46,7 +50,7 @@ describe("nhập viện", () => {
     await db.admission.update({ where: { id: fx.admissions.b.id }, data: { dischargedAt: new Date() } });
     await expectCode(admitPatient(db, { roomId: fx.rooms.room502.id, label: "Bệnh nhân D", ...P(7), dietCode: "BT" }), "PATIENT_ADMITTED");
 
-    expect(await searchPatients(db, "100000007")).toEqual([{ label: "Bệnh nhân C", pid: "100000007", gender: "NAM", birthDate: "1980-05-20", roomCode: "501" }]);
+    expect(await searchPatients(db, "100000007")).toEqual([{ label: "Bệnh nhân C", pid: "100000007", fullName: "Nguyễn Văn Thử", gender: "NAM", birthDate: "1980-05-20", roomCode: "501" }]);
     expect((await searchPatients(db, "nhân c")).map((h) => h.pid)).toEqual(["100000007"]);
     expect(await searchPatients(db, "1")).toEqual([]);
 

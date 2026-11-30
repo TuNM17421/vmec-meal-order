@@ -367,11 +367,12 @@ export function AdmitScreen({ ctx, suggestion }: { ctx: Ctx; suggestion: string 
   );
 }
 
-/** "Bệnh nhân A · 2400123456 · Nữ, 34 tuổi". Lượt cũ chưa có PID thì chỉ hiện nhãn. */
-async function patientLine(a: { label: string; pid: string | null; gender: "NAM" | "NU" | null; birthDate: string | null }) {
+/** "Bệnh nhân A · Nguyễn Văn An · 240012345 · Nữ, 34 tuổi". Lượt cũ chưa có họ tên, PID thì bỏ phần đó. */
+async function patientLine(a: { label: string; fullName: string | null; pid: string | null; gender: "NAM" | "NU" | null; birthDate: string | null }) {
   const t = await getExtracted();
   const locale = await getLocale();
   const bits = [a.label];
+  if (a.fullName) bits.push(a.fullName);
   if (a.pid) bits.push(a.pid);
   if (a.gender || a.birthDate) bits.push([a.gender && tr(locale, GENDER_LABEL[a.gender]), a.birthDate && t("{n, plural, other {#\u00a0tuổi}}", { n: ageOn(a.birthDate) })].filter(Boolean).join(", "));
   return bits.join(" · ");

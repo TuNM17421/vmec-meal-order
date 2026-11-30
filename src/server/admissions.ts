@@ -45,10 +45,16 @@ export function isPidCode(a: { pid: string | null; verifyCode: string }): boolea
 export const PID_RE = /^\d{9}$/;
 export const GENDER_LABEL: Record<Gender, string> = { NAM: "Nam", NU: "Nữ" };
 
-export type PatientInfo = { label: string; pid: string; gender: Gender; birthDate: string };
+export type PatientInfo = { label: string; pid: string; fullName: string; gender: Gender; birthDate: string };
 
-/** Chuẩn hóa và kiểm tra nhãn, PID, giới tính, ngày sinh (YYYY-MM-DD). */
-export function checkPatientInfo(input: { label: string; pid: string; gender: string; birthDate: string }, today = vnToday()): PatientInfo {
+/** Họ tên: chữ cái (có dấu), khoảng trắng, dấu nháy, gạch nối, dấu chấm; 2 đến 80 ký tự. */
+export const FULL_NAME_RE = /^[\p{L}][\p{L}\p{M} .'-]{1,79}$/u;
+
+/** Chuẩn hóa và kiểm tra nhãn, PID, họ tên, giới tính, ngày sinh (YYYY-MM-DD). */
+export function checkPatientInfo(
+  input: { label: string; pid: string; fullName: string; gender: string; birthDate: string },
+  today = vnToday(),
+): PatientInfo {
   const label = input.label.normalize("NFC").trim().replace(/\s+/g, " ");
   if (!MOCK_LABEL_RE.test(label)) {
     throw new OrderError(
@@ -58,18 +64,21 @@ export function checkPatientInfo(input: { label: string; pid: string; gender: st
   }
   const pid = input.pid.replace(/\s+/g, "");
   if (!PID_RE.test(pid)) throw new OrderError("INVALID_PID", "PID gồm đúng 9 chữ số");
+  const fullName = input.fullName.normalize("NFC").trim().replace(/\s+/g, " ");
+  if (!fullName) throw new OrderError("INVALID_PATIENT", "Chưa nhập họ tên");
+  if (!FULL_NAME_RE.test(fullName)) throw new OrderError("INVALID_PATIENT", "Họ tên chỉ gồm chữ cái và khoảng trắng, 2 đến 80 ký tự");
   if (input.gender !== "NAM" && input.gender !== "NU") throw new OrderError("INVALID_PATIENT", "Chưa chọn giới tính");
   const d = input.birthDate.trim();
   const t = /^\d{4}-\d{2}-\d{2}$/.test(d) ? toServiceDate(d) : null;
   const valid = !!t && !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d;
   const minDate = `${Number(today.slice(0, 4)) - 120}${today.slice(4)}`;
   if (!valid || d > today || d < minDate) throw new OrderError("INVALID_PATIENT", "Ngày sinh không hợp lệ");
-  return { label, pid, gender: input.gender, birthDate: d };
+  return { label, pid, fullName, gender: input.gender, birthDate: d };
 }
 
 export async function admitPatient(
   db: Db,
-  params: { roomId: number; label: string; pid: string; gender: string; birthDate: string; dietCode: string; restrictions?: string[]; now?: Date; by?: Actor },
+  params: { roomId: number; label: string; pid: string; fullName: string; gender: string; birthDate: string; dietCode: string; restrictions?: string[]; now?: Date; by?: Actor },
 ): Promise<{ admissionId: number; verifyCode: string }> {
   const info = checkPatientInfo(params);
   const [room, diet, sameFile] = await Promise.all([
@@ -92,6 +101,7 @@ export async function admitPatient(
         roomId: room.id,
         label: info.label,
         pid: info.pid,
+        fullName: info.fullName,
         gender: info.gender,
         birthDate: info.birthDate,
         dietCode: diet.code,
@@ -135,7 +145,7 @@ export type PatientHit = PatientInfo & { roomCode: string | null };
 
 /**
  * Tìm người bệnh đã từng nằm viện theo PID hoặc nhãn, để điền sẵn khi nhận lại.
- * Chưa có API HIS nên chỉ tìm trong dữ liệu của hệ thống này. Mỗi PID trả lượt gần nhất.
+ * Chưa có API HIS nên chỉ tìm trong dữ liệu của hệ thống này. Mỗi PID trả lượt gần nhất (cả họ tên để điều dưỡng đối chiếu).
  */
 export async function searchPatients(db: Db, query: string, limit = 8): Promise<PatientHit[]> {
   const q = query.normalize("NFC").trim().replace(/\s+/g, " ");
@@ -154,6 +164,7 @@ export async function searchPatients(db: Db, query: string, limit = 8): Promise<
   return rows.map((a) => ({
     label: a.label,
     pid: a.pid!,
+    fullName: a.fullName ?? "",
     gender: a.gender!,
     birthDate: a.birthDate ?? "",
     roomCode: a.dischargedAt ? null : a.room.code,
@@ -346,6 +357,7 @@ export async function wardRooms(db: Db, params: { departmentId?: number; now?: D
         ? {
             id: a.id,
             label: a.label,
+            fullName: a.fullName,
             pid: a.pid,
             gender: a.gender,
             birthDate: a.birthDate,
