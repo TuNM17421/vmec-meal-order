@@ -5,8 +5,9 @@ import { deptScopes } from "@/server/live";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { db } from "@/server/db";
-import { wardRooms } from "@/server/admissions";
+import { ageOn, GENDER_LABEL, wardRooms } from "@/server/admissions";
 import { nextOpenMeal } from "@/server/dashboard";
+import { canAccess } from "@/server/auth";
 import { requireStaff } from "@/server/session";
 import { StaffBar, StaffBarSkeleton } from "@/app/[lang]/_components/staff-bar";
 import { NoticeArea } from "@/app/[lang]/_components/action-form";
@@ -20,6 +21,7 @@ import {
   CodeScreen,
   DetailScreen,
   DietScreen,
+  EditInfoScreen,
   DischargeScreen,
   EditOrderScreen,
   LateCancelScreen,
@@ -238,6 +240,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
     departments,
     deptId: dept.id,
     staffId: staff.id,
+    isAdmin: canAccess(staff.role, "admin"),
     sp: { orderId: one(sp.orderId), to: one(sp.to), admissionId: one(sp.admissionId), date: one(sp.date), meal: one(sp.meal) },
     usedLabels: rooms.flatMap((r) => [...(r.admission ? [r.admission.label] : []), ...r.discharged.map((d) => d.label)]),
   };
@@ -252,7 +255,8 @@ async function Ward({ searchParams }: { searchParams: SP }) {
     screen = <LateCancelScreen ctx={ctx} />;
   } else {
     screen =
-      man === "diet" ? <DietScreen ctx={ctx} />
+      man === "info" ? <EditInfoScreen ctx={ctx} />
+      : man === "diet" ? <DietScreen ctx={ctx} />
       : man === "edit" ? <EditOrderScreen ctx={ctx} />
       : man === "order" ? <PlaceOrderScreen ctx={ctx} />
       : man === "code" ? <CodeScreen ctx={ctx} />
@@ -328,7 +332,7 @@ function StepLink({ r, base, label, icon }: { r?: WardRoom; base: string; label:
   );
 }
 
-/** Dòng phụ dưới mã phòng: người đang nằm, chế độ ăn, kiêng khem; phòng trống thì nhãn sẽ đặt. */
+/** Dòng phụ dưới mã phòng: họ tên người đang nằm (lượt cũ chưa có họ tên thì hiện nhãn), chế độ ăn, kiêng khem; phòng trống thì nhãn sẽ đặt. */
 function RoomSub({ r, tagLabel, suggestion }: { r: WardRoom; tagLabel: Map<string, string>; suggestion: string }) {
   const t = useExtracted();
   const a = r.admission;
@@ -338,7 +342,7 @@ function RoomSub({ r, tagLabel, suggestion }: { r: WardRoom; tagLabel: Map<strin
   const who = a ?? gone!;
   return (
     <span className="flex flex-wrap items-center gap-2">
-      <span className="text-base text-muted">{a ? who.label : t("{label} đã ra viện", { label: who.label })}</span>
+      <span className="text-base text-muted">{a ? a.fullName || a.label : t("{label} đã ra viện", { label: who.label })}</span>
       <DietBadge code={who.dietCode} name={who.dietName} />
       {a?.restrictions.map((c) => (
         <RestrictionPill key={c} label={t("KIÊNG: {x}", { x: tagLabel.get(c) ?? c })} />
@@ -353,13 +357,31 @@ function roomHref(r: WardRoom, base: string) {
   return r.admission ? `${base}&room=${r.roomId}` : gone ? `${base}&room=${r.roomId}&screen=discharge` : `${base}&room=${r.roomId}&screen=admit`;
 }
 
-/** Ô phòng ở lưới cả màn (DD10a). */
+/** "Nam · 74 tuổi"; trẻ chưa tròn năm ghi "dưới 1 tuổi". Lượt cũ thiếu phần nào thì bỏ phần đó. */
+function usePersonMeta(a: WardRoom["admission"]) {
+  const t = useExtracted();
+  const locale = useLocale();
+  if (!a) return "";
+  const age = a.birthDate ? ageOn(a.birthDate) : null;
+  return [
+    a.gender && tr(locale, GENDER_LABEL[a.gender]),
+    age === null ? null : age < 1 ? t("dưới 1 tuổi") : t("{n, plural, other {#\u00a0tuổi}}", { n: age }),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/**
+ * Ô phòng ở lưới cả màn (DD10a). Thứ tự đọc: phòng và việc cần làm, người đang nằm (họ tên, giới tính, tuổi),
+ * rồi chế độ ăn, kiêng khem luôn ở đáy ô để quét ngang cả hàng.
+ */
 function RoomCard({ r, base }: { r: WardRoom; base: string }) {
   const t = useExtracted();
   const a = r.admission;
   const gone = r.discharged.find((d) => d.upcomingOrders > 0);
   const who = a ?? gone;
   const st = useRoomStatus(r);
+  const person = usePersonMeta(a);
   const stripe = who ? dietStyle(who.dietCode).bar : "";
   return (
     <Link
@@ -376,8 +398,12 @@ function RoomCard({ r, base }: { r: WardRoom; base: string }) {
       </span>
       {who ? (
         <>
-          <span className="meta truncate">{who.label}</span>
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="flex flex-col">
+            {/* Họ tên không cắt bớt: hai người tên gần giống nhau phải đọc được đủ. */}
+            <span className="text-base leading-6 font-semibold [overflow-wrap:anywhere]">{a?.fullName || who.label}</span>
+            {person && <span className="num text-sm text-muted">{person}</span>}
+          </span>
+          <span className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1">
             <DietBadge code={who.dietCode} name={who.dietName} />
             {a && a.restrictions.length > 0 && <span className="text-sm font-semibold text-danger">{t("{n, plural, other {# kiêng khem}}", { n: a.restrictions.length })}</span>}
           </span>

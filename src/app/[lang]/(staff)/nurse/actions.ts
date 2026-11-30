@@ -6,6 +6,8 @@ import { runAction, type ActionState } from "@/server/action-result";
 import { requireStaff } from "@/server/session";
 import {
   admitPatient,
+  correctPatient,
+  grantPatientEdit,
   searchPatients,
   type PatientHit,
   resetVerifyCode,
@@ -171,6 +173,41 @@ export async function cancelUpcomingAction(_: ActionState, formData: FormData): 
     });
     const keptText = kept.length ? `, ${t("{n, plural, other {# phiếu}} đã qua giờ chốt nên giữ", { n: kept.length })}` : "";
     return { message: t("Phòng {code}: đã hủy {n, plural, other {# phiếu}}", { code: admission.room.code, n: cancelled.length }) + keptText, href: await roomHref(admission.roomId) };
+  });
+}
+
+/** Sửa thông tin nhập sai, mỗi lượt nằm viện một lần. Đổi mã đặt món thì mở luôn màn mã để báo người nhà. */
+export async function correctPatientAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  const staff = await requireStaff("nurse");
+  const t = await getExtracted();
+  return runAction(async () => {
+    const input = z
+      .object({
+        admissionId: id,
+        pid: z.string({ message: t("Chưa nhập PID") }).max(9),
+        fullName: z.string({ message: t("Chưa nhập họ tên") }).max(120),
+        gender: z.string({ message: t("Chưa chọn giới tính") }),
+        birthDate: z.string({ message: t("Chưa nhập ngày sinh") }).max(10),
+        reason: z.string({ message: t("Chưa chọn lý do sửa") }),
+      })
+      .parse(Object.fromEntries(formData));
+    const { newCode } = await correctPatient(db, { ...input, by: { channel: "NURSE", userId: staff.id } });
+    const { roomId } = await admissionRoom(input.admissionId);
+    return {
+      message: newCode ? t("Đã sửa thông tin. Mã đặt món mới {pin}, báo lại người nhà", { pin: newCode }) : t("Đã sửa thông tin người bệnh"),
+      href: await roomHref(roomId, newCode ? "code" : undefined),
+    };
+  });
+}
+
+/** Chỉ quản trị: mở thêm một lượt sửa khi đã dùng hết. */
+export async function grantEditAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  const staff = await requireStaff("admin");
+  const t = await getExtracted();
+  return runAction(async () => {
+    const input = z.object({ admissionId: id, reason: z.string({ message: t("Chưa chọn lý do sửa") }) }).parse(Object.fromEntries(formData));
+    await grantPatientEdit(db, { ...input, by: { channel: "SYSTEM", userId: staff.id } });
+    return t("Đã mở thêm một lượt sửa thông tin");
   });
 }
 

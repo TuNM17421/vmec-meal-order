@@ -297,6 +297,51 @@ msgctxt "l3tBc3"
 msgid "Gửi góp ý"
 msgstr "Send feedback"
 
+#: src/app/[lang]/_components/date-picker.tsx
+msgctxt "RRKTWu"
+msgid "Gõ đủ ngày/tháng/năm, ví dụ 05/03/1980"
+msgstr "Enter day/month/year, e.g. 05/03/1980"
+
+#: src/app/[lang]/_components/date-picker.tsx
+msgctxt "frItLE"
+msgid "Ngày này không có trên lịch"
+msgstr "This date does not exist"
+
+#: src/app/[lang]/_components/date-picker.tsx
+msgctxt "iQBQdF"
+msgid "Ngày này chưa tới"
+msgstr "This date is in the future"
+
+#: src/app/[lang]/_components/date-picker.tsx
+msgctxt "Hpjcsy"
+msgid "Năm quá xa, xem lại"
+msgstr "Year is too far back"
+
+#: src/app/[lang]/_components/date-picker.tsx
+msgctxt "sivSvf"
+msgid "dd/mm/yyyy"
+msgstr "dd/mm/yyyy"
+
+#: src/app/[lang]/_components/date-picker.tsx
+msgctxt "jPqLMM"
+msgid "Tháng trước"
+msgstr "Previous month"
+
+#: src/app/[lang]/_components/date-picker.tsx
+msgctxt "3hBCjG"
+msgid "Tháng sau"
+msgstr "Next month"
+
+#: src/app/[lang]/_components/date-picker.tsx
+msgctxt "ZvbdMH"
+msgid "Chọn tháng"
+msgstr "Choose month"
+
+#: src/app/[lang]/_components/date-picker.tsx
+msgctxt "M46aRC"
+msgid "Chọn năm"
+msgstr "Choose year"
+
 #: src/app/[lang]/_components/dept-menu.tsx
 #: src/app/[lang]/(staff)/admin/rooms/page.tsx
 msgctxt "rqXvir"
@@ -1673,6 +1718,7 @@ msgid "Chưa lưu"
 msgstr "Unsaved"
 
 #: src/app/[lang]/(staff)/admin/settings/catalog-row.tsx
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
 #: src/app/[lang]/(staff)/room-service/rounds/rounds.tsx
 msgctxt "oa_wrx"
 msgid "Lưu"
@@ -3260,6 +3306,7 @@ msgid "Chưa nhập họ tên"
 msgstr "Full name not entered"
 
 #: src/app/[lang]/(staff)/nurse/actions.ts
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
 msgctxt "gfvUtz"
 msgid "Chưa chọn giới tính"
@@ -3337,6 +3384,27 @@ msgid "Phòng {code}: đã hủy {n, plural, other {# phiếu}}"
 msgstr "Room {code}: cancelled {n, plural, one {# order} other {# orders}}"
 
 #: src/app/[lang]/(staff)/nurse/actions.ts
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "0hLu5C"
+msgid "Chưa chọn lý do sửa"
+msgstr "Reason not selected"
+
+#: src/app/[lang]/(staff)/nurse/actions.ts
+msgctxt "I0ATPv"
+msgid "Đã sửa thông tin. Mã đặt món mới {pin}, báo lại người nhà"
+msgstr "Details corrected. New order code {pin}, tell the family"
+
+#: src/app/[lang]/(staff)/nurse/actions.ts
+msgctxt "SoriGz"
+msgid "Đã sửa thông tin người bệnh"
+msgstr "Patient details corrected"
+
+#: src/app/[lang]/(staff)/nurse/actions.ts
+msgctxt "Jku6oJ"
+msgid "Đã mở thêm một lượt sửa thông tin"
+msgstr "One more edit granted"
+
+#: src/app/[lang]/(staff)/nurse/actions.ts
 msgctxt "Ut3QvS"
 msgid "Đã cấp mã mới {pin}. Mã cũ hết hiệu lực"
 msgstr "Issued new code {pin}. The old code no longer works"
@@ -3380,6 +3448,131 @@ msgstr "The patient has been discharged"
 msgctxt "S8mPDB"
 msgid "Phòng {code}: đã đặt giúp {meal} {day}"
 msgstr "Room {code}: ordered {meal} {day} on their behalf"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+msgctxt "zGPtt_"
+msgid "Nam"
+msgstr "Male"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+msgctxt "EpxDSs"
+msgid "Nữ"
+msgstr "Female"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+msgctxt "hxjpTE"
+msgid "Họ và tên"
+msgstr "Full name"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+msgctxt "rVCyCp"
+msgid "Giới tính"
+msgstr "Gender"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+msgctxt "VmmDsO"
+msgid "Ngày sinh"
+msgstr "Date of birth"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "BmToxT"
+msgid "Gõ sai khi nhận"
+msgstr "Typo at admission"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "CcJ6PW"
+msgid "Quét nhầm mã vạch"
+msgstr "Wrong barcode scanned"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "Vyrvy8"
+msgid "Người bệnh, người nhà báo lại"
+msgstr "Reported by patient or family"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "YHZJJx"
+msgid "trống"
+msgstr "empty"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "MX09XK"
+msgid "PID gồm đúng 9 chữ số"
+msgstr "PID is exactly 9 digits"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+msgctxt "p-zL98"
+msgid "Họ tên chỉ gồm chữ cái và khoảng trắng, 2 đến 80 ký tự"
+msgstr "Full name may only contain letters and spaces, 2 to 80 characters"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+msgctxt "7_XASg"
+msgid "Chưa có ngày sinh hợp lệ"
+msgstr "No valid date of birth"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "cMkIUV"
+msgid "Chưa có thông tin nào thay đổi"
+msgstr "Nothing has changed"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "MVVENM"
+msgid "Lưu thay đổi này?"
+msgstr "Save this change?"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "sr06Vz"
+msgid "Mã đặt món đổi theo 4 số cuối PID mới. Người nhà phải nhập lại, nhớ báo mã mới."
+msgstr "The order code changes to the last 4 digits of the new PID. The family must enter it again; remember to tell them."
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "Ns_jdP"
+msgid "Xem lại"
+msgstr "Go back"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "YQUk8B"
+msgid "Dùng hết lượt sửa. Sai nữa thì phải nhờ quản trị mở thêm."
+msgstr "This uses the last edit. Further corrections need an administrator."
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "9QgXPf"
+msgid "Chỉ để sửa thông tin gõ sai của đúng người này. Nếu nhầm hẳn người, hãy cho ra viện rồi nhận lại: suất ăn và kiêng khem không chuyển sang người khác."
+msgstr "Only for fixing mistyped details of this same person. If it is the wrong person, discharge and admit again: meals and restrictions must not move to someone else."
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+msgctxt "rtfbJY"
+msgid "Mở lịch chọn ngày sinh"
+msgstr "Open the date of birth calendar"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "I3xR__"
+msgid "Lý do sửa"
+msgstr "Reason for correction"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "fmyQFh"
+msgid "Chỉ sửa được một lần. Lưu báo lỗi thì không mất lượt."
+msgstr "One edit only. A failed save does not use it up."
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+#: src/app/[lang]/(staff)/nurse/screens.tsx
+msgctxt "W4A2tA"
+msgid "Hủy bỏ"
+msgstr "Discard"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "4BORaJ"
+msgid "Xem lại và lưu"
+msgstr "Review and save"
 
 #: src/app/[lang]/(staff)/nurse/forms.tsx
 msgctxt "4yc-Lz"
@@ -3640,6 +3833,17 @@ msgid "KIÊNG: {x}"
 msgstr "AVOID: {x}"
 
 #: src/app/[lang]/(staff)/nurse/page.tsx
+msgctxt "oQXljJ"
+msgid "dưới 1 tuổi"
+msgstr "under 1 year"
+
+#: src/app/[lang]/(staff)/nurse/page.tsx
+#: src/app/[lang]/(staff)/nurse/screens.tsx
+msgctxt "MshETo"
+msgid "{n, plural, other {# tuổi}}"
+msgstr "{n, plural, one {# yr} other {# yrs}}"
+
+#: src/app/[lang]/(staff)/nurse/page.tsx
 msgctxt "r3XtR2"
 msgid "{n, plural, other {# kiêng khem}}"
 msgstr "{n, plural, one {# restriction} other {# restrictions}}"
@@ -3668,16 +3872,6 @@ msgid "{n, plural, other {# kiêng}}"
 msgstr "{n, plural, one {# restriction} other {# restrictions}}"
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "zGPtt_"
-msgid "Nam"
-msgstr "Male"
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "EpxDSs"
-msgid "Nữ"
-msgstr "Female"
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
 msgctxt "GrEjyp"
 msgid "PID gồm đúng 9 chữ số (còn thiếu {n, plural, other {# số}})"
 msgstr "PID must be exactly 9 digits ({n, plural, one {# digit} other {# digits}} missing)"
@@ -3698,14 +3892,25 @@ msgid "Nhãn có dạng \"Bệnh nhân A\", không nhập họ tên"
 msgstr "Labels look like \"Bệnh nhân A\", no full names"
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "p-zL98"
-msgid "Họ tên chỉ gồm chữ cái và khoảng trắng, 2 đến 80 ký tự"
-msgstr "Full name may only contain letters and spaces, 2 to 80 characters"
+msgctxt "ykMeAX"
+msgid "Thông tin đã đúng chưa?"
+msgstr "Are these details correct?"
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "QjCzbc"
-msgid "Chưa chọn ngày sinh"
-msgstr "Date of birth not selected"
+msgctxt "89u8V5"
+msgid "Đúng, lưu"
+msgstr "Correct, save"
+
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+#: src/app/[lang]/rooms/[code]/order/sign-sheet.tsx
+msgctxt "TeLTE8"
+msgid "Sửa lại"
+msgstr "Go back"
+
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+msgctxt "7o_nbl"
+msgid "Sau khi lưu chỉ sửa được một lần."
+msgstr "After saving, details can be corrected only once."
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
 msgctxt "2d7w4H"
@@ -3753,40 +3958,14 @@ msgid "Dùng thông tin này"
 msgstr "Use this information"
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "hxjpTE"
-msgid "Họ và tên"
-msgstr "Full name"
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
 msgctxt "b0zvSu"
 msgid "Ví dụ: Nguyễn Văn An"
 msgstr "For example: Nguyễn Văn An"
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "rVCyCp"
-msgid "Giới tính"
-msgstr "Gender"
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "VmmDsO"
-msgid "Ngày sinh"
-msgstr "Date of birth"
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "2qhiiS"
-msgid "Chọn ngày sinh trên lịch"
-msgstr "Pick the date of birth on the calendar"
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
 msgctxt "nwhzwd"
 msgid "Mã đặt món là 4 số cuối PID, hiện sau khi lưu để đưa người nhà."
 msgstr "The order code is the last 4 digits of the PID, shown after saving to give to the family."
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-#: src/app/[lang]/(staff)/nurse/screens.tsx
-msgctxt "W4A2tA"
-msgid "Hủy bỏ"
-msgstr "Discard"
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
 msgctxt "QcehZl"
@@ -3957,6 +4136,17 @@ msgid "Đổi chế độ ăn, kiêng khem"
 msgstr "Change diet, restrictions"
 
 #: src/app/[lang]/(staff)/nurse/screens.tsx
+msgctxt "sIOCRl"
+msgid "Sửa thông tin"
+msgstr "Correct details"
+
+#: src/app/[lang]/(staff)/nurse/screens.tsx
+#: src/app/[lang]/rooms/[code]/code-form.tsx
+msgctxt "aE0MJp"
+msgid "còn {n, number} lần"
+msgstr "{n, number} attempts left"
+
+#: src/app/[lang]/(staff)/nurse/screens.tsx
 msgctxt "JUn3NS"
 msgid "Mã đặt món người nhà"
 msgstr "Family order code"
@@ -3977,9 +4167,44 @@ msgid "Báo ra viện, hủy giúp"
 msgstr "Discharge, cancel meals"
 
 #: src/app/[lang]/(staff)/nurse/screens.tsx
-msgctxt "MshETo"
-msgid "{n, plural, other {# tuổi}}"
-msgstr "{n, plural, one {# yr} other {# yrs}}"
+msgctxt "KdAH8k"
+msgid "Đã sửa {at} bởi {name}"
+msgstr "Corrected {at} by {name}"
+
+#: src/app/[lang]/(staff)/nurse/screens.tsx
+msgctxt "PvQAES"
+msgid "Đã sửa {at}"
+msgstr "Corrected {at}"
+
+#: src/app/[lang]/(staff)/nurse/screens.tsx
+msgctxt "rkEGB_"
+msgid "Sửa thông tin · Phòng {code}"
+msgstr "Correct details · Room {code}"
+
+#: src/app/[lang]/(staff)/nurse/screens.tsx
+msgctxt "AtGrKH"
+msgid "Đã dùng hết lượt sửa. Cần sửa nữa thì nhờ quản trị mở thêm."
+msgstr "No edits left. Ask an administrator for another."
+
+#: src/app/[lang]/(staff)/nurse/screens.tsx
+msgctxt "GJRhw3"
+msgid "Lý do mở thêm lượt"
+msgstr "Reason for another edit"
+
+#: src/app/[lang]/(staff)/nurse/screens.tsx
+msgctxt "agaeqn"
+msgid "Lần sửa trước vẫn sai"
+msgstr "Previous edit still wrong"
+
+#: src/app/[lang]/(staff)/nurse/screens.tsx
+msgctxt "U6KIbK"
+msgid "Có thông tin xác minh mới"
+msgstr "New verified information"
+
+#: src/app/[lang]/(staff)/nurse/screens.tsx
+msgctxt "ljFiCJ"
+msgid "Mở thêm một lượt sửa"
+msgstr "Grant one more edit"
 
 #: src/app/[lang]/(staff)/nurse/screens.tsx
 msgctxt "zKWxZ7"
@@ -5563,11 +5788,6 @@ msgid "Đã nhập {n, number} trên 4 số"
 msgstr "{n, number} of 4 digits entered"
 
 #: src/app/[lang]/rooms/[code]/code-form.tsx
-msgctxt "aE0MJp"
-msgid "còn {n, number} lần"
-msgstr "{n, number} attempts left"
-
-#: src/app/[lang]/rooms/[code]/code-form.tsx
 msgctxt "wcf0hZ"
 msgid "Không vào được thì hỏi điều dưỡng khoa."
 msgstr "If you can't get in, ask the ward nurse."
@@ -5989,11 +6209,6 @@ msgstr "After {at} guest meals can't be cancelled and are still charged."
 msgctxt "MrDdgH"
 msgid "Ký và đặt"
 msgstr "Sign and order"
-
-#: src/app/[lang]/rooms/[code]/order/sign-sheet.tsx
-msgctxt "TeLTE8"
-msgid "Sửa lại"
-msgstr "Go back"
 
 #: src/app/[lang]/rooms/[code]/page.tsx
 msgctxt "HnIh--"

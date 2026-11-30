@@ -154,6 +154,10 @@ model Admission {
   // Giờ ra viện dự kiến điều dưỡng ghi khi người bệnh nhờ hủy bữa; phòng vẫn mở tới khi xác nhận ra viện.
   plannedDischargeAt DateTime? @map("planned_discharge_at")
   dischargedAt   DateTime?   @map("discharged_at")
+  // Số lần còn được sửa họ tên, PID, giới tính, ngày sinh nhập sai (mặc định 1; quản trị mở thêm từng lần).
+  infoEditsLeft  Int         @default(1) @map("info_edits_left")
+  infoEditedAt   DateTime?   @map("info_edited_at")
+  infoEditedById Int?        @map("info_edited_by_id")
   orders         MealOrder[]
   patientSessions PatientSession[]
   // Lần tới được mời góp ý về app (null: 1 ngày sau khi nhận vào). Xem src/server/app-feedback.ts.

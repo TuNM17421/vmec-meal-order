@@ -1,7 +1,7 @@
 "use client";
 
 // DD03 nhận bệnh nhân. Điều dưỡng nhập tay: PID (gõ hoặc quét, đúng 9 chữ số), họ và tên, giới tính, ngày sinh
-// (chọn trên lịch, không gõ). Chưa có HIS nên không tự điền từ HIS; PID đã từng nằm viện trong hệ thống thì điền sẵn
+// (gõ dd/mm/yyyy hoặc chọn trên lịch). Chưa có HIS nên không tự điền từ HIS; PID đã từng nằm viện trong hệ thống thì điền sẵn
 // thông tin lần trước để xem lại. Đang gõ dở (3 số trở lên) thì gợi ý PID đã có.
 // Form tự báo lỗi tiếng Việt ngay dưới ô (không dùng bóng thoại của trình duyệt).
 
@@ -16,16 +16,16 @@ import type { PatientHit } from "@/server/admissions";
 import { useExtracted } from "next-intl";
 
 
-const PID_RE = /^\d{9}$/;
+export const PID_RE = /^\d{9}$/;
 const LABEL_RE = /^Bệnh nhân [A-Z]{1,3}$/;
 // Như FULL_NAME_RE ở server/admissions.ts (file đó dùng node:crypto nên không import vào trình duyệt được).
-const NAME_RE = /^[\p{L}][\p{L}\p{M} .'-]{1,79}$/u;
-const cleanName = (v: string) => v.normalize("NFC").trim().replace(/\s+/g, " ");
+export const NAME_RE = /^[\p{L}][\p{L}\p{M} .'-]{1,79}$/u;
+export const cleanName = (v: string) => v.normalize("NFC").trim().replace(/\s+/g, " ");
 const GENDERS = [{ value: "NAM" }, { value: "NU" }] as const;
 
 type Errors = Partial<Record<"pid" | "label" | "fullName" | "gender" | "birthDate" | "dietCode", string>>;
 
-function FieldError({ id, children }: { id: string; children?: string }) {
+export function FieldError({ id, children }: { id: string; children?: string }) {
   if (!children) return null;
   return (
     <span id={id} className="flex items-center gap-1.5 text-sm font-semibold text-danger">
@@ -168,7 +168,7 @@ export function AdmitForm(props: {
     if (!name) e.fullName = tx("Chưa nhập họ tên");
     else if (!NAME_RE.test(name)) e.fullName = tx("Họ tên chỉ gồm chữ cái và khoảng trắng, 2 đến 80 ký tự");
     if (!gender) e.gender = tx("Chưa chọn giới tính");
-    if (!birthDate) e.birthDate = tx("Chưa chọn ngày sinh");
+    if (!birthDate) e.birthDate = tx("Chưa có ngày sinh hợp lệ");
     if (!diet) e.dietCode = tx("Chưa chọn chế độ ăn");
     setErrors(e);
     const first = Object.keys(e)[0];
@@ -180,7 +180,35 @@ export function AdmitForm(props: {
   const inv = (k: keyof Errors) => (errors[k] ? { "aria-invalid": true, "aria-describedby": `e-${k}` } : {});
 
   return (
-    <ActionForm action={admitAction} notice="page" validate={validate} className="flex flex-1 flex-col gap-5">
+    <ActionForm
+      action={admitAction}
+      notice="page"
+      validate={validate}
+      className="flex flex-1 flex-col gap-5"
+      // Xem lại trước khi lưu: sau khi nhận chỉ sửa được một lần.
+      confirm={{
+        title: tx("Thông tin đã đúng chưa?"),
+        body: (
+          <dl className="flex flex-col gap-2 text-lg">
+            {[
+              [tx("Họ và tên"), cleanName(fullName)],
+              ["PID", pid],
+              [tx("Ngày sinh"), birthDate.split("-").reverse().join("/")],
+              [tx("Giới tính"), gender === "NU" ? genderLabel.NU : genderLabel.NAM],
+            ].map(([k, v]) => (
+              <div key={k}>
+                <dt className="meta">{k}</dt>
+                <dd className="num font-bold [overflow-wrap:anywhere]">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        ),
+        confirmLabel: tx("Đúng, lưu"),
+        cancelLabel: tx("Sửa lại"),
+        danger: false,
+        note: tx("Sau khi lưu chỉ sửa được một lần."),
+      }}
+    >
       <input type="hidden" name="roomId" value={props.roomId} />
       <input type="hidden" name="birthDate" value={birthDate} />
       {/* Khoa, phòng theo phòng đang chọn (thanh phòng ở trên). Nhãn tự đặt "Bệnh nhân A"…, PID cũ thì dùng lại nhãn cũ. */}
@@ -325,7 +353,7 @@ export function AdmitForm(props: {
             }}
             max={today}
             initial={`${Number(today.slice(0, 4)) - 50}-01-01`}
-            placeholder={tx("Chọn ngày sinh trên lịch")}
+            placeholder={tx("Mở lịch chọn ngày sinh")}
             invalid={!!errors.birthDate}
             describedBy={errors.birthDate ? "e-birthDate" : undefined}
           />

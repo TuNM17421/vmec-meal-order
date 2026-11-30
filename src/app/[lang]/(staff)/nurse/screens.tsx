@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Meal } from "@prisma/client";
 import { db } from "@/server/db";
-import { GENDER_LABEL, ageOn, pidVerifyCode, wardRooms } from "@/server/admissions";
+import { GENDER_LABEL, ageOn, isPidCode, pidVerifyCode, wardRooms } from "@/server/admissions";
 import { admissionTrack, mealOptions } from "@/server/options";
 import { upcomingOrders, type UpcomingOrder } from "@/server/orders";
 import { patientDay } from "@/server/patient";
@@ -17,6 +17,7 @@ import { Icon, type IconName } from "@/app/[lang]/_components/icons";
 import { EmptyState } from "@/app/[lang]/_components/states";
 import { qrSvg, roomUrl } from "@/server/qr";
 import { PrintButton } from "./print-button";
+import { EditPatientForm } from "./edit-patient";
 import { AdmitForm, StickyBar } from "./patient-fields";
 import { DischargeTime, OrderForm, SubmitWhenChanged, TransferForm, type DishChoice } from "./forms";
 import {
@@ -24,6 +25,7 @@ import {
   confirmDischargeAction,
   dischargeCancelAction,
   editOrderAction,
+  grantEditAction,
   placeOrderAction,
   resetCodeAction,
   transferAction,
@@ -52,6 +54,7 @@ export type Ctx = {
   departments: { id: number; name: string; floor: number }[];
   deptId: number;
   staffId: number;
+  isAdmin: boolean;
   sp: { orderId?: string; to?: string; admissionId?: string; date?: string; meal?: string };
   usedLabels: string[];
 };
@@ -200,7 +203,7 @@ export async function DetailScreen({ ctx }: { ctx: Ctx }) {
     <div className="grid flex-1 gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="flex min-w-0 flex-col gap-3">
         <span className="meta num">
-          {await patientLine(a)} · {t("vào viện {date}", { date: dm(a.admittedAt) })}
+          {[await patientLine(a), t("vào viện {date}", { date: dm(a.admittedAt) })].filter(Boolean).join(" · ")}
           {a.plannedDischargeAt && <> · {t("ra viện dự kiến {at}", { at: vnTime(a.plannedDischargeAt) })}</>}
         </span>
 
@@ -335,6 +338,18 @@ export async function DetailScreen({ ctx }: { ctx: Ctx }) {
         <ActBtn href={`${ctx.roomBase}&screen=diet`} icon="edit">
           {t("Đổi chế độ ăn, kiêng khem")}
         </ActBtn>
+        {a.infoEditsLeft > 0 ? (
+          <ActBtn href={`${ctx.roomBase}&screen=info`} icon="user">
+            {t("Sửa thông tin")} <span className="pill pill-lock ml-auto">{t("còn {n, number} lần", { n: a.infoEditsLeft })}</span>
+          </ActBtn>
+        ) : (
+          <ActBtn href={`${ctx.roomBase}&screen=info`} icon="user" disabled={!ctx.isAdmin}>
+            <span className="flex flex-col">
+              {t("Sửa thông tin")}
+              <EditedNote at={a.infoEditedAt} by={await editorName(a.infoEditedById)} />
+            </span>
+          </ActBtn>
+        )}
         <ActBtn href={`${ctx.roomBase}&screen=code`} icon="key">
           {t("Mã đặt món người nhà")} {a.locked && <span className="pill pill-off ml-auto">{t("Đang khóa")}</span>}
         </ActBtn>
@@ -350,6 +365,62 @@ export async function DetailScreen({ ctx }: { ctx: Ctx }) {
 }
 
 // ------------------------------------------------------------------ DD03 nhận bệnh nhân
+
+async function editorName(id: number | null) {
+  return id ? ((await db.staffUser.findUnique({ where: { id }, select: { displayName: true } }))?.displayName ?? null) : null;
+}
+
+function EditedNote({ at, by }: { at: Date | null; by: string | null }) {
+  const t = useExtracted();
+  if (!at) return null;
+  const time = `${vnTime(at)} ${dm(at)}`;
+  return <span className="meta font-normal">{by ? t("Đã sửa {at} bởi {name}", { at: time, name: by }) : t("Đã sửa {at}", { at: time })}</span>;
+}
+
+/** Sửa thông tin nhập sai (một lần). Hết lượt thì chỉ quản trị thấy nút mở thêm. */
+export async function EditInfoScreen({ ctx }: { ctx: Ctx }) {
+  const a = ctx.room.admission!;
+  const t = await getExtracted();
+  const head = <Header title={t("Sửa thông tin · Phòng {code}", { code: ctx.room.roomCode })} back={a.infoEditsLeft > 0 ? undefined : ctx.roomBase} backLabel={t("Quay lại")} />;
+  if (a.infoEditsLeft > 0) {
+    return (
+      <>
+        {head}
+        <EditPatientForm
+          key={a.id}
+          admissionId={a.id}
+          current={{ pid: a.pid ?? "", fullName: a.fullName ?? "", gender: a.gender ?? "", birthDate: a.birthDate ?? "" }}
+          codeFollowsPid={isPidCode(a)}
+          today={vnToday()}
+          cancelHref={ctx.roomBase}
+        />
+      </>
+    );
+  }
+  return (
+    <>
+      {head}
+      <EditedNote at={a.infoEditedAt} by={await editorName(a.infoEditedById)} />
+      <p className="text-lg">{t("Đã dùng hết lượt sửa. Cần sửa nữa thì nhờ quản trị mở thêm.")}</p>
+      {ctx.isAdmin && (
+        <ActionForm action={grantEditAction} notice="page" className="flex flex-col items-start gap-4">
+          <input type="hidden" name="admissionId" value={a.id} />
+          <Sec title={t("Lý do mở thêm lượt")} required>
+            <div className="flex flex-wrap gap-2">
+              {Object.entries({ STILL_WRONG: t("Lần sửa trước vẫn sai"), NEW_INFO: t("Có thông tin xác minh mới") }).map(([k, name]) => (
+                <label key={k} className="chip">
+                  <input type="radio" name="reason" value={k} required className="sr-only" />
+                  {name}
+                </label>
+              ))}
+            </div>
+          </Sec>
+          <SubmitButton>{t("Mở thêm một lượt sửa")}</SubmitButton>
+        </ActionForm>
+      )}
+    </>
+  );
+}
 
 /** Tiêu đề "Nhận bệnh nhân", mã phòng và nhãn sẽ đặt đã ở thanh trên và thanh phòng (DD-11a). */
 export function AdmitScreen({ ctx, suggestion }: { ctx: Ctx; suggestion: string }) {
@@ -367,11 +438,11 @@ export function AdmitScreen({ ctx, suggestion }: { ctx: Ctx; suggestion: string 
   );
 }
 
-/** "Bệnh nhân A · Nguyễn Văn An · 240012345 · Nữ, 34 tuổi". Lượt cũ chưa có họ tên, PID thì bỏ phần đó. */
-async function patientLine(a: { label: string; fullName: string | null; pid: string | null; gender: "NAM" | "NU" | null; birthDate: string | null }) {
+/** "Nguyễn Văn An · 240012345 · Nữ, 34 tuổi". Lượt cũ chưa có họ tên, PID thì bỏ phần đó; không có gì thì rỗng. */
+async function patientLine(a: { fullName: string | null; pid: string | null; gender: "NAM" | "NU" | null; birthDate: string | null }) {
   const t = await getExtracted();
   const locale = await getLocale();
-  const bits = [a.label];
+  const bits: string[] = [];
   if (a.fullName) bits.push(a.fullName);
   if (a.pid) bits.push(a.pid);
   if (a.gender || a.birthDate) bits.push([a.gender && tr(locale, GENDER_LABEL[a.gender]), a.birthDate && t("{n, plural, other {#\u00a0tuổi}}", { n: ageOn(a.birthDate) })].filter(Boolean).join(", "));

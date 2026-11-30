@@ -132,6 +132,82 @@ export async function admitPatient(
   }
 }
 
+/** Lý do chọn sẵn, không gõ tự do: nhật ký lưu chữ trần nên không để lọt họ tên, PID. */
+export const EDIT_REASON: Record<string, string> = { TYPO: "gõ sai khi nhận", SCAN: "quét nhầm mã vạch", REPORTED: "người bệnh, người nhà báo lại" };
+export const GRANT_REASON: Record<string, string> = { STILL_WRONG: "lần sửa trước vẫn sai", NEW_INFO: "có thông tin xác minh mới" };
+const FIELD_NAME = { fullName: "họ tên", pid: "PID", gender: "giới tính", birthDate: "ngày sinh" } as const;
+
+/**
+ * Sửa thông tin điều dưỡng nhập sai. Mỗi lượt nằm viện một lần (infoEditsLeft), trừ lượt bằng lệnh cập nhật có điều kiện
+ * nên hai máy cùng bấm chỉ một máy được. Lỗi hoặc không đổi gì thì không mất lượt.
+ * Mã đặt món đang theo PID thì đổi theo PID mới (người nhà nhập lại); mã ngẫu nhiên giữ nguyên.
+ */
+export async function correctPatient(
+  db: Db,
+  params: { admissionId: number; pid: string; fullName: string; gender: string; birthDate: string; reason: string; now?: Date; by?: Actor },
+): Promise<{ newCode: string | null }> {
+  const a = await openAdmission(db, params.admissionId);
+  if (!Object.hasOwn(EDIT_REASON, params.reason)) throw new OrderError("REASON_REQUIRED", "Chưa chọn lý do sửa");
+  // Nhãn không sửa ở đây; lượt seed có nhãn ngoài dạng mẫu nên kiểm tra với một nhãn hợp lệ.
+  const { pid, fullName, gender, birthDate } = checkPatientInfo({ ...params, label: "Bệnh nhân A" });
+  const info = { fullName, pid, gender, birthDate };
+  const fields = (Object.keys(FIELD_NAME) as (keyof typeof FIELD_NAME)[]).filter((k) => info[k] !== a[k]);
+  if (!fields.length) throw new OrderError("NO_CHANGE", "Chưa có thông tin nào thay đổi");
+  if (a.infoEditsLeft < 1) throw editUsed();
+  if (fields.includes("pid")) {
+    const other = await openByPid(db, pid);
+    if (other && other.id !== a.id) throw pidBusy(pid, other.room.code);
+  }
+  const now = params.now ?? new Date();
+  const code = fields.includes("pid") && isPidCode(a) ? pidVerifyCode(pid) : null;
+  const newCode = code && code !== a.verifyCode ? code : null;
+  const who = await whoIs(db, params.by);
+  try {
+    await db.$transaction(async (tx) => {
+      const { count } = await tx.admission.updateMany({
+        where: { id: a.id, dischargedAt: null, infoEditsLeft: { gt: 0 } },
+        data: {
+          ...info,
+          infoEditsLeft: { decrement: 1 },
+          infoEditedAt: now,
+          infoEditedById: who.id,
+          ...(newCode ? { verifyCode: newCode, codeIssuedAt: now, failedAttempts: 0, lockedUntil: null } : {}),
+        },
+      });
+      if (!count) throw editUsed();
+      // Chỉ ghi tên trường: họ tên, PID không được nằm chữ trần trong nhật ký.
+      await audit(tx, who, {
+        ...at(a),
+        action: "CORRECT_PATIENT",
+        summary: `Sửa thông tin của ${a.label}: ${fields.map((k) => FIELD_NAME[k]).join(", ")}. Lý do: ${EDIT_REASON[params.reason]}`,
+        after: { fields, codeChanged: !!newCode },
+      });
+    });
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+      throw pidBusy(pid, (await openByPid(db, pid))?.room.code ?? "khác");
+    }
+    throw e;
+  }
+  return { newCode };
+}
+
+/** Quản trị mở thêm đúng một lượt sửa, chỉ khi đã dùng hết. Quyền quản trị kiểm tra ở action. */
+export async function grantPatientEdit(db: Db, params: { admissionId: number; reason: string; by?: Actor }): Promise<void> {
+  const a = await openAdmission(db, params.admissionId);
+  if (!Object.hasOwn(GRANT_REASON, params.reason)) throw new OrderError("REASON_REQUIRED", "Chưa chọn lý do sửa");
+  const who = await whoIs(db, params.by);
+  await db.$transaction(async (tx) => {
+    const { count } = await tx.admission.updateMany({ where: { id: a.id, dischargedAt: null, infoEditsLeft: { lt: 1 } }, data: { infoEditsLeft: 1 } });
+    if (!count) throw new OrderError("EDIT_AVAILABLE", "Vẫn còn lượt sửa, chưa cần mở thêm");
+    await audit(tx, who, { ...at(a), action: "GRANT_PATIENT_EDIT", summary: `Mở thêm một lượt sửa thông tin cho ${a.label}. Lý do: ${GRANT_REASON[params.reason]}` });
+  });
+}
+
+function editUsed() {
+  return new OrderError("EDIT_USED", "Thông tin người bệnh đã được sửa, hết lượt. Nhờ quản trị mở thêm.");
+}
+
 /** PID lưu bản mã nên tìm theo băm tra cứu pid_hash (xem field-crypto.ts). */
 function openByPid(db: Db, pid: string) {
   return db.admission.findFirst({ where: { pidHash: blindIndex(pid), dischargedAt: null }, include: { room: true } });
@@ -366,6 +442,9 @@ export async function wardRooms(db: Db, params: { departmentId?: number; now?: D
             verifyCode: a.verifyCode,
             admittedAt: a.admittedAt,
             codeIssuedAt: a.codeIssuedAt,
+            infoEditsLeft: a.infoEditsLeft,
+            infoEditedAt: a.infoEditedAt,
+            infoEditedById: a.infoEditedById,
             plannedDischargeAt: a.plannedDischargeAt,
             lockedUntil: a.lockedUntil && a.lockedUntil > now ? a.lockedUntil : null,
             locked: !!a.lockedUntil && a.lockedUntil > now,
