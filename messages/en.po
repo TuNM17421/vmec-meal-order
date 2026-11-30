@@ -2159,9 +2159,11 @@ msgid "Cộng số suất"
 msgstr "Total meals"
 
 #: src/app/[lang]/(staff)/kitchen/board/page.tsx
-msgctxt "dvli78"
-msgid "Đổi trong suất cơm (người bệnh tự chọn)"
-msgstr "Rice tray swaps (patient's choice)"
+#: src/app/[lang]/(staff)/room-service/rounds/rounds.tsx
+#: src/app/[lang]/rooms/[code]/order/confirmation/page.tsx
+msgctxt "5LGn5y"
+msgid "Đổi trong suất cơm"
+msgstr "Rice tray swaps"
 
 #: src/app/[lang]/(staff)/kitchen/board/page.tsx
 msgctxt "-7hwY3"
@@ -2284,11 +2286,6 @@ msgstr "Reason: {reason}"
 msgctxt "Nb9l_M"
 msgid "Hủy phiếu"
 msgstr "Order cancelled"
-
-#: src/app/[lang]/(staff)/kitchen/board/page.tsx
-msgctxt "yu9Cxx"
-msgid "Chưa có phiếu nào đổi sau giờ chốt"
-msgstr "No orders changed after cutoff yet"
 
 #: src/app/[lang]/(staff)/kitchen/board/page.tsx
 msgctxt "KB8shH"
@@ -4865,12 +4862,6 @@ msgstr "next: {code}"
 msgctxt "cPM2xh"
 msgid "hết phòng cần hỏi"
 msgstr "no rooms left to ask"
-
-#: src/app/[lang]/(staff)/room-service/rounds/rounds.tsx
-#: src/app/[lang]/rooms/[code]/order/confirmation/page.tsx
-msgctxt "5LGn5y"
-msgid "Đổi trong suất cơm"
-msgstr "Rice tray swaps"
 
 #: src/app/[lang]/(staff)/room-service/rounds/rounds.tsx
 #: src/app/[lang]/rooms/[code]/order/meal-form.tsx

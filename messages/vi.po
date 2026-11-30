@@ -2159,9 +2159,11 @@ msgid "Cộng số suất"
 msgstr "Cộng số suất"
 
 #: src/app/[lang]/(staff)/kitchen/board/page.tsx
-msgctxt "dvli78"
-msgid "Đổi trong suất cơm (người bệnh tự chọn)"
-msgstr "Đổi trong suất cơm (người bệnh tự chọn)"
+#: src/app/[lang]/(staff)/room-service/rounds/rounds.tsx
+#: src/app/[lang]/rooms/[code]/order/confirmation/page.tsx
+msgctxt "5LGn5y"
+msgid "Đổi trong suất cơm"
+msgstr "Đổi trong suất cơm"
 
 #: src/app/[lang]/(staff)/kitchen/board/page.tsx
 msgctxt "-7hwY3"
@@ -2284,11 +2286,6 @@ msgstr "Lý do: {reason}"
 msgctxt "Nb9l_M"
 msgid "Hủy phiếu"
 msgstr "Hủy phiếu"
-
-#: src/app/[lang]/(staff)/kitchen/board/page.tsx
-msgctxt "yu9Cxx"
-msgid "Chưa có phiếu nào đổi sau giờ chốt"
-msgstr "Chưa có phiếu nào đổi sau giờ chốt"
 
 #: src/app/[lang]/(staff)/kitchen/board/page.tsx
 msgctxt "KB8shH"
@@ -4865,12 +4862,6 @@ msgstr "sang {code}"
 msgctxt "cPM2xh"
 msgid "hết phòng cần hỏi"
 msgstr "hết phòng cần hỏi"
-
-#: src/app/[lang]/(staff)/room-service/rounds/rounds.tsx
-#: src/app/[lang]/rooms/[code]/order/confirmation/page.tsx
-msgctxt "5LGn5y"
-msgid "Đổi trong suất cơm"
-msgstr "Đổi trong suất cơm"
 
 #: src/app/[lang]/(staff)/room-service/rounds/rounds.tsx
 #: src/app/[lang]/rooms/[code]/order/meal-form.tsx
