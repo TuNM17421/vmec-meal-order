@@ -8,7 +8,8 @@ import { Seg } from "@/app/[lang]/_components/seg";
 /**
  * Bảng điều phối tách theo tác vụ: Nấu món, Chưa đặt, Kiêng khem & ghi chú, Đổi sau chốt.
  * Tab đang mở nằm trong query ?tab= (bỏ trống là Nấu món) để tải lại, chia sẻ URL và Back/Forward đúng.
- * Đổi tab chỉ đẩy lịch sử trình duyệt (pushState), không tải lại dữ liệu: cả bốn tab đã có sẵn từ máy chủ.
+ * Đổi tab chỉ đẩy lịch sử trình duyệt (pushState), không tải lại dữ liệu: các tab đã có sẵn từ máy chủ.
+ * Đổi sau chốt hiếm khi có: chưa có lượt nào thì trang không đưa tab đó vào; URL đang trỏ tới tab ẩn thì mở tab đầu.
  */
 const TABS = ["cooking", "unordered", "diets", "changes"] as const;
 export type BoardTab = (typeof TABS)[number];
@@ -35,7 +36,8 @@ export function BoardTabs({
 }) {
   const t = useExtracted();
   const sp = useSearchParams();
-  const active = useBoardTab();
+  const requested = useBoardTab();
+  const active = tabs.some((x) => x.id === requested) ? requested : tabs[0].id;
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   // Mũi tên trái/phải, Home/End chuyển tiêu điểm giữa các tab; Enter/Space mở tab (kích hoạt thủ công).
@@ -65,7 +67,7 @@ export function BoardTabs({
             aria-selected={x.id === active}
             aria-controls={`panel-${x.id}`}
             tabIndex={x.id === active ? 0 : -1}
-            onClick={() => x.id !== active && selectTab(x.id, sp)}
+            onClick={() => x.id !== requested && selectTab(x.id, sp)}
             className={`relative z-10 flex min-h-12 items-center gap-2 rounded-xl px-4 text-lg font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${x.id === active ? "text-primary-hover" : "text-muted"}`}
           >
             {x.label}

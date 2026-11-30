@@ -31,7 +31,7 @@ const dmy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice
 
 /**
  * BEP01: bảng điều phối của bếp, tách theo tác vụ. Trên cùng là ngày/bữa, giờ chốt và bốn số tổng;
- * dưới là bốn tab: Nấu món (tổng theo món), Chưa đặt, Kiêng khem & ghi chú, Đổi sau chốt.
+ * dưới là các tab: Nấu món (tổng theo món), Chưa đặt, Kiêng khem & ghi chú, và Đổi sau chốt (chỉ khi có).
  */
 export default function BoardPage({ searchParams }: PageProps<"/[lang]/kitchen/board">) {
   return (
@@ -280,7 +280,7 @@ async function Board({ searchParams }: Pick<PageProps<"/[lang]/kitchen/board">, 
         </div>
         {b.choices.length > 0 && (
           <div className="flex flex-col gap-1.5 border-t border-line px-4 py-3 sm:px-6">
-            <b className="text-base">{t("Đổi trong suất cơm (người bệnh tự chọn)")}</b>
+            <b className="text-base">{t("Đổi trong suất cơm")}</b>
             {b.choices.map((c) => (
               <div key={c.code} className="flex max-w-xl items-baseline justify-between gap-4 text-lg">
                 <span>
@@ -450,7 +450,6 @@ async function Board({ searchParams }: Pick<PageProps<"/[lang]/kitchen/board">, 
           );
         })}
       </AnimatedList>
-      {!b.changed.length && <p className="pt-2 text-lg text-muted">{t("Chưa có phiếu nào đổi sau giờ chốt")}</p>}
     </section>
   );
 
@@ -536,12 +535,10 @@ async function Board({ searchParams }: Pick<PageProps<"/[lang]/kitchen/board">, 
               label: t("Kiêng khem & ghi chú"),
               count: t("{n, plural, other {# suất}}", { n: noteRows.length }),
             },
-            {
-              id: "changes",
-              label: t("Đổi sau chốt"),
-              count: t("{n, plural, other {# lượt}}", { n: b.changed.length }),
-              attention: b.changed.length > 0,
-            },
+            // Hiếm khi có: chỉ hiện tab khi có lượt đổi.
+            ...(b.changed.length
+              ? [{ id: "changes" as const, label: t("Đổi sau chốt"), count: t("{n, plural, other {# lượt}}", { n: b.changed.length }), attention: true }]
+              : []),
           ]}
           panels={{
             cooking: cook,
