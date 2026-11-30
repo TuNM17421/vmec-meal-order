@@ -5,6 +5,7 @@ Các trường dưới đây được mã hóa trước khi ghi vào PostgreSQL.
 | Bảng.cột | Vì sao mật |
 | --- | --- |
 | `admission.pid` | PID thật của người bệnh, điều dưỡng nhập tay |
+| `admission.full_name` | Họ tên thật của người bệnh, điều dưỡng nhập tay khi nhận vào phòng |
 | `admission.birth_date` | Ngày sinh thật (lưu chuỗi `YYYY-MM-DD` đã mã hóa) |
 | `admission.verify_code` | Mã 4 số vào trang đặt món: vừa là "mật khẩu" của phòng, vừa thường là 4 số cuối PID |
 | `order_event.signature` | Nét chữ ký của người nhà khi đặt suất khách |
@@ -15,7 +16,7 @@ Các trường dưới đây được mã hóa trước khi ghi vào PostgreSQL.
 | `meal_rating.comment` | Nhận xét của người bệnh, người nhà |
 | `app_feedback.comment` | Nội dung góp ý, báo lỗi gõ tự do |
 
-Không mã hóa: giới tính (Nam/Nữ, tách khỏi PID không nhận ra ai), nhãn "Bệnh nhân A" (máy chủ chặn tên thật), mật khẩu và token phiên (đã băm một chiều), mã QR phòng (in dán cửa), nhật ký `audit_log` (không ghi PID hay ghi chú).
+Không mã hóa: giới tính (Nam/Nữ, tách khỏi PID không nhận ra ai), nhãn "Bệnh nhân A" (máy chủ chặn tên thật, họ tên nằm riêng ở `full_name`), mật khẩu và token phiên (đã băm một chiều), mã QR phòng (in dán cửa), nhật ký `audit_log` (không ghi PID hay ghi chú).
 
 ## Cách hoạt động
 

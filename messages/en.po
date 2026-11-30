@@ -1996,7 +1996,6 @@ msgid "Không có"
 msgstr "None"
 
 #: src/app/[lang]/(staff)/kitchen/board/board-controls.tsx
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
 #: src/app/[lang]/(staff)/nurse/screens.tsx
 #: src/app/[lang]/api/v1/activity-logs/export/route.ts
 msgctxt "6TAmbO"
@@ -3259,12 +3258,17 @@ msgstr "Enter the PID"
 
 #: src/app/[lang]/(staff)/nurse/actions.ts
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+msgctxt "Qt5Odz"
+msgid "Chưa nhập họ tên"
+msgstr "Full name not entered"
+
+#: src/app/[lang]/(staff)/nurse/actions.ts
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
 msgctxt "gfvUtz"
 msgid "Chưa chọn giới tính"
 msgstr "Select a gender"
 
 #: src/app/[lang]/(staff)/nurse/actions.ts
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
 msgctxt "4O9oGo"
 msgid "Chưa nhập ngày sinh"
 msgstr "Enter the date of birth"
@@ -3677,39 +3681,14 @@ msgid "Nữ"
 msgstr "Female"
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "7YX28H"
-msgid "Nhập đủ ngày, tháng và năm (4 số)"
-msgstr "Enter the day, month and 4-digit year"
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "HR_Bfc"
-msgid "Ngày sinh không có thật, xem lại ngày và tháng"
-msgstr "That date doesn't exist, check the day and month"
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "mFFIT-"
-msgid "Ngày sinh ở tương lai"
-msgstr "The date of birth is in the future"
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "LyZJI6"
-msgid "Năm sinh quá xa, xem lại năm"
-msgstr "The birth year is too far back, check the year"
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
 msgctxt "GrEjyp"
 msgid "PID gồm đúng 9 chữ số (còn thiếu {n, plural, other {# số}})"
 msgstr "PID must be exactly 9 digits ({n, plural, one {# digit} other {# digits}} missing)"
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "No6sZb"
-msgid "Đang tra cứu HIS, đợi một chút"
-msgstr "Looking up the HIS, please wait"
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "V4Zh7O"
-msgid "Không tìm thấy PID này trên HIS"
-msgstr "This PID was not found in the HIS"
+msgctxt "AUtVqp"
+msgid "Đang kiểm tra PID, đợi một chút"
+msgstr "Checking the PID, please wait"
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
 msgctxt "mM8cZJ"
@@ -3720,6 +3699,16 @@ msgstr "This PID is in room {code}"
 msgctxt "io0110"
 msgid "Nhãn có dạng \"Bệnh nhân A\", không nhập họ tên"
 msgstr "Labels look like \"Bệnh nhân A\", no full names"
+
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+msgctxt "p-zL98"
+msgid "Họ tên chỉ gồm chữ cái và khoảng trắng, 2 đến 80 ký tự"
+msgstr "Full name may only contain letters and spaces, 2 to 80 characters"
+
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+msgctxt "QjCzbc"
+msgid "Chưa chọn ngày sinh"
+msgstr "Date of birth not selected"
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
 msgctxt "2d7w4H"
@@ -3742,19 +3731,14 @@ msgid "Máy này không mở được camera: đưa mã vạch vào máy quét c
 msgstr "This device can't open the camera: use a handheld scanner, the PID will fill in automatically."
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "0LWFQ7"
-msgid "Đang tra cứu HIS…"
-msgstr "Looking up the HIS…"
+msgctxt "_8JJzX"
+msgid "Đang kiểm tra PID…"
+msgstr "Checking the PID…"
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "NlG4ru"
-msgid "Đã lấy thông tin từ HIS. Từng nằm viện: dùng lại nhãn {label}."
-msgstr "Details loaded from the HIS. Admitted before: reusing label {label}."
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "LV80pA"
-msgid "Đã lấy thông tin từ HIS."
-msgstr "Details loaded from the HIS."
+msgctxt "Ucr24j"
+msgid "Từng nằm viện: đã điền sẵn thông tin lần trước và dùng lại nhãn {label}. Xem lại trước khi lưu."
+msgstr "Admitted before: details from last time are filled in and label {label} is reused. Check them before saving."
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
 msgctxt "PYkG8Y"
@@ -3772,49 +3756,29 @@ msgid "Dùng thông tin này"
 msgstr "Use this information"
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "VmmDsO"
-msgid "Ngày sinh"
-msgstr "Date of birth"
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "PlLZRd"
-msgid "(từ HIS)"
-msgstr "(from HIS)"
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "T50rHG"
-msgid "Tháng"
-msgstr "Month"
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "vgENVy"
-msgid "Năm"
-msgstr "Year"
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "D6h-3S"
-msgid "Họ tên"
+msgctxt "hxjpTE"
+msgid "Họ và tên"
 msgstr "Full name"
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "3R7oVs"
-msgid "(từ HIS, chỉ để đối chiếu, không lưu)"
-msgstr "(from HIS, for checking only, not saved)"
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "GWTpj9"
-msgid "Đang tra cứu…"
-msgstr "Looking up…"
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "_j9sU5"
-msgid "Tự hiện khi nhập đủ 9 số PID"
-msgstr "Appears once all 9 PID digits are entered"
+msgctxt "b0zvSu"
+msgid "Ví dụ: Nguyễn Văn An"
+msgstr "For example: Nguyễn Văn An"
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
 msgctxt "rVCyCp"
 msgid "Giới tính"
 msgstr "Gender"
+
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+msgctxt "VmmDsO"
+msgid "Ngày sinh"
+msgstr "Date of birth"
+
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+msgctxt "2qhiiS"
+msgid "Chọn ngày sinh trên lịch"
+msgstr "Pick the date of birth on the calendar"
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
 msgctxt "nwhzwd"
