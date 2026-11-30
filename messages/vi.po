@@ -297,6 +297,51 @@ msgctxt "l3tBc3"
 msgid "Gửi góp ý"
 msgstr "Gửi góp ý"
 
+#: src/app/[lang]/_components/date-picker.tsx
+msgctxt "RRKTWu"
+msgid "Gõ đủ ngày/tháng/năm, ví dụ 05/03/1980"
+msgstr "Gõ đủ ngày/tháng/năm, ví dụ 05/03/1980"
+
+#: src/app/[lang]/_components/date-picker.tsx
+msgctxt "frItLE"
+msgid "Ngày này không có trên lịch"
+msgstr "Ngày này không có trên lịch"
+
+#: src/app/[lang]/_components/date-picker.tsx
+msgctxt "iQBQdF"
+msgid "Ngày này chưa tới"
+msgstr "Ngày này chưa tới"
+
+#: src/app/[lang]/_components/date-picker.tsx
+msgctxt "Hpjcsy"
+msgid "Năm quá xa, xem lại"
+msgstr "Năm quá xa, xem lại"
+
+#: src/app/[lang]/_components/date-picker.tsx
+msgctxt "sivSvf"
+msgid "dd/mm/yyyy"
+msgstr "dd/mm/yyyy"
+
+#: src/app/[lang]/_components/date-picker.tsx
+msgctxt "jPqLMM"
+msgid "Tháng trước"
+msgstr "Tháng trước"
+
+#: src/app/[lang]/_components/date-picker.tsx
+msgctxt "3hBCjG"
+msgid "Tháng sau"
+msgstr "Tháng sau"
+
+#: src/app/[lang]/_components/date-picker.tsx
+msgctxt "ZvbdMH"
+msgid "Chọn tháng"
+msgstr "Chọn tháng"
+
+#: src/app/[lang]/_components/date-picker.tsx
+msgctxt "M46aRC"
+msgid "Chọn năm"
+msgstr "Chọn năm"
+
 #: src/app/[lang]/_components/dept-menu.tsx
 #: src/app/[lang]/(staff)/admin/rooms/page.tsx
 msgctxt "rqXvir"
@@ -1673,6 +1718,7 @@ msgid "Chưa lưu"
 msgstr "Chưa lưu"
 
 #: src/app/[lang]/(staff)/admin/settings/catalog-row.tsx
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
 #: src/app/[lang]/(staff)/room-service/rounds/rounds.tsx
 msgctxt "oa_wrx"
 msgid "Lưu"
@@ -3260,6 +3306,7 @@ msgid "Chưa nhập họ tên"
 msgstr "Chưa nhập họ tên"
 
 #: src/app/[lang]/(staff)/nurse/actions.ts
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
 msgctxt "gfvUtz"
 msgid "Chưa chọn giới tính"
@@ -3337,6 +3384,27 @@ msgid "Phòng {code}: đã hủy {n, plural, other {# phiếu}}"
 msgstr "Phòng {code}: đã hủy {n, plural, other {# phiếu}}"
 
 #: src/app/[lang]/(staff)/nurse/actions.ts
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "0hLu5C"
+msgid "Chưa chọn lý do sửa"
+msgstr "Chưa chọn lý do sửa"
+
+#: src/app/[lang]/(staff)/nurse/actions.ts
+msgctxt "I0ATPv"
+msgid "Đã sửa thông tin. Mã đặt món mới {pin}, báo lại người nhà"
+msgstr "Đã sửa thông tin. Mã đặt món mới {pin}, báo lại người nhà"
+
+#: src/app/[lang]/(staff)/nurse/actions.ts
+msgctxt "SoriGz"
+msgid "Đã sửa thông tin người bệnh"
+msgstr "Đã sửa thông tin người bệnh"
+
+#: src/app/[lang]/(staff)/nurse/actions.ts
+msgctxt "Jku6oJ"
+msgid "Đã mở thêm một lượt sửa thông tin"
+msgstr "Đã mở thêm một lượt sửa thông tin"
+
+#: src/app/[lang]/(staff)/nurse/actions.ts
 msgctxt "Ut3QvS"
 msgid "Đã cấp mã mới {pin}. Mã cũ hết hiệu lực"
 msgstr "Đã cấp mã mới {pin}. Mã cũ hết hiệu lực"
@@ -3380,6 +3448,131 @@ msgstr "Người bệnh đã ra viện"
 msgctxt "S8mPDB"
 msgid "Phòng {code}: đã đặt giúp {meal} {day}"
 msgstr "Phòng {code}: đã đặt giúp {meal} {day}"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+msgctxt "zGPtt_"
+msgid "Nam"
+msgstr "Nam"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+msgctxt "EpxDSs"
+msgid "Nữ"
+msgstr "Nữ"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+msgctxt "hxjpTE"
+msgid "Họ và tên"
+msgstr "Họ và tên"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+msgctxt "rVCyCp"
+msgid "Giới tính"
+msgstr "Giới tính"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+msgctxt "VmmDsO"
+msgid "Ngày sinh"
+msgstr "Ngày sinh"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "BmToxT"
+msgid "Gõ sai khi nhận"
+msgstr "Gõ sai khi nhận"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "CcJ6PW"
+msgid "Quét nhầm mã vạch"
+msgstr "Quét nhầm mã vạch"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "Vyrvy8"
+msgid "Người bệnh, người nhà báo lại"
+msgstr "Người bệnh, người nhà báo lại"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "YHZJJx"
+msgid "trống"
+msgstr "trống"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "MX09XK"
+msgid "PID gồm đúng 9 chữ số"
+msgstr "PID gồm đúng 9 chữ số"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+msgctxt "p-zL98"
+msgid "Họ tên chỉ gồm chữ cái và khoảng trắng, 2 đến 80 ký tự"
+msgstr "Họ tên chỉ gồm chữ cái và khoảng trắng, 2 đến 80 ký tự"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+msgctxt "7_XASg"
+msgid "Chưa có ngày sinh hợp lệ"
+msgstr "Chưa có ngày sinh hợp lệ"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "cMkIUV"
+msgid "Chưa có thông tin nào thay đổi"
+msgstr "Chưa có thông tin nào thay đổi"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "MVVENM"
+msgid "Lưu thay đổi này?"
+msgstr "Lưu thay đổi này?"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "sr06Vz"
+msgid "Mã đặt món đổi theo 4 số cuối PID mới. Người nhà phải nhập lại, nhớ báo mã mới."
+msgstr "Mã đặt món đổi theo 4 số cuối PID mới. Người nhà phải nhập lại, nhớ báo mã mới."
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "Ns_jdP"
+msgid "Xem lại"
+msgstr "Xem lại"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "YQUk8B"
+msgid "Dùng hết lượt sửa. Sai nữa thì phải nhờ quản trị mở thêm."
+msgstr "Dùng hết lượt sửa. Sai nữa thì phải nhờ quản trị mở thêm."
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "9QgXPf"
+msgid "Chỉ để sửa thông tin gõ sai của đúng người này. Nếu nhầm hẳn người, hãy cho ra viện rồi nhận lại: suất ăn và kiêng khem không chuyển sang người khác."
+msgstr "Chỉ để sửa thông tin gõ sai của đúng người này. Nếu nhầm hẳn người, hãy cho ra viện rồi nhận lại: suất ăn và kiêng khem không chuyển sang người khác."
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+msgctxt "rtfbJY"
+msgid "Mở lịch chọn ngày sinh"
+msgstr "Mở lịch chọn ngày sinh"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "I3xR__"
+msgid "Lý do sửa"
+msgstr "Lý do sửa"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "fmyQFh"
+msgid "Chỉ sửa được một lần. Lưu báo lỗi thì không mất lượt."
+msgstr "Chỉ sửa được một lần. Lưu báo lỗi thì không mất lượt."
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+#: src/app/[lang]/(staff)/nurse/screens.tsx
+msgctxt "W4A2tA"
+msgid "Hủy bỏ"
+msgstr "Hủy bỏ"
+
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+msgctxt "4BORaJ"
+msgid "Xem lại và lưu"
+msgstr "Xem lại và lưu"
 
 #: src/app/[lang]/(staff)/nurse/forms.tsx
 msgctxt "4yc-Lz"
@@ -3640,6 +3833,17 @@ msgid "KIÊNG: {x}"
 msgstr "KIÊNG: {x}"
 
 #: src/app/[lang]/(staff)/nurse/page.tsx
+msgctxt "oQXljJ"
+msgid "dưới 1 tuổi"
+msgstr "dưới 1 tuổi"
+
+#: src/app/[lang]/(staff)/nurse/page.tsx
+#: src/app/[lang]/(staff)/nurse/screens.tsx
+msgctxt "MshETo"
+msgid "{n, plural, other {# tuổi}}"
+msgstr "{n, plural, other {# tuổi}}"
+
+#: src/app/[lang]/(staff)/nurse/page.tsx
 msgctxt "r3XtR2"
 msgid "{n, plural, other {# kiêng khem}}"
 msgstr "{n, plural, other {# kiêng khem}}"
@@ -3668,16 +3872,6 @@ msgid "{n, plural, other {# kiêng}}"
 msgstr "{n, plural, other {# kiêng}}"
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "zGPtt_"
-msgid "Nam"
-msgstr "Nam"
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "EpxDSs"
-msgid "Nữ"
-msgstr "Nữ"
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
 msgctxt "GrEjyp"
 msgid "PID gồm đúng 9 chữ số (còn thiếu {n, plural, other {# số}})"
 msgstr "PID gồm đúng 9 chữ số (còn thiếu {n, plural, other {# số}})"
@@ -3698,14 +3892,25 @@ msgid "Nhãn có dạng \"Bệnh nhân A\", không nhập họ tên"
 msgstr "Nhãn có dạng \"Bệnh nhân A\", không nhập họ tên"
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "p-zL98"
-msgid "Họ tên chỉ gồm chữ cái và khoảng trắng, 2 đến 80 ký tự"
-msgstr "Họ tên chỉ gồm chữ cái và khoảng trắng, 2 đến 80 ký tự"
+msgctxt "ykMeAX"
+msgid "Thông tin đã đúng chưa?"
+msgstr "Thông tin đã đúng chưa?"
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "QjCzbc"
-msgid "Chưa chọn ngày sinh"
-msgstr "Chưa chọn ngày sinh"
+msgctxt "89u8V5"
+msgid "Đúng, lưu"
+msgstr "Đúng, lưu"
+
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+#: src/app/[lang]/rooms/[code]/order/sign-sheet.tsx
+msgctxt "TeLTE8"
+msgid "Sửa lại"
+msgstr "Sửa lại"
+
+#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
+msgctxt "7o_nbl"
+msgid "Sau khi lưu chỉ sửa được một lần."
+msgstr "Sau khi lưu chỉ sửa được một lần."
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
 msgctxt "2d7w4H"
@@ -3753,40 +3958,14 @@ msgid "Dùng thông tin này"
 msgstr "Dùng thông tin này"
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "hxjpTE"
-msgid "Họ và tên"
-msgstr "Họ và tên"
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
 msgctxt "b0zvSu"
 msgid "Ví dụ: Nguyễn Văn An"
 msgstr "Ví dụ: Nguyễn Văn An"
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "rVCyCp"
-msgid "Giới tính"
-msgstr "Giới tính"
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "VmmDsO"
-msgid "Ngày sinh"
-msgstr "Ngày sinh"
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-msgctxt "2qhiiS"
-msgid "Chọn ngày sinh trên lịch"
-msgstr "Chọn ngày sinh trên lịch"
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
 msgctxt "nwhzwd"
 msgid "Mã đặt món là 4 số cuối PID, hiện sau khi lưu để đưa người nhà."
 msgstr "Mã đặt món là 4 số cuối PID, hiện sau khi lưu để đưa người nhà."
-
-#: src/app/[lang]/(staff)/nurse/patient-fields.tsx
-#: src/app/[lang]/(staff)/nurse/screens.tsx
-msgctxt "W4A2tA"
-msgid "Hủy bỏ"
-msgstr "Hủy bỏ"
 
 #: src/app/[lang]/(staff)/nurse/patient-fields.tsx
 msgctxt "QcehZl"
@@ -3957,6 +4136,17 @@ msgid "Đổi chế độ ăn, kiêng khem"
 msgstr "Đổi chế độ ăn, kiêng khem"
 
 #: src/app/[lang]/(staff)/nurse/screens.tsx
+msgctxt "sIOCRl"
+msgid "Sửa thông tin"
+msgstr "Sửa thông tin"
+
+#: src/app/[lang]/(staff)/nurse/screens.tsx
+#: src/app/[lang]/rooms/[code]/code-form.tsx
+msgctxt "aE0MJp"
+msgid "còn {n, number} lần"
+msgstr "còn {n, number} lần"
+
+#: src/app/[lang]/(staff)/nurse/screens.tsx
 msgctxt "JUn3NS"
 msgid "Mã đặt món người nhà"
 msgstr "Mã đặt món người nhà"
@@ -3977,9 +4167,44 @@ msgid "Báo ra viện, hủy giúp"
 msgstr "Báo ra viện, hủy giúp"
 
 #: src/app/[lang]/(staff)/nurse/screens.tsx
-msgctxt "MshETo"
-msgid "{n, plural, other {# tuổi}}"
-msgstr "{n, plural, other {# tuổi}}"
+msgctxt "KdAH8k"
+msgid "Đã sửa {at} bởi {name}"
+msgstr "Đã sửa {at} bởi {name}"
+
+#: src/app/[lang]/(staff)/nurse/screens.tsx
+msgctxt "PvQAES"
+msgid "Đã sửa {at}"
+msgstr "Đã sửa {at}"
+
+#: src/app/[lang]/(staff)/nurse/screens.tsx
+msgctxt "rkEGB_"
+msgid "Sửa thông tin · Phòng {code}"
+msgstr "Sửa thông tin · Phòng {code}"
+
+#: src/app/[lang]/(staff)/nurse/screens.tsx
+msgctxt "AtGrKH"
+msgid "Đã dùng hết lượt sửa. Cần sửa nữa thì nhờ quản trị mở thêm."
+msgstr "Đã dùng hết lượt sửa. Cần sửa nữa thì nhờ quản trị mở thêm."
+
+#: src/app/[lang]/(staff)/nurse/screens.tsx
+msgctxt "GJRhw3"
+msgid "Lý do mở thêm lượt"
+msgstr "Lý do mở thêm lượt"
+
+#: src/app/[lang]/(staff)/nurse/screens.tsx
+msgctxt "agaeqn"
+msgid "Lần sửa trước vẫn sai"
+msgstr "Lần sửa trước vẫn sai"
+
+#: src/app/[lang]/(staff)/nurse/screens.tsx
+msgctxt "U6KIbK"
+msgid "Có thông tin xác minh mới"
+msgstr "Có thông tin xác minh mới"
+
+#: src/app/[lang]/(staff)/nurse/screens.tsx
+msgctxt "ljFiCJ"
+msgid "Mở thêm một lượt sửa"
+msgstr "Mở thêm một lượt sửa"
 
 #: src/app/[lang]/(staff)/nurse/screens.tsx
 msgctxt "zKWxZ7"
@@ -5563,11 +5788,6 @@ msgid "Đã nhập {n, number} trên 4 số"
 msgstr "Đã nhập {n, number} trên 4 số"
 
 #: src/app/[lang]/rooms/[code]/code-form.tsx
-msgctxt "aE0MJp"
-msgid "còn {n, number} lần"
-msgstr "còn {n, number} lần"
-
-#: src/app/[lang]/rooms/[code]/code-form.tsx
 msgctxt "wcf0hZ"
 msgid "Không vào được thì hỏi điều dưỡng khoa."
 msgstr "Không vào được thì hỏi điều dưỡng khoa."
@@ -5989,11 +6209,6 @@ msgstr "Sau {at} không hủy được suất khách, vẫn tính phí."
 msgctxt "MrDdgH"
 msgid "Ký và đặt"
 msgstr "Ký và đặt"
-
-#: src/app/[lang]/rooms/[code]/order/sign-sheet.tsx
-msgctxt "TeLTE8"
-msgid "Sửa lại"
-msgstr "Sửa lại"
 
 #: src/app/[lang]/rooms/[code]/page.tsx
 msgctxt "HnIh--"

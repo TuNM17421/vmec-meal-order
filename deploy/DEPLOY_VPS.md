@@ -182,6 +182,28 @@ ssh $VPS 'cd /opt/vmec-meal-order && sudo -u vmec ./deploy/update.sh main 2>&1 |
 
 `update.sh` lấy mã mới, `npm ci`, chạy migration, mã hóa dữ liệu mật còn chữ trần (`npm run db:encrypt`), build. Lần đầu cập nhật lên bản có mã hóa mà `.env` chưa có `DATA_ENCRYPTION_KEY` thì `update.sh` tự sinh khóa và nhắc cất một bản. Không chạy lại `db:seed` khi cập nhật (lệnh này xóa sạch dữ liệu mock đang có).
 
+### Cập nhật có đổi cấu trúc DB (giữ nguyên dữ liệu)
+
+`update.sh` tự chạy migration nhưng không tự sao lưu. Bản có thư mục mới trong `prisma/migrations` thì làm theo thứ tự này, không đạt bước nào thì dừng:
+
+```bash
+# 1. Ghi lại commit đang chạy (để quay lại) và sao lưu
+ssh $VPS 'cd /opt/vmec-meal-order && sudo -u vmec git rev-parse HEAD | tee /root/vmec-truoc-cap-nhat.txt && ./deploy/backup.sh'
+# 2. File sao lưu đọc được (in số bảng, phải lớn hơn 0)
+ssh $VPS 'f=$(ls -t /var/backups/vmec-meal/*.dump | head -1); docker exec -i vmec-meal-db pg_restore -l < "$f" | grep -c "TABLE DATA"'
+# 3. Đếm dữ liệu trước
+DEM='docker exec vmec-meal-db psql -U meal -d meal_dev -Atc "SELECT (SELECT count(*) FROM admission),(SELECT count(*) FROM meal_order),(SELECT count(*) FROM dish),(SELECT count(*) FROM menu_item),(SELECT count(*) FROM staff_user)"'
+ssh $VPS "$DEM"
+# 4. Cập nhật; chỉ khởi động lại khi update.sh xong hết (pipefail: lỗi không bị tail che)
+ssh $VPS 'set -o pipefail; cd /opt/vmec-meal-order && sudo -u vmec ./deploy/update.sh main 2>&1 | tail -15 && systemctl restart vmec-meal && sleep 8 && systemctl is-active vmec-meal && sudo -u vmec npx prisma migrate status | tail -2'
+# 5. Đếm lại, phải giống bước 3 (trừ phần người dùng vừa thêm)
+ssh $VPS "$DEM"
+```
+
+Không dùng `prisma migrate reset`, `migrate dev`, `db push` hay `db:seed` trên VPS: các lệnh này có thể xóa dữ liệu.
+
+Lỗi sau khi cập nhật: xem migration vừa chạy. Nếu chỉ thêm cột thì không cần gỡ, quay về mã cũ (`git checkout` commit ở bước 1, `npm ci`, `npm run build`, khởi động lại). Chỉ khôi phục từ file sao lưu khi dữ liệu thật sự hỏng, và hỏi chủ dự án trước vì mất mọi thứ nhập sau lúc sao lưu.
+
 ## Khi có tên miền riêng
 
 Trỏ bản ghi A của tên miền về `160.187.229.99`, rồi trên VPS: sửa `PUBLIC_BASE_URL` trong `.env`, chạy lại bước 8 với `DOMAIN=<tên-miền-mới>`, `systemctl restart vmec-meal`, và in lại tờ QR ở `/admin/rooms`.
