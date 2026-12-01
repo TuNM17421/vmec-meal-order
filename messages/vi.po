@@ -836,9 +836,9 @@ msgid "Đặt mật khẩu của riêng bạn để vào các màn khác."
 msgstr "Đặt mật khẩu của riêng bạn để vào các màn khác."
 
 #: src/app/[lang]/(staff)/account/password/password-form.tsx
-msgctxt "M4eyBE"
-msgid "Ít nhất {n, number} ký tự, khác mật khẩu đang dùng"
-msgstr "Ít nhất {n, number} ký tự, khác mật khẩu đang dùng"
+msgctxt "Yb1afp"
+msgid "Ít nhất {n, number} ký tự, có cả chữ và số, không chứa tên đăng nhập"
+msgstr "Ít nhất {n, number} ký tự, có cả chữ và số, không chứa tên đăng nhập"
 
 #: src/app/[lang]/(staff)/account/password/password-form.tsx
 msgctxt "kRamUh"

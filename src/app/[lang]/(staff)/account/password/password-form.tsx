@@ -82,7 +82,7 @@ export function PasswordForm({ username, min, forced }: { username: string; min:
             }}
             className="inp"
           />
-          {err?.field === k ? <FieldError id={`${k}-err`}>{err.message}</FieldError> : k === "next" && <span className="meta">{t("Ít nhất {n, number} ký tự, khác mật khẩu đang dùng", { n: min })}</span>}
+          {err?.field === k ? <FieldError id={`${k}-err`}>{err.message}</FieldError> : k === "next" && <span className="meta">{t("Ít nhất {n, number} ký tự, có cả chữ và số, không chứa tên đăng nhập", { n: min })}</span>}
         </label>
       ))}
       <button type="submit" disabled={pending} className="btn btn-pri w-full">

@@ -227,6 +227,10 @@ export const EXACT: Record<string, string> = {
   "Chưa nhập họ tên": "Full name not entered",
   "Họ tên chỉ gồm chữ cái và khoảng trắng, 2 đến 80 ký tự": "Full name may only contain letters and spaces, 2 to 80 characters",
   "Chưa chọn giới tính": "Gender not selected",
+  "Hệ thống đang bận, thử lại sau một phút": "The system is busy, try again in a minute",
+  "Mật khẩu mới cần có cả chữ và số": "The new password needs both letters and digits",
+  "Mật khẩu mới không được chứa tên đăng nhập": "The new password must not contain the username",
+  "Mật khẩu mới quá dễ đoán, chọn mật khẩu khác": "The new password is too easy to guess, choose another",
   "Chưa chọn lý do sửa": "Reason not selected",
   "Buổi sáng chỉ Cháo thịt lợn được là món luôn có. Bỏ chọn Sáng, hoặc thêm món vào thực đơn của ngày.": "At breakfast only Cháo thịt lợn can be always available. Clear Breakfast, or add the dish to the day's menu.",
   "Chưa có thông tin nào thay đổi": "Nothing has changed",
@@ -354,6 +358,7 @@ export const PATTERNS: [RegExp, string][] = [
   // đăng nhập, mật khẩu
   [/^Tạm khóa (\d+) phút vì nhập sai nhiều lần$/, "Locked for $1 minutes after too many wrong attempts"],
   [/^Mật khẩu mới cần ít nhất (\d+) ký tự$/, "New password needs at least $1 characters"],
+  [/^Chỉ đặt được trong (\d+) ngày, tính cả hôm nay$/, "Orders can be placed up to $1 days ahead, including today"],
   [/^Tối đa (\d+) ký tự$/, "At most $1 characters"],
 
   // bảng việc

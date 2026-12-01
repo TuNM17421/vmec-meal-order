@@ -836,9 +836,9 @@ msgid "Đặt mật khẩu của riêng bạn để vào các màn khác."
 msgstr "Set your own password to open other screens."
 
 #: src/app/[lang]/(staff)/account/password/password-form.tsx
-msgctxt "M4eyBE"
-msgid "Ít nhất {n, number} ký tự, khác mật khẩu đang dùng"
-msgstr "At least {n, number} characters, different from the current one"
+msgctxt "Yb1afp"
+msgid "Ít nhất {n, number} ký tự, có cả chữ và số, không chứa tên đăng nhập"
+msgstr "At least {n, number} characters, with letters and digits, not containing the username"
 
 #: src/app/[lang]/(staff)/account/password/password-form.tsx
 msgctxt "kRamUh"

@@ -21,7 +21,7 @@ export async function changePasswordAction(_: PasswordState, f: FormData): Promi
   try {
     await changeOwnPassword(db, { staffId: me.id, current: String(f.get("current") ?? ""), next, keepToken });
   } catch (e) {
-    if (e instanceof OrderError) return { ok: false, field: e.code === "WRONG_PASSWORD" ? "current" : "next", message: tr(locale, e.message) };
+    if (e instanceof OrderError) return { ok: false, field: e.code === "PASSWORD_INVALID" ? "next" : "current", message: tr(locale, e.message) };
     throw e;
   }
   refresh();
