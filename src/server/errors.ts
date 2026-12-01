@@ -38,6 +38,7 @@ export type OrderErrorCode =
   // Đăng nhập
   | "LOGIN_FAILED"
   | "LOGIN_LOCKED"
+  | "TOO_MANY_REQUESTS"
   // Thu khay, đánh giá
   | "ORDER_NOT_FOUND"
   | "NOT_SERVED"

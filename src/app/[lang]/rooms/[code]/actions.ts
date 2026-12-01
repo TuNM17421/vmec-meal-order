@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { headers } from "next/headers";
 import { z } from "zod";
 import { db } from "@/server/db";
 import { OrderError } from "@/server/errors";
@@ -17,6 +18,7 @@ import {
 import { patientPath, requirePatient, setPatientCookie } from "@/server/patient-session";
 import { rateMeal } from "@/server/feedback";
 import { reportBug, snoozeSurvey, submitSurvey } from "@/server/app-feedback";
+import { clientIp, codeByIp, codeOverall } from "@/server/rate-limit";
 import { vnTime } from "@/server/time";
 import { getExtracted, getLocale } from "next-intl/server";
 import { tr } from "@/i18n/server-text";
@@ -36,6 +38,9 @@ export async function enterCodeAction(qrToken: string, _: CodeState, formData: F
   const locale = await getLocale();
   const x = (s: string) => tr(locale, s);
   const code = String(formData.get("code") ?? "");
+  if (!codeByIp(clientIp((await headers()).get("x-forwarded-for"))) || !codeOverall("all")) {
+    return { ok: false, message: x("Hệ thống đang bận, thử lại sau một phút"), remaining: null };
+  }
   try {
     const s = await openPatientSession(db, { qrToken: t, code });
     await setPatientCookie(t, s.token, s.expiresAt);

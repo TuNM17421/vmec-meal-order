@@ -1,10 +1,12 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/server/db";
 import { authenticate, createSession, deleteSession } from "@/server/auth";
 import { OrderError } from "@/server/errors";
+import { clientIp, loginByIp, loginOverall } from "@/server/rate-limit";
 import { vnTime } from "@/server/time";
 import { clearSessionCookie, readSessionToken, setSessionCookie } from "@/server/session";
 import { getExtracted, getLocale } from "next-intl/server";
@@ -36,6 +38,10 @@ export async function login(_: LoginState, formData: FormData): Promise<LoginSta
     const field = parsed.error.issues[0].path[0] === "password" ? "password" : "username";
     return { ok: false, message: tr(locale, parsed.error.issues[0].message), field, username };
   }
+  // Trước khi chạm DB và băm mật khẩu, để gửi dồn dập không làm chậm app và không làm phình nhật ký.
+  if (!loginByIp(clientIp((await headers()).get("x-forwarded-for"))) || !loginOverall("all")) {
+    return { ok: false, message: tr(locale, "Hệ thống đang bận, thử lại sau một phút"), username };
+  }
   let mustChange = false;
   try {
     const staff = await authenticate(db, parsed.data);
@@ -49,6 +55,7 @@ export async function login(_: LoginState, formData: FormData): Promise<LoginSta
       const who = username.trim().toLowerCase();
       return { ok: false, message: at ? t("Tài khoản {who} tạm khóa tới {at}", { who, at }) : t("Tài khoản {who} đang tạm khóa", { who }), lockedUntil: at, username };
     }
+    if (e instanceof OrderError && e.code === "TOO_MANY_REQUESTS") return { ok: false, message: tr(locale, e.message), username };
     if (e instanceof OrderError) {
       const remaining = (e.details as { remaining?: number } | undefined)?.remaining;
       return { ok: false, message: tr(locale, e.message), field: "password", username, remaining };
