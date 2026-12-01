@@ -24,6 +24,9 @@ export async function nextOpenMeal(db: Db, now: Date = new Date()) {
 
 export type WardTodo = { roomId: number; roomCode: string; text: string; pill: string; tone: "warn" | "lock" | "off" };
 
+/** Họ tên để điều dưỡng nhận ra người bệnh (danh sách này chỉ hiện cho điều dưỡng, quản trị); lượt cũ chưa có họ tên thì hiện nhãn. */
+const nameOf = (a: { fullName: string | null; label: string }) => a.fullName || a.label;
+
 /** KPI và danh sách "Cần xử lý" của một khoa. */
 export async function wardDashboard(db: Db, params: { departmentId: number; now?: Date }) {
   const now = params.now ?? new Date();
@@ -62,21 +65,21 @@ export async function wardDashboard(db: Db, params: { departmentId: number; now?
         (a.dischargedAt && a.dischargedAt >= startToday && a.dischargedAt < endToday) ||
         (a.plannedDischargeAt && a.plannedDischargeAt >= startToday && a.plannedDischargeAt < endToday);
       if (leaving) leavingToday++;
-      if (review) todo.push({ roomId: r.id, roomCode: r.code, text: `${a.label}: ${review} phiếu cần chọn lại món`, pill: "Chọn lại", tone: "warn" });
+      if (review) todo.push({ roomId: r.id, roomCode: r.code, text: `${nameOf(a)}: ${review} phiếu cần chọn lại món`, pill: "Chọn lại", tone: "warn" });
       if (a.dischargedAt && a.orders.length) {
-        todo.push({ roomId: r.id, roomCode: r.code, text: `${a.label} đã ra viện, còn ${a.orders.length} phiếu vẫn tính phí`, pill: "Hủy muộn", tone: "off" });
+        todo.push({ roomId: r.id, roomCode: r.code, text: `${nameOf(a)} đã ra viện, còn ${a.orders.length} phiếu vẫn tính phí`, pill: "Hủy muộn", tone: "off" });
       }
       if (!a.dischargedAt && a.lockedUntil && a.lockedUntil > now) {
-        todo.push({ roomId: r.id, roomCode: r.code, text: `${a.label}: mã đặt món bị khóa tới ${vnTime(a.lockedUntil)}`, pill: "Khóa mã", tone: "off" });
+        todo.push({ roomId: r.id, roomCode: r.code, text: `${nameOf(a)}: mã đặt món bị khóa tới ${vnTime(a.lockedUntil)}`, pill: "Khóa mã", tone: "off" });
       }
       if (!a.dischargedAt && a.plannedDischargeAt) {
-        todo.push({ roomId: r.id, roomCode: r.code, text: `${a.label} ra viện ${vnTime(a.plannedDischargeAt)}, chưa xác nhận`, pill: "Ra viện", tone: "lock" });
+        todo.push({ roomId: r.id, roomCode: r.code, text: `${nameOf(a)} ra viện ${vnTime(a.plannedDischargeAt)}, chưa xác nhận`, pill: "Ra viện", tone: "lock" });
       }
     }
     if (open && next && !open.orders.some((o) => o.meal === next.meal && o.serviceDate.toISOString().slice(0, 10) === next.serviceDate)) {
       notOrdered++;
       // Bếp không nấu suất mặc định cho phòng chưa đặt: điều dưỡng cần đi hỏi, nên phòng này nằm trong "Cần xử lý" (xếp cuối).
-      unordered.push({ roomId: r.id, roomCode: r.code, text: `${open.label}: chưa đặt bữa ${next.label.toLowerCase()}, chốt ${next.time}`, pill: "Chưa đặt", tone: "warn" });
+      unordered.push({ roomId: r.id, roomCode: r.code, text: `${nameOf(open)}: chưa đặt bữa ${next.label.toLowerCase()}, chốt ${next.time}`, pill: "Chưa đặt", tone: "warn" });
     }
   }
   todo.push(...unordered);

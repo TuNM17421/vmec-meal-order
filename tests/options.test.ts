@@ -1,10 +1,10 @@
 import ExcelJS from "exceljs";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { mealOptions } from "@/server/options";
+import { mealOptions, standsAt } from "@/server/options";
 import { saveOrder } from "@/server/orders";
 import { patientDay } from "@/server/patient";
-import { kitchenBoard } from "@/server/rounds";
-import { parseMenuWorkbook } from "@/server/menu";
+import { kitchenBoard, wardMeals } from "@/server/rounds";
+import { createDish, importMenu, parseMenuWorkbook, updateDish } from "@/server/menu";
 import { toServiceDate } from "@/server/time";
 import { BEFORE_ALL_CUTOFFS, DAY, NEXT_DAY, db, expectCode, seedFixture } from "./helpers";
 
@@ -152,5 +152,62 @@ describe("file thực đơn dạng lưới của viện", () => {
       'Trang "Benh nhan": Bỏ qua "Bữa phụ": hệ thống chưa có bữa này',
       'Trang "O cu": Bỏ qua "Bữa phụ": hệ thống chưa có bữa này',
     ]);
+  });
+});
+
+describe("cháo buổi sáng", () => {
+  const ALL = ["SANG", "TRUA", "TOI"] as const;
+  const dish = (name: string, category = "chao") => db.dish.create({ data: { name, category, standingMeals: [...ALL] } });
+
+  it("món luôn có buổi sáng chỉ có cháo thịt lợn; trưa, tối và cháo của thực đơn ngày không đổi", async () => {
+    const [pork, , wrongGroup] = await Promise.all([dish("Cháo thịt lợn"), dish("Cháo bò"), dish("Cháo tôm", "khac"), dish("Ngũ cốc", "ngucoc")]);
+    const m = await mealOptions(db, { date: DAY, track: "CHUNG" });
+    const standing = (meal: "SANG" | "TOI") => m.get(meal)!.filter((o) => o.standing).map((o) => o.name);
+    expect(standing("SANG").sort()).toEqual(["Cháo thịt lợn", "Ngũ cốc"]);
+    expect(standing("TOI")).toEqual(expect.arrayContaining(["Cháo bò", "Cháo thịt lợn", "Cháo tôm"]));
+    expect(m.get("SANG")!.filter((o) => !o.standing).map((o) => o.name)).toEqual(["Cháo", "Phở"]);
+    // Gửi thẳng lên máy chủ cũng bị chặn, kể cả suất khách.
+    const save = (dishId: number, guest?: number) =>
+      saveOrder(db, { admissionId: fx.admissions.a.id, serviceDate: DAY, meal: "SANG", expectedVersion: null, patient: { dishId }, guests: guest ? [{ dishId: guest, quantity: 1 }] : [], actor: { channel: "NURSE" }, now });
+    await expectCode(save(wrongGroup.id), "DISH_NOT_ON_MENU");
+    await expectCode(save(pork.id, wrongGroup.id), "DISH_NOT_ON_MENU");
+    await save(pork.id);
+  });
+
+  it("bếp lưu cháo khác là món luôn có buổi sáng thì báo lỗi", async () => {
+    await expectCode(createDish(db, { name: "Cháo cá", category: "chao", standingMeals: ["SANG", "TOI"] }), "STANDING_NOT_ALLOWED");
+    const d = await createDish(db, { name: "Cháo cá", category: "chao", standingMeals: ["TOI"] });
+    await expectCode(updateDish(db, d.id, { name: "Cháo cá", category: "chao", standingMeals: ["SANG"] }), "STANDING_NOT_ALLOWED");
+    expect(standsAt({ name: " CHÁO  thịt lợn", category: "chao", standingMeals: ["SANG"] }, "SANG")).toBe(true);
+  });
+});
+
+describe("người bệnh, điều dưỡng, phục vụ phòng thấy cùng một thực đơn", () => {
+  it("cháo bếp đăng từ Excel buổi sáng vẫn có; ba nơi cùng món, cùng thứ tự, cả khoa ở cữ", async () => {
+    const all = ["SANG", "TRUA", "TOI"] as const;
+    await Promise.all([["Cháo thịt lợn", "chao"], ["Cháo bò", "chao"], ["Mỳ Ý", "bun"]].map(([name, category]) => db.dish.create({ data: { name, category, standingMeals: [...all], diets: name === "Mỳ Ý" ? ["GM"] : [] } })));
+    const { adm } = await oCuWard();
+    await importMenu(db, { rows: (["CHUNG", "O_CU"] as const).map((track, i) => ({ row: i + 1, serviceDate: DAY, meal: "SANG" as const, track, dishName: "Cháo sườn" })), now });
+
+    for (const [admissionId, track] of [[fx.admissions.a.id, "CHUNG"], [adm.id, "O_CU"]] as const) {
+      const a = await db.admission.findUniqueOrThrow({ where: { id: admissionId }, include: { room: true } });
+      const [patient, pvp, nurse] = await Promise.all([
+        patientDay(db, { admissionId, dietCode: a.dietCode, date: DAY, now }),
+        wardMeals(db, { departmentId: a.room.departmentId, date: DAY, now }),
+        mealOptions(db, { date: DAY, track }),
+      ]);
+      for (const meal of all) {
+        const names = nurse.get(meal)!.map((o) => o.name);
+        expect(patient.find((m) => m.meal === meal)!.dishes.map((d) => d.name)).toEqual(names);
+        expect(pvp.slots.find((s) => s.meal === meal)!.dishes.map((d) => d.name)).toEqual(names);
+      }
+      const sang = nurse.get("SANG")!.map((o) => o.name);
+      expect(sang).toEqual(expect.arrayContaining(["Cháo sườn", "Cháo thịt lợn", "Mỳ Ý"]));
+      expect(sang).not.toContain("Cháo bò");
+    }
+    // Món không hợp chế độ ăn không bị giấu khỏi người bệnh, chỉ không chọn được.
+    const mine = await patientDay(db, { admissionId: fx.admissions.a.id, dietCode: "BT", date: DAY, now });
+    expect(mine[0].dishes.find((d) => d.name === "Mỳ Ý")).toMatchObject({ unfit: true });
+    expect(mine.find((m) => m.meal === "TOI")!.dishes.map((d) => d.name)).toContain("Cháo bò");
   });
 });

@@ -4110,6 +4110,7 @@ msgstr "khách × {n, number}"
 
 #: src/app/[lang]/(staff)/nurse/screens.tsx
 #: src/app/[lang]/(staff)/room-service/rounds/rounds.tsx
+#: src/app/[lang]/rooms/[code]/menu/page.tsx
 #: src/app/[lang]/rooms/[code]/order/meal-form.tsx
 msgctxt "WvmuO8"
 msgid "Không hợp {diet}"
@@ -5843,11 +5844,6 @@ msgid "Suất khách, có giá"
 msgstr "Suất khách, có giá"
 
 #: src/app/[lang]/rooms/[code]/menu/page.tsx
-msgctxt "uoEBuL"
-msgid "Không có món hợp chế độ ăn, hỏi điều dưỡng"
-msgstr "Không có món hợp chế độ ăn, hỏi điều dưỡng"
-
-#: src/app/[lang]/rooms/[code]/menu/page.tsx
 msgctxt "XJ8neM"
 msgid "Bếp chưa đăng"
 msgstr "Bếp chưa đăng"
@@ -6071,9 +6067,9 @@ msgid "Đã báo bếp: {list}"
 msgstr "Đã báo bếp: {list}"
 
 #: src/app/[lang]/rooms/[code]/order/meal-form.tsx
-msgctxt "uvzecC"
-msgid "Có dị ứng, hoặc phải kiêng vì bệnh, tôn giáo?"
-msgstr "Có dị ứng, hoặc phải kiêng vì bệnh, tôn giáo?"
+msgctxt "eV4rmW"
+msgid "Có dị ứng, kiêng khem?"
+msgstr "Có dị ứng, kiêng khem?"
 
 #: src/app/[lang]/rooms/[code]/order/meal-form.tsx
 msgctxt "WkmI0Y"

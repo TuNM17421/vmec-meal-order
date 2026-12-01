@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("Thực đơn tuần · Suất ăn tại phòng") };
 }
 
-/** BN07: thực đơn 7 ngày tới. Suất bệnh nhân chỉ hiện món hợp chế độ ăn; suất khách hiện giá. */
+/** BN07: thực đơn 7 ngày tới. Suất bệnh nhân hiện đủ món như màn đặt món, điều dưỡng và phục vụ phòng (món không hợp chế độ ăn có ghi chú); suất khách hiện giá. */
 export default function MenuPage({ params, searchParams }: PageProps<"/[lang]/rooms/[code]/menu">) {
   return (
     <PatientShell>
@@ -49,11 +49,11 @@ async function Menu({ params, searchParams }: Pick<PageProps<"/[lang]/rooms/[cod
   const rest = days.slice(lastWithMenu + 1);
   const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
   // Món thường trực giống nhau mọi ngày: nêu một lần ở cuối thay vì lặp từng bữa.
-  const standingBy = new Map<Meal, Set<string>>();
+  const standingBy = new Map<Meal, Map<string, boolean>>();
   for (const d of shown)
     for (const m of d.meals)
       for (const x of guest ? m.guestDishes : m.dishes)
-        if (x.standing && (guest || !x.unfit)) standingBy.set(m.meal, (standingBy.get(m.meal) ?? new Set()).add(x.name));
+        if (x.standing) standingBy.set(m.meal, (standingBy.get(m.meal) ?? new Map<string, boolean>()).set(x.name, !guest && x.unfit));
 
   return (
     <>
@@ -88,9 +88,9 @@ async function Menu({ params, searchParams }: Pick<PageProps<"/[lang]/rooms/[cod
           const meals =
             hasMenu &&
             d.meals.map((m) => {
-              const list = (guest ? m.guestDishes : m.dishes.filter((x) => !x.unfit)).filter((x) => !x.standing);
+              const list = (guest ? m.guestDishes : m.dishes).filter((x) => !x.standing);
               // Suất cơm hiện các thành phần, mỗi thành phần một dòng.
-              const lines = list.flatMap((x) => (x.kind === "MAM" ? x.components : [x.name]));
+              const lines = list.flatMap((x) => (x.kind === "MAM" ? x.components : [x.name]).map((name) => ({ name, unfit: !guest && x.unfit })));
               return (
                 <div key={m.meal} className="grid grid-cols-[minmax(52px,auto)_minmax(0,1fr)] gap-2 border-t border-line py-2.5">
                   <span className="flex flex-col text-sm text-muted">
@@ -100,13 +100,14 @@ async function Menu({ params, searchParams }: Pick<PageProps<"/[lang]/rooms/[cod
                   {lines.length ? (
                     <ul className="flex flex-col gap-1 text-sm">
                       {lines.map((x) => (
-                        <li key={x} className="min-w-0 [overflow-wrap:anywhere]">
-                          {x}
+                        <li key={x.name} className={`min-w-0 [overflow-wrap:anywhere] ${x.unfit ? "text-muted" : ""}`}>
+                          {x.name}
+                          {x.unfit && <span className="text-danger"> · {t("Không hợp {diet}", { diet: patient.dietName })}</span>}
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <span className="text-sm text-muted">{m.dishes.length ? t("Không có món hợp chế độ ăn, hỏi điều dưỡng") : t("Chưa có món")}</span>
+                    <span className="text-sm text-muted">{t("Chưa có món")}</span>
                   )}
                 </div>
               );
@@ -150,7 +151,13 @@ async function Menu({ params, searchParams }: Pick<PageProps<"/[lang]/rooms/[cod
             {[...standingBy].map(([meal, names]) => (
               <p key={meal}>
                 <span className="text-muted">{meal === "SANG" ? mt.name(meal) : t("{meal}, gọi thay suất cơm", { meal: mt.name(meal) })}: </span>
-                {[...names].join(", ")}
+                {[...names].map(([name, unfit], i) => (
+                  <span key={name}>
+                    {i > 0 && ", "}
+                    {name}
+                    {unfit && <span className="text-danger"> ({t("Không hợp {diet}", { diet: patient.dietName })})</span>}
+                  </span>
+                ))}
               </p>
             ))}
           </section>

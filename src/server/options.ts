@@ -19,6 +19,22 @@ export function isTrayMeal(meal: Meal): boolean {
   return meal === "TRUA" || meal === "TOI";
 }
 
+/** Món cháo duy nhất bếp luôn có buổi sáng (quy định 01/12/2026). So theo tên chuẩn hóa vì món không có mã riêng. */
+const BREAKFAST_PORRIDGE = "cháo thịt lợn";
+const plainName = (name: string) => name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase("vi");
+
+/**
+ * Món có được đặt là món luôn có của bữa này không. Buổi sáng trong nhóm Cháo chỉ có cháo thịt lợn;
+ * cháo bếp đăng trong thực đơn của ngày (menu_item) không thuộc quy định này.
+ */
+export function standsAt(d: { name: string; category: string; standingMeals: Meal[] }, meal: Meal): boolean {
+  if (!d.standingMeals.includes(meal)) return false;
+  const name = plainName(d.name);
+  // Xếp nhầm nhóm nhưng tên là cháo thì vẫn tính là cháo.
+  const porridge = d.category === "chao" || /^cháo(\s|$)/.test(name);
+  return meal !== "SANG" || !porridge || name === BREAKFAST_PORRIDGE;
+}
+
 /** Lựa chọn nhỏ trong suất cơm. Không chọn thì bếp làm mặc định (cơm trắng, hoa quả). */
 export const TRAY_CHOICES = [
   { code: "GAO_LUT", label: "Gạo lứt", instead: "Cơm trắng" },
@@ -77,7 +93,7 @@ export async function mealOptions(db: Db, params: { date: string; track: MenuTra
       out.set(meal, []);
       continue;
     }
-    const standing = extra.filter((d) => d.standingMeals.includes(meal) && !day.some((i) => i.dishId === d.id)).map((d) => option(d, "MON", true));
+    const standing = extra.filter((d) => standsAt(d, meal) && !day.some((i) => i.dishId === d.id)).map((d) => option(d, "MON", true));
     if (isTrayMeal(meal)) {
       const tray: MealOption[] = mam
         ? [
