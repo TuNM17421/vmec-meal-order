@@ -4,7 +4,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { db } from "@/server/db";
-import type { MenuTrack } from "@prisma/client";
+import type { Meal, MenuTrack } from "@prisma/client";
+import { standsAt } from "@/server/options";
 import { getWeekMenu, type WeekMenu } from "@/server/menu";
 import { getExtracted, getLocale } from "next-intl/server";
 import { getMealText } from "@/app/[lang]/_components/meal-text-server";
@@ -253,12 +254,12 @@ async function AddDish({ date, meal, track, dishes }: { date: string; meal: stri
 }
 
 /** Món luôn có: danh sách ngắn theo bữa, mở ra xem đủ. Trưa và tối giống nhau thì gộp một dòng. */
-async function StandingList({ standing }: { standing: { id: number; name: string; standingMeals: string[] }[] }) {
+async function StandingList({ standing }: { standing: { id: number; name: string; category: string; standingMeals: Meal[] }[] }) {
   const t = await getExtracted();
   const mt = await getMealText();
   const rows: { label: string; names: string[] }[] = [];
   for (const m of ["SANG", "TRUA", "TOI"] as const) {
-    const names = standing.filter((d) => d.standingMeals.includes(m)).map((d) => d.name);
+    const names = standing.filter((d) => standsAt(d, m)).map((d) => d.name);
     if (!names.length) continue;
     const same = rows.find((r) => r.names.join("|") === names.join("|"));
     if (same) same.label += `, ${mt.name(m).toLowerCase()}`;

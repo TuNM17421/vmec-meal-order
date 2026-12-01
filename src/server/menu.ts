@@ -11,7 +11,7 @@ import { TRAIT_CODES } from "./traits";
 import ExcelJS from "exceljs";
 import JSZip from "jszip";
 import { Prisma, type Meal, type MealCutoff, type MenuTrack, type PrismaClient } from "@prisma/client";
-import { TRACK_LABEL, isTrayMeal } from "./options";
+import { TRACK_LABEL, isTrayMeal, standsAt } from "./options";
 import { guessCategory } from "@/app/[lang]/(staff)/kitchen/categories";
 import { z } from "zod";
 import { OrderError } from "./errors";
@@ -116,6 +116,13 @@ function dishData(input: z.output<typeof dishSchema>) {
   return traits ? { ...rest, traits: TRAIT_CODES.filter((c) => traits.includes(c)), traitsSet: true } : rest;
 }
 
+/** Buổi sáng trong nhóm Cháo chỉ cháo thịt lợn được là món luôn có (standsAt): báo ngay khi bếp lưu món, không lặng lẽ bỏ qua. */
+function checkBreakfast(input: z.output<typeof dishSchema>) {
+  if (input.standingMeals.includes("SANG") && !standsAt(input, "SANG")) {
+    throw new OrderError("STANDING_NOT_ALLOWED", "Buổi sáng chỉ Cháo thịt lợn được là món luôn có. Bỏ chọn Sáng, hoặc thêm món vào thực đơn của ngày.");
+  }
+}
+
 export type DishInput = z.input<typeof dishSchema>;
 
 /** Tên món chuẩn hóa để so khớp: bỏ khoảng trắng thừa, không phân biệt hoa thường. */
@@ -125,6 +132,7 @@ export function normalizeDishName(name: string): string {
 
 export async function createDish(db: Db, raw: DishInput, by?: Actor) {
   const input = dishSchema.parse(raw);
+  checkBreakfast(input);
   const all = await db.dish.findMany({ select: { name: true } });
   if (all.some((d) => normalizeDishName(d.name) === normalizeDishName(input.name))) {
     throw new OrderError("DISH_EXISTS", `Đã có món "${input.name}"`);
@@ -140,6 +148,7 @@ export async function createDish(db: Db, raw: DishInput, by?: Actor) {
 
 export async function updateDish(db: Db, id: number, raw: DishInput, by?: Actor) {
   const input = dishSchema.parse(raw);
+  checkBreakfast(input);
   const all = await db.dish.findMany({ select: { id: true, name: true } });
   if (!all.some((d) => d.id === id)) throw new OrderError("DISH_NOT_FOUND", "Không tìm thấy món");
   if (all.some((d) => d.id !== id && normalizeDishName(d.name) === normalizeDishName(input.name))) {

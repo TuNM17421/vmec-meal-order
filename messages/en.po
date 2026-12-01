@@ -4110,6 +4110,7 @@ msgstr "guest × {n, number}"
 
 #: src/app/[lang]/(staff)/nurse/screens.tsx
 #: src/app/[lang]/(staff)/room-service/rounds/rounds.tsx
+#: src/app/[lang]/rooms/[code]/menu/page.tsx
 #: src/app/[lang]/rooms/[code]/order/meal-form.tsx
 msgctxt "WvmuO8"
 msgid "Không hợp {diet}"
@@ -5843,11 +5844,6 @@ msgid "Suất khách, có giá"
 msgstr "Guest meals, priced"
 
 #: src/app/[lang]/rooms/[code]/menu/page.tsx
-msgctxt "uoEBuL"
-msgid "Không có món hợp chế độ ăn, hỏi điều dưỡng"
-msgstr "No dishes fit the diet, ask the nurse"
-
-#: src/app/[lang]/rooms/[code]/menu/page.tsx
 msgctxt "XJ8neM"
 msgid "Bếp chưa đăng"
 msgstr "Not published"
@@ -6071,9 +6067,9 @@ msgid "Đã báo bếp: {list}"
 msgstr "Told the kitchen: {list}"
 
 #: src/app/[lang]/rooms/[code]/order/meal-form.tsx
-msgctxt "uvzecC"
-msgid "Có dị ứng, hoặc phải kiêng vì bệnh, tôn giáo?"
-msgstr "Any allergy, or foods to avoid for medical or religious reasons?"
+msgctxt "eV4rmW"
+msgid "Có dị ứng, kiêng khem?"
+msgstr "Any allergies or restrictions?"
 
 #: src/app/[lang]/rooms/[code]/order/meal-form.tsx
 msgctxt "WkmI0Y"

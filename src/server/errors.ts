@@ -19,6 +19,7 @@ export type OrderErrorCode =
   | "DISH_IN_USE"
   | "DISH_NOT_FOUND"
   | "DISH_EXISTS"
+  | "STANDING_NOT_ALLOWED"
   | "IMPORT_INVALID"
   // Nhập viện, ra viện
   | "INVALID_FEEDBACK"

@@ -433,7 +433,7 @@ export function MealForm(props: {
                   {t("Đã báo bếp: {list}", { list: [...familyOn(draft).map((x) => tr(locale, x.label)), draft.note.trim()].filter(Boolean).join(" · ") })}
                 </span>
               ) : (
-                <span>{t("Có dị ứng, hoặc phải kiêng vì bệnh, tôn giáo?")}</span>
+                <span>{t("Có dị ứng, kiêng khem?")}</span>
               )}
               <span className="flex-none text-primary">{familyOn(draft).length || draft.note.trim() ? t("Sửa") : t("Báo bếp")}</span>
             </button>

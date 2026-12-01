@@ -228,6 +228,7 @@ export const EXACT: Record<string, string> = {
   "Họ tên chỉ gồm chữ cái và khoảng trắng, 2 đến 80 ký tự": "Full name may only contain letters and spaces, 2 to 80 characters",
   "Chưa chọn giới tính": "Gender not selected",
   "Chưa chọn lý do sửa": "Reason not selected",
+  "Buổi sáng chỉ Cháo thịt lợn được là món luôn có. Bỏ chọn Sáng, hoặc thêm món vào thực đơn của ngày.": "At breakfast only Cháo thịt lợn can be always available. Clear Breakfast, or add the dish to the day's menu.",
   "Chưa có thông tin nào thay đổi": "Nothing has changed",
   "Thông tin người bệnh đã được sửa, hết lượt. Nhờ quản trị mở thêm.": "Patient details were already corrected. Ask an administrator for another edit.",
   "Vẫn còn lượt sửa, chưa cần mở thêm": "An edit is still available",

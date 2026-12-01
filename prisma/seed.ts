@@ -94,7 +94,7 @@ async function main() {
     ["Cháo chim", "chao", ["TRUA", "TOI"]],
     ["Cơm rang", "com", ["TRUA", "TOI"]],
     // Tên dài để thử giao diện không tràn (khoảng 60 ký tự).
-    ["Cháo thịt bằm bí đỏ cà rốt nấu nhừ kiểu truyền thống Hà Nội", "chao", ["SANG"]],
+    ["Cháo thịt bằm bí đỏ cà rốt nấu nhừ kiểu truyền thống Hà Nội", "chao", ["TRUA", "TOI"]],
   ];
   await db.dish.createMany({
     data: STANDING.map(([name, category, standingMeals]) => ({ name, category, standingMeals, diets: dietsFor[category] ?? [] })),
@@ -128,7 +128,8 @@ async function main() {
   for (const [track, days] of Object.entries(SEED_MENU) as [MenuTrack, (typeof SEED_MENU)[MenuTrack]][]) {
     for (const [date, meals] of Object.entries(days)) {
       for (const [meal, names] of Object.entries(meals) as [Meal, string[]][]) {
-        for (const name of names) menu.push({ serviceDate: toServiceDate(date), meal, track, dishId: await dishId(name, meal) });
+        // Món mặc định buổi sáng không có cháo khác cháo thịt lợn; cháo khác chỉ có khi bếp tự đăng (Excel, Thực đơn tuần).
+        for (const name of names.filter((n) => meal !== "SANG" || !/^cháo(?! thịt lợn$)/i.test(n))) menu.push({ serviceDate: toServiceDate(date), meal, track, dishId: await dishId(name, meal) });
       }
     }
   }
