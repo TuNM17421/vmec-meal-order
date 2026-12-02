@@ -422,10 +422,14 @@ export function AdmitForm(props: {
   );
 }
 
-/** Thanh nút dính đáy thẻ (thẻ là vùng cuộn), để nút Lưu luôn thấy được. Trải hết chiều ngang thẻ (data-bar, xem page.tsx). */
+/**
+ * Thanh nút dính đáy thẻ (thẻ là vùng cuộn), để nút Lưu luôn thấy được. Trải hết chiều ngang thẻ (data-bar, xem page.tsx).
+ * Từ md thẻ tự cuộn và có đệm p-5: sticky tính từ mép trong của đệm, nên md:-bottom-5 để thanh chạm đáy thẻ,
+ * không để lộ dải nội dung cuộn bên dưới thanh.
+ */
 export function StickyBar({ children }: { children: React.ReactNode }) {
   return (
-    <div data-bar className="sticky bottom-0 z-10 -mx-5 mt-auto -mb-5 flex flex-wrap items-center justify-between gap-3 rounded-b-[inherit] border-t border-line bg-surface px-5 py-3">
+    <div data-bar className="sticky bottom-0 z-10 -mx-5 md:-bottom-5 mt-auto -mb-5 flex flex-wrap items-center justify-between gap-3 rounded-b-[inherit] border-t border-line bg-surface px-5 py-3">
       {children}
     </div>
   );
