@@ -1994,6 +1994,26 @@ msgid "AI gợi ý đang tắt"
 msgstr "AI gợi ý đang tắt"
 
 #: src/app/[lang]/(staff)/kitchen/actions.ts
+msgctxt "gzHTyC"
+msgid "Nháp AI 2 tuần từ {date}"
+msgstr "Nháp AI 2 tuần từ {date}"
+
+#: src/app/[lang]/(staff)/kitchen/actions.ts
+msgctxt "x92Ppa"
+msgid "Thiếu nháp thực đơn, bấm soạn lại"
+msgstr "Thiếu nháp thực đơn, bấm soạn lại"
+
+#: src/app/[lang]/(staff)/kitchen/actions.ts
+msgctxt "n65V0u"
+msgid "Hai tuần trước {date} chưa có thực đơn để làm nền. Đăng file hoặc sửa tay trên lưới trước."
+msgstr "Hai tuần trước {date} chưa có thực đơn để làm nền. Đăng file hoặc sửa tay trên lưới trước."
+
+#: src/app/[lang]/(staff)/kitchen/actions.ts
+msgctxt "Z4qMGO"
+msgid "AI chưa soạn được nháp. Thử lại sau ít phút."
+msgstr "AI chưa soạn được nháp. Thử lại sau ít phút."
+
+#: src/app/[lang]/(staff)/kitchen/actions.ts
 msgctxt "oAVyAO"
 msgid "Thiếu kết quả AI đọc file, bấm kiểm tra lại"
 msgstr "Thiếu kết quả AI đọc file, bấm kiểm tra lại"
@@ -2780,6 +2800,31 @@ msgid "Dòng {row, number}: "
 msgstr "Dòng {row, number}: "
 
 #: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "RWI050"
+msgid "Bỏ thừa {waste, number}/{collected, number} khay ({pct, number}%)"
+msgstr "Bỏ thừa {waste, number}/{collected, number} khay ({pct, number}%)"
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "tQq-DR"
+msgid "{low, number}/{rated, number} lượt đánh giá chê"
+msgstr "{low, number}/{rated, number} lượt đánh giá chê"
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "Qb9N89"
+msgid "Trùng món hôm trước hoặc hôm sau"
+msgstr "Trùng món hôm trước hoặc hôm sau"
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "7JEsBJ"
+msgid "Lặp {n, number} bữa trong 2 tuần"
+msgstr "Lặp {n, number} bữa trong 2 tuần"
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "oXkS0d"
+msgid "{n, plural, other {# người bệnh}} {what} đang nằm"
+msgstr "{n, plural, other {# người bệnh}} {what} đang nằm"
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
 msgctxt "9wYbNb"
 msgid "Đăng thực đơn tuần {from} đến {to}"
 msgstr "Đăng thực đơn tuần {from} đến {to}"
@@ -2831,6 +2876,31 @@ msgid "Chọn file"
 msgstr "Chọn file"
 
 #: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "6x1AzC"
+msgid "AI soạn nháp 2 tuần"
+msgstr "AI soạn nháp 2 tuần"
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "_mgISA"
+msgid "Từ {from} đến {to}. AI lấy thực đơn 2 tuần trước làm nền, chỉ đổi món bị bỏ thừa, bị chê, lặp lại hoặc trùng kiêng; mỗi lần đổi ghi rõ lý do."
+msgstr "Từ {from} đến {to}. AI lấy thực đơn 2 tuần trước làm nền, chỉ đổi món bị bỏ thừa, bị chê, lặp lại hoặc trùng kiêng; mỗi lần đổi ghi rõ lý do."
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "uZ-Pt0"
+msgid "AI đang soạn…"
+msgstr "AI đang soạn…"
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "-2qEIW"
+msgid "Soạn nháp"
+msgstr "Soạn nháp"
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "YtKiYo"
+msgid "Nháp hiện ở bước Kiểm tra để bạn xem; chưa đăng gì cho tới khi bấm Đăng."
+msgstr "Nháp hiện ở bước Kiểm tra để bạn xem; chưa đăng gì cho tới khi bấm Đăng."
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
 msgctxt "H6ffOR"
 msgid "Chưa có file?"
 msgstr "Chưa có file?"
@@ -2856,6 +2926,11 @@ msgid "Nhận thẳng file thực đơn của viện: dòng Ngày ghi các ngày
 msgstr "Nhận thẳng file thực đơn của viện: dòng Ngày ghi các ngày theo cột, cột đầu ghi bữa. Mỗi trang tính là một loại thực đơn; trang có chữ “ở cữ” là thực đơn ở cữ. Cũng nhận file mẫu ba cột Ngày, Bữa, Món. Món chưa có trong danh mục được thêm khi đăng. Ảnh đặt tên trùng tên món; món đã có ảnh thì không cần gửi lại."
 
 #: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "B7dIjs"
+msgid "{n, plural, other {# món}} trong {slots, plural, other {# bữa}}"
+msgstr "{n, plural, other {# món}} trong {slots, plural, other {# bữa}}"
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
 msgctxt "aVwQrH"
 msgid "{rows, plural, other {# dòng}} trong file, {n, plural, other {# món}} khác nhau"
 msgstr "{rows, plural, other {# dòng}} trong file, {n, plural, other {# món}} khác nhau"
@@ -2866,10 +2941,25 @@ msgid "Mỗi hàng một món, đọc dọc để so các ngày"
 msgstr "Mỗi hàng một món, đọc dọc để so các ngày"
 
 #: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "yvrWEm"
+msgid "Nháp do AI soạn từ thực đơn {from} đến {to}, đổi {n, plural, other {# món}}; món đổi và lý do ở cột bên. Muốn sửa thêm thì đăng rồi sửa tay trên lưới."
+msgstr "Nháp do AI soạn từ thực đơn {from} đến {to}, đổi {n, plural, other {# món}}; món đổi và lý do ở cột bên. Muốn sửa thêm thì đăng rồi sửa tay trên lưới."
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
 #: src/app/[lang]/(staff)/kitchen/menus/page.tsx
 msgctxt "xdLIpm"
 msgid "Loại thực đơn"
 msgstr "Loại thực đơn"
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "tD_IH8"
+msgid "Tuần"
+msgstr "Tuần"
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "2KzGNU"
+msgid "Tuần {from} đến {to}"
+msgstr "Tuần {from} đến {to}"
 
 #: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
 msgctxt "zbR6mn"
@@ -2902,6 +2992,11 @@ msgid "Chưa có ảnh · vẫn đăng được"
 msgstr "Chưa có ảnh · vẫn đăng được"
 
 #: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "ZBPpAG"
+msgid "AI đổi món"
+msgstr "AI đổi món"
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
 msgctxt "w0QxqV"
 msgid "Kết quả kiểm tra"
 msgstr "Kết quả kiểm tra"
@@ -2930,6 +3025,26 @@ msgstr "Bữa đổi ảnh hưởng phòng"
 msgctxt "NuFHu7"
 msgid "Món chưa có ảnh"
 msgstr "Món chưa có ảnh"
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "Pq0dA2"
+msgid "AI đổi {n, plural, other {# món}}"
+msgstr "AI đổi {n, plural, other {# món}}"
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "VbsvAd"
+msgid "AI không đổi món nào"
+msgstr "AI không đổi món nào"
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "zywLXU"
+msgid "Số liệu 2 tuần trước chưa cho thấy món nào cần đổi; nháp giữ nguyên thực đơn nền."
+msgstr "Số liệu 2 tuần trước chưa cho thấy món nào cần đổi; nháp giữ nguyên thực đơn nền."
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "DeMsR1"
+msgid "Bữa trưa, tối là cả suất cơm, nên số liệu là của các bữa có món đó, không riêng món đó."
+msgstr "Bữa trưa, tối là cả suất cơm, nên số liệu là của các bữa có món đó, không riêng món đó."
 
 #: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
 msgctxt "ctp6AN"
@@ -2965,6 +3080,11 @@ msgstr "Đã gắn {n, plural, other {# ảnh}}"
 msgctxt "JrxKs-"
 msgid "{n, plural, other {# ảnh}} không khớp tên món nào: {names}"
 msgstr "{n, plural, other {# ảnh}} không khớp tên món nào: {names}"
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "-5pLKi"
+msgid "{n, plural, other {# đề xuất}} của AI bị bỏ vì không qua kiểm tra"
+msgstr "{n, plural, other {# đề xuất}} của AI bị bỏ vì không qua kiểm tra"
 
 #: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
 msgctxt "SZm9l9"
@@ -3101,6 +3221,11 @@ msgstr "Không đổi"
 msgctxt "nh3Occ"
 msgid "Món mới"
 msgstr "Món mới"
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "s2wdI7"
+msgid "AI đổi"
+msgstr "AI đổi"
 
 #: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
 msgctxt "IO-lcV"
@@ -3292,6 +3417,11 @@ msgstr "Tỷ lệ suất bệnh nhân bị bỏ thừa từ một nửa trở l�
 msgctxt "4GB2Z2"
 msgid "In báo cáo"
 msgstr "In báo cáo"
+
+#: src/app/[lang]/(staff)/kitchen/tray-returns/page.tsx
+msgctxt "dViVh5"
+msgid "Nhờ AI soạn nháp thực đơn 2 tuần tới, tránh các món bị bỏ thừa và bị chê"
+msgstr "Nhờ AI soạn nháp thực đơn 2 tuần tới, tránh các món bị bỏ thừa và bị chê"
 
 #: src/app/[lang]/(staff)/kitchen/tray-returns/page.tsx
 msgctxt "t9LJUw"

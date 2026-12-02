@@ -137,6 +137,12 @@ async function Report({ searchParams }: Pick<PageProps<"/[lang]/kitchen/tray-ret
                     ))}
                   </div>
                 )}
+                {ai && (
+                  <Link href="/kitchen/menus/publish" className="flex items-center gap-1.5 self-start font-semibold print:hidden">
+                    <Icon name="sparkle" size={16} />
+                    {t("Nhờ AI soạn nháp thực đơn 2 tuần tới, tránh các món bị bỏ thừa và bị chê")}
+                  </Link>
+                )}
                 <span className="meta">
                   Viết lúc {summary.createdAt.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}. Mỗi câu
                   đã được đối chiếu tên món và con số với bảng bên dưới; món dưới {MIN_TRAYS} khay không đưa vào. Số liệu thay đổi sau đó thì bấm Tạo lại.

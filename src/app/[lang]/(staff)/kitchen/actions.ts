@@ -18,12 +18,13 @@ import {
   updateDish,
 } from "@/server/menu";
 import { OrderError } from "@/server/errors";
-import { addDays, labelDay } from "@/server/time";
+import { addDays, labelDay, mondayOf } from "@/server/time";
 import { attachPhotosByName, deleteDishPhoto, isImageFile, saveDishPhoto } from "@/server/photos";
 import { TRAIT_CODES, TRAIT_LABEL } from "@/server/traits";
 import { aiEnabled } from "@/server/ai";
 import { createWeekSummary } from "@/server/ai-summary";
 import { aiReadMenu, menuRowsSchema } from "@/server/ai-excel";
+import { draftMenu, type DraftChange } from "@/server/ai-menu";
 import {
   acceptDishSuggestions,
   applyNamedSuggestions,
@@ -102,6 +103,8 @@ export type ImportState = {
   skipped?: string[];
   /** Bước 2: các dòng AI đọc từ file sai mẫu; khi đăng gửi lại đúng các dòng này (không gọi AI lần nữa). */
   aiRows?: MenuRow[];
+  /** Bước 2: nháp thực đơn 2 tuần do AI soạn (thay cho file); các lần đổi món kèm lý do tính từ số liệu. */
+  draft?: { monday: string; base: { from: string; to: string }; changes: DraftChange[] };
   /** Bước 1: bộ đọc thường không đọc được và AI đang bật, hiện nút "Nhờ AI đọc file này". */
   aiCanRead?: boolean;
   /** Bước 2: AI gợi ý nhóm, thẻ, chế độ ăn cho món mới (khi bật AI). */
@@ -127,9 +130,12 @@ export async function importMenuAction(_: ImportState, formData: FormData): Prom
   const xr = (rows: { row: number; message: string }[] | undefined) => rows?.map((r) => ({ ...r, message: x(r.message) }));
   const intent = formData.get("intent") === "publish" ? "publish" : "check";
   const files = [...formData.getAll("upload"), ...formData.getAll("photos")].filter((f): f is File => f instanceof File && f.size > 0);
+  // Nháp AI soạn: không có file; khi đăng gửi lại đúng các dòng đã kiểm tra (aiRows).
+  const draftMonday = String(formData.get("draft") ?? "");
+  const isDraft = /^\d{4}-\d{2}-\d{2}$/.test(draftMonday);
   const file = files.find(isXlsx);
-  if (!file) return { ok: false, message: t("Chưa có file Excel (.xlsx) thực đơn") };
-  if (file.size > MAX_UPLOAD_BYTES) return { ok: false, message: t("File Excel quá lớn (tối đa 2 MB)") };
+  if (!file && !isDraft) return { ok: false, message: t("Chưa có file Excel (.xlsx) thực đơn") };
+  if (file && file.size > MAX_UPLOAD_BYTES) return { ok: false, message: t("File Excel quá lớn (tối đa 2 MB)") };
 
   let photos: { saved: string[]; unmatched: string[] } | undefined;
   if (intent === "check") {
@@ -150,7 +156,27 @@ export async function importMenuAction(_: ImportState, formData: FormData): Prom
   let rows: MenuRow[];
   let skipped: string[] = [];
   let aiRows: MenuRow[] | undefined;
-  if (useAi) {
+  let draft: NonNullable<ImportState>["draft"];
+  let fileName = file?.name;
+  if (isDraft) {
+    if (!(await aiEnabled(db))) return { ok: false, message: t("AI gợi ý đang tắt") };
+    const monday = mondayOf(draftMonday);
+    fileName = t("Nháp AI 2 tuần từ {date}", { date: labelDay(monday, locale) });
+    if (intent === "publish") {
+      const sent = menuRowsSchema.safeParse(JSON.parse(String(formData.get("aiRows") || "[]")));
+      if (!sent.success || !sent.data.length) return { ok: false, message: t("Thiếu nháp thực đơn, bấm soạn lại") };
+      rows = sent.data;
+    } else {
+      const got = await draftMenu(db, { monday });
+      if (got === "NO_BASE") return { ok: false, message: t("Hai tuần trước {date} chưa có thực đơn để làm nền. Đăng file hoặc sửa tay trên lưới trước.", { date: labelDay(monday, locale) }) };
+      if (got === "AI_FAILED") return { ok: false, message: t("AI chưa soạn được nháp. Thử lại sau ít phút.") };
+      rows = got.rows;
+      skipped = got.dropped;
+      draft = { monday, base: got.base, changes: got.changes };
+    }
+    aiRows = rows;
+  } else if (useAi) {
+    if (!file) return { ok: false, message: t("Chưa có file Excel (.xlsx) thực đơn") };
     if (!(await aiEnabled(db))) return { ok: false, message: t("AI gợi ý đang tắt") };
     if (intent === "publish") {
       const sent = menuRowsSchema.safeParse(JSON.parse(String(formData.get("aiRows") || "[]")));
@@ -164,6 +190,7 @@ export async function importMenuAction(_: ImportState, formData: FormData): Prom
     }
     aiRows = rows;
   } else {
+    if (!file) return { ok: false, message: t("Chưa có file Excel (.xlsx) thực đơn") };
     const parsed = await parseMenuWorkbook(await file.arrayBuffer());
     skipped = parsed.skipped.map(x);
     if (parsed.errors.length) {
@@ -172,7 +199,7 @@ export async function importMenuAction(_: ImportState, formData: FormData): Prom
     rows = parsed.rows;
   }
   const plan = await planMenuImport(db, { rows });
-  const base = { plan, fileName: file.name, dishCount: rows.length, photos, skipped, aiRows };
+  const base = { plan, fileName, dishCount: rows.length, photos, skipped, aiRows, draft };
   if (plan.errors.length) {
     return { ok: false, message: t("File có lỗi, sửa rồi kiểm tra lại"), rows: xr(plan.errors), ...base };
   }

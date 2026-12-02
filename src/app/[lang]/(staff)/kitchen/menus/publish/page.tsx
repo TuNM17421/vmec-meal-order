@@ -8,6 +8,7 @@ import { StaffBar, StaffBarSkeleton } from "@/app/[lang]/_components/staff-bar";
 import { NoticeArea } from "@/app/[lang]/_components/action-form";
 import { CardSkeleton } from "@/app/[lang]/_components/states";
 import { ImportPanel } from "../import-panel";
+import { aiEnabled } from "@/server/ai";
 import { getExtracted } from "next-intl/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -37,12 +38,13 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/[lang]/kitche
   const { week: tuan } = await searchParams;
   // Mặc định tuần tới: bếp thường đăng thực đơn trước một tuần.
   const monday = typeof tuan === "string" && /^\d{4}-\d{2}-\d{2}$/.test(tuan) ? mondayOf(tuan) : addDays(mondayOf(vnToday()), 7);
-  const diets = await db.dietCode.findMany({ orderBy: { code: "asc" } });
+  const [diets, ai] = await Promise.all([db.dietCode.findMany({ orderBy: { code: "asc" } }), aiEnabled(db)]);
   return (
     <ImportPanel
       defaultWeek={{ from: monday, to: addDays(monday, 6) }}
       templateHref={`/api/v1/menus/template?week=${monday}`}
       diets={diets}
+      ai={ai}
     />
   );
 }
