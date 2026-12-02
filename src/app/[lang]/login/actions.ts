@@ -43,9 +43,10 @@ export async function login(_: LoginState, formData: FormData): Promise<LoginSta
     return { ok: false, message: tr(locale, "Hệ thống đang bận, thử lại sau một phút"), username };
   }
   let mustChange = false;
+  const userAgent = (await headers()).get("user-agent");
   try {
     const staff = await authenticate(db, parsed.data);
-    const { token, expiresAt } = await createSession(db, { staffId: staff.id });
+    const { token, expiresAt } = await createSession(db, { staffId: staff.id, userAgent });
     await setSessionCookie(token, expiresAt);
     mustChange = !!staff.mustChangePassword;
   } catch (e) {

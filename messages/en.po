@@ -180,6 +180,7 @@ msgid "Rất dễ dùng"
 msgstr "Very easy to use"
 
 #: src/app/[lang]/_components/app-feedback.tsx
+#: src/app/[lang]/(staff)/admin/accounts/page.tsx
 #: src/app/[lang]/(staff)/kitchen/dish-form.tsx
 msgctxt "yjqxqn"
 msgid "không bắt buộc"
@@ -733,6 +734,13 @@ msgid "Phục vụ phòng"
 msgstr "Room service"
 
 #: src/app/[lang]/_components/staff-bar.tsx
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "-jx23a"
+msgid "Hồ sơ của tôi"
+msgstr "My profile"
+
+#: src/app/[lang]/_components/staff-bar.tsx
+#: src/app/[lang]/(staff)/account/page.tsx
 #: src/app/[lang]/(staff)/account/password/page.tsx
 #: src/app/[lang]/(staff)/account/password/password-form.tsx
 msgctxt "NV_K6R"
@@ -740,6 +748,7 @@ msgid "Đổi mật khẩu"
 msgstr "Change password"
 
 #: src/app/[lang]/_components/staff-bar.tsx
+#: src/app/[lang]/(staff)/account/page.tsx
 msgctxt "BUTJBx"
 msgid "Đăng xuất"
 msgstr "Sign out"
@@ -773,6 +782,206 @@ msgstr "Synced"
 msgctxt "-P388M"
 msgid "Mất kết nối mạng. Màn đang hiện dữ liệu cũ; nút Lưu sẽ chờ có mạng. Kiểm tra Wi-Fi của máy."
 msgstr "No network connection. This screen shows older data; Save will wait for the network. Check this device's Wi-Fi."
+
+#: src/app/[lang]/(staff)/account/actions.ts
+msgctxt "WYeGUR"
+msgid "Đã lưu số máy lẻ"
+msgstr "Extension saved"
+
+#: src/app/[lang]/(staff)/account/actions.ts
+msgctxt "xIKiiK"
+msgid "Không có máy nào khác đang đăng nhập"
+msgstr "No other device is signed in"
+
+#: src/app/[lang]/(staff)/account/actions.ts
+msgctxt "BqSwy7"
+msgid "Đã đăng xuất máy đó"
+msgstr "Signed out that device"
+
+#: src/app/[lang]/(staff)/account/actions.ts
+msgctxt "ObTHNx"
+msgid "Đã đăng xuất {n, plural, other {# máy}} khác"
+msgstr "Signed out {n, plural, one {# other device} other {# other devices}}"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "C9MCFX"
+msgid "Hồ sơ của tôi · Suất ăn nội trú"
+msgstr "My profile · Inpatient meals"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "tmyKlf"
+msgid "Chưa có"
+msgstr "Not set"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+#: src/app/[lang]/(staff)/room-service/dept-picker.tsx
+msgctxt "MDDvuK"
+msgid "Khoa phụ trách"
+msgstr "Assigned wards"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "Y9VM_-"
+msgid "Thông tin"
+msgstr "Details"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+msgctxt "D6h-3S"
+msgid "Họ tên"
+msgstr "Full name"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+msgctxt "3SCwxd"
+msgid "Mã nhân viên"
+msgstr "Employee ID"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+msgctxt "1kJBme"
+msgid "Tên hiển thị"
+msgstr "Display name"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+#: src/app/[lang]/api/v1/activity-logs/export/route.ts
+msgctxt "8QXqaW"
+msgid "Vai trò"
+msgstr "Role"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "LoPiih"
+msgid "Chưa gán khoa"
+msgstr "No ward assigned"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "C7nuj-"
+msgid "Họ tên, mã nhân viên, tên hiển thị, vai trò và khoa phụ trách do quản trị sửa. Cần đổi thì báo quản trị."
+msgstr "Full name, employee ID, display name, role and wards are edited by an admin. Ask an admin to change them."
+
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "3ZNiT0"
+msgid "Số máy lẻ"
+msgstr "Phone extension"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "92UNxX"
+msgid "Số máy lẻ chỉ gồm số, 2 đến 20 ký tự"
+msgstr "Extension: digits only, 2 to 20 characters"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+msgctxt "BOuwGF"
+msgid "vd. {x}"
+msgstr "e.g. {x}"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/settings/catalog-row.tsx
+#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
+#: src/app/[lang]/(staff)/room-service/rounds/rounds.tsx
+msgctxt "oa_wrx"
+msgid "Lưu"
+msgstr "Save"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "-YWy9T"
+msgid "Để bếp và khoa gọi khi cần. Bỏ trống rồi lưu là xóa."
+msgstr "So the kitchen and wards can reach you. Clear it and save to remove."
+
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "-w57Qk"
+msgid "Bảo mật"
+msgstr "Security"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/login/login-form.tsx
+msgctxt "w7y3kr"
+msgid "Mật khẩu"
+msgstr "Password"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "djiqj-"
+msgid "Đổi mật khẩu thì các máy khác bị đăng xuất."
+msgstr "Changing your password signs out your other devices."
+
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "Ag-ubP"
+msgid "Máy đang đăng nhập"
+msgstr "Signed-in devices"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "UHSgjD"
+msgid "Đăng nhập gần nhất {when}"
+msgstr "Last sign-in {when}"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "NQu1XF"
+msgid "Máy này"
+msgstr "This device"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "pCN-RT"
+msgid "Đăng nhập {when} · hết hạn {until}"
+msgstr "Signed in {when} · expires {until}"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "h2tyvT"
+msgid "Đang đăng xuất…"
+msgstr "Signing out…"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "rp1iZC"
+msgid "Đăng xuất {n, plural, other {# máy}} khác?"
+msgstr "Sign out {n, plural, one {# other device} other {# other devices}}?"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "jXnifV"
+msgid "Dùng khi quên đăng xuất trên máy chung hoặc mất máy. Máy đang dùng vẫn giữ đăng nhập."
+msgstr "Use this if you forgot to sign out on a shared device or lost one. This device stays signed in."
+
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "9JVT7w"
+msgid "Đăng xuất máy khác"
+msgstr "Sign out other devices"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "blOZfb"
+msgid "Máy bị đăng xuất phải đăng nhập lại bằng mật khẩu."
+msgstr "Signed-out devices need the password to sign in again."
+
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "yqDCib"
+msgid "Đăng xuất mọi máy khác"
+msgstr "Sign out all other devices"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "D7338Y"
+msgid "Chỉ có máy này đang đăng nhập."
+msgstr "Only this device is signed in."
+
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "JzvMP6"
+msgid "Hoạt động gần đây"
+msgstr "Recent activity"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "T2AAZ6"
+msgid "{n, plural, other {# ngày}} qua"
+msgstr "Last {n, plural, one {# day} other {# days}}"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/activity-logs/page.tsx
+#: src/app/[lang]/(staff)/room-service/page.tsx
+#: src/app/[lang]/rooms/[code]/ui.tsx
+msgctxt "ZXox1n"
+msgid "Phòng {code}"
+msgstr "Room {code}"
+
+#: src/app/[lang]/(staff)/account/page.tsx
+msgctxt "pKszqV"
+msgid "Chưa có thao tác nào trong {n, plural, other {# ngày}} qua."
+msgstr "No activity in the last {n, plural, one {# day} other {# days}}."
 
 #: src/app/[lang]/(staff)/account/password/actions.ts
 #: src/app/[lang]/(staff)/account/password/password-form.tsx
@@ -851,10 +1060,14 @@ msgid "Tài khoản · Quản trị"
 msgstr "Accounts · Admin"
 
 #: src/app/[lang]/(staff)/admin/accounts/page.tsx
-#: src/app/[lang]/api/v1/activity-logs/export/route.ts
-msgctxt "8QXqaW"
-msgid "Vai trò"
-msgstr "Role"
+msgctxt "rKtc1v"
+msgid "Mã nhân viên 2 đến 20 ký tự: chữ không dấu, số, dấu chấm, gạch"
+msgstr "Employee ID: 2 to 20 characters, letters without accents, digits, dot or dash"
+
+#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+msgctxt "fBm88O"
+msgid "Điều dưỡng, phục vụ phòng mở app là vào sẵn khoa phụ trách; vẫn đổi được sang khoa khác."
+msgstr "Nurses and room service open straight into their assigned ward; they can still switch to another one."
 
 #: src/app/[lang]/(staff)/admin/accounts/page.tsx
 msgctxt "UqfNe8"
@@ -867,19 +1080,9 @@ msgid "Tên đăng nhập chỉ gồm chữ không dấu, số, dấu chấm ho�
 msgstr "Usernames only use unaccented letters, digits, dots or dashes"
 
 #: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "BOuwGF"
-msgid "vd. {x}"
-msgstr "e.g. {x}"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
 msgctxt "AOWMfi"
 msgid "Chữ không dấu, số, dấu chấm hoặc gạch"
 msgstr "Unaccented letters, digits, dots or dashes"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "1kJBme"
-msgid "Tên hiển thị"
-msgstr "Display name"
 
 #: src/app/[lang]/(staff)/admin/accounts/page.tsx
 msgctxt "AhZ-vp"
@@ -920,6 +1123,11 @@ msgstr "Never signed in"
 msgctxt "yy20bc"
 msgid "đang dùng mật khẩu tạm"
 msgstr "using a temporary password"
+
+#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+msgctxt "AhvVHr"
+msgid "Số máy lẻ (nhân viên tự sửa): {ext}"
+msgstr "Phone extension (set by the user): {ext}"
 
 #: src/app/[lang]/(staff)/admin/accounts/page.tsx
 #: src/app/[lang]/(staff)/admin/settings/meal-form.tsx
@@ -997,6 +1205,11 @@ msgstr "Reactivate account"
 msgctxt "471LC1"
 msgid "Tìm tài khoản"
 msgstr "Search accounts"
+
+#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+msgctxt "uup1fM"
+msgid "Tìm theo tên đăng nhập, tên, họ tên, mã nhân viên"
+msgstr "Search by username, display name, full name or employee ID"
 
 #: src/app/[lang]/(staff)/admin/accounts/page.tsx
 msgctxt "SlEmgk"
@@ -1276,13 +1489,6 @@ msgstr "Showing only the latest {n, number} actions; narrow the filter or export
 msgctxt "2OBL2w"
 msgid "Không có thao tác nào khớp bộ lọc"
 msgstr "No actions match the filter"
-
-#: src/app/[lang]/(staff)/admin/activity-logs/page.tsx
-#: src/app/[lang]/(staff)/room-service/page.tsx
-#: src/app/[lang]/rooms/[code]/ui.tsx
-msgctxt "ZXox1n"
-msgid "Phòng {code}"
-msgstr "Room {code}"
 
 #: src/app/[lang]/(staff)/admin/activity-logs/page.tsx
 msgctxt "-cNyww"
@@ -1716,13 +1922,6 @@ msgstr "Name of restriction {code}"
 msgctxt "Wq-myW"
 msgid "Chưa lưu"
 msgstr "Unsaved"
-
-#: src/app/[lang]/(staff)/admin/settings/catalog-row.tsx
-#: src/app/[lang]/(staff)/nurse/edit-patient.tsx
-#: src/app/[lang]/(staff)/room-service/rounds/rounds.tsx
-msgctxt "oa_wrx"
-msgid "Lưu"
-msgstr "Save"
 
 #: src/app/[lang]/(staff)/admin/settings/catalog-row.tsx
 msgctxt "kESCSi"
@@ -5464,11 +5663,6 @@ msgstr "Password is empty"
 msgctxt "vC3ETN"
 msgid "Nhập sai nhiều lần. Đăng nhập tài khoản khác thì sửa ô Tên đăng nhập."
 msgstr "Too many wrong attempts. To sign in with another account, change the Username field."
-
-#: src/app/[lang]/login/login-form.tsx
-msgctxt "w7y3kr"
-msgid "Mật khẩu"
-msgstr "Password"
 
 #: src/app/[lang]/login/login-form.tsx
 msgctxt "F6RCuA"

@@ -144,7 +144,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
   const filterLabel: Record<Filter, string> = { "all": t("Tất cả"), "occupied": t("Có bệnh nhân") };
   const sp = await searchParams;
   const man = one(sp.screen);
-  const { dept, departments, hint } = await pickDept(one(sp.departmentId));
+  const { dept, departments, hint, mine } = await pickDept(one(sp.departmentId));
   if (!dept) return <p className="p-6">{t("Chưa có khoa nào.")}</p>;
 
   const [rooms, diets, tags] = await Promise.all([
@@ -172,7 +172,7 @@ async function Ward({ searchParams }: { searchParams: SP }) {
     .map((d) => ({ ...d, n: occupied.filter((r) => r.admission!.dietCode === d.code).length }))
     .filter((d) => d.n > 0);
   const tagLabel = new Map(tags.map((g) => [g.code, g.label]));
-  const picker = <DeptPicker value={dept.id} departments={departments} hint={hint} />;
+  const picker = <DeptPicker value={dept.id} departments={departments} hint={hint} mine={mine} />;
   const meta = t("{n, plural, other {# bệnh nhân}} · {empty, plural, other {# phòng trống}}", { n: occupied.length, empty: rooms.length - occupied.length });
 
   const filterBar = (compact: boolean) => (

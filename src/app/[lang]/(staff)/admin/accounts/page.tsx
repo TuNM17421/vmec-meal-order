@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import type { StaffRole } from "@prisma/client";
 import { db } from "@/server/db";
-import { ROLE_LABEL, listStaff } from "@/server/admin";
+import { ROLE_LABEL, listDepartments, listStaff } from "@/server/admin";
+import { deptShort } from "@/app/[lang]/_components/dept";
 import { requireStaff } from "@/server/session";
 import { vnDayMonth, vnTime } from "@/server/time";
 import { ActionForm, FieldMessage, SubmitButton } from "@/app/[lang]/_components/action-form";
@@ -62,6 +63,54 @@ async function RoleChips({ value }: { value?: StaffRole }) {
   );
 }
 
+type DeptRow = { id: number; name: string; floor: number };
+
+/** Phần hồ sơ trong form tài khoản: họ tên, mã nhân viên, khoa phụ trách. Đều không bắt buộc. */
+async function ProfileFields({ value, departments }: { value?: { fullName: string | null; employeeCode: string | null; departmentIds: number[] }; departments: DeptRow[] }) {
+  const t = await getExtracted();
+  return (
+    <>
+      <div className="flex flex-col gap-4">
+        <label className="flex flex-col gap-1.5">
+          <span className="text-base font-semibold">
+            {t("Họ tên")} <span className="meta font-normal">{t("không bắt buộc")}</span>
+          </span>
+          <input name="fullName" minLength={2} maxLength={60} defaultValue={value?.fullName ?? ""} autoComplete="off" className="inp" />
+          <FieldMessage name="fullName" />
+        </label>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-base font-semibold">
+            {t("Mã nhân viên")} <span className="meta font-normal">{t("không bắt buộc")}</span>
+          </span>
+          <input
+            name="employeeCode"
+            maxLength={20}
+            pattern="[A-Za-z0-9._\-]{2,20}"
+            title={t("Mã nhân viên 2 đến 20 ký tự: chữ không dấu, số, dấu chấm, gạch")}
+            defaultValue={value?.employeeCode ?? ""}
+            autoComplete="off"
+            className="inp num uppercase"
+          />
+          <FieldMessage name="employeeCode" />
+        </label>
+      </div>
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="mb-1.5 text-base font-semibold">{t("Khoa phụ trách")}</legend>
+        <div className="flex flex-wrap gap-2">
+          {departments.map((d) => (
+            <label key={d.id} className="chip min-h-11" title={d.name}>
+              <input type="checkbox" name="departmentIds" value={d.id} defaultChecked={value?.departmentIds.includes(d.id)} className="sr-only" />
+              {deptShort(d.name)}
+            </label>
+          ))}
+        </div>
+        <FieldMessage name="departmentIds" />
+        <span className="meta">{t("Điều dưỡng, phục vụ phòng mở app là vào sẵn khoa phụ trách; vẫn đổi được sang khoa khác.")}</span>
+      </fieldset>
+    </>
+  );
+}
+
 async function Staff({ searchParams }: Pick<PageProps<"/[lang]/admin/accounts">, "searchParams">) {
   await connection();
   const me = await requireStaff("admin");
@@ -70,12 +119,17 @@ async function Staff({ searchParams }: Pick<PageProps<"/[lang]/admin/accounts">,
   const role = (r: StaffRole) => tr(locale, ROLE_LABEL[r]);
   const sp = await searchParams;
   const q = (one(sp.q) ?? "").trim().toLowerCase();
-  const all = await listStaff(db);
+  const [all, departments] = await Promise.all([listStaff(db), listDepartments(db)]);
+  const deptName = new Map(departments.map((d) => [d.id, deptShort(d.name)]));
   const loc = (["locked", "disabled"] as const).find((x) => x === one(sp.filter));
   const vai = ROLES.find((r) => r === one(sp.role));
   const rows = all.filter(
     (s) =>
-      (!q || s.username.includes(q) || s.displayName.toLowerCase().includes(q)) &&
+      (!q ||
+        s.username.includes(q) ||
+        s.displayName.toLowerCase().includes(q) ||
+        !!s.fullName?.toLowerCase().includes(q) ||
+        !!s.employeeCode?.toLowerCase().includes(q)) &&
       (!vai || s.role === vai) &&
       (loc === "locked" ? s.active && !!s.lockedUntil : loc === "disabled" ? !s.active : true),
   );
@@ -133,6 +187,7 @@ async function Staff({ searchParams }: Pick<PageProps<"/[lang]/admin/accounts">,
           <span className="meta">{t("Mã nhân viên hoặc tên viết tắt, hiện ở thanh trên và lịch sử phiếu")}</span>
         </label>
         <RoleChips />
+        <ProfileFields departments={departments} />
         <SubmitButton className="w-full">{t("Tạo tài khoản")}</SubmitButton>
         <p className="meta">{t("Hệ thống sinh mật khẩu tạm và chỉ hiện một lần sau khi tạo. Lần đăng nhập đầu, người dùng phải đổi mật khẩu.")}</p>
       </ActionForm>
@@ -176,6 +231,8 @@ async function Staff({ searchParams }: Pick<PageProps<"/[lang]/admin/accounts">,
           <FieldMessage name="displayName" />
         </label>
         <RoleChips value={sel.role} />
+        <ProfileFields value={sel} departments={departments} />
+        {sel.phoneExt && <span className="meta">{t("Số máy lẻ (nhân viên tự sửa): {ext}", { ext: sel.phoneExt })}</span>}
         <SubmitButton className="w-full">{t("Lưu thay đổi")}</SubmitButton>
       </ActionForm>
       <div className="mt-auto flex flex-col gap-2 border-t border-line pt-4">
@@ -243,7 +300,7 @@ async function Staff({ searchParams }: Pick<PageProps<"/[lang]/admin/accounts">,
             <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted">
               <Icon name="search" size={20} />
             </span>
-            <input name="q" type="search" defaultValue={q} placeholder={t("Tìm tài khoản")} aria-label={t("Tìm tài khoản")} className="inp min-h-12 w-60 pl-11" />
+            <input name="q" type="search" defaultValue={q} placeholder={t("Tìm tài khoản")} aria-label={t("Tìm theo tên đăng nhập, tên, họ tên, mã nhân viên")} className="inp min-h-12 w-60 pl-11" />
           </form>
           <Link href={keep({ moi: "1" })} className="btn btn-pri min-h-12 no-underline">
             <Icon name="plus" size={22} />
@@ -289,7 +346,16 @@ async function Staff({ searchParams }: Pick<PageProps<"/[lang]/admin/accounts">,
             {rows.map((s) => (
               <tr key={s.id} className={s.id === sel?.id ? "bg-primary-soft" : ""}>
                 <td className="border-b border-line px-3 py-3 font-semibold lg:px-4">{s.username}</td>
-                <td className="border-b border-line px-3 py-3 whitespace-nowrap lg:px-4">{s.displayName}</td>
+                <td className="border-b border-line px-3 py-3 lg:px-4">
+                  <span className="flex flex-col">
+                    <span className="whitespace-nowrap">{s.displayName}</span>
+                    {(s.fullName || s.employeeCode || s.departmentIds.length > 0) && (
+                      <span className="meta max-w-[240px] truncate" title={[s.fullName, s.employeeCode].filter(Boolean).join(" · ") || undefined}>
+                        {[s.fullName, s.employeeCode, s.departmentIds.map((d) => deptName.get(d)).filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
+                      </span>
+                    )}
+                  </span>
+                </td>
                 <td className="border-b border-line px-3 py-3 lg:px-4">
                   <span className={`pill whitespace-nowrap bg-ground ${ROLE_TONE[s.role]}`}>{role(s.role)}</span>
                 </td>

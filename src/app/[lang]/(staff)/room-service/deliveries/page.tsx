@@ -52,7 +52,7 @@ async function DeliverScreen({ searchParams }: Pick<PageProps<"/[lang]/room-serv
   const mt = await getMealText();
   const sp = await searchParams;
   const now = new Date();
-  const { dept, departments, hint } = await pickDept(one(sp.departmentId));
+  const { dept, departments, hint, mine } = await pickDept(one(sp.departmentId));
   if (!dept) return <p className="p-6">{t("Chưa có khoa nào.")}</p>;
   const cur = currentDeliveryMeal(now);
   const date = cur.date;
@@ -67,7 +67,7 @@ async function DeliverScreen({ searchParams }: Pick<PageProps<"/[lang]/room-serv
     <>
       <StaffBar
         area="pvp"
-        title={<DeptPicker value={dept.id} departments={departments} hint={hint} />}
+        title={<DeptPicker value={dept.id} departments={departments} hint={hint} mine={mine} />}
         meta={t("Giao suất {meal} · {date}", { meal: mt.name(meal).toLowerCase(), date: dm })}
         live={deptScopes(dept.id)}
       />

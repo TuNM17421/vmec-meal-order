@@ -5,7 +5,7 @@ import { randomBytes, randomInt } from "node:crypto";
 import type { Meal, Prisma, PrismaClient, StaffRole } from "@prisma/client";
 import { z } from "zod";
 import { OrderError } from "./errors";
-import { audit, auditOp, whoIs, type Actor, type AuditEntry } from "./audit";
+import { audit, auditOp, changed, whoIs, type Actor, type AuditEntry } from "./audit";
 import { MEAL_SERVE_END, MEAL_SERVE_TIME } from "./feedback";
 import { MEALS, USUAL_MAX_DISHES } from "./menu";
 import { hashPassword } from "./password";
@@ -32,11 +32,16 @@ export async function listStaff(db: Db, params: { now?: Date } = {}) {
   const now = params.now ?? new Date();
   const users = await db.staffUser.findMany({
     orderBy: [{ role: "asc" }, { username: "asc" }],
+    include: { departments: { select: { departmentId: true }, orderBy: { departmentId: "asc" } } },
   });
   return users.map((u) => ({
     id: u.id,
     username: u.username,
     displayName: u.displayName,
+    fullName: u.fullName,
+    employeeCode: u.employeeCode,
+    phoneExt: u.phoneExt,
+    departmentIds: u.departments.map((d) => d.departmentId),
     role: u.role,
     active: u.active,
     lockedUntil: u.lockedUntil && u.lockedUntil > now ? u.lockedUntil : null,
@@ -56,6 +61,42 @@ const staffSchema = z.object({
   role: roleSchema,
 });
 
+/** Ô bỏ trống thì lưu null. */
+const optional = (inner: z.ZodString) =>
+  z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), inner.nullable().optional());
+
+/** Phần hồ sơ quản trị sửa ở AD01: họ tên, mã nhân viên, khoa phụ trách. Đều không bắt buộc. */
+const profileSchema = z.object({
+  fullName: optional(z.string().trim().min(2, "Họ tên quá ngắn").max(60, "Họ tên tối đa 60 ký tự")),
+  employeeCode: optional(
+    z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z0-9._-]{2,20}$/, "Mã nhân viên 2 đến 20 ký tự: chữ không dấu, số, dấu chấm, gạch"),
+  ),
+  departmentIds: z.array(z.number().int().positive()).max(50).optional(),
+});
+type ProfileInput = z.input<typeof profileSchema>;
+
+/** Số máy lẻ: nhân viên tự sửa ở màn Hồ sơ. */
+export const phoneExtSchema = optional(z.string().trim().regex(/^[0-9 .+-]{2,20}$/, "Số máy lẻ chỉ gồm số, 2 đến 20 ký tự"));
+
+async function checkProfile(db: Db, p: z.output<typeof profileSchema>, selfId?: number) {
+  if (p.employeeCode) {
+    const other = await db.staffUser.findUnique({ where: { employeeCode: p.employeeCode }, select: { id: true, username: true } });
+    if (other && other.id !== selfId) {
+      throw new OrderError("CODE_TAKEN", `Mã nhân viên ${p.employeeCode} đã dùng cho ${other.username}`, { field: "employeeCode" });
+    }
+  }
+  if (p.departmentIds?.length) {
+    const ids = [...new Set(p.departmentIds)];
+    const found = await db.department.count({ where: { id: { in: ids } } });
+    if (found !== ids.length) throw new OrderError("DEPARTMENT_NOT_FOUND", "Không tìm thấy khoa", { field: "departmentIds" });
+    p.departmentIds = ids.sort((a, b) => a - b);
+  }
+}
+
 /** Thao tác chính và dòng nhật ký trong cùng một giao dịch. */
 async function logged<T>(db: Db, by: Actor | undefined, entry: AuditEntry, op: Prisma.PrismaPromise<T>): Promise<T> {
   const who = await whoIs(db, by);
@@ -65,17 +106,33 @@ async function logged<T>(db: Db, by: Actor | undefined, entry: AuditEntry, op: P
 const acct = (username: string) => ({ category: "ACCOUNT" as const, subject: username });
 const ROLE_VI: Record<StaffRole, string> = { KITCHEN: "Bếp", PVP: "Phục vụ phòng", NURSE: "Điều dưỡng", ADMIN: "Quản trị" };
 
-export async function createStaff(db: Db, raw: z.input<typeof staffSchema>, by?: Actor) {
+export async function createStaff(db: Db, raw: z.input<typeof staffSchema> & ProfileInput, by?: Actor) {
   const input = staffSchema.parse(raw);
+  const prof = profileSchema.parse(raw);
   if (await db.staffUser.findUnique({ where: { username: input.username } })) {
     throw new OrderError("USERNAME_TAKEN", `Đã có tài khoản ${input.username}, chọn tên khác`, { field: "username" });
   }
+  await checkProfile(db, prof);
+  const { departmentIds, ...rest } = prof;
   const password = tempPassword();
   const staff = await logged(
     db,
     by,
-    { ...acct(input.username), action: "STAFF_CREATE", summary: `Tạo tài khoản ${input.username} (${input.displayName}, ${ROLE_VI[input.role]})`, after: { displayName: input.displayName, role: input.role } },
-    db.staffUser.create({ data: { ...input, passwordHash: hashPassword(password), mustChangePassword: true } }),
+    {
+      ...acct(input.username),
+      action: "STAFF_CREATE",
+      summary: `Tạo tài khoản ${input.username} (${input.displayName}, ${ROLE_VI[input.role]})`,
+      after: { displayName: input.displayName, role: input.role, ...rest, ...(departmentIds?.length ? { departmentIds } : {}) },
+    },
+    db.staffUser.create({
+      data: {
+        ...input,
+        ...rest,
+        passwordHash: hashPassword(password),
+        mustChangePassword: true,
+        ...(departmentIds?.length ? { departments: { create: departmentIds.map((departmentId) => ({ departmentId })) } } : {}),
+      },
+    }),
   );
   return { staff, password };
 }
@@ -88,26 +145,51 @@ async function getStaff(db: Db, id: number) {
 
 export async function updateStaff(
   db: Db,
-  params: { id: number; displayName: string; role: StaffRole; actorId: number; by?: Actor },
+  params: { id: number; displayName: string; role: StaffRole; actorId: number; by?: Actor } & ProfileInput,
 ) {
-  const s = await getStaff(db, params.id);
+  const s = await db.staffUser.findUnique({ where: { id: params.id }, include: { departments: { select: { departmentId: true } } } });
+  if (!s) throw new OrderError("STAFF_NOT_FOUND", "Không tìm thấy tài khoản");
   const input = staffSchema.pick({ displayName: true, role: true }).parse(params);
+  const prof = profileSchema.parse(params);
   if (s.id === params.actorId && input.role !== s.role) {
     throw new OrderError("CANNOT_CHANGE_SELF", "Không tự đổi vai trò của chính mình");
   }
-  if (input.displayName === s.displayName && input.role === s.role) return s;
-  return logged(
-    db,
-    params.by ?? { channel: "SYSTEM", userId: params.actorId },
-    {
-      ...acct(s.username),
-      action: "STAFF_UPDATE",
-      summary: `Sửa tài khoản ${s.username}${input.role !== s.role ? `: vai trò ${ROLE_VI[s.role]} → ${ROLE_VI[input.role]}` : ""}${input.displayName !== s.displayName ? `, tên "${s.displayName}" → "${input.displayName}"` : ""}`,
-      before: { displayName: s.displayName, role: s.role },
-      after: { displayName: input.displayName, role: input.role },
-    },
-    db.staffUser.update({ where: { id: s.id }, data: input }),
-  );
+  await checkProfile(db, prof, s.id);
+  const oldDepts = s.departments.map((d) => d.departmentId).sort((a, b) => a - b);
+  // Trường không gửi lên thì giữ nguyên.
+  const next = {
+    displayName: input.displayName,
+    role: input.role,
+    fullName: prof.fullName === undefined ? s.fullName : prof.fullName,
+    employeeCode: prof.employeeCode === undefined ? s.employeeCode : prof.employeeCode,
+    departmentIds: prof.departmentIds ?? oldDepts,
+  };
+  const { before, after, any } = changed({ displayName: s.displayName, role: s.role, fullName: s.fullName, employeeCode: s.employeeCode, departmentIds: oldDepts }, next);
+  if (!any) return s;
+  const diff = after as Record<string, unknown>;
+  const parts = [
+    ...(input.role !== s.role ? [`vai trò ${ROLE_VI[s.role]} → ${ROLE_VI[input.role]}`] : []),
+    ...(input.displayName !== s.displayName ? [`tên "${s.displayName}" → "${input.displayName}"`] : []),
+    ...("fullName" in diff ? ["họ tên"] : []),
+    ...("employeeCode" in diff ? ["mã nhân viên"] : []),
+    ...("departmentIds" in diff ? ["khoa phụ trách"] : []),
+  ];
+  const who = await whoIs(db, params.by ?? { channel: "SYSTEM", userId: params.actorId });
+  const deptsChanged = "departmentIds" in diff;
+  const [r] = await db.$transaction([
+    db.staffUser.update({
+      where: { id: s.id },
+      data: { displayName: next.displayName, role: next.role, fullName: next.fullName, employeeCode: next.employeeCode },
+    }),
+    auditOp(db, who, { ...acct(s.username), action: "STAFF_UPDATE", summary: `Cập nhật tài khoản ${s.username}: ${parts.join("; ")}`, before, after }),
+    ...(deptsChanged
+      ? [
+          db.staffDepartment.deleteMany({ where: { staffId: s.id } }),
+          db.staffDepartment.createMany({ data: next.departmentIds.map((departmentId) => ({ staffId: s.id, departmentId })) }),
+        ]
+      : []),
+  ]);
+  return r;
 }
 
 export async function unlockStaff(db: Db, params: { id: number; by?: Actor }) {

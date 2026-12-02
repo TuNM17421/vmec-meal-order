@@ -91,8 +91,8 @@ async function HomeBar({ searchParams }: { searchParams: SP }) {
   if (staff.role === "KITCHEN") return <StaffBar live={["tat-ca"]} />;
   // Quản trị: ô chọn khoa chỉ ở các màn nhóm Khoa; Trang chủ dùng khoa đã chọn lần trước cho thẻ Khoa.
   if (staff.role === "ADMIN") return <StaffBar title={t("Trang chủ")} live={["tat-ca"]} />;
-  const { dept, departments, hint } = await pickDept(one((await searchParams).departmentId));
-  return <StaffBar title={dept ? <DeptPicker value={dept.id} departments={departments} hint={hint} /> : t("Trang chủ")} live={dept ? deptScopes(dept.id) : ["tat-ca"]} />;
+  const { dept, departments, hint, mine } = await pickDept(one((await searchParams).departmentId));
+  return <StaffBar title={dept ? <DeptPicker value={dept.id} departments={departments} hint={hint} mine={mine} /> : t("Trang chủ")} live={dept ? deptScopes(dept.id) : ["tat-ca"]} />;
 }
 
 /** Màn bị chặn vì vai trò không có quyền (session.ts chuyển về đây kèm ?blocked=). */

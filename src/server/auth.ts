@@ -19,7 +19,7 @@ export type Staff = { id: number; username: string; displayName: string; role: S
 // Dùng khi không có tài khoản, để thời gian trả lời như nhau và không lộ tên đăng nhập nào tồn tại.
 const DUMMY_HASH = hashPassword(randomBytes(16).toString("hex"));
 
-function hashToken(token: string): string {
+export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
@@ -98,7 +98,7 @@ export async function authenticate(
   return { id: user.id, username: user.username, displayName: user.displayName, role: user.role, mustChangePassword: user.mustChangePassword };
 }
 
-export async function createSession(db: Db, params: { staffId: number; now?: Date }) {
+export async function createSession(db: Db, params: { staffId: number; now?: Date; userAgent?: string | null }) {
   const now = params.now ?? new Date();
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(now.getTime() + SESSION_HOURS * 3600_000);
@@ -107,7 +107,7 @@ export async function createSession(db: Db, params: { staffId: number; now?: Dat
   // Mỗi lần tạo phiên là một lần đăng nhập (cột "Đăng nhập gần nhất" ở AD01; phiên có thể bị xóa khi đăng xuất).
   const who = await whoIs(db, { channel: "SYSTEM", userId: params.staffId });
   await db.$transaction([
-    db.staffSession.create({ data: { tokenHash: hashToken(token), staffId: params.staffId, expiresAt } }),
+    db.staffSession.create({ data: { tokenHash: hashToken(token), staffId: params.staffId, expiresAt, userAgent: params.userAgent?.slice(0, 300) || null } }),
     db.staffUser.update({ where: { id: params.staffId }, data: { lastLoginAt: now } }),
     auditOp(db, who, { category: "LOGIN", action: "LOGIN", subject: who.name?.match(/\(([^)]+)\)$/)?.[1] ?? null, summary: "Đăng nhập" }),
   ]);

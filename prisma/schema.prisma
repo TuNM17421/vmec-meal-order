@@ -69,6 +69,7 @@ model Department {
   // Người bệnh của khoa ăn thực đơn này; người nhà luôn ăn thực đơn Chung.
   menuTrack MenuTrack @default(CHUNG) @map("menu_track")
   rooms Room[]
+  staff StaffDepartment[]
 
   @@map("department")
 }
@@ -341,8 +342,27 @@ model StaffUser {
   // Lần tới được mời góp ý về app (null: chưa hẹn, hẹn ở lần mở đầu tiên). Xem src/server/app-feedback.ts.
   surveyNextAt   DateTime?      @map("survey_next_at")
   appFeedback    AppFeedback[]
+  // Hồ sơ (màn Hồ sơ của tôi). Họ tên, mã nhân viên: chỉ quản trị sửa (hiện trong lịch sử, nhật ký).
+  // Số máy lẻ: nhân viên tự sửa. Đều không bắt buộc; trên VPS demo chỉ dùng tên giả.
+  fullName       String?        @map("full_name")
+  employeeCode   String?        @unique @map("employee_code")
+  phoneExt       String?        @map("phone_ext")
+  // Khoa phụ trách: Điều dưỡng, PVP mở app là vào sẵn khoa phụ trách (khoa có số nhỏ nhất).
+  departments    StaffDepartment[]
 
   @@map("staff_user")
+}
+
+// Khoa phụ trách của nhân viên (nhiều khoa). Quản trị gán ở màn Tài khoản.
+model StaffDepartment {
+  staffId      Int        @map("staff_id")
+  staff        StaffUser  @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  departmentId Int        @map("department_id")
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@id([staffId, departmentId])
+  @@index([departmentId])
+  @@map("staff_department")
 }
 
 // Phiên đăng nhập của nhân viên. Cookie chỉ chứa token ngẫu nhiên; ở đây lưu bản băm SHA-256.
@@ -353,6 +373,8 @@ model StaffSession {
   staff     StaffUser @relation(fields: [staffId], references: [id], onDelete: Cascade)
   createdAt DateTime  @default(now()) @map("created_at")
   expiresAt DateTime  @map("expires_at")
+  // Trình duyệt lúc đăng nhập (rút gọn), để nhận ra máy trong danh sách phiên ở màn Hồ sơ.
+  userAgent String?   @map("user_agent")
 
   @@index([staffId])
   @@map("staff_session")

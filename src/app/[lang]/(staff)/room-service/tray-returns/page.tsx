@@ -52,7 +52,7 @@ async function Tray({ searchParams }: Pick<PageProps<"/[lang]/room-service/tray-
   const mt = await getMealText();
   const sp = await searchParams;
   const now = new Date();
-  const { dept, departments, hint } = await pickDept(one(sp.departmentId));
+  const { dept, departments, hint, mine } = await pickDept(one(sp.departmentId));
   if (!dept) return <p className="p-6">{t("Chưa có khoa nào.")}</p>;
   const today = vnToday(now);
   const yesterday = addDays(today, -1);
@@ -70,7 +70,7 @@ async function Tray({ searchParams }: Pick<PageProps<"/[lang]/room-service/tray-
     <>
       <StaffBar
         area="pvp"
-        title={<DeptPicker value={dept.id} departments={departments} hint={hint} />}
+        title={<DeptPicker value={dept.id} departments={departments} hint={hint} mine={mine} />}
         meta={`${t("Thu khay")} · ${date.slice(8, 10)}/${date.slice(5, 7)}`}
         live={deptScopes(dept.id)}
       />

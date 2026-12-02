@@ -33,6 +33,12 @@ const id = z.coerce.number().int().positive();
 const role = z.enum(["NURSE", "PVP", "KITCHEN", "ADMIN"]);
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
 const tier = z.enum(["THUONG", "VVIP", "TONG_THONG"]);
+/** Phần hồ sơ trong form tài khoản: họ tên, mã nhân viên, khoa phụ trách (ô đánh dấu, gửi nhiều giá trị). */
+const profileFields = (f: FormData) => ({
+  fullName: str(f, "fullName"),
+  employeeCode: str(f, "employeeCode"),
+  departmentIds: z.array(id).parse(f.getAll("departmentIds")),
+});
 
 // ---------------------------------------------------------------- AD01
 
@@ -40,7 +46,7 @@ export async function createStaffAction(_: ActionState, f: FormData): Promise<Ac
   const me = await requireStaff("admin");
   const t = await getExtracted();
   return runAction(async () => {
-    const { staff, password } = await createStaff(db, { username: str(f, "username"), displayName: str(f, "displayName"), role: role.parse(f.get("role")) }, { channel: "SYSTEM", userId: me.id });
+    const { staff, password } = await createStaff(db, { username: str(f, "username"), displayName: str(f, "displayName"), role: role.parse(f.get("role")), ...profileFields(f) }, { channel: "SYSTEM", userId: me.id });
     return {
       message: t("Đã tạo tài khoản {name}", { name: staff.username }),
       secret: { username: staff.username, password },
@@ -53,7 +59,7 @@ export async function updateStaffAction(_: ActionState, f: FormData): Promise<Ac
   const me = await requireStaff("admin");
   const t = await getExtracted();
   return runAction(async () => {
-    await updateStaff(db, { by: { channel: "SYSTEM", userId: me.id }, id: id.parse(f.get("id")), displayName: str(f, "displayName"), role: role.parse(f.get("role")), actorId: me.id });
+    await updateStaff(db, { by: { channel: "SYSTEM", userId: me.id }, id: id.parse(f.get("id")), displayName: str(f, "displayName"), role: role.parse(f.get("role")), ...profileFields(f), actorId: me.id });
     return t("Đã lưu");
   });
 }
