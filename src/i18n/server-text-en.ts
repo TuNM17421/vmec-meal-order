@@ -3,6 +3,16 @@
 // Tên người bệnh dạng "Bệnh nhân A", tên món, tên khoa, mã phòng là dữ liệu nhập, giữ nguyên.
 
 export const EXACT: Record<string, string> = {
+  // hồ sơ nhân viên
+  "Họ tên quá ngắn": "Full name is too short",
+  "Họ tên tối đa 60 ký tự": "Full name is at most 60 characters",
+  "Mã nhân viên 2 đến 20 ký tự: chữ không dấu, số, dấu chấm, gạch": "Employee ID: 2 to 20 characters, letters without accents, digits, dot or dash",
+  "Số máy lẻ chỉ gồm số, 2 đến 20 ký tự": "Extension: digits only, 2 to 20 characters",
+  "họ tên": "full name",
+  "mã nhân viên": "employee ID",
+  "khoa phụ trách": "assigned wards",
+  "Đăng xuất một máy khác": "Signed out another device",
+  "Trình duyệt khác": "Other browser",
   // ký xác nhận suất khách
   "Ký xác nhận suất khách trước khi đặt": "Sign to confirm the guest meals before ordering",
   "Chữ ký chưa rõ, ký lại trong khung": "The signature is unclear, sign again inside the box",
@@ -285,6 +295,15 @@ export const EXACT: Record<string, string> = {
 };
 
 export const PATTERNS: [RegExp, string][] = [
+  // hồ sơ nhân viên
+  [/^Mã nhân viên (\S+) đã dùng cho (\S+)$/, "Employee ID $1 is already used by $2"],
+  [/^Cập nhật tài khoản (\S+): (.+)$/, "Edited account $1: $2"],
+  [/^vai trò ([^;]+) → ([^;]+)$/, "role $1 → $2"],
+  [/^tên "([^;]+)" → "([^;]+)"$/, "name \"$1\" → \"$2\""],
+  [/^(\S+) tự sửa số máy lẻ$/, "$1 edited their phone extension"],
+  [/^Đăng xuất (\d+) máy khác$/, "Signed out $1 other device(s)"],
+  [/^Điện thoại Android(.*)$/, "Android phone$1"],
+  [/^Máy tính bảng Android(.*)$/, "Android tablet$1"],
 
   // bữa kèm ngày, vd. "tối 18/11"
   [/^(sáng|trưa|tối) (\d+\/\d+)$/, "$1 $2"],

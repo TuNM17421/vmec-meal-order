@@ -26,7 +26,7 @@ function letterLabel(i: number): string {
 
 async function main() {
   await db.$executeRawUnsafe(
-    `TRUNCATE "order_event", "tray_feedback", "meal_rating", "order_line", "meal_order", "menu_item", "admission", "room", "department", "dish", "diet_code", "restriction_tag", "meal_cutoff", "staff_session", "staff_user" RESTART IDENTITY CASCADE`,
+    `TRUNCATE "order_event", "tray_feedback", "meal_rating", "order_line", "meal_order", "menu_item", "admission", "room", "department", "dish", "diet_code", "restriction_tag", "meal_cutoff", "staff_session", "staff_department", "staff_user" RESTART IDENTITY CASCADE`,
   );
 
   await db.mealCutoff.createMany({
@@ -221,8 +221,18 @@ async function main() {
     { username: "admin", displayName: "QT 01", role: "ADMIN" },
   ];
   const seedPassword = process.env.SEED_STAFF_PASSWORD ?? "doi-mat-khau-ngay";
+  // Khoa phụ trách mock: điều dưỡng một khoa, PVP hai khoa đầu (màn Điều dưỡng, PVP mở sẵn khoa này).
+  const firstDepts = (await db.department.findMany({ orderBy: { id: "asc" }, take: 2, select: { id: true } })).map((d) => d.id);
+  const owns: Record<string, number[]> = { dieuduong: firstDepts.slice(0, 1), pvp: firstDepts };
   for (const s of staff) {
-    await db.staffUser.create({ data: { ...s, passwordHash: hashPassword(seedPassword) } });
+    const departmentIds = owns[s.username] ?? [];
+    await db.staffUser.create({
+      data: {
+        ...s,
+        passwordHash: hashPassword(seedPassword),
+        ...(departmentIds.length ? { departments: { create: departmentIds.map((departmentId) => ({ departmentId })) } } : {}),
+      },
+    });
   }
 
   console.log(

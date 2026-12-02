@@ -22,7 +22,7 @@ import { DetailsDismiss } from "@/app/[lang]/_components/details-dismiss";
 export const ROLE_LABEL = { KITCHEN: "Bếp", PVP: "Phục vụ phòng", NURSE: "Điều dưỡng", ADMIN: "Quản trị" } as const;
 
 /** Chữ viết tắt trong vòng tròn: "ĐD 07" → "ĐD", "Nguyễn An" → "NA". */
-function initials(name: string): string {
+export function initials(name: string): string {
   const words = name.replace(/\(.*?\)/g, "").trim().split(/\s+/).filter(Boolean);
   if (words.length && /^[\p{Lu}]{2,3}$/u.test(words[0])) return words[0];
   return words
@@ -34,7 +34,7 @@ function initials(name: string): string {
 /**
  * Thanh trên cùng (NV03): tên màn bên trái, chấm đồng bộ và người đăng nhập bên phải.
  * Bên phải từ trái sang: trạng thái đồng bộ, nút Báo sự cố, tài khoản.
- * Chuyển màn nằm ở thanh trái (NV-04); menu avatar chỉ còn thông tin tài khoản, Đổi mật khẩu, Đăng xuất.
+ * Chuyển màn nằm ở thanh trái (NV-04); menu avatar chỉ còn thông tin tài khoản, Hồ sơ của tôi, Ngôn ngữ, Đổi mật khẩu, Đăng xuất.
  */
 /** live: phạm vi dữ liệu để tự tải lại khi máy khác vừa đổi (server/live.ts); bỏ trống thì không theo dõi. */
 /** back: màn tập trung một việc (máy tính bảng): nút ‹ quay lại thay cho menu, nút Báo sự cố chỉ còn biểu tượng. */
@@ -102,6 +102,12 @@ export async function StaffBar({
               </span>
             </div>
             <div className="my-1 border-t border-line" />
+            <Link href="/account" className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-base font-medium text-ink no-underline hover:bg-soft">
+              <span className="shrink-0 text-primary">
+                <Icon name="user" size={22} />
+              </span>
+              {t("Hồ sơ của tôi")}
+            </Link>
             <LanguageMenu />
             <Link href="/account/password" className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-base font-medium text-ink no-underline hover:bg-soft">
               <span className="shrink-0 text-primary">

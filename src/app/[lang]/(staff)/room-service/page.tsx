@@ -74,7 +74,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/room-service">
   const mt = await getMealText();
   const SHORT: Record<Meal, string> = { SANG: tx("S"), TRUA: tx("T"), TOI: tx("Tối") };
   const sp = await searchParams;
-  const { dept, departments, hint } = await pickDept(one(sp.departmentId));
+  const { dept, departments, hint, mine } = await pickDept(one(sp.departmentId));
   if (!dept) return <p className="p-6">{tx("Chưa có khoa nào.")}</p>;
   const today = vnToday();
   const date = await pickDate(one(sp.date));
@@ -105,7 +105,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/[lang]/room-service">
 
   return (
     <>
-      <StaffBar area="pvp" title={<DeptPicker value={dept.id} departments={departments} hint={hint} />} meta={dm} live={deptScopes(dept.id)} />
+      <StaffBar area="pvp" title={<DeptPicker value={dept.id} departments={departments} hint={hint} mine={mine} />} meta={dm} live={deptScopes(dept.id)} />
       <div className="flex min-h-0 flex-1 flex-col gap-4 px-5 py-3.5 lg:flex-row">
         <main className="flex min-w-0 flex-none flex-col gap-3 lg:flex-1">
           <div className="flex flex-wrap items-center gap-2">
