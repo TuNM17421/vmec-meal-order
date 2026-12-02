@@ -711,6 +711,7 @@ msgid "Mở rộng thanh điều hướng"
 msgstr "Expand navigation"
 
 #: src/app/[lang]/_components/side-nav-client.tsx
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
 #: src/app/[lang]/rooms/[code]/order/meal-form.tsx
 msgctxt "aS4619"
 msgid "Thu gọn"
@@ -1664,6 +1665,7 @@ msgstr "Print QR codes · Admin"
 
 #: src/app/[lang]/(staff)/admin/rooms/print/page.tsx
 #: src/app/[lang]/(staff)/kitchen/board/print/page.tsx
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
 #: src/app/[lang]/(staff)/nurse/qr-codes/page.tsx
 #: src/app/[lang]/(staff)/nurse/screens.tsx
 #: src/app/[lang]/(staff)/room-service/deliveries/deliver.tsx
@@ -2830,6 +2832,11 @@ msgid "Đăng thực đơn tuần {from} đến {to}"
 msgstr "Publish the menu for {from} to {to}"
 
 #: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "hJI3QH"
+msgid "Nháp AI dựa trên thực đơn {from} đến {to}; chưa đăng cho tới khi bấm Đăng"
+msgstr "AI draft based on the {from} to {to} menu; nothing is published until you press Publish"
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
 msgctxt "QkngKL"
 msgid "Bữa có trong file được thay bằng đúng các món trong file; bữa không có giữ nguyên"
 msgstr "Meals in the file are replaced with exactly the dishes in the file; meals not in the file stay as they are"
@@ -2881,9 +2888,9 @@ msgid "AI soạn nháp 2 tuần"
 msgstr "AI 2-week draft"
 
 #: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
-msgctxt "_mgISA"
-msgid "Từ {from} đến {to}. AI lấy thực đơn 2 tuần trước làm nền, chỉ đổi món bị bỏ thừa, bị chê, lặp lại hoặc trùng kiêng; mỗi lần đổi ghi rõ lý do."
-msgstr "{from} to {to}. AI starts from the previous 2 weeks' menu and only swaps dishes that were left over, rated badly, repeated or clash with restrictions; every swap shows its reason."
+msgctxt "WLe5V7"
+msgid "{from} đến {to} · giữ thực đơn 2 tuần trước, chỉ đổi món bị bỏ thừa, bị chê, lặp hoặc trùng kiêng"
+msgstr "{from} to {to} · keeps the previous 2 weeks, only swaps dishes left over, rated badly, repeated or clashing with restrictions"
 
 #: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
 msgctxt "uZ-Pt0"
@@ -2894,11 +2901,6 @@ msgstr "AI is drafting…"
 msgctxt "-2qEIW"
 msgid "Soạn nháp"
 msgstr "Draft"
-
-#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
-msgctxt "YtKiYo"
-msgid "Nháp hiện ở bước Kiểm tra để bạn xem; chưa đăng gì cho tới khi bấm Đăng."
-msgstr "The draft opens in the Check step; nothing is published until you press Publish."
 
 #: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
 msgctxt "H6ffOR"
@@ -2926,11 +2928,6 @@ msgid "Nhận thẳng file thực đơn của viện: dòng Ngày ghi các ngày
 msgstr "Takes the hospital's menu file as is: the Date row lists dates across columns, the first column lists meals. Each worksheet is one menu type; a sheet with “ở cữ” in its name is the postpartum menu. The three-column template Date, Meal, Dish also works. Dishes not in the catalog are added when publishing. Name photos after their dish; dishes that already have a photo don't need one again."
 
 #: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
-msgctxt "B7dIjs"
-msgid "{n, plural, other {# món}} trong {slots, plural, other {# bữa}}"
-msgstr "{n, plural, one {# dish} other {# dishes}} in {slots, plural, one {# meal} other {# meals}}"
-
-#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
 msgctxt "aVwQrH"
 msgid "{rows, plural, other {# dòng}} trong file, {n, plural, other {# món}} khác nhau"
 msgstr "{rows, plural, one {# row} other {# rows}} in the file, {n, plural, one {# distinct dish} other {# distinct dishes}}"
@@ -2939,11 +2936,6 @@ msgstr "{rows, plural, one {# row} other {# rows}} in the file, {n, plural, one 
 msgctxt "kQsGUT"
 msgid "Mỗi hàng một món, đọc dọc để so các ngày"
 msgstr "One dish per row, read down to compare days"
-
-#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
-msgctxt "yvrWEm"
-msgid "Nháp do AI soạn từ thực đơn {from} đến {to}, đổi {n, plural, other {# món}}; món đổi và lý do ở cột bên. Muốn sửa thêm thì đăng rồi sửa tay trên lưới."
-msgstr "AI draft based on the {from} to {to} menu, {n, plural, one {# dish} other {# dishes}} swapped; swaps and reasons are in the side panel. To change more, publish and then edit the grid."
 
 #: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
 #: src/app/[lang]/(staff)/kitchen/menus/page.tsx
@@ -2955,11 +2947,6 @@ msgstr "Menu type"
 msgctxt "tD_IH8"
 msgid "Tuần"
 msgstr "Week"
-
-#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
-msgctxt "2KzGNU"
-msgid "Tuần {from} đến {to}"
-msgstr "Week {from} to {to}"
 
 #: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
 msgctxt "zbR6mn"
@@ -2977,6 +2964,11 @@ msgid "{n, number} mới"
 msgstr "{n, number} new"
 
 #: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "ZBPpAG"
+msgid "AI đổi món"
+msgstr "Swapped by AI"
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
 msgctxt "aGxGxT"
 msgid "Món mới, thêm vào danh mục khi đăng"
 msgstr "New dish, added to the catalog on publish"
@@ -2992,14 +2984,14 @@ msgid "Chưa có ảnh · vẫn đăng được"
 msgstr "No photo · can still publish"
 
 #: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
-msgctxt "ZBPpAG"
-msgid "AI đổi món"
-msgstr "Swapped by AI"
-
-#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
 msgctxt "w0QxqV"
 msgid "Kết quả kiểm tra"
 msgstr "Check results"
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "Qmbwm-"
+msgid "Bữa trong nháp"
+msgstr "Meals in draft"
 
 #: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
 msgctxt "Nwg0_8"
@@ -3027,9 +3019,9 @@ msgid "Món chưa có ảnh"
 msgstr "Dishes without photos"
 
 #: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
-msgctxt "Pq0dA2"
-msgid "AI đổi {n, plural, other {# món}}"
-msgstr "AI swapped {n, plural, one {# dish} other {# dishes}}"
+msgctxt "NLT9Q-"
+msgid "AI đổi {n, plural, other {# chỗ}}"
+msgstr "AI made {n, plural, one {# swap} other {# swaps}}"
 
 #: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
 msgctxt "VbsvAd"
@@ -3042,9 +3034,19 @@ msgid "Số liệu 2 tuần trước chưa cho thấy món nào cần đổi; nh
 msgstr "The last 2 weeks' data shows no dish to swap; the draft keeps the previous menu."
 
 #: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
-msgctxt "DeMsR1"
-msgid "Bữa trưa, tối là cả suất cơm, nên số liệu là của các bữa có món đó, không riêng món đó."
-msgstr "Lunch and dinner are whole rice trays, so the numbers are for meals that included the dish, not the dish alone."
+msgctxt "gwaGup"
+msgid "ở cữ"
+msgstr "postpartum"
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "ROc5e-"
+msgid "Xem thêm {n, number}"
+msgstr "Show {n, number} more"
+
+#: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
+msgctxt "j9ztqm"
+msgid "Trưa, tối tính theo cả suất cơm có món đó."
+msgstr "Lunch and dinner count the whole rice tray that had the dish."
 
 #: src/app/[lang]/(staff)/kitchen/menus/import-panel.tsx
 msgctxt "ctp6AN"

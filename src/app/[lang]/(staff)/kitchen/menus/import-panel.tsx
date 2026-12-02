@@ -123,7 +123,15 @@ export function ImportPanel({
   const weekStarts = [...new Set(allDays.map((d) => mondayOf(d)))];
   const curWeek = weekStarts[Math.min(weekTab, weekStarts.length - 1)];
   const days = weekStarts.length > 1 ? allDays.filter((d) => mondayOf(d) === curWeek) : allDays;
-  const changes = shown?.draft?.changes ?? [];
+  const draft = shown?.draft;
+  const changes = draft?.changes ?? [];
+  // Gộp các lần đổi giống nhau (cùng món cũ, món mới, bữa, loại thực đơn) thành một dòng nhiều ngày.
+  const groups = [...changes.reduce((m, c) => {
+    const k = `${c.track}|${c.meal}|${c.from}|${c.to}`;
+    m.set(k, [...(m.get(k) ?? []), c]);
+    return m;
+  }, new Map<string, Change[]>()).values()];
+  const [allChanges, setAllChanges] = useState(false);
   const tracks = TRACKS.filter((k) => plan?.slots.some((s) => s.track === k));
   const curTrack = trackTab ?? tracks[0] ?? "CHUNG";
   const trackSlots = plan?.slots.filter((s) => s.track === curTrack) ?? [];
@@ -163,7 +171,11 @@ export function ImportPanel({
           <h1 className="num text-2xl font-semibold">
             {t("Đăng thực đơn tuần {from} đến {to}", { from: dm(week.from), to: dm(week.to) })}
           </h1>
-          <span className="meta">{t("Bữa có trong file được thay bằng đúng các món trong file; bữa không có giữ nguyên")}</span>
+          <span className="meta">
+            {draft
+              ? t("Nháp AI dựa trên thực đơn {from} đến {to}; chưa đăng cho tới khi bấm Đăng", { from: dm(draft.base.from), to: dm(draft.base.to) })
+              : t("Bữa có trong file được thay bằng đúng các món trong file; bữa không có giữ nguyên")}
+          </span>
         </div>
         <div className="flex items-center gap-6">
           <Step n={1} label={t("Tải file")} state={step > 1 ? "done" : "cur"} />
@@ -254,8 +266,8 @@ export function ImportPanel({
                   <Icon name="sparkle" size={20} className="text-primary" />
                   {t("AI soạn nháp 2 tuần")}
                 </span>
-                <span className="text-base">
-                  {t("Từ {from} đến {to}. AI lấy thực đơn 2 tuần trước làm nền, chỉ đổi món bị bỏ thừa, bị chê, lặp lại hoặc trùng kiêng; mỗi lần đổi ghi rõ lý do.", {
+                <span className="meta">
+                  {t("{from} đến {to} · giữ thực đơn 2 tuần trước, chỉ đổi món bị bỏ thừa, bị chê, lặp hoặc trùng kiêng", {
                     from: dm(defaultWeek.from),
                     to: dm(addDays(defaultWeek.from, 13)),
                   })}
@@ -264,7 +276,6 @@ export function ImportPanel({
                   <Icon name="sparkle" size={18} />
                   {pending ? t("AI đang soạn…") : t("Soạn nháp")}
                 </button>
-                <span className="meta">{t("Nháp hiện ở bước Kiểm tra để bạn xem; chưa đăng gì cho tới khi bấm Đăng.")}</span>
               </div>
             )}
             <div className="card flex flex-col gap-2.5 p-[18px]">
@@ -293,30 +304,16 @@ export function ImportPanel({
       {step === 2 && plan && (
         <div className="flex min-h-0 flex-1 flex-col gap-6 px-8 pt-[18px] pb-6 lg:flex-row">
           <main className="flex min-w-0 flex-1 flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-lg">
-                <b>{shown?.fileName}</b>{" "}
-                <span className="meta num">
-                  ·{" "}
-                  {shown?.draft
-                    ? t("{n, plural, other {# món}} trong {slots, plural, other {# bữa}}", { n: shown.dishCount ?? 0, slots: plan.slots.length })
-                    : t("{rows, plural, other {# dòng}} trong file, {n, plural, other {# món}} khác nhau", { rows: shown?.dishCount ?? 0, n: allDishes.length })}
+            {!draft && (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className="text-lg">
+                  <b>{shown?.fileName}</b>{" "}
+                  <span className="meta num">· {t("{rows, plural, other {# dòng}} trong file, {n, plural, other {# món}} khác nhau", { rows: shown?.dishCount ?? 0, n: allDishes.length })}</span>
                 </span>
-              </span>
-              <span className="meta">{t("Mỗi hàng một món, đọc dọc để so các ngày")}</span>
-            </div>
-            {shown?.draft ? (
-              <p className="note flex items-center gap-2 border border-primary/30 text-base">
-                <Icon name="sparkle" size={18} className="flex-none text-primary" />
-                <span>
-                  {t("Nháp do AI soạn từ thực đơn {from} đến {to}, đổi {n, plural, other {# món}}; món đổi và lý do ở cột bên. Muốn sửa thêm thì đăng rồi sửa tay trên lưới.", {
-                    from: dm(shown.draft.base.from),
-                    to: dm(shown.draft.base.to),
-                    n: changes.length,
-                  })}
-                </span>
-              </p>
-            ) : !!shown?.aiRows?.length && (
+                <span className="meta">{t("Mỗi hàng một món, đọc dọc để so các ngày")}</span>
+              </div>
+            )}
+            {!draft && !!shown?.aiRows?.length && (
               <p className="note flex items-center gap-2 border border-primary/30 text-base">
                 <Icon name="sparkle" size={18} className="flex-none text-primary" />
                 <span>
@@ -324,22 +321,27 @@ export function ImportPanel({
                 </span>
               </p>
             )}
-            {tracks.length > 1 && (
-              <div role="tablist" aria-label={t("Loại thực đơn")} className="flex gap-2">
-                {tracks.map((k) => (
-                  <button key={k} role="tab" type="button" aria-selected={k === curTrack} onClick={() => setTrackTab(k)} className={`chip ${k === curTrack ? "on" : ""}`}>
-                    {trackLabel(k)}
-                  </button>
-                ))}
-              </div>
-            )}
-            {weekStarts.length > 1 && (
-              <div role="tablist" aria-label={t("Tuần")} className="flex gap-2">
-                {weekStarts.map((w, i) => (
-                  <button key={w} role="tab" type="button" aria-selected={w === curWeek} onClick={() => setWeekTab(i)} className={`chip ${w === curWeek ? "on" : ""}`}>
-                    {t("Tuần {from} đến {to}", { from: dm(w), to: dm(addDays(w, 6)) })}
-                  </button>
-                ))}
+            {(tracks.length > 1 || weekStarts.length > 1) && (
+              <div className="flex flex-wrap items-center gap-2">
+                {tracks.length > 1 && (
+                  <div role="tablist" aria-label={t("Loại thực đơn")} className="flex gap-2">
+                    {tracks.map((k) => (
+                      <button key={k} role="tab" type="button" aria-selected={k === curTrack} onClick={() => setTrackTab(k)} className={`chip ${k === curTrack ? "on" : ""}`}>
+                        {trackLabel(k)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {tracks.length > 1 && weekStarts.length > 1 && <span aria-hidden className="mx-1 h-6 w-px bg-line" />}
+                {weekStarts.length > 1 && (
+                  <div role="tablist" aria-label={t("Tuần")} className="flex gap-2">
+                    {weekStarts.map((w, i) => (
+                      <button key={w} role="tab" type="button" aria-selected={w === curWeek} onClick={() => setWeekTab(i)} className={`chip num ${w === curWeek ? "on" : ""}`}>
+                        {`${dm(w)}–${dm(addDays(w, 6))}`}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
             <Seg role="tablist" className="grid grid-cols-3 seg">
@@ -371,44 +373,72 @@ export function ImportPanel({
               days={days}
               slots={trackSlots.filter((s) => s.meal === current)}
               meal={current}
+              plain={!!draft}
               aiChanged={new Set(changes.filter((c) => c.track === curTrack && c.meal === current).map((c) => `${c.serviceDate}|${c.to}`))}
             />
             <div className="flex flex-wrap items-center gap-[18px] pt-0.5">
-              <Legend cls="shadow-[inset_0_0_0_2px_var(--color-primary)] bg-primary-soft">{t("Món mới, thêm vào danh mục khi đăng")}</Legend>
-              <Legend cls="shadow-[inset_0_0_0_2px_var(--color-ink)] bg-soft">{t("Đổi so với bản đã đăng")}</Legend>
+              {draft ? (
+                changes.length > 0 && <Legend cls="bg-primary-soft shadow-[inset_0_0_0_2px_var(--color-primary)]">{t("AI đổi món")}</Legend>
+              ) : (
+                <>
+                  <Legend cls="shadow-[inset_0_0_0_2px_var(--color-primary)] bg-primary-soft">{t("Món mới, thêm vào danh mục khi đăng")}</Legend>
+                  <Legend cls="shadow-[inset_0_0_0_2px_var(--color-ink)] bg-soft">{t("Đổi so với bản đã đăng")}</Legend>
+                </>
+              )}
               <Legend cls="im-no">{t("Chưa có ảnh · vẫn đăng được")}</Legend>
-              {changes.length > 0 && <Legend cls="bg-primary shadow-[inset_0_0_0_2px_var(--color-primary)]">{t("AI đổi món")}</Legend>}
             </div>
           </main>
 
           <aside className="flex w-full flex-none flex-col gap-3.5 lg:w-[340px]">
             <div className="card flex flex-col gap-3 p-[18px]">
               <span className="text-lg font-semibold">{t("Kết quả kiểm tra")}</span>
-              <Stat label={t("Món có trong danh mục")} value={allDishes.filter((d) => !d.unknown).length} cls="text-primary" />
-              <Stat label={t("Món mới thêm vào danh mục")} value={plan.newDishes} cls="text-ink" />
+              {draft ? (
+                <Stat label={t("Bữa trong nháp")} value={plan.slots.length} cls="text-primary" />
+              ) : (
+                <>
+                  <Stat label={t("Món có trong danh mục")} value={allDishes.filter((d) => !d.unknown).length} cls="text-primary" />
+                  <Stat label={t("Món mới thêm vào danh mục")} value={plan.newDishes} cls="text-ink" />
+                </>
+              )}
               <Stat label={t("Lỗi cần sửa")} value={shown?.rows?.length ?? 0} cls="text-danger" />
               <Stat label={t("Bữa đổi ảnh hưởng phòng")} value={affectedSlots} cls="text-ink" />
-              <Stat label={t("Món chưa có ảnh")} value={noPhoto} cls="text-muted" />
+              {!draft && <Stat label={t("Món chưa có ảnh")} value={noPhoto} cls="text-muted" />}
             </div>
             {shown?.draft && (
               <details open={changes.length > 0} className="more card px-4 py-1">
-                <summary>{changes.length ? t("AI đổi {n, plural, other {# món}}", { n: changes.length }) : t("AI không đổi món nào")}</summary>
-                <div className="body flex flex-col gap-2.5">
+                <summary>{changes.length ? t("AI đổi {n, plural, other {# chỗ}}", { n: changes.length }) : t("AI không đổi món nào")}</summary>
+                <div className="body flex flex-col divide-y divide-line">
                   {!changes.length && <span className="meta">{t("Số liệu 2 tuần trước chưa cho thấy món nào cần đổi; nháp giữ nguyên thực đơn nền.")}</span>}
-                  {changes.map((c) => (
-                    <div key={`${c.serviceDate}${c.meal}${c.track}${c.from}`} className="flex flex-col gap-0.5">
-                      <span className="meta num">
-                        {wd(c.serviceDate)} {dm(c.serviceDate)} {mt.name(c.meal).toLowerCase()}
-                        {tracks.length > 1 && ` · ${trackLabel(c.track)}`}
-                      </span>
-                      <span className="text-base">
-                        <span className="line-through">{c.from}</span> → <b>{c.to}</b>
-                      </span>
-                      <span className="text-sm text-muted">{evidenceText(c)}</span>
-                    </div>
-                  ))}
+                  {(allChanges ? groups : groups.slice(0, 5)).map((g) => {
+                    const c = g[0];
+                    return (
+                      <button
+                        key={`${c.track}${c.meal}${c.from}${c.to}`}
+                        type="button"
+                        onClick={() => {
+                          setTrackTab(c.track);
+                          setTab(c.meal);
+                          setWeekTab(Math.max(0, weekStarts.indexOf(mondayOf(c.serviceDate))));
+                        }}
+                        className="flex flex-col gap-0.5 py-2 text-left hover:bg-soft"
+                      >
+                        <span className="text-base leading-6">
+                          <span className="text-muted line-through">{c.from}</span> → <b>{c.to}</b>
+                        </span>
+                        <span className="meta num">
+                          {mt.name(c.meal)} {g.map((x) => dm(x.serviceDate)).join(", ")}
+                          {tracks.length > 1 && c.track === "O_CU" && ` · ${t("ở cữ")}`} · {evidenceText(c)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                  {groups.length > 5 && (
+                    <button type="button" onClick={() => setAllChanges((v) => !v)} className="py-2 text-left text-sm font-semibold text-primary">
+                      {allChanges ? t("Thu gọn") : t("Xem thêm {n, number}", { n: groups.length - 5 })}
+                    </button>
+                  )}
                   {changes.some((c) => c.meal !== "SANG" && (c.evidence.reason === "BO_THUA" || c.evidence.reason === "BI_CHE")) && (
-                    <span className="meta">{t("Bữa trưa, tối là cả suất cơm, nên số liệu là của các bữa có món đó, không riêng món đó.")}</span>
+                    <span className="meta pt-2">{t("Trưa, tối tính theo cả suất cơm có món đó.")}</span>
                   )}
                 </div>
               </details>
@@ -500,7 +530,7 @@ export function ImportPanel({
                 ))}
               </div>
             )}
-            {noPhoto > 0 && (
+            {noPhoto > 0 && !draft && (
               <div className="card flex flex-col gap-2.5 px-4 py-3.5">
                 <div className="flex items-center gap-2.5">
                   <Photo dishId={0} version={null} name="" w={40} />
@@ -525,7 +555,7 @@ export function ImportPanel({
                 }}
                 className="btn btn-ghost"
               >
-                {t("Tải file khác")}
+                {draft ? t("Quay lại") : t("Tải file khác")}
               </button>
               <button type="button" disabled={!canPublish} onClick={() => submit("publish")} className="btn btn-pri min-h-[60px]">
                 {pending ? t("Đang xử lý…") : t("Đăng thực đơn")}
@@ -651,7 +681,7 @@ function BigStat({ label, value, cls, warn }: { label: string; value: string; cl
   );
 }
 
-function Matrix({ days, slots, meal, aiChanged }: { days: string[]; slots: Slot[]; meal: Meal; aiChanged?: Set<string> }) {
+function Matrix({ days, slots, meal, aiChanged, plain }: { days: string[]; slots: Slot[]; meal: Meal; aiChanged?: Set<string>; plain?: boolean }) {
   const bySlot = new Map(slots.map((s) => [s.serviceDate, s]));
   // Chỉ đủ hàng cho ngày nhiều món nhất: không để hàng trống chiếm chỗ.
   const rows = Math.max(1, ...slots.map((s) => s.dishes.length));
@@ -693,10 +723,10 @@ function Matrix({ days, slots, meal, aiChanged }: { days: string[]; slots: Slot[
                   ? "bg-primary-soft shadow-[inset_0_0_0_3px_var(--color-primary)]"
                   : d.unknown
                   ? "bg-primary-soft shadow-[inset_0_0_0_2px_var(--color-primary)]"
-                  : d.isNew
+                  : d.isNew && !plain
                     ? "bg-soft shadow-[inset_0_0_0_2px_var(--color-ink)]"
                     : "border border-line bg-surface";
-                const firstNew = d.isNew && !d.unknown && s.dishes.findIndex((x) => x.isNew && !x.unknown) === i;
+                const firstNew = !plain && d.isNew && !d.unknown && s.dishes.findIndex((x) => x.isNew && !x.unknown) === i;
                 const replaced = s.removed.reduce((n, r) => n + r.orders.length, 0);
                 return (
                   <td key={day} className={`rounded-xl p-2 align-top ${cls}`}>
