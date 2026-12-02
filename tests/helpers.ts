@@ -1,7 +1,8 @@
 import { PrismaClient, type Meal } from "@prisma/client";
+import { withFieldEncryption } from "@/server/encrypted-db";
 import { toServiceDate } from "@/server/time";
 
-export const db = new PrismaClient();
+export const db = withFieldEncryption(new PrismaClient());
 
 export const DAY = "2026-12-01";
 export const NEXT_DAY = "2026-12-02";
@@ -65,7 +66,7 @@ export async function seedFixture() {
 
 /** Thông tin người bệnh mock cho admitPatient: PID 9 số 100000001…, nam, sinh 20/05/1980. */
 export function P(n = 1) {
-  return { pid: String(100000000 + n), gender: "NAM", birthDate: "1980-05-20" };
+  return { pid: String(100000000 + n), fullName: "Nguyễn Văn Thử", gender: "NAM", birthDate: "1980-05-20" };
 }
 
 export async function expectCode(p: Promise<unknown>, code: string) {

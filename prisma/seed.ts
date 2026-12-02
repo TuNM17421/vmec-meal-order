@@ -3,13 +3,14 @@
 
 import { randomBytes } from "node:crypto";
 import { PrismaClient, type Meal, type MenuTrack } from "@prisma/client";
-import { guessCategory } from "../src/app/[lang]/(staff)/bep/categories";
+import { withFieldEncryption } from "../src/server/encrypted-db";
+import { guessCategory } from "../src/app/[lang]/(staff)/kitchen/categories";
 import { normalizeDishName } from "../src/server/menu";
 import { SEED_MENU } from "./seed-menu";
 import { hashPassword } from "../src/server/password";
 import { toServiceDate } from "../src/server/time";
 
-const db = new PrismaClient();
+const db = withFieldEncryption(new PrismaClient());
 
 /** 0 -> "A", 25 -> "Z", 26 -> "AA" ... */
 function letterLabel(i: number): string {
@@ -93,7 +94,7 @@ async function main() {
     ["Cháo chim", "chao", ["TRUA", "TOI"]],
     ["Cơm rang", "com", ["TRUA", "TOI"]],
     // Tên dài để thử giao diện không tràn (khoảng 60 ký tự).
-    ["Cháo thịt bằm bí đỏ cà rốt nấu nhừ kiểu truyền thống Hà Nội", "chao", ["SANG"]],
+    ["Cháo thịt bằm bí đỏ cà rốt nấu nhừ kiểu truyền thống Hà Nội", "chao", ["TRUA", "TOI"]],
   ];
   await db.dish.createMany({
     data: STANDING.map(([name, category, standingMeals]) => ({ name, category, standingMeals, diets: dietsFor[category] ?? [] })),
@@ -127,7 +128,8 @@ async function main() {
   for (const [track, days] of Object.entries(SEED_MENU) as [MenuTrack, (typeof SEED_MENU)[MenuTrack]][]) {
     for (const [date, meals] of Object.entries(days)) {
       for (const [meal, names] of Object.entries(meals) as [Meal, string[]][]) {
-        for (const name of names) menu.push({ serviceDate: toServiceDate(date), meal, track, dishId: await dishId(name, meal) });
+        // Món mặc định buổi sáng không có cháo khác cháo thịt lợn; cháo khác chỉ có khi bếp tự đăng (Excel, Thực đơn tuần).
+        for (const name of names.filter((n) => meal !== "SANG" || !/^cháo(?! thịt lợn$)/i.test(n))) menu.push({ serviceDate: toServiceDate(date), meal, track, dishId: await dishId(name, meal) });
       }
     }
   }
@@ -192,10 +194,12 @@ async function main() {
         label: `Bệnh nhân ${letterLabel(i)}`,
         // Dữ liệu giả: PID mock 9 số 100000001…, ngày sinh rải từ 1950 tới 2000.
         pid: String(100000000 + i + 1),
+        // Họ tên giả (không phải người thật), ghép theo thứ tự.
+        fullName: `${["Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Vũ"][i % 6]} ${i % 2 ? "Thị" : "Văn"} ${["An", "Bình", "Cúc", "Dũng", "Hà", "Lan", "Minh"][i % 7]}`,
         // Mã đặt món ban đầu là 4 số cuối PID, như khi điều dưỡng nhận bệnh nhân.
         verifyCode: String(i + 1).padStart(4, "0"),
         gender: i % 2 ? "NU" : "NAM",
-        birthDate: new Date(Date.UTC(1950 + ((i * 7) % 51), (i * 5) % 12, 1 + ((i * 11) % 28))),
+        birthDate: new Date(Date.UTC(1950 + ((i * 7) % 51), (i * 5) % 12, 1 + ((i * 11) % 28))).toISOString().slice(0, 10),
         dietCode: diets[i % diets.length],
         // Bệnh nhân B có 5 mục kiêng khem để thử giao diện không tràn.
         restrictions:

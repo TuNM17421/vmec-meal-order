@@ -4,7 +4,7 @@
 //  - Chỉ gửi tên món, mã chế độ ăn, mã kiêng khem, số liệu gộp, hoặc ghi chú đã được người dùng duyệt gửi.
 //    Không gửi tên, PID, phòng của người bệnh.
 //  - Thiếu OPENAI_API_KEY, hoặc quản trị tắt "Dùng AI gợi ý" ở Cấu hình, thì aiEnabled() = false và mọi phần AI ẩn đi.
-//  - Mỗi lần gọi: tối đa 20 giây, thử lại một lần; kết quả theo khuôn zod; ghi nhật ký số token và chi phí ước tính
+//  - Mỗi lần gọi: tối đa 20 giây (soạn thực đơn 60 giây), thử lại một lần; kết quả theo khuôn zod; ghi nhật ký số token và chi phí ước tính
 //    (bảng ai_call, không lưu nội dung).
 //  - AI lỗi hoặc từ chối thì trả null, app chạy tiếp như không có AI.
 //  - Chống prompt injection: ghi chú, tên món, chữ trong ô Excel và nhận xét là dữ liệu không tin cậy. Chúng luôn
@@ -24,13 +24,14 @@ type Db = PrismaClient;
  * Việc AI làm. Mỗi việc một mô hình; đổi được qua biến môi trường AI_MODEL_<VIỆC> (vd. AI_MODEL_TOM_TAT),
  * hoặc AI_MODEL cho mọi việc. Mặc định: mô hình nhỏ cho việc phân loại, đọc file; mô hình lớn hơn cho tóm tắt.
  */
-export type AiTask = "gan-the" | "doc-excel" | "tom-tat" | "nhan-kieng";
+export type AiTask = "gan-the" | "doc-excel" | "tom-tat" | "nhan-kieng" | "soan-thuc-don";
 
 const DEFAULT_MODEL: Record<AiTask, string> = {
   "gan-the": "gpt-4.1-mini",
   "doc-excel": "gpt-4.1-mini",
   "nhan-kieng": "gpt-4.1-mini",
   "tom-tat": "gpt-4.1",
+  "soan-thuc-don": "gpt-4.1",
 };
 
 /**
@@ -43,7 +44,7 @@ const PRICE: Record<string, [number, number]> = {
 };
 
 export function aiModel(task: AiTask, env: Record<string, string | undefined> = process.env): string {
-  return env[`AI_MODEL_${task.replace("-", "_").toUpperCase()}`] || env.AI_MODEL || DEFAULT_MODEL[task];
+  return env[`AI_MODEL_${task.replaceAll("-", "_").toUpperCase()}`] || env.AI_MODEL || DEFAULT_MODEL[task];
 }
 
 const isReasoningModel = (m: string) => /^(gpt-5|o\d)/.test(m);
@@ -125,7 +126,7 @@ function client(): AiClient {
  */
 export async function askJson<S extends z.ZodType>(
   db: Db | null,
-  opts: { task: AiTask; system: string; prompt: string; schema: S; maxTokens?: number; effort?: "low" | "medium" | "high"; client?: AiClient },
+  opts: { task: AiTask; system: string; prompt: string; schema: S; maxTokens?: number; effort?: "low" | "medium" | "high"; client?: AiClient; timeoutMs?: number },
 ): Promise<z.infer<S> | null> {
   const model = aiModel(opts.task);
   const started = Date.now();
@@ -144,7 +145,7 @@ export async function askJson<S extends z.ZodType>(
         // Không lưu yêu cầu ở phía OpenAI.
         store: false,
       },
-      { timeout: 20_000, maxRetries: 1 },
+      { timeout: opts.timeoutMs ?? 20_000, maxRetries: 1 },
     );
     usage = { input: res.usage?.input_tokens ?? 0, output: res.usage?.output_tokens ?? 0 };
     // Bị từ chối, hết token giữa chừng hoặc sai khuôn thì output_parsed là null.

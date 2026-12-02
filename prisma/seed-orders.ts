@@ -1,11 +1,12 @@
 // Phiếu MOCK cho các bệnh nhân đang nằm viện (tối đa 12): hôm nay và ngày mai, một số có suất khách, vài bữa bỏ trống.
 // Chạy sau npm run db:seed: npm run db:seed:phieu
 import { PrismaClient, type Meal } from "@prisma/client";
+import { withFieldEncryption } from "../src/server/encrypted-db";
 import { saveOrder } from "../src/server/orders";
 import { addDays, mondayOf, vnToday } from "../src/server/time";
 import { isServed, lastServedMeal, serveInstant } from "../src/server/feedback";
 import { admissionTrack, mealOptions } from "../src/server/options";
-const db = new PrismaClient();
+const db = withFieldEncryption(new PrismaClient());
 /** Suất khách luôn theo thực đơn Chung. */
 async function guestOptions(date: string, meal: Meal) {
   return (await mealOptions(db, { date, track: "CHUNG", meals: [meal] })).get(meal) ?? [];

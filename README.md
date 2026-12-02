@@ -80,13 +80,15 @@ Chỉ làm khi chưa có `.env`. Đoạn dưới sinh một mật khẩu ngẫu 
 PG_PORT=5432             # hoặc 5433 theo bước 3
 test -f .env && echo "Đã có .env, không ghi đè" || {
   PW=$(openssl rand -hex 16)
-  sed -e "s/DOI_MAT_KHAU/$PW/g" -e "s/127.0.0.1:5432/127.0.0.1:$PG_PORT/g" .env.example > .env
+  sed -e "s/DOI_MAT_KHAU/$PW/g" -e "s/127.0.0.1:5432/127.0.0.1:$PG_PORT/g" -e "s|DOI_KHOA_MA_HOA|$(openssl rand -base64 32)|" .env.example > .env
   echo "POSTGRES_PORT=$PG_PORT" >> .env
 }
 grep -E '^(POSTGRES_PORT|DATABASE_URL|TEST_DATABASE_URL)=' .env | sed -E 's/:[^:@]+@/:***@/'
 ```
 
 Kiểm tra: 2 URL phải có cùng cổng với `POSTGRES_PORT`.
+
+Đoạn trên cũng sinh `DATA_ENCRYPTION_KEY`, khóa mã hóa PID, ngày sinh, mã đặt món, chữ ký và ghi chú trong DB. Mất khóa là không đọc lại được các dữ liệu đó, kể cả từ bản sao lưu: xem [docs/ma-hoa-du-lieu.md](docs/ma-hoa-du-lieu.md).
 
 Nếu đã có `.env` từ lần thử trước và từng gặp lỗi P1000, cài lại sạch: `mv .env .env.bak && docker compose down -v`, rồi chạy lại đoạn trên.
 
@@ -149,12 +151,12 @@ Kiểm tra từ terminal khác: `curl -s -o /dev/null -w "%{http_code}\n" http:/
 
 | Tài khoản | Vai trò | Màn chính |
 |---|---|---|
-| `bep` | Bếp | `/bep/dieu-phoi`, thực đơn |
-| `pvp` | Phục vụ phòng | `/pvp`, `/pvp/di-buong` |
-| `dieuduong` | Điều dưỡng | `/dieu-duong`, cấp mã, in QR |
+| `bep` | Bếp | `/kitchen/board`, thực đơn |
+| `pvp` | Phục vụ phòng | `/room-service`, `/room-service/rounds` |
+| `dieuduong` | Điều dưỡng | `/nurse`, cấp mã, in QR |
 | `admin` | Quản trị | mọi khu |
 
-Người nhà không cần tài khoản: đăng nhập `dieuduong`, cấp mã cho một phòng, mở đường dẫn QR `/phong/<mã>` rồi nhập mã 4 số.
+Người nhà không cần tài khoản: đăng nhập `dieuduong`, cấp mã cho một phòng, mở đường dẫn QR `/rooms/<mã>` rồi nhập mã 4 số.
 
 ### Lỗi thường gặp
 
@@ -187,18 +189,18 @@ File `docker/postgres/init.sql` chỉ tạo `meal_test` khi volume được kh�
 
 ## Màn hình đã có (tuần 2)
 
-Đăng nhập tại `/dang-nhap` bằng tài khoản thử. Sai mật khẩu 5 lần thì tài khoản khóa 15 phút; phiên đăng nhập hết hạn sau 12 giờ.
+Đăng nhập tại `/login` bằng tài khoản thử. Sai mật khẩu 5 lần thì tài khoản khóa 15 phút; phiên đăng nhập hết hạn sau 12 giờ.
 
 | Trang | Ai vào được | Việc |
 | --- | --- | --- |
 | `/` | Mọi nhân viên | Số phòng đã đặt và số suất hôm nay |
-| `/bep/thuc-don` | Bếp, admin | Thực đơn từng tuần: thêm, bỏ món; chép tuần trước; đăng từ Excel theo 3 bước (tải file, kiểm tra xem trước, đăng) |
-| `/bep/mon` | Bếp, admin | Danh mục món và giá suất khách |
-| `/dieu-duong` | Điều dưỡng, admin | Danh sách phòng bên trái, chi tiết bên phải: nhận bệnh nhân, chế độ ăn, kiêng khem, cấp lại mã, sửa phiếu (sau giờ chốt phải ghi lý do), chuyển phòng, hủy giúp từng bữa khi người bệnh nhờ, ra viện |
+| `/kitchen/menus` | Bếp, admin | Thực đơn từng tuần: thêm, bỏ món; chép tuần trước; đăng từ Excel theo 3 bước (tải file, kiểm tra xem trước, đăng) |
+| `/kitchen/dishes` | Bếp, admin | Danh mục món và giá suất khách |
+| `/nurse` | Điều dưỡng, admin | Danh sách phòng bên trái, chi tiết bên phải: nhận bệnh nhân, chế độ ăn, kiêng khem, cấp lại mã, sửa phiếu (sau giờ chốt phải ghi lý do), chuyển phòng, hủy giúp từng bữa khi người bệnh nhờ, ra viện |
 
 ### Trang QR của người bệnh và người nhà (tuần 3)
 
-Mỗi phòng có một mã QR cố định dẫn tới `/phong/<mã>`. Điều dưỡng in tờ A5 dán phòng ở `/dieu-duong/in-qr` (hoặc nút "In tờ QR dán phòng" trên màn mã đặt món). Người nhà quét QR, nhập mã 4 số điều dưỡng đưa, rồi:
+Mỗi phòng có một mã QR cố định dẫn tới `/rooms/<mã>`. Điều dưỡng in tờ A5 dán phòng ở `/nurse/qr-codes` (hoặc nút "In tờ QR dán phòng" trên màn mã đặt món). Người nhà quét QR, nhập mã 4 số điều dưỡng đưa, rồi:
 
 - xem 3 bữa của hôm nay và 3 ngày tới, đặt hoặc sửa trước giờ chốt, "đặt giống hôm nay" cho ngày mai;
 - chọn món suất bệnh nhân (món không hợp chế độ ăn bị khóa), lưu ý cho bếp, suất khách có giá (trên 10 suất phải xác nhận);
@@ -218,21 +220,21 @@ Nhận bệnh nhân (theo HMMS): khoa và phòng lấy theo phòng đang chọn,
 
 Phục vụ phòng (tài khoản `pvp`):
 
-- `/pvp`: tổng quan khoa, mỗi phòng một ô theo bữa (đã đặt, chưa đặt, cần chọn lại), tự làm mới;
-- `/pvp/di-buong`: đi từng phòng, chọn món cho 3 bữa, lưu ý kiêng, suất khách, "sao chép đơn hôm nay", lưu xong tự sang phòng kế tiếp. Bữa đã chốt bị từ chối riêng, các bữa khác vẫn lưu;
+- `/room-service`: tổng quan khoa, mỗi phòng một ô theo bữa (đã đặt, chưa đặt, cần chọn lại), tự làm mới;
+- `/room-service/rounds`: đi từng phòng, chọn món cho 3 bữa, lưu ý kiêng, suất khách, "sao chép đơn hôm nay", lưu xong tự sang phòng kế tiếp. Bữa đã chốt bị từ chối riêng, các bữa khác vẫn lưu;
 - phiếu bị bếp rút món hoặc đổi chế độ ăn hiện cảnh báo để chọn lại;
 - mất Wi-Fi thì phiếu được giữ trên máy (localStorage) và tự gửi khi có mạng lại; nếu người khác vừa sửa cùng phiếu thì báo để tải lại.
 
-Bếp (tài khoản `bep`), `/bep/dieu-phoi`: đếm ngược giờ chốt, tổng suất theo món và theo chế độ ăn, lưu ý kiêng của từng phòng, phòng chưa đặt, các phiếu đổi sau giờ chốt (kèm lý do). Nút in phiếu tích món dán khay (`?loai=phieu`) và bảng kê suất khách để tính viện phí (`?loai=khach`).
+Bếp (tài khoản `bep`), `/kitchen/board`: đếm ngược giờ chốt, tổng suất theo món và theo chế độ ăn, lưu ý kiêng của từng phòng, phòng chưa đặt, các phiếu đổi sau giờ chốt (kèm lý do). Nút in phiếu tích món dán khay (`?loai=phieu`) và bảng kê suất khách để tính viện phí (`?loai=khach`).
 
 ### Thu khay, đánh giá bữa ăn và quản trị (tuần 5)
 
-- **PVP-03** `/pvp/thu-khay`: từ giờ bắt đầu phát (sáng 07:00–08:00, trưa 11:00–12:00, tối 18:00–19:00), PVP bấm Hết, Một nửa hoặc Ít cho từng khay; bỏ thừa thì chọn lý do. Bấm là lưu ngay.
-- **BN-08** `/phong/<mã>/danh-gia`: người bệnh hoặc người nhà chấm 1 đến 5 sao các bữa đã phát của hôm nay và hôm qua, chọn nhận xét nhanh, góp ý tối đa 300 ký tự. Chuỗi số dài (số điện thoại, số hồ sơ) tự bị che thành `***` trước khi lưu.
-- **BEP-05** `/bep/thu-khay`: báo cáo tuần cho bếp trưởng: tỷ lệ ăn hết, bỏ thừa, chưa ghi; món bị bỏ thừa nhiều kèm lý do; điểm sao và nhận xét của người nhà. In được.
-- **AD-01** `/quan-tri/tai-khoan`: thêm tài khoản (mật khẩu tạm hiện một lần), đổi vai trò, mở khóa sau 5 lần sai, đặt lại mật khẩu, khóa tài khoản. Đặt lại mật khẩu hoặc khóa thì mọi máy đang đăng nhập bị đăng xuất.
-- **AD-02** `/quan-tri/phong`: thêm khoa, thêm phòng, chọn phòng để in tờ QR (ghi nhận ngày in), đổi mã QR khi tờ cũ bị lộ (tờ cũ và phiên người nhà đang mở hết hiệu lực ngay).
-- **AD-03** `/quan-tri/cau-hinh`: giờ chốt, số món thường lệ, danh mục chế độ ăn và kiêng khem. Giờ chốt mới được hẹn áp dụng từ ngày phục vụ sớm nhất mà không bữa nào đang mở bị khóa sớm hay mở lại.
+- **PVP-03** `/room-service/tray-returns`: từ giờ bắt đầu phát (sáng 07:00–08:00, trưa 11:00–12:00, tối 18:00–19:00), PVP bấm Hết, Một nửa hoặc Ít cho từng khay; bỏ thừa thì chọn lý do. Bấm là lưu ngay.
+- **BN-08** `/rooms/<mã>/ratings`: người bệnh hoặc người nhà chấm 1 đến 5 sao các bữa đã phát của hôm nay và hôm qua, chọn nhận xét nhanh, góp ý tối đa 300 ký tự. Chuỗi số dài (số điện thoại, số hồ sơ) tự bị che thành `***` trước khi lưu.
+- **BEP-05** `/kitchen/tray-returns`: báo cáo tuần cho bếp trưởng: tỷ lệ ăn hết, bỏ thừa, chưa ghi; món bị bỏ thừa nhiều kèm lý do; điểm sao và nhận xét của người nhà. In được.
+- **AD-01** `/admin/accounts`: thêm tài khoản (mật khẩu tạm hiện một lần), đổi vai trò, mở khóa sau 5 lần sai, đặt lại mật khẩu, khóa tài khoản. Đặt lại mật khẩu hoặc khóa thì mọi máy đang đăng nhập bị đăng xuất.
+- **AD-02** `/admin/rooms`: thêm khoa, thêm phòng, chọn phòng để in tờ QR (ghi nhận ngày in), đổi mã QR khi tờ cũ bị lộ (tờ cũ và phiên người nhà đang mở hết hiệu lực ngay).
+- **AD-03** `/admin/settings`: giờ chốt, số món thường lệ, danh mục chế độ ăn và kiêng khem. Giờ chốt mới được hẹn áp dụng từ ngày phục vụ sớm nhất mà không bữa nào đang mở bị khóa sớm hay mở lại.
 
 ## Lệnh thường dùng
 
@@ -244,6 +246,7 @@ Bếp (tài khoản `bep`), `/bep/dieu-phoi`: đếm ngược giờ chốt, tổ
 | `npm run lint` | ESLint |
 | `npm run db:migrate` | Tạo hoặc áp dụng migration khi sửa `prisma/schema.prisma` |
 | `npm run db:deploy` | Áp dụng migration đã có khi setup máy hoặc cập nhật mã nguồn |
+| `npm run db:encrypt` | Mã hóa dữ liệu mật còn lưu chữ trần (dữ liệu trước khi có mã hóa). Chạy lại bao nhiêu lần cũng được |
 | `npm run db:seed` | Sinh lại dữ liệu mock |
 | `npm run db:seed:phieu` | Thêm phiếu mock hôm nay và ngày mai cho 12 bệnh nhân đầu (chạy sau `db:seed`) |
 | `npm run db:studio` | Xem dữ liệu trong trình duyệt |
@@ -320,7 +323,7 @@ sudo sed "s/suatan.example.vn/<tên-miền>/" deploy/Caddyfile | sudo tee /etc/c
 sudo systemctl reload caddy
 
 # Kiểm tra
-curl -s -o /dev/null -w "%{http_code}\n" https://<tên-miền>/dang-nhap   # 200
+curl -s -o /dev/null -w "%{http_code}\n" https://<tên-miền>/login   # 200
 sudo ufw status                                                          # chỉ 22, 80, 443
 ```
 
@@ -351,7 +354,7 @@ src/server/menu.ts           thực đơn tuần, danh mục món, đọc và t�
 src/server/admissions.ts     nhập viện, cấp lại mã, danh sách phòng
 src/server/auth.ts           đăng nhập, phiên, quyền theo vai trò
 src/server/session.ts        cookie phiên và requireStaff() cho trang và server action
-src/proxy.ts                 chưa đăng nhập thì chuyển sang /dang-nhap
+src/proxy.ts                 chưa đăng nhập thì chuyển sang /login
 src/server/rounds.ts         lấy yêu cầu của PVP, bảng điều phối và phiếu in của bếp
 src/server/feedback.ts       thu khay, đánh giá của người nhà, báo cáo tuần
 src/server/admin.ts          tài khoản, phòng và mã QR, cấu hình bữa và danh mục

@@ -484,23 +484,33 @@ export async function verifyRoomAccess(db: Db, params: { qrToken: string; code: 
   const admission = await db.admission.findFirst({ where: { roomId: room.id, dischargedAt: null } });
   if (!admission) throw new OrderError("NO_OPEN_ADMISSION", "Phòng hiện chưa có bệnh nhân");
 
-  if (admission.lockedUntil && admission.lockedUntil > now) {
-    throw new OrderError("LOCKED", "Nhập sai quá nhiều lần, vui lòng thử lại sau", { until: admission.lockedUntil });
+  // Giữ chỗ một lần thử TRƯỚC khi so mã, ghi có điều kiện theo đúng giá trị vừa đọc: gửi dồn dập cùng lúc cũng không quá
+  // MAX_CODE_ATTEMPTS lần thử. Lần cuối khóa luôn; mã đúng thì mở lại ở dưới.
+  let seen = admission;
+  let attempts: number;
+  for (;;) {
+    if (seen.dischargedAt) throw new OrderError("NO_OPEN_ADMISSION", "Phòng hiện chưa có bệnh nhân");
+    if (seen.lockedUntil && seen.lockedUntil > now) {
+      throw new OrderError("LOCKED", "Nhập sai quá nhiều lần, vui lòng thử lại sau", { until: seen.lockedUntil });
+    }
+    const recent = !!seen.lastFailedAt && now.getTime() - seen.lastFailedAt.getTime() < LOCK_MINUTES * 60 * 1000;
+    attempts = (recent ? seen.failedAttempts : 0) + 1;
+    const { count } = await db.admission.updateMany({
+      where: { id: seen.id, failedAttempts: seen.failedAttempts, lastFailedAt: seen.lastFailedAt, lockedUntil: seen.lockedUntil },
+      data:
+        attempts >= MAX_CODE_ATTEMPTS
+          ? { failedAttempts: 0, lastFailedAt: null, lockedUntil: new Date(now.getTime() + LOCK_MINUTES * 60 * 1000) }
+          : { failedAttempts: attempts, lastFailedAt: now },
+    });
+    if (count) break;
+    seen = await db.admission.findUniqueOrThrow({ where: { id: admission.id } });
   }
 
   const a = Buffer.from(params.code.padEnd(8));
-  const b = Buffer.from(admission.verifyCode.padEnd(8));
+  const b = Buffer.from(seen.verifyCode.padEnd(8));
   const ok = a.length === b.length && timingSafeEqual(a, b);
   if (!ok) {
-    const recent = !!admission.lastFailedAt && now.getTime() - admission.lastFailedAt.getTime() < LOCK_MINUTES * 60 * 1000;
-    const attempts = (recent ? admission.failedAttempts : 0) + 1;
     const lock = attempts >= MAX_CODE_ATTEMPTS;
-    await db.admission.update({
-      where: { id: admission.id },
-      data: lock
-        ? { failedAttempts: 0, lastFailedAt: null, lockedUntil: new Date(now.getTime() + LOCK_MINUTES * 60 * 1000) }
-        : { failedAttempts: attempts, lastFailedAt: now },
-    });
     throw new OrderError(lock ? "LOCKED" : "WRONG_CODE", lock ? "Nhập sai quá nhiều lần, vui lòng thử lại sau" : "Mã không đúng", {
       remaining: lock ? 0 : MAX_CODE_ATTEMPTS - attempts,
     });

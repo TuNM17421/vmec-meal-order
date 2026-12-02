@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { deptScopes } from "@/server/live";
-import { pickDept } from "@/app/[lang]/(staff)/pvp/date";
-import { DeptPicker } from "@/app/[lang]/(staff)/pvp/dept-picker";
+import { pickDept } from "@/app/[lang]/(staff)/room-service/date";
+import { DeptPicker } from "@/app/[lang]/(staff)/room-service/dept-picker";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { db } from "@/server/db";
@@ -91,11 +91,11 @@ async function HomeBar({ searchParams }: { searchParams: SP }) {
   if (staff.role === "KITCHEN") return <StaffBar live={["tat-ca"]} />;
   // Quản trị: ô chọn khoa chỉ ở các màn nhóm Khoa; Trang chủ dùng khoa đã chọn lần trước cho thẻ Khoa.
   if (staff.role === "ADMIN") return <StaffBar title={t("Trang chủ")} live={["tat-ca"]} />;
-  const { dept, departments, hint } = await pickDept(one((await searchParams).khoa));
+  const { dept, departments, hint } = await pickDept(one((await searchParams).departmentId));
   return <StaffBar title={dept ? <DeptPicker value={dept.id} departments={departments} hint={hint} /> : t("Trang chủ")} live={dept ? deptScopes(dept.id) : ["tat-ca"]} />;
 }
 
-/** Màn bị chặn vì vai trò không có quyền (session.ts chuyển về đây kèm ?khong-mo=). */
+/** Màn bị chặn vì vai trò không có quyền (session.ts chuyển về đây kèm ?blocked=). */
 function Blocked({ role, path }: { role: keyof typeof ROLE_LABEL; path: string }) {
   const t = useExtracted();
   const locale = useLocale();
@@ -123,8 +123,8 @@ async function Dashboard({ searchParams }: { searchParams: SP }) {
   const mt = await getMealText();
   const staff = await requireStaff();
   const sp = await searchParams;
-  const khoa = one(sp.khoa);
-  const blocked = one(sp["khong-mo"]);
+  const khoa = one(sp.departmentId);
+  const blocked = one(sp.blocked);
   const today = vnToday();
   const next = await nextOpenMeal(db);
   const nurse = canAccess(staff.role, "nurse");
@@ -177,7 +177,7 @@ async function NurseHome({ khoa }: { khoa?: string }) {
   const mt = await getMealText();
   const d = await wardDashboard(db, { departmentId: dept.id });
   const nextName = d.next ? (locale === "en" ? mt.name(d.next.meal).toLowerCase() : `bữa ${mt.name(d.next.meal).toLowerCase()}`) : "";
-  const base = `/dieu-duong?khoa=${dept.id}`;
+  const base = `/nurse?departmentId=${dept.id}`;
   const firstEmpty = await db.room.findFirst({
     where: { departmentId: dept.id, admissions: { none: { dischargedAt: null } } },
     orderBy: { code: "asc" },
@@ -193,13 +193,13 @@ async function NurseHome({ khoa }: { khoa?: string }) {
       <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
         <Tile href={base} icon="bed" title={t("Danh sách phòng")} sub={t("{n, number} BN · {empty, number} trống", { n: d.total - d.empty, empty: d.empty })} />
         <Tile
-          href={firstEmpty ? `${base}&phong=${firstEmpty.id}&man=nhan` : base}
+          href={firstEmpty ? `${base}&room=${firstEmpty.id}&screen=admit` : base}
           icon="plus"
           title={t("Nhận bệnh nhân")}
           sub={firstEmpty ? t("Phòng trống gần nhất {code}", { code: firstEmpty.code }) : t("Khoa đã đủ người")}
         />
-        <Tile href={`${base}&man=ma`} icon="key" title={t("Mã đặt món")} sub={t("Xem, in, cấp lại mã 4 số")} />
-        <Tile href={`${base}&man=huy`} icon="exit" title={t("Hủy giúp khi ra viện")} sub={t("Khi người bệnh nhờ hủy bữa")} />
+        <Tile href={`${base}&screen=code`} icon="key" title={t("Mã đặt món")} sub={t("Xem, in, cấp lại mã 4 số")} />
+        <Tile href={`${base}&screen=discharge`} icon="exit" title={t("Hủy giúp khi ra viện")} sub={t("Khi người bệnh nhờ hủy bữa")} />
       </div>
       <div className="card p-5">
         <h3 className="text-lg font-semibold">{t("Cần xử lý")}</h3>
@@ -216,7 +216,7 @@ async function NurseHome({ khoa }: { khoa?: string }) {
             {byRoom(d.todo).map((g) => (
               <li key={g[0].roomId} className="border-b border-line last:border-0">
                 <Link
-                  href={`${base}&phong=${g[0].roomId}${g[0].pill === "Hủy muộn" ? "&man=huy" : g[0].pill === "Khóa mã" ? "&man=ma" : ""}`}
+                  href={`${base}&room=${g[0].roomId}${g[0].pill === "Hủy muộn" ? "&screen=discharge" : g[0].pill === "Khóa mã" ? "&screen=code" : ""}`}
                   className="grid min-h-14 grid-cols-[minmax(64px,auto)_minmax(0,1fr)_auto] items-center gap-3 py-2 text-ink no-underline hover:bg-soft"
                 >
                   <b className="num text-lg">{g[0].roomCode}</b>
@@ -261,15 +261,15 @@ async function KitchenHome() {
           />
           <Kpi label={t("Suất bệnh nhân")} value={summary.totalPatient} />
           <Kpi label={t("Suất khách")} value={summary.totalGuest} />
-          <Kpi label={t("Phiếu cần chọn lại món")} value={review} tone={review ? "warn" : undefined} href={review ? "/bep/cho-chon-lai" : undefined} />
+          <Kpi label={t("Phiếu cần chọn lại món")} value={review} tone={review ? "warn" : undefined} href={review ? "/kitchen/reselections" : undefined} />
         </div>
       )}
       <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
-        <Tile href="/bep/dieu-phoi" icon="clock" title={t("Bảng điều phối")} sub={t("Tổng suất, kiêng khem, in phiếu · số trên thanh trái là phiếu đổi sau giờ chốt")} />
-        <Tile href="/bep/thuc-don" icon="list" title={t("Thực đơn tuần")} sub={t("Sửa tay từng bữa")} />
-        <Tile href="/bep/thuc-don/dang" icon="upload" title={t("Đăng thực đơn")} sub={t("Từ file Excel, kèm ảnh món")} />
-        <Tile href="/bep/mon" icon="file" title={t("Danh mục món")} sub={t("Tên, ảnh, chế độ ăn, thành phần")} />
-        <Tile href="/bep/thu-khay" icon="check" title={t("Thu khay và phản hồi")} sub={t("Món bị bỏ thừa, đánh giá của người nhà")} />
+        <Tile href="/kitchen/board" icon="clock" title={t("Bảng điều phối")} sub={t("Tổng suất, kiêng khem, in phiếu · số trên thanh trái là phiếu đổi sau giờ chốt")} />
+        <Tile href="/kitchen/menus" icon="list" title={t("Thực đơn tuần")} sub={t("Sửa tay từng bữa")} />
+        <Tile href="/kitchen/menus/publish" icon="upload" title={t("Đăng thực đơn")} sub={t("Từ file Excel, kèm ảnh món")} />
+        <Tile href="/kitchen/dishes" icon="file" title={t("Danh mục món")} sub={t("Tên, ảnh, chế độ ăn, thành phần")} />
+        <Tile href="/kitchen/tray-returns" icon="check" title={t("Thu khay và phản hồi")} sub={t("Món bị bỏ thừa, đánh giá của người nhà")} />
       </div>
     </section>
   );
@@ -283,19 +283,19 @@ async function PvpHome({ khoa }: { khoa?: string }) {
   const mt = await getMealText();
   const d = await wardDashboard(db, { departmentId: dept.id });
   const nextName = d.next ? (locale === "en" ? mt.name(d.next.meal).toLowerCase() : `bữa ${mt.name(d.next.meal).toLowerCase()}`) : "";
-  const q = `?khoa=${dept.id}`;
+  const q = `?departmentId=${dept.id}`;
   return (
     <section className="flex flex-col gap-5" aria-label={t("Phục vụ phòng")}>
       <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3">
-        <Kpi label={d.next ? t("Phòng chưa đặt {meal}", { meal: nextName }) : t("Phòng chưa đặt")} value={d.notOrdered} tone={d.notOrdered ? "pri" : undefined} href={`/pvp/di-buong${q}`} />
-        <Kpi label={t("Phiếu cần chọn lại món")} value={d.needsReview} tone={d.needsReview ? "warn" : undefined} href={`/pvp/di-buong${q}`} />
-        <Kpi label={t("Phòng trống")} value={d.empty} href={`/pvp${q}`} />
+        <Kpi label={d.next ? t("Phòng chưa đặt {meal}", { meal: nextName }) : t("Phòng chưa đặt")} value={d.notOrdered} tone={d.notOrdered ? "pri" : undefined} href={`/room-service/rounds${q}`} />
+        <Kpi label={t("Phiếu cần chọn lại món")} value={d.needsReview} tone={d.needsReview ? "warn" : undefined} href={`/room-service/rounds${q}`} />
+        <Kpi label={t("Phòng trống")} value={d.empty} href={`/room-service${q}`} />
       </div>
       <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-        <Tile href={`/pvp/di-buong${q}`} icon="bed" title={t("Lấy yêu cầu")} sub={t("Hỏi phòng chưa đặt, phiếu cần chọn lại")} />
-        <Tile href={`/pvp/giao${q}`} icon="cart" title={t("Giao suất")} sub={t("Đánh dấu từng phòng đã nhận khay")} />
-        <Tile href={`/pvp${q}`} icon="grid" title={t("Tổng quan khoa")} sub={t("Món từng phòng theo bữa")} />
-        <Tile href={`/pvp/thu-khay${q}`} icon="check" title={t("Thu khay")} sub={t("Ghi mức ăn từng khay sau bữa")} />
+        <Tile href={`/room-service/rounds${q}`} icon="bed" title={t("Lấy yêu cầu")} sub={t("Hỏi phòng chưa đặt, phiếu cần chọn lại")} />
+        <Tile href={`/room-service/deliveries${q}`} icon="cart" title={t("Giao suất")} sub={t("Đánh dấu từng phòng đã nhận khay")} />
+        <Tile href={`/room-service${q}`} icon="grid" title={t("Tổng quan khoa")} sub={t("Món từng phòng theo bữa")} />
+        <Tile href={`/room-service/tray-returns${q}`} icon="check" title={t("Thu khay")} sub={t("Ghi mức ăn từng khay sau bữa")} />
       </div>
     </section>
   );
@@ -355,7 +355,7 @@ async function AdminHome() {
   return (
     <section className="grid gap-3.5 md:grid-cols-3" aria-label={t("Quản trị")}>
       <AdminTile
-        href={locked ? "/quan-tri/tai-khoan?loc=tam-khoa" : "/quan-tri/tai-khoan"}
+        href={locked ? "/admin/accounts?filter=locked" : "/admin/accounts"}
         icon="user"
         title={t("Tài khoản")}
         value={
@@ -368,7 +368,7 @@ async function AdminHome() {
         todo={locked > 0}
       />
       <AdminTile
-        href="/quan-tri/phong"
+        href="/admin/rooms"
         icon="qr"
         title={t("Phòng và mã QR")}
         value={unprinted ? <span className="text-d-dtd">{t("{n, plural, other {# phòng}} chưa in tờ QR", { n: unprinted })}</span> : t("Mọi phòng đã in tờ QR")}
@@ -376,7 +376,7 @@ async function AdminHome() {
         todo={unprinted > 0}
       />
       <AdminTile
-        href="/quan-tri/cau-hinh"
+        href="/admin/settings"
         icon="sliders"
         title={t("Cấu hình")}
         value={

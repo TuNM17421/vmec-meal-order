@@ -1,0 +1,11 @@
+{
+  "Chưa nhập họ tên": "Full name not entered",
+  "Đang kiểm tra PID, đợi một chút": "Checking the PID, please wait",
+  "Họ tên chỉ gồm chữ cái và khoảng trắng, 2 đến 80 ký tự": "Full name may only contain letters and spaces, 2 to 80 characters",
+  "Chưa chọn ngày sinh": "Date of birth not selected",
+  "Đang kiểm tra PID…": "Checking the PID…",
+  "Từng nằm viện: đã điền sẵn thông tin lần trước và dùng lại nhãn {label}. Xem lại trước khi lưu.": "Admitted before: details from last time are filled in and label {label} is reused. Check them before saving.",
+  "Họ và tên": "Full name",
+  "Ví dụ: Nguyễn Văn An": "For example: Nguyễn Văn An",
+  "Chọn ngày sinh trên lịch": "Pick the date of birth on the calendar"
+}

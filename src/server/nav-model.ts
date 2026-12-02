@@ -32,37 +32,37 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Khoa",
     items: [
-      { key: "rooms", href: "/dieu-duong", label: "Danh sách phòng", short: "Phòng", area: "nurse" },
-      { key: "ward", href: "/pvp", label: "Tổng quan khoa", short: "Tổng quan", area: "pvp" },
-      { key: "rounds", href: "/pvp/di-buong", label: "Lấy yêu cầu", short: "Lấy yêu cầu", area: "pvp" },
-      { key: "deliver", href: "/pvp/giao", label: "Giao suất", short: "Giao suất", area: "pvp" },
-      { key: "trays", href: "/pvp/thu-khay", label: "Thu khay", short: "Thu khay", area: "pvp" },
+      { key: "rooms", href: "/nurse", label: "Danh sách phòng", short: "Phòng", area: "nurse" },
+      { key: "ward", href: "/room-service", label: "Tổng quan khoa", short: "Tổng quan", area: "pvp" },
+      { key: "rounds", href: "/room-service/rounds", label: "Lấy yêu cầu", short: "Lấy yêu cầu", area: "pvp" },
+      { key: "deliver", href: "/room-service/deliveries", label: "Giao suất", short: "Giao suất", area: "pvp" },
+      { key: "trays", href: "/room-service/tray-returns", label: "Thu khay", short: "Thu khay", area: "pvp" },
     ],
   },
   {
     label: "Bếp",
     items: [
-      { key: "board", href: "/bep/dieu-phoi", label: "Bảng điều phối", short: "Điều phối", area: "kitchen" },
-      { key: "menu", href: "/bep/thuc-don", label: "Thực đơn tuần", short: "Thực đơn", area: "kitchen" },
-      { key: "publish", href: "/bep/thuc-don/dang", label: "Đăng thực đơn", short: "Đăng", area: "kitchen" },
-      { key: "dishes", href: "/bep/mon", label: "Danh mục món", short: "Món", area: "kitchen" },
-      { key: "feedback", href: "/bep/thu-khay", label: "Thu khay và phản hồi", short: "Phản hồi", area: "kitchen" },
+      { key: "board", href: "/kitchen/board", label: "Bảng điều phối", short: "Điều phối", area: "kitchen" },
+      { key: "menu", href: "/kitchen/menus", label: "Thực đơn tuần", short: "Thực đơn", area: "kitchen" },
+      { key: "publish", href: "/kitchen/menus/publish", label: "Đăng thực đơn", short: "Đăng", area: "kitchen" },
+      { key: "dishes", href: "/kitchen/dishes", label: "Danh mục món", short: "Món", area: "kitchen" },
+      { key: "feedback", href: "/kitchen/tray-returns", label: "Thu khay và phản hồi", short: "Phản hồi", area: "kitchen" },
     ],
   },
   {
     label: "Quản trị",
     items: [
-      { key: "staff", href: "/quan-tri/tai-khoan", label: "Tài khoản", short: "Tài khoản", area: "admin" },
-      { key: "qr", href: "/quan-tri/phong", label: "Phòng và mã QR", short: "Mã QR", area: "admin" },
-      { key: "config", href: "/quan-tri/cau-hinh", label: "Cấu hình", short: "Cấu hình", area: "admin" },
-      { key: "appFeedback", href: "/quan-tri/phan-hoi", label: "Phản hồi app", short: "Góp ý", area: "admin" },
-      { key: "activity", href: "/quan-tri/nhat-ky", label: "Nhật ký hoạt động", short: "Nhật ký", area: "admin" },
+      { key: "staff", href: "/admin/accounts", label: "Tài khoản", short: "Tài khoản", area: "admin" },
+      { key: "qr", href: "/admin/rooms", label: "Phòng và mã QR", short: "Mã QR", area: "admin" },
+      { key: "config", href: "/admin/settings", label: "Cấu hình", short: "Cấu hình", area: "admin" },
+      { key: "appFeedback", href: "/admin/feedback", label: "Phản hồi app", short: "Góp ý", area: "admin" },
+      { key: "activity", href: "/admin/activity-logs", label: "Nhật ký hoạt động", short: "Nhật ký", area: "admin" },
     ],
   },
 ];
 
 /**
- * Mục đang mở: mục có href khớp dài nhất với đường dẫn, để /bep/thuc-don/dang
+ * Mục đang mở: mục có href khớp dài nhất với đường dẫn, để /kitchen/menus/publish
  * sáng "Đăng thực đơn" chứ không sáng "Thực đơn tuần".
  */
 export function activeNav(groups: NavGroup[], pathname: string): NavKey | null {

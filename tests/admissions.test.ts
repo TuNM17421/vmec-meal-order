@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { admitPatient, ageOn, checkPatientInfo, isPidCode, pidVerifyCode, resetVerifyCode, searchPatients, setPlannedDischarge, setRestrictions, transferRoom, unlockVerifyCode, wardRooms } from "@/server/admissions";
+import { admitPatient, ageOn, checkPatientInfo, correctPatient, grantPatientEdit, isPidCode, pidVerifyCode, resetVerifyCode, searchPatients, setPlannedDischarge, setRestrictions, transferRoom, unlockVerifyCode, wardRooms } from "@/server/admissions";
 import { cancelUpcomingOrders, changeDiet, dischargeAdmission, saveOrder, upcomingOrders, verifyRoomAccess } from "@/server/orders";
 import { BEFORE_ALL_CUTOFFS, DAY, NEXT_DAY, P, db, expectCode, seedFixture } from "./helpers";
 
@@ -25,15 +25,19 @@ describe("nhập viện", () => {
     const a = await db.admission.findUniqueOrThrow({ where: { id: r.admissionId } });
     expect(a.label).toBe("Bệnh nhân C");
     expect(a.pid).toBe("100000001");
+    expect(a.fullName).toBe("Nguyễn Văn Thử");
     expect(a.gender).toBe("NAM");
-    expect(a.birthDate?.toISOString().slice(0, 10)).toBe("1980-05-20");
+    expect(a.birthDate).toBe("1980-05-20");
   });
 
-  it("PID đúng 9 chữ số; giới tính, ngày sinh phải hợp lệ", () => {
-    const base = { label: "Bệnh nhân C", pid: " 240 012 345 ", gender: "NU", birthDate: "1990-02-28" };
+  it("PID đúng 9 chữ số; họ tên, giới tính, ngày sinh phải hợp lệ", () => {
+    const base = { label: "Bệnh nhân C", pid: " 240 012 345 ", fullName: "  Trần   Thị Mẫu ", gender: "NU", birthDate: "1990-02-28" };
     expect(checkPatientInfo(base, "2026-11-15").pid).toBe("240012345");
+    expect(checkPatientInfo(base, "2026-11-15").fullName).toBe("Trần Thị Mẫu");
+    expect(checkPatientInfo({ ...base, fullName: "H'Hen Niê" }, "2026-11-15").fullName).toBe("H'Hen Niê");
     const bad = (x: Partial<typeof base>) => () => checkPatientInfo({ ...base, ...x }, "2026-11-15");
     for (const pid of ["12345678", "1234567890", "24001234A", "AB0012345", ""]) expect(bad({ pid })).toThrow(/PID/);
+    for (const fullName of ["", "   ", "A", "Nguyễn Văn 3", "<b>Lan</b>", "x".repeat(81)]) expect(bad({ fullName })).toThrow(/họ tên|Họ tên/);
     expect(bad({ gender: "" })).toThrow(/giới tính/);
     for (const birthDate of ["1990-02-30", "2026-11-16", "1900-01-01", "28/02/1990", ""]) expect(bad({ birthDate })).toThrow(/Ngày sinh/);
     expect(ageOn(new Date("1990-11-16T00:00:00Z"), "2026-11-15")).toBe(35);
@@ -46,7 +50,7 @@ describe("nhập viện", () => {
     await db.admission.update({ where: { id: fx.admissions.b.id }, data: { dischargedAt: new Date() } });
     await expectCode(admitPatient(db, { roomId: fx.rooms.room502.id, label: "Bệnh nhân D", ...P(7), dietCode: "BT" }), "PATIENT_ADMITTED");
 
-    expect(await searchPatients(db, "100000007")).toEqual([{ label: "Bệnh nhân C", pid: "100000007", gender: "NAM", birthDate: "1980-05-20", roomCode: "501" }]);
+    expect(await searchPatients(db, "100000007")).toEqual([{ label: "Bệnh nhân C", pid: "100000007", fullName: "Nguyễn Văn Thử", gender: "NAM", birthDate: "1980-05-20", roomCode: "501" }]);
     expect((await searchPatients(db, "nhân c")).map((h) => h.pid)).toEqual(["100000007"]);
     expect(await searchPatients(db, "1")).toEqual([]);
 
@@ -220,5 +224,63 @@ describe("mã đặt món và giờ ra viện dự kiến", () => {
     const r = rooms.find((x) => x.roomId === fx.rooms.room501.id)!;
     expect(r.admission?.plannedDischargeAt).toEqual(at);
     expect(r.admission?.upcomingOrders).toBe(1);
+  });
+});
+
+describe("sửa thông tin nhập sai", () => {
+  const fix = (admissionId: number, x: Partial<ReturnType<typeof P>> & { reason?: string } = {}) =>
+    correctPatient(db, { admissionId, ...P(), reason: "TYPO", by: nurse, ...x });
+  const load = (id: number) => db.admission.findUniqueOrThrow({ where: { id } });
+  async function admitted(n = 1) {
+    await db.admission.update({ where: { id: fx.admissions.a.id }, data: { dischargedAt: new Date() } });
+    return (await admitPatient(db, { roomId: fx.rooms.room501.id, label: "Bệnh nhân C", ...P(n), dietCode: "BT" })).admissionId;
+  }
+
+  it("sửa được đúng một lần; lỗi hoặc không đổi gì thì không mất lượt", async () => {
+    const id = await admitted();
+    await expectCode(fix(id), "NO_CHANGE");
+    await expectCode(fix(id, { fullName: "Trần Thị Mẫu", reason: "constructor" }), "REASON_REQUIRED");
+    await expectCode(fix(id, { pid: "12" }), "INVALID_PID");
+    expect((await load(id)).infoEditsLeft).toBe(1);
+    await fix(id, { fullName: "Trần Thị Mẫu" });
+    expect(await load(id)).toMatchObject({ fullName: "Trần Thị Mẫu", label: "Bệnh nhân C", verifyCode: "0001", infoEditsLeft: 0 });
+    await expectCode(fix(id, { fullName: "Lê Văn Khác" }), "EDIT_USED");
+  });
+
+  it("hai máy cùng lưu: chỉ một máy được", async () => {
+    const id = await admitted();
+    const r = await Promise.allSettled([fix(id, { fullName: "Trần Thị Mẫu" }), fix(id, { fullName: "Lê Văn Khác" })]);
+    expect(r.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+    expect((await load(id)).infoEditsLeft).toBe(0);
+  });
+
+  it("đổi PID: mã theo PID đổi theo, mã ngẫu nhiên giữ nguyên, PID đang nằm phòng khác bị chặn", async () => {
+    const id = await admitted();
+    await db.admission.update({ where: { id: fx.admissions.b.id }, data: { pid: "100000009" } });
+    await expectCode(fix(id, P(9)), "PATIENT_ADMITTED");
+    expect((await fix(id, P(7))).newCode).toBe("0007");
+    expect((await searchPatients(db, "100000007")).map((h) => h.roomCode)).toEqual(["501"]);
+    await grantPatientEdit(db, { admissionId: id, reason: "STILL_WRONG" });
+    const { verifyCode } = await resetVerifyCode(db, { admissionId: id });
+    expect((await fix(id, P(8))).newCode).toBeNull();
+    expect((await load(id)).verifyCode).toBe(verifyCode);
+  });
+
+  it("quản trị chỉ mở thêm khi đã hết lượt; ra viện thì không sửa được", async () => {
+    const id = await admitted();
+    await expectCode(grantPatientEdit(db, { admissionId: id, reason: "NEW_INFO" }), "EDIT_AVAILABLE");
+    await fix(id, { fullName: "Trần Thị Mẫu" });
+    await grantPatientEdit(db, { admissionId: id, reason: "NEW_INFO" });
+    expect((await load(id)).infoEditsLeft).toBe(1);
+    await dischargeAdmission(db, { admissionId: id, actor: nurse });
+    await expectCode(fix(id, { fullName: "Lê Văn Khác" }), "ADMISSION_CLOSED");
+  });
+
+  it("nhật ký không chứa họ tên, PID cũ hay mới", async () => {
+    const id = await admitted();
+    await fix(id, { ...P(7), fullName: "Trần Thị Mẫu" });
+    const row = await db.auditLog.findFirstOrThrow({ where: { action: "CORRECT_PATIENT", admissionId: id } });
+    expect(row.summary).toContain("họ tên, PID");
+    for (const secret of ["100000001", "100000007", "Trần Thị Mẫu", "Nguyễn Văn Thử", "0007"]) expect(JSON.stringify(row)).not.toContain(secret);
   });
 });

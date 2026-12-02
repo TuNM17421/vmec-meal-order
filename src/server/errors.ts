@@ -20,14 +20,18 @@ export type OrderErrorCode =
   | "DISH_IN_USE"
   | "DISH_NOT_FOUND"
   | "DISH_EXISTS"
+  | "STANDING_NOT_ALLOWED"
   | "IMPORT_INVALID"
   // Nhập viện, ra viện
   | "INVALID_FEEDBACK"
   | "INVALID_LABEL"
   | "INVALID_PID"
-  | "PID_NOT_IN_HIS"
   | "INVALID_PATIENT"
   | "PATIENT_ADMITTED"
+  | "EDIT_USED"
+  | "EDIT_AVAILABLE"
+  | "NO_CHANGE"
+  | "REASON_REQUIRED"
   | "ROOM_OCCUPIED"
   | "IN_USE"
   | "ROOM_INACTIVE"
@@ -35,6 +39,7 @@ export type OrderErrorCode =
   // Đăng nhập
   | "LOGIN_FAILED"
   | "LOGIN_LOCKED"
+  | "TOO_MANY_REQUESTS"
   // Thu khay, đánh giá
   | "ORDER_NOT_FOUND"
   | "NOT_SERVED"

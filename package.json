@@ -14,6 +14,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "db:seed:phieu": "tsx prisma/seed-orders.ts",
+    "db:encrypt": "tsx scripts/encrypt-existing.ts",
     "i18n": "node scripts/i18n-extract.mjs",
     "i18n:check": "node scripts/i18n-extract.mjs --check"
   },
@@ -28,6 +29,7 @@
     "openai": "^7.57.0",
     "qrcode": "^1.5.4",
     "react": "19.3.0",
+    "react-day-picker": "^9.14.0",
     "react-dom": "19.3.0",
     "server-only": "^0.0.1",
     "sharp": "^0.35.5",
