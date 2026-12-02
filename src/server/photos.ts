@@ -26,7 +26,7 @@ function photoFile(dishId: number, width: PhotoWidth) {
 
 /** URL ảnh món cho thẻ img; null khi chưa có ảnh. */
 export function photoUrl(dish: { id: number; photoVersion: number | null }, width: PhotoWidth = 160): string | null {
-  return dish.photoVersion ? `/anh-mon/${dish.id}?w=${width}&v=${dish.photoVersion}` : null;
+  return dish.photoVersion ? `/api/v1/dish-photos/${dish.id}?width=${width}&v=${dish.photoVersion}` : null;
 }
 
 export function isImageFile(file: File): boolean {

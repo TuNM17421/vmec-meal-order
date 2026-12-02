@@ -126,17 +126,24 @@ model Admission {
   id             Int         @id @default(autoincrement())
   roomId         Int         @map("room_id")
   room           Room        @relation(fields: [roomId], references: [id])
-  // Giai đoạn 1 chỉ lưu nhãn mock ("Bệnh nhân A"), không lưu tên, PID hay chẩn đoán.
+  // Nhãn ngắn "Bệnh nhân A" hiện ở bếp, phục vụ phòng, phiếu in (không lộ họ tên ra ngoài khu điều dưỡng).
   label          String
+  // Họ tên điều dưỡng nhập tay khi nhận bệnh nhân (bỏ HIS giả lập 30/11). Lưu bản mã AES-256-GCM như PID;
+  // lượt cũ trước khi có cột này để trống.
+  fullName       String?     @map("full_name")
   // Mã người bệnh (PID), giới tính, ngày sinh: điều dưỡng nhập tay vì chưa có API HIS.
-  // Là dữ liệu thật (người dùng duyệt 15/11), chỉ nằm trong DB local. Seed dùng PID giả TEST0001…; lượt cũ trước khi có cột này để trống.
+  // Là dữ liệu thật (người dùng duyệt 15/11). Seed dùng PID giả TEST0001…; lượt cũ trước khi có cột này để trống.
+  // PID và ngày sinh ("YYYY-MM-DD") lưu bản mã AES-256-GCM (src/server/encrypted-db.ts); pid_hash là băm HMAC
+  // của PID để tìm đúng PID và chặn nhận trùng mà không đọc ngược được.
   pid            String?
+  pidHash        String?     @map("pid_hash")
   gender         Gender?
-  birthDate      DateTime?   @map("birth_date") @db.Date
+  birthDate      String?     @map("birth_date")
   dietCode       String      @map("diet_code")
   diet           DietCode    @relation(fields: [dietCode], references: [code])
   // Mã kiêng khem của người bệnh (restriction_tag.code), ví dụ KIENG_BO, KHONG_CAY.
   restrictions   String[]    @default([])
+  // Mã 4 số vào trang đặt món, lưu bản mã (điều dưỡng cần xem lại để báo người nhà nên không băm một chiều).
   verifyCode     String      @map("verify_code")
   codeIssuedAt   DateTime    @default(now()) @map("code_issued_at")
   failedAttempts Int         @default(0) @map("failed_attempts")
@@ -147,6 +154,10 @@ model Admission {
   // Giờ ra viện dự kiến điều dưỡng ghi khi người bệnh nhờ hủy bữa; phòng vẫn mở tới khi xác nhận ra viện.
   plannedDischargeAt DateTime? @map("planned_discharge_at")
   dischargedAt   DateTime?   @map("discharged_at")
+  // Số lần còn được sửa họ tên, PID, giới tính, ngày sinh nhập sai (mặc định 1; quản trị mở thêm từng lần).
+  infoEditsLeft  Int         @default(1) @map("info_edits_left")
+  infoEditedAt   DateTime?   @map("info_edited_at")
+  infoEditedById Int?        @map("info_edited_by_id")
   orders         MealOrder[]
   patientSessions PatientSession[]
   // Lần tới được mời góp ý về app (null: 1 ngày sau khi nhận vào). Xem src/server/app-feedback.ts.
@@ -154,7 +165,7 @@ model Admission {
   appFeedback    AppFeedback[]
 
   @@index([roomId])
-  @@index([pid])
+  @@index([pidHash])
   @@map("admission")
 }
 
@@ -237,6 +248,7 @@ model MealOrder {
   deliveredAt    DateTime?       @map("delivered_at")
   deliveredById  Int?            @map("delivered_by_id")
   deliveryReason String?         @map("delivery_reason")
+  // Ghi chú gõ tự do, lưu bản mã.
   deliveryNote   String?         @map("delivery_note")
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime      @updatedAt @map("updated_at")
@@ -261,6 +273,7 @@ model OrderLine {
   tags     String[]  @default([])
   // Lựa chọn trong mâm cơm (xem TRAY_CHOICES trong src/server/options.ts), ví dụ GAO_LUT, SUA_CHUA.
   choices  String[]  @default([])
+  // Ghi chú gõ tự do, lưu bản mã. Ghi chú trong before/after của order_event cũng mã hóa.
   note     String?
 
   @@index([orderId])
@@ -279,7 +292,7 @@ model OrderEvent {
   before    Json?
   after     Json?
   // Ký xác nhận suất khách khi người bệnh, người nhà tự đặt qua QR (BN-03c): ai ký (PATIENT, FAMILY)
-  // và nét ký (chuỗi "M x,y L x,y…" trong khung 350×132). Ảnh ký tự xóa sau SIGNATURE_KEEP_DAYS, giữ dòng nhật ký.
+  // và nét ký (chuỗi "M x,y L x,y…" trong khung 350×132, lưu bản mã). Ảnh ký tự xóa sau SIGNATURE_KEEP_DAYS, giữ dòng nhật ký.
   signer    String?
   signature String?
   createdAt DateTime  @default(now()) @map("created_at")
@@ -311,6 +324,7 @@ model MealRating {
   stars     Int
   // Mã nhận xét nhanh (xem RATING_TAGS trong src/server/feedback.ts).
   tags      String[]  @default([])
+  // Nhận xét gõ tự do, lưu bản mã.
   comment   String?
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
@@ -444,6 +458,7 @@ model AppFeedback {
   stars       Int?
   // Mã lựa chọn: loại lỗi (BUG_TYPES) hoặc câu chọn của khảo sát (SURVEYS).
   choice      String?
+  // Nội dung gõ tự do, lưu bản mã.
   comment     String?
   // Màn đang mở khi gửi và thiết bị (để tìm lại lỗi).
   page        String?

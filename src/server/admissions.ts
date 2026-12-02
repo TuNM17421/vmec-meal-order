@@ -6,6 +6,7 @@ import { Prisma, type Gender, type Meal, type PrismaClient } from "@prisma/clien
 import { OrderError } from "./errors";
 import { audit, auditOp, whoIs, type Actor } from "./audit";
 import { toServiceDate, vnToday } from "./time";
+import { blindIndex } from "./field-crypto";
 
 type Db = PrismaClient;
 
@@ -44,10 +45,16 @@ export function isPidCode(a: { pid: string | null; verifyCode: string }): boolea
 export const PID_RE = /^\d{9}$/;
 export const GENDER_LABEL: Record<Gender, string> = { NAM: "Nam", NU: "Nữ" };
 
-export type PatientInfo = { label: string; pid: string; gender: Gender; birthDate: string };
+export type PatientInfo = { label: string; pid: string; fullName: string; gender: Gender; birthDate: string };
 
-/** Chuẩn hóa và kiểm tra nhãn, PID, giới tính, ngày sinh (YYYY-MM-DD). */
-export function checkPatientInfo(input: { label: string; pid: string; gender: string; birthDate: string }, today = vnToday()): PatientInfo {
+/** Họ tên: chữ cái (có dấu), khoảng trắng, dấu nháy, gạch nối, dấu chấm; 2 đến 80 ký tự. */
+export const FULL_NAME_RE = /^[\p{L}][\p{L}\p{M} .'-]{1,79}$/u;
+
+/** Chuẩn hóa và kiểm tra nhãn, PID, họ tên, giới tính, ngày sinh (YYYY-MM-DD). */
+export function checkPatientInfo(
+  input: { label: string; pid: string; fullName: string; gender: string; birthDate: string },
+  today = vnToday(),
+): PatientInfo {
   const label = input.label.normalize("NFC").trim().replace(/\s+/g, " ");
   if (!MOCK_LABEL_RE.test(label)) {
     throw new OrderError(
@@ -57,18 +64,21 @@ export function checkPatientInfo(input: { label: string; pid: string; gender: st
   }
   const pid = input.pid.replace(/\s+/g, "");
   if (!PID_RE.test(pid)) throw new OrderError("INVALID_PID", "PID gồm đúng 9 chữ số");
+  const fullName = input.fullName.normalize("NFC").trim().replace(/\s+/g, " ");
+  if (!fullName) throw new OrderError("INVALID_PATIENT", "Chưa nhập họ tên");
+  if (!FULL_NAME_RE.test(fullName)) throw new OrderError("INVALID_PATIENT", "Họ tên chỉ gồm chữ cái và khoảng trắng, 2 đến 80 ký tự");
   if (input.gender !== "NAM" && input.gender !== "NU") throw new OrderError("INVALID_PATIENT", "Chưa chọn giới tính");
   const d = input.birthDate.trim();
   const t = /^\d{4}-\d{2}-\d{2}$/.test(d) ? toServiceDate(d) : null;
   const valid = !!t && !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d;
   const minDate = `${Number(today.slice(0, 4)) - 120}${today.slice(4)}`;
   if (!valid || d > today || d < minDate) throw new OrderError("INVALID_PATIENT", "Ngày sinh không hợp lệ");
-  return { label, pid, gender: input.gender, birthDate: d };
+  return { label, pid, fullName, gender: input.gender, birthDate: d };
 }
 
 export async function admitPatient(
   db: Db,
-  params: { roomId: number; label: string; pid: string; gender: string; birthDate: string; dietCode: string; restrictions?: string[]; now?: Date; by?: Actor },
+  params: { roomId: number; label: string; pid: string; fullName: string; gender: string; birthDate: string; dietCode: string; restrictions?: string[]; now?: Date; by?: Actor },
 ): Promise<{ admissionId: number; verifyCode: string }> {
   const info = checkPatientInfo(params);
   const [room, diet, sameFile] = await Promise.all([
@@ -91,8 +101,9 @@ export async function admitPatient(
         roomId: room.id,
         label: info.label,
         pid: info.pid,
+        fullName: info.fullName,
         gender: info.gender,
-        birthDate: toServiceDate(info.birthDate),
+        birthDate: info.birthDate,
         dietCode: diet.code,
         restrictions,
         verifyCode,
@@ -121,8 +132,85 @@ export async function admitPatient(
   }
 }
 
+/** Lý do chọn sẵn, không gõ tự do: nhật ký lưu chữ trần nên không để lọt họ tên, PID. */
+export const EDIT_REASON: Record<string, string> = { TYPO: "gõ sai khi nhận", SCAN: "quét nhầm mã vạch", REPORTED: "người bệnh, người nhà báo lại" };
+export const GRANT_REASON: Record<string, string> = { STILL_WRONG: "lần sửa trước vẫn sai", NEW_INFO: "có thông tin xác minh mới" };
+const FIELD_NAME = { fullName: "họ tên", pid: "PID", gender: "giới tính", birthDate: "ngày sinh" } as const;
+
+/**
+ * Sửa thông tin điều dưỡng nhập sai. Mỗi lượt nằm viện một lần (infoEditsLeft), trừ lượt bằng lệnh cập nhật có điều kiện
+ * nên hai máy cùng bấm chỉ một máy được. Lỗi hoặc không đổi gì thì không mất lượt.
+ * Mã đặt món đang theo PID thì đổi theo PID mới (người nhà nhập lại); mã ngẫu nhiên giữ nguyên.
+ */
+export async function correctPatient(
+  db: Db,
+  params: { admissionId: number; pid: string; fullName: string; gender: string; birthDate: string; reason: string; now?: Date; by?: Actor },
+): Promise<{ newCode: string | null }> {
+  const a = await openAdmission(db, params.admissionId);
+  if (!Object.hasOwn(EDIT_REASON, params.reason)) throw new OrderError("REASON_REQUIRED", "Chưa chọn lý do sửa");
+  // Nhãn không sửa ở đây; lượt seed có nhãn ngoài dạng mẫu nên kiểm tra với một nhãn hợp lệ.
+  const { pid, fullName, gender, birthDate } = checkPatientInfo({ ...params, label: "Bệnh nhân A" });
+  const info = { fullName, pid, gender, birthDate };
+  const fields = (Object.keys(FIELD_NAME) as (keyof typeof FIELD_NAME)[]).filter((k) => info[k] !== a[k]);
+  if (!fields.length) throw new OrderError("NO_CHANGE", "Chưa có thông tin nào thay đổi");
+  if (a.infoEditsLeft < 1) throw editUsed();
+  if (fields.includes("pid")) {
+    const other = await openByPid(db, pid);
+    if (other && other.id !== a.id) throw pidBusy(pid, other.room.code);
+  }
+  const now = params.now ?? new Date();
+  const code = fields.includes("pid") && isPidCode(a) ? pidVerifyCode(pid) : null;
+  const newCode = code && code !== a.verifyCode ? code : null;
+  const who = await whoIs(db, params.by);
+  try {
+    await db.$transaction(async (tx) => {
+      const { count } = await tx.admission.updateMany({
+        where: { id: a.id, dischargedAt: null, infoEditsLeft: { gt: 0 } },
+        data: {
+          ...info,
+          infoEditsLeft: { decrement: 1 },
+          infoEditedAt: now,
+          infoEditedById: who.id,
+          ...(newCode ? { verifyCode: newCode, codeIssuedAt: now, failedAttempts: 0, lockedUntil: null } : {}),
+        },
+      });
+      if (!count) throw editUsed();
+      // Chỉ ghi tên trường: họ tên, PID không được nằm chữ trần trong nhật ký.
+      await audit(tx, who, {
+        ...at(a),
+        action: "CORRECT_PATIENT",
+        summary: `Sửa thông tin của ${a.label}: ${fields.map((k) => FIELD_NAME[k]).join(", ")}. Lý do: ${EDIT_REASON[params.reason]}`,
+        after: { fields, codeChanged: !!newCode },
+      });
+    });
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+      throw pidBusy(pid, (await openByPid(db, pid))?.room.code ?? "khác");
+    }
+    throw e;
+  }
+  return { newCode };
+}
+
+/** Quản trị mở thêm đúng một lượt sửa, chỉ khi đã dùng hết. Quyền quản trị kiểm tra ở action. */
+export async function grantPatientEdit(db: Db, params: { admissionId: number; reason: string; by?: Actor }): Promise<void> {
+  const a = await openAdmission(db, params.admissionId);
+  if (!Object.hasOwn(GRANT_REASON, params.reason)) throw new OrderError("REASON_REQUIRED", "Chưa chọn lý do sửa");
+  const who = await whoIs(db, params.by);
+  await db.$transaction(async (tx) => {
+    const { count } = await tx.admission.updateMany({ where: { id: a.id, dischargedAt: null, infoEditsLeft: { lt: 1 } }, data: { infoEditsLeft: 1 } });
+    if (!count) throw new OrderError("EDIT_AVAILABLE", "Vẫn còn lượt sửa, chưa cần mở thêm");
+    await audit(tx, who, { ...at(a), action: "GRANT_PATIENT_EDIT", summary: `Mở thêm một lượt sửa thông tin cho ${a.label}. Lý do: ${GRANT_REASON[params.reason]}` });
+  });
+}
+
+function editUsed() {
+  return new OrderError("EDIT_USED", "Thông tin người bệnh đã được sửa, hết lượt. Nhờ quản trị mở thêm.");
+}
+
+/** PID lưu bản mã nên tìm theo băm tra cứu pid_hash (xem field-crypto.ts). */
 function openByPid(db: Db, pid: string) {
-  return db.admission.findFirst({ where: { pid, dischargedAt: null }, include: { room: true } });
+  return db.admission.findFirst({ where: { pidHash: blindIndex(pid), dischargedAt: null }, include: { room: true } });
 }
 
 function pidBusy(pid: string, roomCode: string) {
@@ -133,33 +221,35 @@ export type PatientHit = PatientInfo & { roomCode: string | null };
 
 /**
  * Tìm người bệnh đã từng nằm viện theo PID hoặc nhãn, để điền sẵn khi nhận lại.
- * Chưa có API HIS nên chỉ tìm trong dữ liệu của hệ thống này. Mỗi PID trả lượt gần nhất.
+ * Chưa có API HIS nên chỉ tìm trong dữ liệu của hệ thống này. Mỗi PID trả lượt gần nhất (cả họ tên để điều dưỡng đối chiếu).
  */
 export async function searchPatients(db: Db, query: string, limit = 8): Promise<PatientHit[]> {
   const q = query.normalize("NFC").trim().replace(/\s+/g, " ");
   if (q.length < 2) return [];
-  const rows = await db.admission.findMany({
-    where: {
-      pid: { not: null },
-      OR: [{ pid: { startsWith: q.toUpperCase() } }, { label: { contains: q, mode: "insensitive" } }],
-    },
+  // PID lưu bản mã nên không tìm theo tiền tố trong SQL được: lấy lượt gần nhất của mỗi PID, giải mã rồi lọc ở đây.
+  // Số người bệnh từng nằm ở các khoa thử chỉ vài nghìn, lọc trong bộ nhớ vẫn nhanh.
+  const upper = q.toUpperCase();
+  const lower = q.toLowerCase();
+  const all = await db.admission.findMany({
+    where: { pidHash: { not: null } },
     include: { room: true },
     orderBy: { admittedAt: "desc" },
-    distinct: ["pid"],
-    take: limit,
+    distinct: ["pidHash"],
   });
+  const rows = all.filter((a) => a.pid!.startsWith(upper) || a.label.toLowerCase().includes(lower)).slice(0, limit);
   return rows.map((a) => ({
     label: a.label,
     pid: a.pid!,
+    fullName: a.fullName ?? "",
     gender: a.gender!,
-    birthDate: a.birthDate ? a.birthDate.toISOString().slice(0, 10) : "",
+    birthDate: a.birthDate ?? "",
     roomCode: a.dischargedAt ? null : a.room.code,
   }));
 }
 
-/** Tuổi tròn năm theo ngày Việt Nam. */
-export function ageOn(birthDate: Date, today = vnToday()): number {
-  const b = birthDate.toISOString().slice(0, 10);
+/** Tuổi tròn năm theo ngày Việt Nam. Ngày sinh dạng "YYYY-MM-DD" (cột birth_date lưu bản mã của chuỗi này). */
+export function ageOn(birthDate: Date | string, today = vnToday()): number {
+  const b = typeof birthDate === "string" ? birthDate.slice(0, 10) : birthDate.toISOString().slice(0, 10);
   const years = Number(today.slice(0, 4)) - Number(b.slice(0, 4));
   return today.slice(5) < b.slice(5) ? years - 1 : years;
 }
@@ -343,6 +433,7 @@ export async function wardRooms(db: Db, params: { departmentId?: number; now?: D
         ? {
             id: a.id,
             label: a.label,
+            fullName: a.fullName,
             pid: a.pid,
             gender: a.gender,
             birthDate: a.birthDate,
@@ -351,6 +442,9 @@ export async function wardRooms(db: Db, params: { departmentId?: number; now?: D
             verifyCode: a.verifyCode,
             admittedAt: a.admittedAt,
             codeIssuedAt: a.codeIssuedAt,
+            infoEditsLeft: a.infoEditsLeft,
+            infoEditedAt: a.infoEditedAt,
+            infoEditedById: a.infoEditedById,
             plannedDischargeAt: a.plannedDischargeAt,
             lockedUntil: a.lockedUntil && a.lockedUntil > now ? a.lockedUntil : null,
             locked: !!a.lockedUntil && a.lockedUntil > now,

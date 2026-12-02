@@ -34,7 +34,7 @@ describe("ảnh món", () => {
     const meta = await sharp((await readDishPhoto(fx.dishes.com.id, 640))!).metadata();
     expect([meta.format, meta.width, meta.height]).toEqual(["webp", 640, 480]);
     const dish = await db.dish.findUniqueOrThrow({ where: { id: fx.dishes.com.id } });
-    expect(photoUrl(dish)).toBe(`/anh-mon/${dish.id}?w=160&v=1`);
+    expect(photoUrl(dish)).toBe(`/api/v1/dish-photos/${dish.id}?width=160&v=1`);
 
     await saveDishPhoto(db, { dishId: fx.dishes.com.id, data: await jpeg(800, 600) });
     expect((await db.dish.findUniqueOrThrow({ where: { id: dish.id } })).photoVersion).toBe(2);

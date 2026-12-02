@@ -113,7 +113,7 @@ function cleanComment(raw: string | null | undefined): string | null {
 }
 const clip = (s: string | null | undefined, n: number) => (s ? s.slice(0, n) : null);
 /** Đường dẫn trang người nhà chứa mã QR của phòng: bỏ đi, chỉ giữ phần sau (đã có mã phòng riêng). */
-const cleanPage = (p: string | null | undefined) => clip(p?.replace(/^\/phong\/[^/?#]+/, "/phong/…"), 200);
+const cleanPage = (p: string | null | undefined) => clip(p?.replace(/^\/rooms\/[^/?#]+/, "/rooms/…"), 200);
 
 export async function reportBug(
   db: Db,

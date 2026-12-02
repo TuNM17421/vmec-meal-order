@@ -1,9 +1,11 @@
 import { Prisma, PrismaClient } from "@prisma/client";
 import { currentDevice } from "./device-id";
+import { withFieldEncryption } from "./encrypted-db";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
-const base = globalForPrisma.prisma ?? new PrismaClient();
+// Các trường mật (PID, ngày sinh, mã đặt món, chữ ký, ghi chú) tự mã hóa khi ghi, giải mã khi đọc: xem encrypted-db.ts.
+const base = globalForPrisma.prisma ?? withFieldEncryption(new PrismaClient());
 
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = base;
 

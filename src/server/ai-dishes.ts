@@ -13,7 +13,7 @@ import { askJson, dataJson, looksLikeInstruction, type AiClient } from "./ai";
 import { TRAITS, TRAIT_CODES, needsOwnReview } from "./traits";
 
 export { needsOwnReview };
-import { CATEGORIES } from "@/app/[lang]/(staff)/bep/categories";
+import { CATEGORIES } from "@/app/[lang]/(staff)/kitchen/categories";
 
 type Db = PrismaClient;
 

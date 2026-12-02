@@ -77,7 +77,7 @@ Mật khẩu Postgres sinh ngẫu nhiên ngay trên VPS, không ai phải thấy
 ```bash
 ssh $VPS "cd /opt/vmec-meal-order && if test -f .env; then echo 'Đã có .env, không ghi đè'; else
   PW=\$(openssl rand -hex 16)
-  sed -e \"s/DOI_MAT_KHAU/\$PW/g\" .env.example > .env
+  sed -e \"s/DOI_MAT_KHAU/\$PW/g\" -e \"s|DOI_KHOA_MA_HOA|\$(openssl rand -base64 32)|\" .env.example > .env
   echo 'POSTGRES_PORT=5432' >> .env
   echo 'PUBLIC_BASE_URL=\"https://$DOMAIN\"' >> .env
 fi
@@ -88,10 +88,10 @@ chown -R vmec:vmec /opt/vmec-meal-order && chmod 600 .env"
 Kiểm tra (che mật khẩu):
 
 ```bash
-ssh $VPS "cd /opt/vmec-meal-order && grep -E '^(POSTGRES_PORT|DATABASE_URL|PUBLIC_BASE_URL|HOST|PORT)=' .env | sed -E 's/:[^:@]+@/:***@/'; grep -c DOI_MAT_KHAU .env"
+ssh $VPS "cd /opt/vmec-meal-order && grep -E '^(POSTGRES_PORT|DATABASE_URL|PUBLIC_BASE_URL|HOST|PORT)=' .env | sed -E 's/:[^:@]+@/:***@/'; grep -c 'DOI_MAT_KHAU\|DOI_KHOA_MA_HOA' .env"
 ```
 
-Đạt: `DATABASE_URL` có `127.0.0.1:5432/meal_dev`, `PUBLIC_BASE_URL` đúng địa chỉ, `HOST=127.0.0.1`, và dòng cuối in `0` (không còn chữ `DOI_MAT_KHAU`). Không có dòng `COOKIE_SECURE` (để mặc định vì có HTTPS).
+Đạt: `DATABASE_URL` có `127.0.0.1:5432/meal_dev`, `PUBLIC_BASE_URL` đúng địa chỉ, `HOST=127.0.0.1`, và dòng cuối in `0` (không còn chữ `DOI_MAT_KHAU`, `DOI_KHOA_MA_HOA`). `.env` có `DATA_ENCRYPTION_KEY` (khóa mã hóa dữ liệu mật): chủ dự án cất một bản khóa ở nơi khác VPS, xem `docs/ma-hoa-du-lieu.md`. Không có dòng `COOKIE_SECURE` (để mặc định vì có HTTPS).
 
 ## Bước 4. Database, thư viện, build
 
@@ -122,7 +122,7 @@ nano /opt/vmec-meal-order/.env
 exit
 ```
 
-Mật khẩu này dùng chung cho 4 tài khoản thử `bep`, `pvp`, `dieuduong`, `admin`. Sau khi đăng nhập được, có thể đổi riêng từng tài khoản ở `/quan-tri/tai-khoan`.
+Mật khẩu này dùng chung cho 4 tài khoản thử `bep`, `pvp`, `dieuduong`, `admin`. Sau khi đăng nhập được, có thể đổi riêng từng tài khoản ở `/admin/accounts`.
 
 Chủ dự án báo xong thì agent kiểm tra (không in giá trị):
 
@@ -180,11 +180,33 @@ Agent báo lại cho chủ dự án: địa chỉ, kết quả từng bước 6�
 ssh $VPS 'cd /opt/vmec-meal-order && sudo -u vmec ./deploy/update.sh main 2>&1 | tail -5 && systemctl restart vmec-meal && sleep 5 && systemctl is-active vmec-meal'
 ```
 
-`update.sh` lấy mã mới, `npm ci`, chạy migration, build. Không chạy lại `db:seed` khi cập nhật (lệnh này xóa sạch dữ liệu mock đang có).
+`update.sh` lấy mã mới, `npm ci`, chạy migration, mã hóa dữ liệu mật còn chữ trần (`npm run db:encrypt`), build. Lần đầu cập nhật lên bản có mã hóa mà `.env` chưa có `DATA_ENCRYPTION_KEY` thì `update.sh` tự sinh khóa và nhắc cất một bản. Không chạy lại `db:seed` khi cập nhật (lệnh này xóa sạch dữ liệu mock đang có).
+
+### Cập nhật có đổi cấu trúc DB (giữ nguyên dữ liệu)
+
+`update.sh` tự chạy migration nhưng không tự sao lưu. Bản có thư mục mới trong `prisma/migrations` thì làm theo thứ tự này, không đạt bước nào thì dừng:
+
+```bash
+# 1. Ghi lại commit đang chạy (để quay lại) và sao lưu
+ssh $VPS 'cd /opt/vmec-meal-order && sudo -u vmec git rev-parse HEAD | tee /root/vmec-truoc-cap-nhat.txt && ./deploy/backup.sh'
+# 2. File sao lưu đọc được (in số bảng, phải lớn hơn 0)
+ssh $VPS 'f=$(ls -t /var/backups/vmec-meal/*.dump | head -1); docker exec -i vmec-meal-db pg_restore -l < "$f" | grep -c "TABLE DATA"'
+# 3. Đếm dữ liệu trước
+DEM='docker exec vmec-meal-db psql -U meal -d meal_dev -Atc "SELECT (SELECT count(*) FROM admission),(SELECT count(*) FROM meal_order),(SELECT count(*) FROM dish),(SELECT count(*) FROM menu_item),(SELECT count(*) FROM staff_user)"'
+ssh $VPS "$DEM"
+# 4. Cập nhật; chỉ khởi động lại khi update.sh xong hết (pipefail: lỗi không bị tail che)
+ssh $VPS 'set -o pipefail; cd /opt/vmec-meal-order && sudo -u vmec ./deploy/update.sh main 2>&1 | tail -15 && systemctl restart vmec-meal && sleep 8 && systemctl is-active vmec-meal && sudo -u vmec npx prisma migrate status | tail -2'
+# 5. Đếm lại, phải giống bước 3 (trừ phần người dùng vừa thêm)
+ssh $VPS "$DEM"
+```
+
+Không dùng `prisma migrate reset`, `migrate dev`, `db push` hay `db:seed` trên VPS: các lệnh này có thể xóa dữ liệu.
+
+Lỗi sau khi cập nhật: xem migration vừa chạy. Nếu chỉ thêm cột thì không cần gỡ, quay về mã cũ (`git checkout` commit ở bước 1, `npm ci`, `npm run build`, khởi động lại). Chỉ khôi phục từ file sao lưu khi dữ liệu thật sự hỏng, và hỏi chủ dự án trước vì mất mọi thứ nhập sau lúc sao lưu.
 
 ## Khi có tên miền riêng
 
-Trỏ bản ghi A của tên miền về `160.187.229.99`, rồi trên VPS: sửa `PUBLIC_BASE_URL` trong `.env`, chạy lại bước 8 với `DOMAIN=<tên-miền-mới>`, `systemctl restart vmec-meal`, và in lại tờ QR ở `/quan-tri/phong`.
+Trỏ bản ghi A của tên miền về `160.187.229.99`, rồi trên VPS: sửa `PUBLIC_BASE_URL` trong `.env`, chạy lại bước 8 với `DOMAIN=<tên-miền-mới>`, `systemctl restart vmec-meal`, và in lại tờ QR ở `/admin/rooms`.
 
 ## Lỗi thường gặp
 

@@ -110,7 +110,7 @@ describe("bảng điều phối của bếp", () => {
     });
     b = await kitchenBoard(db, { date: DAY, meal: "TRUA", now: tenAm });
     expect(b.locked).toBe(true);
-    expect(b.changed).toMatchObject([{ roomCode: "501", text: "Khách Cơm 1 → 2", reason: "Người nhà đến thêm" }]);
+    expect(b.changed).toMatchObject([{ roomCode: "501", text: "Khách Cơm 1 → 2", reason: "Người nhà đến thêm", channel: "NURSE" }]);
 
     const t = await kitchenTickets(db, { date: DAY, meal: "TRUA" });
     expect(t).toMatchObject([{ roomCode: "501", label: "Bệnh nhân A", patient: { name: "Cơm", choices: [], restrictions: ["Ăn nhạt", "Kiêng bò"] }, guests: [{ name: "Cơm", quantity: 2, price: 40000, total: 80000 }], guestTotal: 80000 }]);

@@ -240,6 +240,11 @@ export type PatientOrderInput = {
 export async function patientSaveOrder(db: Db, input: PatientOrderInput): Promise<OrderSnapshot> {
   const admission = await db.admission.findUnique({ where: { id: input.admissionId } });
   if (!admission) throw new OrderError("ADMISSION_NOT_FOUND", "Không tìm thấy lượt nằm viện");
+  // Màn hình chỉ mở PATIENT_DAYS_AHEAD ngày; gửi thẳng lên máy chủ cũng không vượt được.
+  const today = vnToday(input.now ?? new Date());
+  if (input.serviceDate < today || input.serviceDate > addDays(today, PATIENT_DAYS_AHEAD - 1)) {
+    throw new OrderError("DISH_NOT_ON_MENU", `Chỉ đặt được trong ${PATIENT_DAYS_AHEAD} ngày, tính cả hôm nay`);
+  }
   const dish = await db.dish.findUnique({ where: { id: input.patientDishId } });
   if (!dish) throw new OrderError("DISH_NOT_ON_MENU", "Món không có trong thực đơn");
   if (!fitsDiet(dish.diets, admission.dietCode)) {

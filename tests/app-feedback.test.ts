@@ -37,8 +37,8 @@ describe("báo lỗi", () => {
     await expectCode(reportBug(db, nurse, { choice: "" }), "INVALID_FEEDBACK");
     await expectCode(reportBug(db, nurse, { choice: "KHAC", comment: "  " }), "INVALID_FEEDBACK");
     await expectCode(reportBug(db, nurse, { choice: "CHAM", comment: "x".repeat(501) }), "INVALID_FEEDBACK");
-    const r = await reportBug(db, family, { choice: "KHONG_LUU", comment: " bấm Lưu   không được ", page: "/phong/abc123", device: "iPhone" });
-    expect([r.role, r.roomCode, r.comment, r.status, r.page]).toEqual(["PATIENT", "501", "bấm Lưu không được", "NEW", "/phong/…"]);
+    const r = await reportBug(db, family, { choice: "KHONG_LUU", comment: " bấm Lưu   không được ", page: "/rooms/abc123", device: "iPhone" });
+    expect([r.role, r.roomCode, r.comment, r.status, r.page]).toEqual(["PATIENT", "501", "bấm Lưu không được", "NEW", "/rooms/…"]);
   });
 
   it("quản trị thấy, đổi trạng thái; số chưa xem giảm", async () => {
