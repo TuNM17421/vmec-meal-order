@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { redirect } from "next/navigation";
 import type { StaffRole } from "@prisma/client";
 import { db } from "@/server/db";
 import { ROLE_LABEL, listDepartments, listStaff } from "@/server/admin";
@@ -13,7 +14,8 @@ import { Icon } from "@/app/[lang]/_components/icons";
 import { CardSkeleton } from "@/app/[lang]/_components/states";
 import { StaffBarSkeleton } from "@/app/[lang]/_components/staff-bar";
 import { AdminShell } from "../shell";
-import { createStaffAction, staffCommandAction, updateStaffAction } from "../actions";
+import { createStaffAction } from "../actions";
+import { ProfileFields, ROLES, ROLE_TONE, RoleChips, one } from "./fields";
 import { getExtracted, getLocale } from "next-intl/server";
 import { tr } from "@/i18n/server-text";
 
@@ -22,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("Tài khoản · Quản trị") };
 }
 
-/** AD01: tài khoản nhân viên. Thêm, sửa vai trò, mở khóa, đặt lại mật khẩu, khóa. */
+/** AD01: danh sách tài khoản nhân viên và form thêm. Sửa, mở khóa, đặt lại mật khẩu, khóa ở trang chi tiết ([id]). */
 export default function StaffPage({ searchParams }: PageProps<"/[lang]/admin/accounts">) {
   return (
     <Suspense
@@ -40,80 +42,9 @@ export default function StaffPage({ searchParams }: PageProps<"/[lang]/admin/acc
   );
 }
 
-const ROLES: StaffRole[] = ["NURSE", "PVP", "KITCHEN", "ADMIN"];
-const ROLE_TONE: Record<StaffRole, string> = { NURSE: "text-ok", PVP: "text-primary-hover", KITCHEN: "text-d-dtd", ADMIN: "text-ink" };
-const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
-
-async function RoleChips({ value }: { value?: StaffRole }) {
-  const t = await getExtracted();
-  const locale = await getLocale();
-  return (
-    <fieldset className="flex flex-col gap-1.5">
-      <legend className="mb-1.5 text-base font-semibold">{t("Vai trò")}</legend>
-      <div className="grid grid-cols-2 gap-2">
-        {ROLES.map((r) => (
-          <label key={r} className="chip min-h-11 justify-center">
-            <input type="radio" name="role" value={r} defaultChecked={r === value} required className="sr-only" />
-            {tr(locale, ROLE_LABEL[r])}
-          </label>
-        ))}
-      </div>
-      <FieldMessage name="role" />
-    </fieldset>
-  );
-}
-
-type DeptRow = { id: number; name: string; floor: number };
-
-/** Phần hồ sơ trong form tài khoản: họ tên, mã nhân viên, khoa phụ trách. Đều không bắt buộc. */
-async function ProfileFields({ value, departments }: { value?: { fullName: string | null; employeeCode: string | null; departmentIds: number[] }; departments: DeptRow[] }) {
-  const t = await getExtracted();
-  return (
-    <>
-      <div className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1.5">
-          <span className="text-base font-semibold">
-            {t("Họ tên")} <span className="meta font-normal">{t("không bắt buộc")}</span>
-          </span>
-          <input name="fullName" minLength={2} maxLength={60} defaultValue={value?.fullName ?? ""} autoComplete="off" className="inp" />
-          <FieldMessage name="fullName" />
-        </label>
-        <label className="flex flex-col gap-1.5">
-          <span className="text-base font-semibold">
-            {t("Mã nhân viên")} <span className="meta font-normal">{t("không bắt buộc")}</span>
-          </span>
-          <input
-            name="employeeCode"
-            maxLength={20}
-            pattern="[A-Za-z0-9._\-]{2,20}"
-            title={t("Mã nhân viên 2 đến 20 ký tự: chữ không dấu, số, dấu chấm, gạch")}
-            defaultValue={value?.employeeCode ?? ""}
-            autoComplete="off"
-            className="inp num uppercase"
-          />
-          <FieldMessage name="employeeCode" />
-        </label>
-      </div>
-      <fieldset className="flex flex-col gap-1.5">
-        <legend className="mb-1.5 text-base font-semibold">{t("Khoa phụ trách")}</legend>
-        <div className="flex flex-wrap gap-2">
-          {departments.map((d) => (
-            <label key={d.id} className="chip min-h-11" title={d.name}>
-              <input type="checkbox" name="departmentIds" value={d.id} defaultChecked={value?.departmentIds.includes(d.id)} className="sr-only" />
-              {deptShort(d.name)}
-            </label>
-          ))}
-        </div>
-        <FieldMessage name="departmentIds" />
-        <span className="meta">{t("Điều dưỡng, phục vụ phòng mở app là vào sẵn khoa phụ trách; vẫn đổi được sang khoa khác.")}</span>
-      </fieldset>
-    </>
-  );
-}
-
 async function Staff({ searchParams }: Pick<PageProps<"/[lang]/admin/accounts">, "searchParams">) {
   await connection();
-  const me = await requireStaff("admin");
+  await requireStaff("admin");
   const t = await getExtracted();
   const locale = await getLocale();
   const role = (r: StaffRole) => tr(locale, ROLE_LABEL[r]);
@@ -133,7 +64,9 @@ async function Staff({ searchParams }: Pick<PageProps<"/[lang]/admin/accounts">,
       (!vai || s.role === vai) &&
       (loc === "locked" ? s.active && !!s.lockedUntil : loc === "disabled" ? !s.active : true),
   );
-  const sel = all.find((s) => String(s.id) === one(sp.id));
+  // Đường dẫn cũ ?id= (vd. sau khi tạo tài khoản): sang trang chi tiết.
+  const oldId = one(sp.id);
+  if (oldId && /^\d+$/.test(oldId)) redirect(`/admin/accounts/${oldId}`);
   const adding = one(sp.create) === "1";
   // Giữ bộ lọc khi mở, đóng khung sửa.
   const keep = (extra: Record<string, string | undefined>) => {
@@ -143,7 +76,8 @@ async function Staff({ searchParams }: Pick<PageProps<"/[lang]/admin/accounts">,
     return `/admin/accounts${str ? `?${str}` : ""}`;
   };
   const close = keep({});
-  const link = (id: number) => keep({ id: String(id) });
+  // Trang chi tiết nhận lại đường dẫn danh sách (kèm bộ lọc) để nút quay lại về đúng chỗ.
+  const link = (id: number) => (close === "/admin/accounts" ? `/admin/accounts/${id}` : `/admin/accounts/${id}?back=${encodeURIComponent(close)}`);
   const counts = { all: all.length, locked: all.filter((s) => s.active && s.lockedUntil).length, off: all.filter((s) => !s.active).length };
   // Màn dọc (dưới 1024px): khung thêm, sửa thành tấm trượt từ dưới lên, che trên bảng; bấm nền mờ để đóng.
   const sheet =
@@ -191,100 +125,6 @@ async function Staff({ searchParams }: Pick<PageProps<"/[lang]/admin/accounts">,
         <SubmitButton className="w-full">{t("Tạo tài khoản")}</SubmitButton>
         <p className="meta">{t("Hệ thống sinh mật khẩu tạm và chỉ hiện một lần sau khi tạo. Lần đăng nhập đầu, người dùng phải đổi mật khẩu.")}</p>
       </ActionForm>
-    </aside>
-    </>
-  ) : sel ? (
-    <>
-    {backdrop}
-    <aside className={`flex w-full flex-none flex-col gap-4 border-t border-line bg-surface px-6 py-5 lg:w-[400px] lg:border-t-0 lg:border-l ${sheet}`}>
-      <span aria-hidden className="h-[5px] w-11 self-center rounded bg-line lg:hidden" />
-      <div className="flex items-center justify-between">
-        <h2 className="num text-xl font-semibold">{sel.username}</h2>
-        <Link href={close} aria-label={t("Đóng")} className="flex size-11 items-center justify-center rounded-xl text-ink">
-          <Icon name="close" />
-        </Link>
-      </div>
-      {!sel.active ? (
-        <div className="alert-danger items-center">
-          <Icon name="lock" />
-          <span className="text-base">
-            {t.rich("<b>Đã khóa</b> · không đăng nhập được", { b: (c) => <b>{c}</b> })}
-          </span>
-        </div>
-      ) : sel.lockedUntil ? (
-        <div className="alert-danger items-center">
-          <Icon name="lock" />
-          <span className="text-base">
-            {t.rich("<b>Tạm khóa</b> vì sai mật khẩu 5 lần · mở lúc {time}", { time: vnTime(sel.lockedUntil), b: (c) => <b>{c}</b> })}
-          </span>
-        </div>
-      ) : null}
-      <span className="meta">
-        {sel.lastLoginAt ? t("Đăng nhập gần nhất {time} {date}", { time: vnTime(sel.lastLoginAt), date: vnDayMonth(sel.lastLoginAt) }) : t("Chưa đăng nhập lần nào")}
-        {sel.mustChangePassword && ` · ${t("đang dùng mật khẩu tạm")}`}
-      </span>
-      <ActionForm key={sel.id} action={updateStaffAction} className="flex flex-col gap-4">
-        <input type="hidden" name="id" value={sel.id} />
-        <label className="flex flex-col gap-1.5">
-          <span className="text-base font-semibold">{t("Tên hiển thị")}</span>
-          <input name="displayName" required minLength={2} maxLength={40} defaultValue={sel.displayName} className="inp" />
-          <FieldMessage name="displayName" />
-        </label>
-        <RoleChips value={sel.role} />
-        <ProfileFields value={sel} departments={departments} />
-        {sel.phoneExt && <span className="meta">{t("Số máy lẻ (nhân viên tự sửa): {ext}", { ext: sel.phoneExt })}</span>}
-        <SubmitButton className="w-full">{t("Lưu thay đổi")}</SubmitButton>
-      </ActionForm>
-      <div className="mt-auto flex flex-col gap-2 border-t border-line pt-4">
-        {sel.lockedUntil && sel.active && (
-          <ActionForm action={staffCommandAction}>
-            <input type="hidden" name="id" value={sel.id} />
-            <input type="hidden" name="cmd" value="unlock" />
-            <SubmitButton className="w-full">{t("Mở khóa ngay")}</SubmitButton>
-          </ActionForm>
-        )}
-        <ActionForm
-          action={staffCommandAction}
-          confirm={{
-            title: t("Đặt lại mật khẩu {name}?", { name: sel.username }),
-            body: <p className="text-base">{t("Mật khẩu cũ hết dùng được, các máy đang đăng nhập bằng tài khoản này bị đăng xuất.")}</p>,
-            confirmLabel: t("Đặt lại"),
-            danger: false,
-            note: t("Mật khẩu tạm chỉ hiện một lần."),
-          }}
-        >
-          <input type="hidden" name="id" value={sel.id} />
-          <input type="hidden" name="cmd" value="reset" />
-          <SubmitButton variant="secondary" className="w-full" pendingText={t("Đang đặt lại…")}>
-            <Icon name="key" size={22} />
-            {t("Đặt lại mật khẩu")}
-          </SubmitButton>
-        </ActionForm>
-        {sel.id !== me.id &&
-          (sel.active ? (
-            <ActionForm
-              action={staffCommandAction}
-              confirm={{
-                title: t("Khóa tài khoản {name}?", { name: sel.username }),
-                body: <p className="text-base">{t("Dùng khi nhân viên nghỉ việc hoặc mất máy. Mọi máy đang đăng nhập bị đăng xuất ngay.")}</p>,
-                confirmLabel: t("Khóa tài khoản"),
-                note: t("Mở lại được bất cứ lúc nào."),
-              }}
-            >
-              <input type="hidden" name="id" value={sel.id} />
-              <input type="hidden" name="cmd" value="lock" />
-              <SubmitButton variant="secondary" className="w-full !text-danger" pendingText={t("Đang khóa…")}>
-                {t("Khóa tài khoản")}
-              </SubmitButton>
-            </ActionForm>
-          ) : (
-            <ActionForm action={staffCommandAction}>
-              <input type="hidden" name="id" value={sel.id} />
-              <input type="hidden" name="cmd" value="activate" />
-              <SubmitButton className="w-full">{t("Mở lại tài khoản")}</SubmitButton>
-            </ActionForm>
-          ))}
-      </div>
     </aside>
     </>
   ) : undefined;
@@ -344,7 +184,7 @@ async function Staff({ searchParams }: Pick<PageProps<"/[lang]/admin/accounts">,
           </thead>
           <tbody>
             {rows.map((s) => (
-              <tr key={s.id} className={s.id === sel?.id ? "bg-primary-soft" : ""}>
+              <tr key={s.id}>
                 <td className="border-b border-line px-3 py-3 font-semibold lg:px-4">{s.username}</td>
                 <td className="border-b border-line px-3 py-3 lg:px-4">
                   <span className="flex flex-col">

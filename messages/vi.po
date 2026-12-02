@@ -180,7 +180,7 @@ msgid "Rất dễ dùng"
 msgstr "Rất dễ dùng"
 
 #: src/app/[lang]/_components/app-feedback.tsx
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/fields.tsx
 #: src/app/[lang]/(staff)/kitchen/dish-form.tsx
 msgctxt "yjqxqn"
 msgid "không bắt buộc"
@@ -809,41 +809,48 @@ msgid "Hồ sơ của tôi · Suất ăn nội trú"
 msgstr "Hồ sơ của tôi · Suất ăn nội trú"
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 msgctxt "tmyKlf"
 msgid "Chưa có"
 msgstr "Chưa có"
 
 #: src/app/[lang]/(staff)/account/page.tsx
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/fields.tsx
 #: src/app/[lang]/(staff)/room-service/dept-picker.tsx
 msgctxt "MDDvuK"
 msgid "Khoa phụ trách"
 msgstr "Khoa phụ trách"
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 msgctxt "Y9VM_-"
 msgid "Thông tin"
 msgstr "Thông tin"
 
 #: src/app/[lang]/(staff)/account/page.tsx
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/fields.tsx
 msgctxt "D6h-3S"
 msgid "Họ tên"
 msgstr "Họ tên"
 
 #: src/app/[lang]/(staff)/account/page.tsx
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/fields.tsx
 msgctxt "3SCwxd"
 msgid "Mã nhân viên"
 msgstr "Mã nhân viên"
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 #: src/app/[lang]/(staff)/admin/accounts/page.tsx
 msgctxt "1kJBme"
 msgid "Tên hiển thị"
 msgstr "Tên hiển thị"
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/fields.tsx
 #: src/app/[lang]/(staff)/admin/accounts/page.tsx
 #: src/app/[lang]/api/v1/activity-logs/export/route.ts
 msgctxt "8QXqaW"
@@ -851,6 +858,7 @@ msgid "Vai trò"
 msgstr "Vai trò"
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 msgctxt "LoPiih"
 msgid "Chưa gán khoa"
 msgstr "Chưa gán khoa"
@@ -861,6 +869,7 @@ msgid "Họ tên, mã nhân viên, tên hiển thị, vai trò và khoa phụ tr
 msgstr "Họ tên, mã nhân viên, tên hiển thị, vai trò và khoa phụ trách do quản trị sửa. Cần đổi thì báo quản trị."
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 msgctxt "3ZNiT0"
 msgid "Số máy lẻ"
 msgstr "Số máy lẻ"
@@ -895,6 +904,7 @@ msgid "Bảo mật"
 msgstr "Bảo mật"
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 #: src/app/[lang]/login/login-form.tsx
 msgctxt "w7y3kr"
 msgid "Mật khẩu"
@@ -906,6 +916,7 @@ msgid "Đổi mật khẩu thì các máy khác bị đăng xuất."
 msgstr "Đổi mật khẩu thì các máy khác bị đăng xuất."
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 msgctxt "Ag-ubP"
 msgid "Máy đang đăng nhập"
 msgstr "Máy đang đăng nhập"
@@ -921,6 +932,7 @@ msgid "Máy này"
 msgstr "Máy này"
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 msgctxt "pCN-RT"
 msgid "Đăng nhập {when} · hết hạn {until}"
 msgstr "Đăng nhập {when} · hết hạn {until}"
@@ -961,16 +973,19 @@ msgid "Chỉ có máy này đang đăng nhập."
 msgstr "Chỉ có máy này đang đăng nhập."
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 msgctxt "JzvMP6"
 msgid "Hoạt động gần đây"
 msgstr "Hoạt động gần đây"
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 msgctxt "T2AAZ6"
 msgid "{n, plural, other {# ngày}} qua"
 msgstr "{n, plural, other {# ngày}} qua"
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 #: src/app/[lang]/(staff)/admin/activity-logs/page.tsx
 #: src/app/[lang]/(staff)/room-service/page.tsx
 #: src/app/[lang]/rooms/[code]/ui.tsx
@@ -979,6 +994,7 @@ msgid "Phòng {code}"
 msgstr "Phòng {code}"
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 msgctxt "pKszqV"
 msgid "Chưa có thao tác nào trong {n, plural, other {# ngày}} qua."
 msgstr "Chưa có thao tác nào trong {n, plural, other {# ngày}} qua."
@@ -1054,20 +1070,177 @@ msgctxt "kRamUh"
 msgid "Đổi xong, các máy khác đang đăng nhập bằng tài khoản này sẽ bị đăng xuất. Máy này vẫn giữ đăng nhập."
 msgstr "Đổi xong, các máy khác đang đăng nhập bằng tài khoản này sẽ bị đăng xuất. Máy này vẫn giữ đăng nhập."
 
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "eZ4jSx"
-msgid "Tài khoản · Quản trị"
-msgstr "Tài khoản · Quản trị"
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "l7Wzcu"
+msgid "Chi tiết tài khoản · Quản trị"
+msgstr "Chi tiết tài khoản · Quản trị"
 
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "Dr_AAK"
+msgid "Về danh sách Tài khoản"
+msgstr "Về danh sách Tài khoản"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 #: src/app/[lang]/(staff)/admin/accounts/page.tsx
+msgctxt "RyUfCj"
+msgid "Đã khóa"
+msgstr "Đã khóa"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+msgctxt "CKExAY"
+msgid "Khóa · sai 5 lần"
+msgstr "Khóa · sai 5 lần"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+msgctxt "CSrQCz"
+msgid "Hoạt động"
+msgstr "Hoạt động"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "BeNtBy"
+msgid "<b>Đã khóa</b> · không đăng nhập được"
+msgstr "<b>Đã khóa</b> · không đăng nhập được"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "_SCyLy"
+msgid "<b>Tạm khóa</b> vì sai mật khẩu 5 lần · mở lúc {time}"
+msgstr "<b>Tạm khóa</b> vì sai mật khẩu 5 lần · mở lúc {time}"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+msgctxt "neS-vT"
+msgid "Đăng nhập gần nhất"
+msgstr "Đăng nhập gần nhất"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "IKCGvh"
+msgid "Chưa đăng nhập lần nào"
+msgstr "Chưa đăng nhập lần nào"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "yy20bc"
+msgid "đang dùng mật khẩu tạm"
+msgstr "đang dùng mật khẩu tạm"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "yfvOmc"
+msgid "Đã đặt riêng"
+msgstr "Đã đặt riêng"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "xd_IDX"
+msgid "Không có máy nào đang đăng nhập."
+msgstr "Không có máy nào đang đăng nhập."
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "ZSDHAq"
+msgid "Đặt lại mật khẩu hoặc khóa tài khoản thì mọi máy bị đăng xuất."
+msgstr "Đặt lại mật khẩu hoặc khóa tài khoản thì mọi máy bị đăng xuất."
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "kEUUrt"
+msgid "Sửa tài khoản"
+msgstr "Sửa tài khoản"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+msgctxt "AhZ-vp"
+msgid "Mã nhân viên hoặc tên viết tắt, hiện ở thanh trên và lịch sử phiếu"
+msgstr "Mã nhân viên hoặc tên viết tắt, hiện ở thanh trên và lịch sử phiếu"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+#: src/app/[lang]/(staff)/admin/settings/meal-form.tsx
+msgctxt "Gqx6tY"
+msgid "Lưu thay đổi"
+msgstr "Lưu thay đổi"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "PsZKZm"
+msgid "Thao tác"
+msgstr "Thao tác"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+#: src/app/[lang]/(staff)/nurse/screens.tsx
+msgctxt "ew0md3"
+msgid "Mở khóa ngay"
+msgstr "Mở khóa ngay"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "1fy4ai"
+msgid "Đặt lại mật khẩu {name}?"
+msgstr "Đặt lại mật khẩu {name}?"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "H8ayzK"
+msgid "Mật khẩu cũ hết dùng được, các máy đang đăng nhập bằng tài khoản này bị đăng xuất."
+msgstr "Mật khẩu cũ hết dùng được, các máy đang đăng nhập bằng tài khoản này bị đăng xuất."
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "MEaFu_"
+msgid "Đặt lại"
+msgstr "Đặt lại"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "pf7ghz"
+msgid "Mật khẩu tạm chỉ hiện một lần."
+msgstr "Mật khẩu tạm chỉ hiện một lần."
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "eT9svK"
+msgid "Đang đặt lại…"
+msgstr "Đang đặt lại…"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "hvk3pN"
+msgid "Đặt lại mật khẩu"
+msgstr "Đặt lại mật khẩu"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "IQVnKu"
+msgid "Khóa tài khoản {name}?"
+msgstr "Khóa tài khoản {name}?"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "xW2eea"
+msgid "Dùng khi nhân viên nghỉ việc hoặc mất máy. Mọi máy đang đăng nhập bị đăng xuất ngay."
+msgstr "Dùng khi nhân viên nghỉ việc hoặc mất máy. Mọi máy đang đăng nhập bị đăng xuất ngay."
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "ekuqjf"
+msgid "Khóa tài khoản"
+msgstr "Khóa tài khoản"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "hPJItf"
+msgid "Mở lại được bất cứ lúc nào."
+msgstr "Mở lại được bất cứ lúc nào."
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "jca5FP"
+msgid "Đang khóa…"
+msgstr "Đang khóa…"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "lPrFVQ"
+msgid "Mở lại tài khoản"
+msgstr "Mở lại tài khoản"
+
+#: src/app/[lang]/(staff)/admin/accounts/fields.tsx
 msgctxt "rKtc1v"
 msgid "Mã nhân viên 2 đến 20 ký tự: chữ không dấu, số, dấu chấm, gạch"
 msgstr "Mã nhân viên 2 đến 20 ký tự: chữ không dấu, số, dấu chấm, gạch"
 
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/fields.tsx
 msgctxt "fBm88O"
 msgid "Điều dưỡng, phục vụ phòng mở app là vào sẵn khoa phụ trách; vẫn đổi được sang khoa khác."
 msgstr "Điều dưỡng, phục vụ phòng mở app là vào sẵn khoa phụ trách; vẫn đổi được sang khoa khác."
+
+#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+msgctxt "eZ4jSx"
+msgid "Tài khoản · Quản trị"
+msgstr "Tài khoản · Quản trị"
 
 #: src/app/[lang]/(staff)/admin/accounts/page.tsx
 msgctxt "UqfNe8"
@@ -1085,11 +1258,6 @@ msgid "Chữ không dấu, số, dấu chấm hoặc gạch"
 msgstr "Chữ không dấu, số, dấu chấm hoặc gạch"
 
 #: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "AhZ-vp"
-msgid "Mã nhân viên hoặc tên viết tắt, hiện ở thanh trên và lịch sử phiếu"
-msgstr "Mã nhân viên hoặc tên viết tắt, hiện ở thanh trên và lịch sử phiếu"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
 msgctxt "pg1qdz"
 msgid "Tạo tài khoản"
 msgstr "Tạo tài khoản"
@@ -1098,108 +1266,6 @@ msgstr "Tạo tài khoản"
 msgctxt "VMtRTH"
 msgid "Hệ thống sinh mật khẩu tạm và chỉ hiện một lần sau khi tạo. Lần đăng nhập đầu, người dùng phải đổi mật khẩu."
 msgstr "Hệ thống sinh mật khẩu tạm và chỉ hiện một lần sau khi tạo. Lần đăng nhập đầu, người dùng phải đổi mật khẩu."
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "BeNtBy"
-msgid "<b>Đã khóa</b> · không đăng nhập được"
-msgstr "<b>Đã khóa</b> · không đăng nhập được"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "_SCyLy"
-msgid "<b>Tạm khóa</b> vì sai mật khẩu 5 lần · mở lúc {time}"
-msgstr "<b>Tạm khóa</b> vì sai mật khẩu 5 lần · mở lúc {time}"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "xTMEr6"
-msgid "Đăng nhập gần nhất {time} {date}"
-msgstr "Đăng nhập gần nhất {time} {date}"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "IKCGvh"
-msgid "Chưa đăng nhập lần nào"
-msgstr "Chưa đăng nhập lần nào"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "yy20bc"
-msgid "đang dùng mật khẩu tạm"
-msgstr "đang dùng mật khẩu tạm"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "AhvVHr"
-msgid "Số máy lẻ (nhân viên tự sửa): {ext}"
-msgstr "Số máy lẻ (nhân viên tự sửa): {ext}"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-#: src/app/[lang]/(staff)/admin/settings/meal-form.tsx
-msgctxt "Gqx6tY"
-msgid "Lưu thay đổi"
-msgstr "Lưu thay đổi"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-#: src/app/[lang]/(staff)/nurse/screens.tsx
-msgctxt "ew0md3"
-msgid "Mở khóa ngay"
-msgstr "Mở khóa ngay"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "1fy4ai"
-msgid "Đặt lại mật khẩu {name}?"
-msgstr "Đặt lại mật khẩu {name}?"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "H8ayzK"
-msgid "Mật khẩu cũ hết dùng được, các máy đang đăng nhập bằng tài khoản này bị đăng xuất."
-msgstr "Mật khẩu cũ hết dùng được, các máy đang đăng nhập bằng tài khoản này bị đăng xuất."
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "MEaFu_"
-msgid "Đặt lại"
-msgstr "Đặt lại"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "pf7ghz"
-msgid "Mật khẩu tạm chỉ hiện một lần."
-msgstr "Mật khẩu tạm chỉ hiện một lần."
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "eT9svK"
-msgid "Đang đặt lại…"
-msgstr "Đang đặt lại…"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "hvk3pN"
-msgid "Đặt lại mật khẩu"
-msgstr "Đặt lại mật khẩu"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "IQVnKu"
-msgid "Khóa tài khoản {name}?"
-msgstr "Khóa tài khoản {name}?"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "xW2eea"
-msgid "Dùng khi nhân viên nghỉ việc hoặc mất máy. Mọi máy đang đăng nhập bị đăng xuất ngay."
-msgstr "Dùng khi nhân viên nghỉ việc hoặc mất máy. Mọi máy đang đăng nhập bị đăng xuất ngay."
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "ekuqjf"
-msgid "Khóa tài khoản"
-msgstr "Khóa tài khoản"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "hPJItf"
-msgid "Mở lại được bất cứ lúc nào."
-msgstr "Mở lại được bất cứ lúc nào."
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "jca5FP"
-msgid "Đang khóa…"
-msgstr "Đang khóa…"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "lPrFVQ"
-msgid "Mở lại tài khoản"
-msgstr "Mở lại tài khoản"
 
 #: src/app/[lang]/(staff)/admin/accounts/page.tsx
 msgctxt "471LC1"
@@ -1231,11 +1297,6 @@ msgid "Đang tạm khóa"
 msgstr "Đang tạm khóa"
 
 #: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "RyUfCj"
-msgid "Đã khóa"
-msgstr "Đã khóa"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
 msgctxt "R87bki"
 msgid "Mọi vai trò"
 msgstr "Mọi vai trò"
@@ -1244,21 +1305,6 @@ msgstr "Mọi vai trò"
 msgctxt "Nb1cb0"
 msgid "Trạng thái"
 msgstr "Trạng thái"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "neS-vT"
-msgid "Đăng nhập gần nhất"
-msgstr "Đăng nhập gần nhất"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "CKExAY"
-msgid "Khóa · sai 5 lần"
-msgstr "Khóa · sai 5 lần"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "CSrQCz"
-msgid "Hoạt động"
-msgstr "Hoạt động"
 
 #: src/app/[lang]/(staff)/admin/accounts/page.tsx
 #: src/app/[lang]/api/v1/activity-logs/export/route.ts

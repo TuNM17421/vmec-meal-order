@@ -180,7 +180,7 @@ msgid "Rất dễ dùng"
 msgstr "Very easy to use"
 
 #: src/app/[lang]/_components/app-feedback.tsx
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/fields.tsx
 #: src/app/[lang]/(staff)/kitchen/dish-form.tsx
 msgctxt "yjqxqn"
 msgid "không bắt buộc"
@@ -809,41 +809,48 @@ msgid "Hồ sơ của tôi · Suất ăn nội trú"
 msgstr "My profile · Inpatient meals"
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 msgctxt "tmyKlf"
 msgid "Chưa có"
 msgstr "Not set"
 
 #: src/app/[lang]/(staff)/account/page.tsx
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/fields.tsx
 #: src/app/[lang]/(staff)/room-service/dept-picker.tsx
 msgctxt "MDDvuK"
 msgid "Khoa phụ trách"
 msgstr "Assigned wards"
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 msgctxt "Y9VM_-"
 msgid "Thông tin"
 msgstr "Details"
 
 #: src/app/[lang]/(staff)/account/page.tsx
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/fields.tsx
 msgctxt "D6h-3S"
 msgid "Họ tên"
 msgstr "Full name"
 
 #: src/app/[lang]/(staff)/account/page.tsx
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/fields.tsx
 msgctxt "3SCwxd"
 msgid "Mã nhân viên"
 msgstr "Employee ID"
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 #: src/app/[lang]/(staff)/admin/accounts/page.tsx
 msgctxt "1kJBme"
 msgid "Tên hiển thị"
 msgstr "Display name"
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/fields.tsx
 #: src/app/[lang]/(staff)/admin/accounts/page.tsx
 #: src/app/[lang]/api/v1/activity-logs/export/route.ts
 msgctxt "8QXqaW"
@@ -851,6 +858,7 @@ msgid "Vai trò"
 msgstr "Role"
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 msgctxt "LoPiih"
 msgid "Chưa gán khoa"
 msgstr "No ward assigned"
@@ -861,6 +869,7 @@ msgid "Họ tên, mã nhân viên, tên hiển thị, vai trò và khoa phụ tr
 msgstr "Full name, employee ID, display name, role and wards are edited by an admin. Ask an admin to change them."
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 msgctxt "3ZNiT0"
 msgid "Số máy lẻ"
 msgstr "Phone extension"
@@ -895,6 +904,7 @@ msgid "Bảo mật"
 msgstr "Security"
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 #: src/app/[lang]/login/login-form.tsx
 msgctxt "w7y3kr"
 msgid "Mật khẩu"
@@ -906,6 +916,7 @@ msgid "Đổi mật khẩu thì các máy khác bị đăng xuất."
 msgstr "Changing your password signs out your other devices."
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 msgctxt "Ag-ubP"
 msgid "Máy đang đăng nhập"
 msgstr "Signed-in devices"
@@ -921,6 +932,7 @@ msgid "Máy này"
 msgstr "This device"
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 msgctxt "pCN-RT"
 msgid "Đăng nhập {when} · hết hạn {until}"
 msgstr "Signed in {when} · expires {until}"
@@ -961,16 +973,19 @@ msgid "Chỉ có máy này đang đăng nhập."
 msgstr "Only this device is signed in."
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 msgctxt "JzvMP6"
 msgid "Hoạt động gần đây"
 msgstr "Recent activity"
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 msgctxt "T2AAZ6"
 msgid "{n, plural, other {# ngày}} qua"
 msgstr "Last {n, plural, one {# day} other {# days}}"
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 #: src/app/[lang]/(staff)/admin/activity-logs/page.tsx
 #: src/app/[lang]/(staff)/room-service/page.tsx
 #: src/app/[lang]/rooms/[code]/ui.tsx
@@ -979,6 +994,7 @@ msgid "Phòng {code}"
 msgstr "Room {code}"
 
 #: src/app/[lang]/(staff)/account/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 msgctxt "pKszqV"
 msgid "Chưa có thao tác nào trong {n, plural, other {# ngày}} qua."
 msgstr "No activity in the last {n, plural, one {# day} other {# days}}."
@@ -1054,20 +1070,177 @@ msgctxt "kRamUh"
 msgid "Đổi xong, các máy khác đang đăng nhập bằng tài khoản này sẽ bị đăng xuất. Máy này vẫn giữ đăng nhập."
 msgstr "After the change, other devices signed in to this account will be signed out. This device stays signed in."
 
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "eZ4jSx"
-msgid "Tài khoản · Quản trị"
-msgstr "Accounts · Admin"
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "l7Wzcu"
+msgid "Chi tiết tài khoản · Quản trị"
+msgstr "Account details · Admin"
 
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "Dr_AAK"
+msgid "Về danh sách Tài khoản"
+msgstr "Back to Accounts"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
 #: src/app/[lang]/(staff)/admin/accounts/page.tsx
+msgctxt "RyUfCj"
+msgid "Đã khóa"
+msgstr "Locked"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+msgctxt "CKExAY"
+msgid "Khóa · sai 5 lần"
+msgstr "Locked · 5 wrong attempts"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+msgctxt "CSrQCz"
+msgid "Hoạt động"
+msgstr "Active"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "BeNtBy"
+msgid "<b>Đã khóa</b> · không đăng nhập được"
+msgstr "<b>Locked</b> · can't sign in"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "_SCyLy"
+msgid "<b>Tạm khóa</b> vì sai mật khẩu 5 lần · mở lúc {time}"
+msgstr "<b>Temporarily locked</b> after 5 wrong passwords · unlocks at {time}"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+msgctxt "neS-vT"
+msgid "Đăng nhập gần nhất"
+msgstr "Last sign-in"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "IKCGvh"
+msgid "Chưa đăng nhập lần nào"
+msgstr "Never signed in"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "yy20bc"
+msgid "đang dùng mật khẩu tạm"
+msgstr "using a temporary password"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "yfvOmc"
+msgid "Đã đặt riêng"
+msgstr "Set by the user"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "xd_IDX"
+msgid "Không có máy nào đang đăng nhập."
+msgstr "No device is signed in."
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "ZSDHAq"
+msgid "Đặt lại mật khẩu hoặc khóa tài khoản thì mọi máy bị đăng xuất."
+msgstr "Resetting the password or locking the account signs out every device."
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "kEUUrt"
+msgid "Sửa tài khoản"
+msgstr "Edit account"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+msgctxt "AhZ-vp"
+msgid "Mã nhân viên hoặc tên viết tắt, hiện ở thanh trên và lịch sử phiếu"
+msgstr "Staff code or initials, shown in the top bar and order history"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+#: src/app/[lang]/(staff)/admin/settings/meal-form.tsx
+msgctxt "Gqx6tY"
+msgid "Lưu thay đổi"
+msgstr "Save changes"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "PsZKZm"
+msgid "Thao tác"
+msgstr "Actions"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+#: src/app/[lang]/(staff)/nurse/screens.tsx
+msgctxt "ew0md3"
+msgid "Mở khóa ngay"
+msgstr "Unlock now"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "1fy4ai"
+msgid "Đặt lại mật khẩu {name}?"
+msgstr "Reset the password for {name}?"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "H8ayzK"
+msgid "Mật khẩu cũ hết dùng được, các máy đang đăng nhập bằng tài khoản này bị đăng xuất."
+msgstr "The old password stops working, and devices signed in with this account are signed out."
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "MEaFu_"
+msgid "Đặt lại"
+msgstr "Reset"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "pf7ghz"
+msgid "Mật khẩu tạm chỉ hiện một lần."
+msgstr "The temporary password is shown only once."
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "eT9svK"
+msgid "Đang đặt lại…"
+msgstr "Resetting…"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "hvk3pN"
+msgid "Đặt lại mật khẩu"
+msgstr "Reset password"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "IQVnKu"
+msgid "Khóa tài khoản {name}?"
+msgstr "Lock account {name}?"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "xW2eea"
+msgid "Dùng khi nhân viên nghỉ việc hoặc mất máy. Mọi máy đang đăng nhập bị đăng xuất ngay."
+msgstr "Use this when staff leave or lose their device. All signed-in devices are signed out right away."
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "ekuqjf"
+msgid "Khóa tài khoản"
+msgstr "Lock account"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "hPJItf"
+msgid "Mở lại được bất cứ lúc nào."
+msgstr "You can reactivate it any time."
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "jca5FP"
+msgid "Đang khóa…"
+msgstr "Locking…"
+
+#: src/app/[lang]/(staff)/admin/accounts/[id]/page.tsx
+msgctxt "lPrFVQ"
+msgid "Mở lại tài khoản"
+msgstr "Reactivate account"
+
+#: src/app/[lang]/(staff)/admin/accounts/fields.tsx
 msgctxt "rKtc1v"
 msgid "Mã nhân viên 2 đến 20 ký tự: chữ không dấu, số, dấu chấm, gạch"
 msgstr "Employee ID: 2 to 20 characters, letters without accents, digits, dot or dash"
 
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+#: src/app/[lang]/(staff)/admin/accounts/fields.tsx
 msgctxt "fBm88O"
 msgid "Điều dưỡng, phục vụ phòng mở app là vào sẵn khoa phụ trách; vẫn đổi được sang khoa khác."
 msgstr "Nurses and room service open straight into their assigned ward; they can still switch to another one."
+
+#: src/app/[lang]/(staff)/admin/accounts/page.tsx
+msgctxt "eZ4jSx"
+msgid "Tài khoản · Quản trị"
+msgstr "Accounts · Admin"
 
 #: src/app/[lang]/(staff)/admin/accounts/page.tsx
 msgctxt "UqfNe8"
@@ -1085,11 +1258,6 @@ msgid "Chữ không dấu, số, dấu chấm hoặc gạch"
 msgstr "Unaccented letters, digits, dots or dashes"
 
 #: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "AhZ-vp"
-msgid "Mã nhân viên hoặc tên viết tắt, hiện ở thanh trên và lịch sử phiếu"
-msgstr "Staff code or initials, shown in the top bar and order history"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
 msgctxt "pg1qdz"
 msgid "Tạo tài khoản"
 msgstr "Create account"
@@ -1098,108 +1266,6 @@ msgstr "Create account"
 msgctxt "VMtRTH"
 msgid "Hệ thống sinh mật khẩu tạm và chỉ hiện một lần sau khi tạo. Lần đăng nhập đầu, người dùng phải đổi mật khẩu."
 msgstr "The system generates a temporary password, shown only once after creating. On first sign-in the user must change it."
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "BeNtBy"
-msgid "<b>Đã khóa</b> · không đăng nhập được"
-msgstr "<b>Locked</b> · can't sign in"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "_SCyLy"
-msgid "<b>Tạm khóa</b> vì sai mật khẩu 5 lần · mở lúc {time}"
-msgstr "<b>Temporarily locked</b> after 5 wrong passwords · unlocks at {time}"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "xTMEr6"
-msgid "Đăng nhập gần nhất {time} {date}"
-msgstr "Last signed in {time} {date}"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "IKCGvh"
-msgid "Chưa đăng nhập lần nào"
-msgstr "Never signed in"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "yy20bc"
-msgid "đang dùng mật khẩu tạm"
-msgstr "using a temporary password"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "AhvVHr"
-msgid "Số máy lẻ (nhân viên tự sửa): {ext}"
-msgstr "Phone extension (set by the user): {ext}"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-#: src/app/[lang]/(staff)/admin/settings/meal-form.tsx
-msgctxt "Gqx6tY"
-msgid "Lưu thay đổi"
-msgstr "Save changes"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-#: src/app/[lang]/(staff)/nurse/screens.tsx
-msgctxt "ew0md3"
-msgid "Mở khóa ngay"
-msgstr "Unlock now"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "1fy4ai"
-msgid "Đặt lại mật khẩu {name}?"
-msgstr "Reset the password for {name}?"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "H8ayzK"
-msgid "Mật khẩu cũ hết dùng được, các máy đang đăng nhập bằng tài khoản này bị đăng xuất."
-msgstr "The old password stops working, and devices signed in with this account are signed out."
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "MEaFu_"
-msgid "Đặt lại"
-msgstr "Reset"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "pf7ghz"
-msgid "Mật khẩu tạm chỉ hiện một lần."
-msgstr "The temporary password is shown only once."
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "eT9svK"
-msgid "Đang đặt lại…"
-msgstr "Resetting…"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "hvk3pN"
-msgid "Đặt lại mật khẩu"
-msgstr "Reset password"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "IQVnKu"
-msgid "Khóa tài khoản {name}?"
-msgstr "Lock account {name}?"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "xW2eea"
-msgid "Dùng khi nhân viên nghỉ việc hoặc mất máy. Mọi máy đang đăng nhập bị đăng xuất ngay."
-msgstr "Use this when staff leave or lose their device. All signed-in devices are signed out right away."
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "ekuqjf"
-msgid "Khóa tài khoản"
-msgstr "Lock account"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "hPJItf"
-msgid "Mở lại được bất cứ lúc nào."
-msgstr "You can reactivate it any time."
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "jca5FP"
-msgid "Đang khóa…"
-msgstr "Locking…"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "lPrFVQ"
-msgid "Mở lại tài khoản"
-msgstr "Reactivate account"
 
 #: src/app/[lang]/(staff)/admin/accounts/page.tsx
 msgctxt "471LC1"
@@ -1231,11 +1297,6 @@ msgid "Đang tạm khóa"
 msgstr "Temporarily locked"
 
 #: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "RyUfCj"
-msgid "Đã khóa"
-msgstr "Locked"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
 msgctxt "R87bki"
 msgid "Mọi vai trò"
 msgstr "Any role"
@@ -1244,21 +1305,6 @@ msgstr "Any role"
 msgctxt "Nb1cb0"
 msgid "Trạng thái"
 msgstr "Status"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "neS-vT"
-msgid "Đăng nhập gần nhất"
-msgstr "Last sign-in"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "CKExAY"
-msgid "Khóa · sai 5 lần"
-msgstr "Locked · 5 wrong attempts"
-
-#: src/app/[lang]/(staff)/admin/accounts/page.tsx
-msgctxt "CSrQCz"
-msgid "Hoạt động"
-msgstr "Active"
 
 #: src/app/[lang]/(staff)/admin/accounts/page.tsx
 #: src/app/[lang]/api/v1/activity-logs/export/route.ts

@@ -50,7 +50,7 @@ export async function createStaffAction(_: ActionState, f: FormData): Promise<Ac
     return {
       message: t("Đã tạo tài khoản {name}", { name: staff.username }),
       secret: { username: staff.username, password },
-      href: `/admin/accounts?id=${staff.id}`,
+      href: `/admin/accounts/${staff.id}`,
     };
   });
 }
