@@ -84,7 +84,17 @@ describe("bảng điều phối của bếp", () => {
     let b = await kitchenBoard(db, { date: DAY, meal: "TRUA", now });
     expect(b).toMatchObject({ locked: false, roomsOrdered: 1, openAdmissions: 2, totalPatient: 1, totalGuest: 1 });
     expect(b.dishes).toEqual([
-      { name: "Cơm", patient: 1, guest: 1, diets: [{ code: "BT", name: "Bình thường", count: 1 }], parts: [{ name: "Thịt kho", count: 2 }, { name: "Canh rau", count: 2 }] },
+      {
+        name: "Cơm",
+        patient: 1,
+        guest: 1,
+        category: "Suất cơm",
+        tray: true,
+        diets: [{ code: "BT", name: "Bình thường", count: 1 }],
+        // Ghi chú theo phòng cho bảng Tổng theo món: kiêng khem rồi ghi chú riêng của phiếu.
+        rooms: [{ roomCode: "501", items: ["Kiêng bò", "Cắt nhỏ"] }],
+        parts: [{ name: "Thịt kho", count: 2 }, { name: "Canh rau", count: 2 }],
+      },
     ]);
     expect(b.diets).toEqual([{ code: "BT", name: "Bình thường", count: 1 }]);
     expect(b.notes).toEqual([{ roomCode: "501", dish: "Cơm", tags: ["Kiêng bò"], note: "Cắt nhỏ" }]);

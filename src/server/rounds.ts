@@ -237,10 +237,14 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
     }),
     db.restrictionTag.findMany(),
     db.dietCode.findMany({ orderBy: { code: "asc" } }),
-    db.dish.findMany({ select: { id: true, name: true } }),
+    db.dish.findMany({ select: { id: true, name: true, category: true, mamTrack: true } }),
   ]);
   const tagLabel = new Map(tags.map((t) => [t.code, t.label]));
   const dishName = new Map(dishes.map((d) => [d.id, d.name]));
+  const dishInfo = new Map(dishes.map((d) => [d.id, d]));
+  const dietName = new Map(diets.map((d) => [d.code, d.name]));
+  // Ghi chú theo phòng cho bảng Tổng theo món: chế độ ăn (trừ Bình thường), kiêng khem, đổi trong suất cơm và ghi chú riêng của phiếu.
+  const roomNotes = new Map<number, { roomCode: string; items: string[] }[]>();
 
   const byDish = new Map<number, { name: string; patient: number; guest: number }>();
   // Suất bệnh nhân của từng món chia theo chế độ ăn: cùng một món, bếp nấu riêng phần giảm muối, kiêng đường…
@@ -279,6 +283,20 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
       dishDiet.set(p.dishId, dd);
       const restricted = [...new Set([...o.admission.restrictions, ...p.tags])];
       if (restricted.length || p.note) notes.push({ roomCode: o.room.code, dish: p.dish.name, tags: restricted.map((t) => tagLabel.get(t) ?? t), note: p.note });
+      const items = [
+        ...(o.admission.dietCode !== "BT" ? [dietName.get(o.admission.dietCode) ?? o.admission.dietCode] : []),
+        ...restricted.map((t) => tagLabel.get(t) ?? t),
+        ...p.choices.map((c) => {
+          const tc = TRAY_CHOICES.find((x) => x.code === c);
+          return tc ? `${tc.label} thay ${tc.instead.toLowerCase()}` : c;
+        }),
+        ...(p.note ? [p.note] : []),
+      ];
+      if (items.length) {
+        const list = roomNotes.get(p.dishId) ?? [];
+        list.push({ roomCode: o.room.code, items });
+        roomNotes.set(p.dishId, list);
+      }
     }
     for (const e of o.events) {
       changed.push({
@@ -308,12 +326,21 @@ export async function kitchenBoard(db: Db, params: { date: string; meal: Meal; n
     }
   }
   const dishRows = [...byDish.entries()]
-    .map(([id, d]): { name: string; patient: number; guest: number; diets: { code: string; name: string; count: number }[]; parts?: { name: string; count: number }[] } => {
+    .map(([id, d]) => {
       const parts = trays.get(id);
       const dd = dishDiet.get(id);
+      const info = dishInfo.get(id);
       // Theo thứ tự chế độ ăn trong danh mục, giống khối tổng theo chế độ ăn.
       const byDietRow = diets.map((x) => ({ code: x.code, name: x.name, count: dd?.get(x.code) ?? 0 })).filter((x) => x.count > 0);
-      return parts?.length ? { ...d, diets: byDietRow, parts } : { ...d, diets: byDietRow };
+      const row = {
+        ...d,
+        // Nhóm món (cháo, bún…) để bảng gộp các loại cùng nhóm; suất cơm (mâm) luôn đứng riêng.
+        category: info?.category ?? "khac",
+        tray: info?.mamTrack != null,
+        diets: byDietRow,
+        rooms: (roomNotes.get(id) ?? []).sort((p, q) => p.roomCode.localeCompare(q.roomCode)),
+      };
+      return parts?.length ? { ...row, parts } : row;
     })
     .sort((a, b) => b.patient + b.guest - (a.patient + a.guest) || a.name.localeCompare(b.name, "vi"));
   return {
