@@ -2317,6 +2317,36 @@ msgctxt "SiMAV9"
 msgid "Nhóm công việc"
 msgstr "Nhóm công việc"
 
+#: src/app/[lang]/(staff)/kitchen/board/cook-board.tsx
+msgctxt "cheHNn"
+msgid "Toàn màn hình"
+msgstr "Toàn màn hình"
+
+#: src/app/[lang]/(staff)/kitchen/board/cook-board.tsx
+msgctxt "8n1zD_"
+msgid "Cỡ chữ và thoát"
+msgstr "Cỡ chữ và thoát"
+
+#: src/app/[lang]/(staff)/kitchen/board/cook-board.tsx
+msgctxt "tcmlvf"
+msgid "Giảm cỡ chữ"
+msgstr "Giảm cỡ chữ"
+
+#: src/app/[lang]/(staff)/kitchen/board/cook-board.tsx
+msgctxt "wSD6Lk"
+msgid "Tăng cỡ chữ"
+msgstr "Tăng cỡ chữ"
+
+#: src/app/[lang]/(staff)/kitchen/board/cook-board.tsx
+msgctxt "7Oif-2"
+msgid "Vừa màn"
+msgstr "Vừa màn"
+
+#: src/app/[lang]/(staff)/kitchen/board/cook-board.tsx
+msgctxt "NwXa-9"
+msgid "Thoát"
+msgstr "Thoát"
+
 #: src/app/[lang]/(staff)/kitchen/board/page.tsx
 msgctxt "H1h9OU"
 msgid "Bảng điều phối · Bếp"
@@ -2381,58 +2411,29 @@ msgid "Đơn vị: suất"
 msgstr "Đơn vị: suất"
 
 #: src/app/[lang]/(staff)/kitchen/board/page.tsx
-msgctxt "BR21er"
-msgid "Món / lựa chọn"
-msgstr "Món / lựa chọn"
+msgctxt "JOiOes"
+msgid "BN {p, number} · Khách {g, number}"
+msgstr "BN {p, number} · Khách {g, number}"
 
 #: src/app/[lang]/(staff)/kitchen/board/page.tsx
-#: src/app/[lang]/(staff)/kitchen/board/print/page.tsx
-#: src/app/[lang]/(staff)/room-service/page.tsx
-#: src/app/[lang]/rooms/[code]/order/confirmation/page.tsx
-msgctxt "XZ6UE1"
-msgid "Bệnh nhân"
-msgstr "Bệnh nhân"
+msgctxt "hVyoqT"
+msgid "BN {p, number}"
+msgstr "BN {p, number}"
 
 #: src/app/[lang]/(staff)/kitchen/board/page.tsx
-#: src/app/[lang]/(staff)/room-service/page.tsx
-msgctxt "gXm4oJ"
-msgid "BN"
-msgstr "BN"
+msgctxt "nlD2jc"
+msgid "khách {n, number}"
+msgstr "khách {n, number}"
 
 #: src/app/[lang]/(staff)/kitchen/board/page.tsx
-#: src/app/[lang]/(staff)/room-service/page.tsx
-#: src/app/[lang]/rooms/[code]/cancellation/page.tsx
-#: src/app/[lang]/rooms/[code]/order/confirmation/page.tsx
-#: src/app/[lang]/rooms/[code]/page.tsx
-msgctxt "Z1HY31"
-msgid "Khách"
-msgstr "Khách"
+msgctxt "5v4Omm"
+msgid "Tổng {n, number}"
+msgstr "Tổng {n, number}"
 
 #: src/app/[lang]/(staff)/kitchen/board/page.tsx
-#: src/app/[lang]/(staff)/room-service/page.tsx
-msgctxt "arXFxs"
-msgid "Tổng"
-msgstr "Tổng"
-
-#: src/app/[lang]/(staff)/kitchen/board/page.tsx
-msgctxt "aXpzOf"
-msgid "Theo chế độ ăn"
-msgstr "Theo chế độ ăn"
-
-#: src/app/[lang]/(staff)/kitchen/board/page.tsx
-msgctxt "AD2iRp"
-msgid "Thành phần & số phần cần chuẩn bị"
-msgstr "Thành phần & số phần cần chuẩn bị"
-
-#: src/app/[lang]/(staff)/kitchen/board/page.tsx
-msgctxt "a-F6As"
-msgid "{n, plural, other {# phần}}"
-msgstr "{n, plural, other {# phần}}"
-
-#: src/app/[lang]/(staff)/kitchen/board/page.tsx
-msgctxt "V4KkE_"
-msgid "Số phần thành phần không cộng thêm vào tổng số suất."
-msgstr "Số phần thành phần không cộng thêm vào tổng số suất."
+msgctxt "NaUtmx"
+msgid "suất có ghi chú"
+msgstr "suất có ghi chú"
 
 #: src/app/[lang]/(staff)/kitchen/board/page.tsx
 msgctxt "6cfWg7"
@@ -2443,28 +2444,6 @@ msgstr "Chưa có phiếu nào cho bữa này"
 msgctxt "A0Abt1"
 msgid "Chưa có thực đơn cho bữa này"
 msgstr "Chưa có thực đơn cho bữa này"
-
-#: src/app/[lang]/(staff)/kitchen/board/page.tsx
-msgctxt "mLFzIn"
-msgid "Cộng số suất"
-msgstr "Cộng số suất"
-
-#: src/app/[lang]/(staff)/kitchen/board/page.tsx
-#: src/app/[lang]/(staff)/room-service/rounds/rounds.tsx
-#: src/app/[lang]/rooms/[code]/order/confirmation/page.tsx
-msgctxt "5LGn5y"
-msgid "Đổi trong suất cơm"
-msgstr "Đổi trong suất cơm"
-
-#: src/app/[lang]/(staff)/kitchen/board/page.tsx
-msgctxt "-7hwY3"
-msgid "thay {item}"
-msgstr "thay {item}"
-
-#: src/app/[lang]/(staff)/kitchen/board/page.tsx
-msgctxt "PX0D9k"
-msgid "Thành phần suất cơm là số phần cần chuẩn bị, không cộng thêm vào số suất."
-msgstr "Thành phần suất cơm là số phần cần chuẩn bị, không cộng thêm vào số suất."
 
 #: src/app/[lang]/(staff)/kitchen/board/page.tsx
 msgctxt "WL8u2l"
@@ -2670,6 +2649,13 @@ msgstr "In"
 msgctxt "_xODad"
 msgid "in lúc {time} bởi {name}"
 msgstr "in lúc {time} bởi {name}"
+
+#: src/app/[lang]/(staff)/kitchen/board/print/page.tsx
+#: src/app/[lang]/(staff)/room-service/page.tsx
+#: src/app/[lang]/rooms/[code]/order/confirmation/page.tsx
+msgctxt "XZ6UE1"
+msgid "Bệnh nhân"
+msgstr "Bệnh nhân"
 
 #: src/app/[lang]/(staff)/kitchen/board/print/page.tsx
 msgctxt "7nFiZy"
@@ -5239,10 +5225,23 @@ msgid "Chưa đặt {n, number}"
 msgstr "Chưa đặt {n, number}"
 
 #: src/app/[lang]/(staff)/room-service/page.tsx
+msgctxt "gXm4oJ"
+msgid "BN"
+msgstr "BN"
+
+#: src/app/[lang]/(staff)/room-service/page.tsx
 #: src/app/[lang]/(staff)/room-service/rounds/rounds.tsx
 msgctxt "hB6mAB"
 msgid "Không đặt"
 msgstr "Không đặt"
+
+#: src/app/[lang]/(staff)/room-service/page.tsx
+#: src/app/[lang]/rooms/[code]/cancellation/page.tsx
+#: src/app/[lang]/rooms/[code]/order/confirmation/page.tsx
+#: src/app/[lang]/rooms/[code]/page.tsx
+msgctxt "Z1HY31"
+msgid "Khách"
+msgstr "Khách"
 
 #: src/app/[lang]/(staff)/room-service/page.tsx
 msgctxt "2VUXM_"
@@ -5268,6 +5267,11 @@ msgstr "Tổng {meal}"
 msgctxt "ghmC5t"
 msgid "Theo món ({n, number})"
 msgstr "Theo món ({n, number})"
+
+#: src/app/[lang]/(staff)/room-service/page.tsx
+msgctxt "arXFxs"
+msgid "Tổng"
+msgstr "Tổng"
 
 #: src/app/[lang]/(staff)/room-service/page.tsx
 msgctxt "zy2MiB"
@@ -5333,6 +5337,12 @@ msgstr "sang {code}"
 msgctxt "cPM2xh"
 msgid "hết phòng cần hỏi"
 msgstr "hết phòng cần hỏi"
+
+#: src/app/[lang]/(staff)/room-service/rounds/rounds.tsx
+#: src/app/[lang]/rooms/[code]/order/confirmation/page.tsx
+msgctxt "5LGn5y"
+msgid "Đổi trong suất cơm"
+msgstr "Đổi trong suất cơm"
 
 #: src/app/[lang]/(staff)/room-service/rounds/rounds.tsx
 #: src/app/[lang]/rooms/[code]/order/meal-form.tsx

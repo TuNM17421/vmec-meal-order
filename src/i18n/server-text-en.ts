@@ -159,6 +159,8 @@ export const EXACT: Record<string, string> = {
   // suất cơm, đặc điểm món
   "Gạo lứt": "Brown rice",
   "Cơm trắng": "White rice",
+  "cơm trắng": "white rice",
+  "hoa quả": "fruit",
   "Sữa chua": "Yogurt",
   "Hoa quả": "Fruit",
   "Hải sản": "Seafood",
@@ -396,6 +398,8 @@ export const PATTERNS: [RegExp, string][] = [
   [/^Phòng (.+) đang có bệnh nhân\. Cho ra viện trước khi nhận người mới\.$/, "Room $1 already has a patient. Discharge them before admitting someone new."],
   [/^Phòng (.+) đang có bệnh nhân, chưa ngừng dùng được$/, "Room $1 has a patient and can't be taken out of use yet"],
   [/^Phòng (.+) đang có bệnh nhân$/, "Room $1 already has a patient"],
+  // Đổi trong suất cơm trên bảng Tổng theo món: "Gạo lứt thay cơm trắng".
+  [/^(Gạo lứt|Sữa chua) thay (cơm trắng|hoa quả)$/, "$1 instead of $2"],
   [/^(.+) đang nằm phòng (.+)\. Chuyển phòng thay vì nhận mới\.$/, "$1 is already in room $2. Transfer instead of admitting again."],
   [/^Phòng (.+)$/, "Room $1"],
 

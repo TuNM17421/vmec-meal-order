@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Fragment, Suspense } from "react";
+import { Suspense } from "react";
 import { connection } from "next/server";
 import type { Meal } from "@prisma/client";
 import { db } from "@/server/db";
@@ -13,11 +13,12 @@ import { getMealText } from "@/app/[lang]/_components/meal-text-server";
 import { tr } from "@/i18n/server-text";
 import { StaffBar, StaffBarSkeleton } from "@/app/[lang]/_components/staff-bar";
 import { CardSkeleton } from "@/app/[lang]/_components/states";
-import { dietStyle } from "@/app/[lang]/_components/diet";
 import { Icon } from "@/app/[lang]/_components/icons";
 import { AnimatedList } from "@/app/[lang]/_components/motion";
 import { BoardControls } from "./board-controls";
 import { BoardTabs } from "./board-tabs";
+import { CookBoard } from "./cook-board";
+import { categoryText } from "../categories";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getExtracted();
@@ -150,8 +151,39 @@ async function Board({ searchParams }: Pick<PageProps<"/[lang]/kitchen/board">, 
   // Phòng chưa đặt theo khoa: khoa nhiều phòng thiếu lên trước để quét nhanh.
   const missingByDept = [...Map.groupBy(b.unordered, (u) => u.department)].sort((p, q) => q[1].length - p[1].length || p[0].localeCompare(q[0], "vi"));
 
-  const th = "border-b-2 border-line px-3 py-2.5 font-semibold sm:px-4";
-  const cell = (joined: boolean) => `${joined ? "" : "border-b border-line "}px-3 py-3 align-top sm:px-4`;
+  // Tổng theo món: gộp các loại cùng nhóm (Cháo gà, Cháo bò → Cháo). Suất cơm và nhóm chỉ có một món đứng riêng theo tên món.
+  const groups = [...Map.groupBy(b.dishes, (d) => (d.tray ? `tray:${d.name}` : d.category))]
+    .map(([, list]) => {
+      const solo = list.length === 1;
+      return {
+        key: solo ? list[0].name : list[0].category,
+        name: solo ? x(list[0].name) : categoryText(locale, list[0].category),
+        solo,
+        list,
+        patient: list.reduce((s, d) => s + d.patient, 0),
+        guest: list.reduce((s, d) => s + d.guest, 0),
+        // Số suất có ghi chú: mỗi phòng một suất bệnh nhân trong món.
+        noted: list.reduce((s, d) => s + d.rooms.length, 0),
+      };
+    })
+    .sort((p, q) => q.patient + q.guest - (p.patient + p.guest) || p.name.localeCompare(q.name, "vi"));
+
+  // Ghi chú theo phòng: "502: Giảm muối, Bỏ hành, Gạo lứt thay cơm trắng", xếp thành cột đều.
+  const roomList = (rooms: (typeof b.dishes)[number]["rooms"]) =>
+    rooms.length ? (
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(16em,100%),1fr))] gap-x-[1.4em] gap-y-[0.2em]">
+        {rooms.map((r) => (
+          <li key={r.roomCode} className="leading-snug [overflow-wrap:anywhere]">
+            <b className="num mr-[0.3em]">{r.roomCode}:</b>
+            {r.items.map(x).join(", ")}
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <span className="text-line-strong">—</span>
+    );
+  const td = "px-[0.7em] py-[0.45em] align-top";
+  const split = "block text-[0.72em] font-medium whitespace-nowrap text-muted";
 
   const cook = (
     <div className="flex flex-col gap-4">
@@ -165,136 +197,75 @@ async function Board({ searchParams }: Pick<PageProps<"/[lang]/kitchen/board">, 
         </p>
       )}
 
-      <section className="card min-w-0" aria-labelledby="cook-title">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pt-4 pb-2 sm:px-6">
-          <h2 id="cook-title" className="text-2xl font-bold">
-            {t("Tổng theo món")}
-          </h2>
-          <span className="meta">{t("Đơn vị: suất")}</span>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="num w-full border-collapse">
-            <thead>
-              <tr className="text-base text-muted">
-                <th scope="col" className={`${th} text-left`}>
-                  {t("Món / lựa chọn")}
-                </th>
-                <th scope="col" className={`${th} w-[1%] text-right whitespace-nowrap`}>
-                  <abbr title={t("Bệnh nhân")} className="no-underline sm:hidden">
-                    {t("BN")}
-                  </abbr>
-                  <span className="hidden sm:inline">{t("Bệnh nhân")}</span>
-                </th>
-                <th scope="col" className={`${th} w-[1%] text-right whitespace-nowrap`}>
-                  {t("Khách")}
-                </th>
-                <th scope="col" className={`${th} w-[1%] text-right whitespace-nowrap`}>
-                  {t("Tổng")}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="text-xl sm:text-2xl">
-              {b.dishes.map((d) => {
-                const special = d.diets.filter((v) => v.code !== "BT");
-                const hasParts = !!d.parts?.length;
-                return (
-                  <Fragment key={d.name}>
-                    <tr>
-                      <th scope="row" className={`${cell(hasParts)} text-left font-semibold [overflow-wrap:anywhere]`}>
-                        {x(d.name)}
-                        {special.length > 0 && (
-                          // Số suất nấu riêng theo chế độ ăn. Không hiện Bình thường: phần còn lại của cột Bệnh nhân là suất thường.
-                          <ul aria-label={t("Theo chế độ ăn")} className="mt-1.5 flex flex-wrap gap-1.5 font-normal">
-                            {special.map((v) => (
-                              <li
-                                key={v.code}
-                                className={`inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-base font-semibold whitespace-nowrap ${dietStyle(v.code).bg} ${dietStyle(v.code).text}`}
-                              >
-                                <span aria-hidden className={`size-2 flex-none rounded-full ${dietStyle(v.code).bar}`} />
-                                {v.name}
-                                <b className="num">{v.count}</b>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </th>
-                      <td className={`${cell(hasParts)} text-right`}>{d.patient}</td>
-                      <td className={`${cell(hasParts)} text-right`}>{d.guest}</td>
-                      <td className={`${cell(hasParts)} text-right font-bold`}>{d.patient + d.guest}</td>
-                    </tr>
-                    {hasParts && (
-                      // Hàng riêng ngay dưới món, trải hết bề ngang bảng để danh sách thành phần không bị ép trên màn hẹp.
-                      <tr>
-                        <td colSpan={4} className="border-b border-line px-3 pb-2 text-left sm:px-4">
-                          {d.parts && (
-                            // Thành phần của suất cơm trong bữa, kèm số phần phải nấu. Đóng mặc định cho bảng gọn; trang in không phụ thuộc.
-                            <details className="more group font-normal">
-                              <summary className="gap-1.5">
-                                <Icon name="down" size={18} className="flex-none transition-transform group-open:rotate-180" />
-                                {t("Thành phần & số phần cần chuẩn bị")}
-                              </summary>
-                              <div className="flex flex-col gap-1 pb-1">
-                                <ul className="flex max-w-xl flex-col text-lg">
-                                  {d.parts.map((p) => (
-                                    <li key={p.name} className="flex justify-between gap-4 border-b border-dashed border-line py-1 last:border-0">
-                                      <span className="[overflow-wrap:anywhere]">{x(p.name)}</span>
-                                      <b className="num flex-none">
-                                        {t("{n, plural, other {# phần}}", {
-                                          n: p.count,
-                                        })}
-                                      </b>
-                                    </li>
-                                  ))}
-                                </ul>
-                                <span className="meta">{t("Số phần thành phần không cộng thêm vào tổng số suất.")}</span>
-                              </div>
-                            </details>
-                          )}
+      <CookBoard title={t("Tổng theo món")} unit={t("Đơn vị: suất")}>
+        {b.dishes.length ? (
+          // Không có hàng tiêu đề cột: mỗi ô tự ghi rõ (BN · khách, Tổng … suất có ghi chú) như phiếu bếp quen dùng.
+          <table className="w-full min-w-[36em] table-fixed border-collapse border-t-2 border-line-strong">
+            <colgroup>
+              <col className="w-[16%]" />
+              <col className="w-[11%]" />
+              <col className="w-[22%]" />
+              <col className="w-[8%]" />
+              <col />
+              <col className="w-[11%]" />
+            </colgroup>
+            {groups.map((g) => (
+              <tbody key={g.key} className="border-b-2 border-line-strong">
+                {g.list.map((d, i) => (
+                  <tr key={d.name}>
+                    {i === 0 && (
+                      <>
+                        <th scope="rowgroup" rowSpan={g.list.length} className={`${td} text-left text-[1.05em] leading-tight font-bold [overflow-wrap:anywhere]`}>
+                          {g.name}
+                        </th>
+                        <td rowSpan={g.list.length} className={`${td} num text-right`}>
+                          <span className="block text-[1.4em] leading-none font-extrabold">{g.patient + g.guest}</span>
+                          <span className={`${split} mt-[0.2em] whitespace-normal!`}>
+                            {g.guest
+                              ? t("BN {p, number} · Khách {g, number}", { p: g.patient, g: g.guest })
+                              : t("BN {p, number}", { p: g.patient })}
+                          </span>
                         </td>
-                      </tr>
+                      </>
                     )}
-                  </Fragment>
-                );
-              })}
-              {!b.dishes.length && (
-                <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-lg text-muted">
-                    {menuHere ? t("Chưa có phiếu nào cho bữa này") : t("Chưa có thực đơn cho bữa này")}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-            {b.dishes.length > 0 && (
-              <tfoot className="bg-primary-soft text-xl font-bold sm:text-2xl">
-                <tr>
-                  <th scope="row" className="px-3 py-3 text-left sm:px-4">
-                    {t("Cộng số suất")}
-                  </th>
-                  <td className="px-3 py-3 text-right sm:px-4">{b.totalPatient}</td>
-                  <td className="px-3 py-3 text-right sm:px-4">{b.totalGuest}</td>
-                  <td className="px-3 py-3 text-right sm:px-4">{total}</td>
-                </tr>
-              </tfoot>
-            )}
-          </table>
-        </div>
-        {b.choices.length > 0 && (
-          <div className="flex flex-col gap-1.5 border-t border-line px-4 py-3 sm:px-6">
-            <b className="text-base">{t("Đổi trong suất cơm")}</b>
-            {b.choices.map((c) => (
-              <div key={c.code} className="flex max-w-xl items-baseline justify-between gap-4 text-lg">
-                <span>
-                  {x(c.label)} <span className="text-muted">{t("thay {item}", { item: x(c.instead).toLowerCase() })}</span>
-                </span>
-                <b className="num">{c.count}</b>
-              </div>
+                    {g.solo ? (
+                      // Món đứng riêng không có loại con: ghi chú trải sang chỗ cột loại và số lượng.
+                      <td colSpan={3} className={td}>
+                        {roomList(d.rooms)}
+                      </td>
+                    ) : (
+                      <>
+                        <td className={`${td} font-medium [overflow-wrap:anywhere] ${i ? "border-t border-dashed border-line" : ""}`}>{x(d.name)}</td>
+                        <td className={`${td} num text-right font-bold ${i ? "border-t border-dashed border-line" : ""}`}>
+                          {d.patient + d.guest}
+                          {d.guest > 0 && <span className={split}>{t("khách {n, number}", { n: d.guest })}</span>}
+                        </td>
+                        <td className={`${td} ${i ? "border-t border-dashed border-line" : ""}`}>{roomList(d.rooms)}</td>
+                      </>
+                    )}
+                    {i === 0 && (
+                      // Ngoặc gộp như phác thảo của bếp: tổng số suất có ghi chú trong món.
+                      <td
+                        rowSpan={g.list.length}
+                        className={`${td} num rounded-l-2xl border-l-[3px] text-center align-middle font-bold ${g.noted ? "border-ink" : "border-line"}`}
+                      >
+                        {g.noted > 0 && (
+                          <>
+                            {t("Tổng {n, number}", { n: g.noted })}
+                            <span className={`${split} whitespace-normal!`}>{t("suất có ghi chú")}</span>
+                          </>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
             ))}
-          </div>
+          </table>
+        ) : (
+          <p className="px-4 py-8 text-center text-lg text-muted">{menuHere ? t("Chưa có phiếu nào cho bữa này") : t("Chưa có thực đơn cho bữa này")}</p>
         )}
-        {b.dishes.some((d) => d.parts?.length) && (
-          <p className="meta border-t border-line px-4 py-3 sm:px-6">{t("Thành phần suất cơm là số phần cần chuẩn bị, không cộng thêm vào số suất.")}</p>
-        )}
-      </section>
+      </CookBoard>
     </div>
   );
 

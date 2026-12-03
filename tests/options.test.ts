@@ -88,6 +88,13 @@ describe("lựa chọn trong suất cơm và giá suất khách", () => {
       { code: "GAO_LUT", label: "Gạo lứt", instead: "Cơm trắng", count: 2 },
       { code: "SUA_CHUA", label: "Sữa chua", instead: "Hoa quả", count: 1 },
     ]);
+    // Bảng Tổng theo món ghi đổi trong suất thành ghi chú của từng phòng.
+    expect(board.dishes.flatMap((d) => d.rooms.map((r) => r.items))).toEqual(
+      expect.arrayContaining([
+        expect.arrayContaining(["Gạo lứt thay cơm trắng", "Sữa chua thay hoa quả"]),
+        expect.arrayContaining(["Gạo lứt thay cơm trắng"]),
+      ]),
+    );
 
     // Gọi cháo thay suất cơm thì bỏ lựa chọn trong suất cơm.
     const o = await db.mealOrder.findFirstOrThrow({ where: { admissionId: b, meal: "TOI" } });
